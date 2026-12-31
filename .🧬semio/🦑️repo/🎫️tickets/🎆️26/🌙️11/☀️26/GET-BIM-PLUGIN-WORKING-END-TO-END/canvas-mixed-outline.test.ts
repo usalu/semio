@@ -41,11 +41,22 @@ test("mixed listbox dispatches each row target through keyboard and pointer", as
  const { createRoot } = await import("react-dom/client"); const root = createRoot(document.getElementById("app")!);
  const actions: any[] = [];
  try {
-  await React.act(async () => root.render(React.createElement(SelectionOutlineV1, {outline:selectionOutlineV1(JSON.stringify(vectors.mixed)),onAction:(action:string,args:unknown)=>actions.push({action,args}),onLeave:()=>{}})));
-  const list=document.querySelector<HTMLElement>("[role=listbox]")!; const options=Array.from(document.querySelectorAll<HTMLElement>("[role=option]")); expect(options.length).toBe(2);
+  await React.act(async () => root.render(React.createElement(SelectionOutlineV1, {outline:selectionOutlineV1(JSON.stringify({...vectors.mixed,total:vectors.mixed.rows.length,before:null,after:null})),onAction:(action:string,args:unknown)=>actions.push({action,args}),onLeave:()=>{}})));
+  const trigger = Array.from(document.querySelectorAll("button")).find(button => button.textContent?.trim() === vectors.mixed.label);
+  expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+  await React.act(async () => { trigger!.click(); });
+  const list=document.querySelector<HTMLElement>("[role=listbox]")!;
+  expect(document.activeElement).toBe(list); const options=Array.from(document.querySelectorAll<HTMLElement>("[role=option]")); expect(options.length).toBe(2);
   await React.act(async () => { list.focus(); list.dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true})); });
   await React.act(async () => { list.dispatchEvent(new KeyboardEvent("keydown",{key:" ",bubbles:true})); });
   expect(JSON.parse(actions.at(-1).args.targets)).toEqual([vectors.expectedTargets[0]]); expect(actions.at(-1).args.merge).toBe("invertive");
   await React.act(async () => { options[1]!.click(); }); expect(JSON.parse(actions.at(-1).args.targets)).toEqual([vectors.expectedTargets[1]]); expect(actions.at(-1).args.merge).toBe("replace");
+  const multi = Array.from(document.querySelectorAll("button")).find(button => button.textContent?.trim() === "Select multiple");
+  expect(multi?.getAttribute("aria-pressed")).toBe("false");
+  await React.act(async () => { multi!.click(); });
+  expect(multi?.getAttribute("aria-pressed")).toBe("true");
+  await React.act(async () => { options[0]!.click(); });
+  expect(JSON.parse(actions.at(-1).args.targets)).toEqual([vectors.expectedTargets[0]]);
+  expect(actions.at(-1).args.merge).toBe("invertive");
  } finally { await React.act(async () => root.unmount()); for(const name of names){const original=originals.get(name);if(original)Object.defineProperty(globalThis,name,original);else delete (globalThis as any)[name];} dom.window.close(); }
 });

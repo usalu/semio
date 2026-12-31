@@ -1,11 +1,12 @@
 /** 🏢️ A generated office building above the 256 KiB member bound is opened, edited, saved, reloaded and exported with every zone and surface.
  * `ENERGY_LARGE_ZONES` sets the zone count (default 1000, whose pack is above 256 KiB), see `document-size-limit.md`. */
 import {readFileSync, writeFileSync} from "node:fs";
+import timingContract from "../timing-contract.json";
 import {join} from "node:path";
-import {boot, fill, panel, select, text, until, type Context, type Scenario} from "../lib.ts";
+import {ARTIFACT, boot, fill, panel, rows, select, text, until, type Context, type Scenario} from "../lib.ts";
 import {command, download, energyModel, fresh, openFile} from "../files.ts";
 
-const STOREYS = 5, ZONES = Number(process.env.ENERGY_LARGE_ZONES ?? 1000), RENAMED = "Large model zone";
+const STOREYS = 5, ZONES = Number(process.env.ENERGY_LARGE_ZONES ?? timingContract.largeModelZones), RENAMED = "Large model zone";
 const REFUSAL = /too large|zu groß|was not (?:saved|opened)|nicht (?:gespeichert|geöffnet)|read-only|schreibgeschützt|% full|% voll|Nothing was imported|could not|konnte nicht|refused|abgelehnt|failed|fehlgeschlagen/iu;
 
 type Entity = Record<string, any>;
@@ -67,22 +68,29 @@ export const scenario: Scenario = {id: "large-model", title: "A large building i
   const refused = await openFile(context, path);
   if (!context.pending("large model accepted by the file dialog", !refused, refused ?? "")) return;
   const opened = await until(async () => await listed(context, first), 600_000, 1000);
+  if (opened) context.measure("large model open", performance.now() - start);
   await context.shot("opened");
-  if (!context.pending("large model opens", opened, await refusals(context) || "no zone row and no refusal within 600 s")) return;
-  context.measure("large model open", performance.now() - start);
+  if (!context.pending("large model opens", opened, opened ? "" : await refusals(context) || "no zone row and no refusal within 600 s")) return;
   await compare(context, "opened", document.model);
   const row = await select(context, "zone", new RegExp(first.replace(/\./gu, "\\."), "u"));
   if (context.pending("first zone selected", row, row ?? "no zone form")) {
-    await fill(context, "zone.name.input", RENAMED);
-    document.model.zones[0].name = RENAMED;
-    context.pending("edit shows", await until(() => listed(context, RENAMED), 60_000, 200), await refusals(context));
+    const editStarted = performance.now();
+    const committed = await fill(context, "zone.name.input", RENAMED);
+    const visible = committed && await until(async () => (await rows(context, ARTIFACT)).some(row => row.text.includes(RENAMED)), 60_000);
+    if (visible) {
+      context.measure("large model edit to visible", performance.now() - editStarted);
+      document.model.zones[0].name = RENAMED;
+    }
+    context.pending("edit shows", visible, visible ? "" : await refusals(context));
   }
   await context.page.waitForTimeout(15_000);
   const notice = await refusals(context);
   context.pending("saved without a size refusal", !/too large|zu groß|not saved|nicht gespeichert/iu.test(notice), notice);
   await context.shot("saved");
+  const reloadStarted = performance.now();
   await boot(context);
   const kept = await until(async () => await listed(context, document.model.zones[0].name), 600_000, 1000);
+  if (kept) context.measure("large model reload", performance.now() - reloadStarted);
   await context.shot("reloaded");
   if (!context.pending("large model kept after reload", kept, await refusals(context) || "not restored and no refusal")) return;
   await compare(context, "reloaded", document.model);

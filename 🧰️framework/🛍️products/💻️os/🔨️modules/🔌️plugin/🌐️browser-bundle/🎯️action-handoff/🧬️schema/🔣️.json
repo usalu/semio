@@ -384,6 +384,37 @@
     "result": {
       "allOf": [
         {
+          "type": "object",
+          "if": {
+            "type": "object",
+            "properties": {
+              "originalMediaReceipt": {
+                "type": "object",
+                "properties": {
+                  "preview": {}
+                },
+                "required": [
+                  "preview"
+                ]
+              }
+            },
+            "required": [
+              "originalMediaReceipt"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "mutationCount": {
+                "const": 0
+              },
+              "commit": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
           "$ref": "#/definitions/owner"
         },
         {
@@ -1798,6 +1829,9 @@
           "properties": {
             "phase": {
               "const": "complete"
+            },
+            "preview": {
+              "const": true
             }
           }
         },
@@ -1861,6 +1895,9 @@
           "minimum": 0,
           "maximum": 4294967295
         },
+        "preview": {
+          "$ref": "#/definitions/signedMediaPreview"
+        },
         "result": {
           "enum": [
             "retry",
@@ -1872,6 +1909,26 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "preview": {}
+            },
+            "required": [
+              "preview"
+            ]
+          },
+          "then": {
+            "properties": {
+              "phase": {
+                "const": "complete"
+              },
+              "result": {
+                "const": "pending"
+              }
+            }
+          }
+        },
         {
           "if": {
             "properties": {
@@ -1903,6 +1960,38 @@
           }
         }
       ]
+    },
+    "signedMediaPreview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "extent",
+        "offset",
+        "bytes"
+      ],
+      "properties": {
+        "extent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4194303,
+          "multipleOf": 4096
+        },
+        "bytes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
     },
     "naturalSourceStep": {
       "description": "One crossing of a picked file into the actor: one natural source event or up to 16 staged pages. It crosses by structured clone, so seq, owner and loan integers are bigints and page bytes a Uint8Array of 1 to 65536 bytes.",

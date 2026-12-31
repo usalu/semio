@@ -238,10 +238,14 @@ fn action_row(app: &AppDefinition, id: &str, args: Option<&DslValue>, keys: &str
         _ => None,
     };
     if let Some(utility) = (id == SET_ACTIVE_UTILITY_ACTION_ID).then(|| text_arg("utilityId")).flatten() {
-        return utility_row(app, utility, keys);
+        let mut row = utility_row(app, utility, keys);
+        row.control_id = keybinding_control_id(id, args);
+        return row;
     }
     if let Some(tool) = (id == SET_ACTIVE_TOOL_ACTION_ID).then(|| text_arg("toolId")).flatten() {
-        return tool_row(app, tool, keys);
+        let mut row = tool_row(app, tool, keys);
+        row.control_id = keybinding_control_id(id, args);
+        return row;
     }
     let mut actions = app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter()));
     let action: Option<&ActionDefinition> = actions.find(|action| action.id == id);

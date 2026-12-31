@@ -1,5 +1,8 @@
 # What this ticket owes the next native release (30 December 2026)
 
+> **FIRST RULE FOR EVERY NATIVE RELEASE, not only the sync (coordinating session, 31 December 2026, 14:40; evidence `../LOGICAL-CHANGE-SETS-THAT-LEAVE-WHOLE-AND-COMPILE/one-machine-only.md`): the command `repo` and the sync program are ONE file.** Once one Mac runs a new file, a published record of it approves itself after 30 minutes and every machine takes it, the silent ones too, without asking anybody and without looking at the holds. A sealed copy whose source equals live is taken at once. A newer sync program looks for its seal every 60 s and then starts to send what lay unsent: about 6,300 files on g1-m06, m11, m17 and m20.
+> So: compile and test on a worker, but do NOT publish, do NOT run the usual install of `repo` anywhere, and never let live be exactly the source a sealed new build was made from. Landing Rust source alone spreads nothing as long as the store holds no sealed program beyond the ten of 20 to 24 December (corrected 14:45; check: `python3 -I ../LOGICAL-CHANGE-SETS-THAT-LEAVE-WHOLE-AND-COMPILE/sealed-programs.py`, exit 1 = stop). Exception, not yet asked: a machine with `native/build.json` builds the program from live by itself. No stage named self-check-… lands. First Mac later: g1-m14, by hand.
+
 > **CONDITION, 31 December 2026 (worker-readiness, by word of the coordinating session): the hold on `native` is lifted on no machine before `a-plain-store-is-no-leftover-stage` is live and has arrived there.**
 > While `native` is held and out of date, the readiness role starts no other stage (tried on live's loop with fake ports). Once it is lifted, the role runs `repo tools setup all`, and today's rule there takes the plain Rust store `.cache/b/r` for a leftover and removes it when nothing uses it at that moment. In danger: g1-m02, m08, m10, m11, m14, m17, and every machine that builds itself a plain store by then. Page: `../EVERY-WORKER-READY-AND-SELF-HEALING/an-active-store-is-taken-for-a-leftover-2026-12-31.md`.
 
@@ -156,3 +159,72 @@ Both lie in `~/.local/share/semio/`. Their behaviour parts land without them; no
 - **Known gap:** if clearing idle lanes already reaches the target, a leftover still waits for the ordinary round and its hour.
 - **Not run:** types, official tests, a real clean-up, Windows, Linux.
 - **Page:** `what-was-set-aside-goes-first-2026-12-31.md` in EVERY-WORKER-READY-AND-SELF-HEALING.
+
+## Owed to the next sync program: it says whether it builds for itself (31 December, decided by the coordinating session)
+The attester drops the reason of a check that may be repeated (`🩺️attest/🩺️attester/🦀️.rs:215`, `again: true`), so "no native code … and this machine does not build" never reaches `attest.json`. The next program publishes it. Test: a machine without `native/build.json` and without a sealed copy names this reason in `pending`. Until then source of `repo`, the sync and the dashboard crate linked into `repo` stays off live; other Rust source lands as usual.
+
+## From lean-builds, 31 December, 14:55: growth of a lent job books as lent (found by remote-exec, read only, nothing written)
+
+- **Gap:** a compiler above its booking asks for more memory with priority `batch`, also when its job is `lent` (`🎫️gate/🌱️growth-client/🦀️.rs:1`). Lent work then asks in the class of the owner's own builds.
+- **Not one line:** `🎫️gate/📜️receipt/🤝️borrow/🌱️supplement.rs:14` accepts a supplement only with `batch`. Client and check have to change together, in one program.
+- **To settle first:** the parent holds its memory while it waits. If a lent supplement waits behind every other build, two lent jobs can hold what the other needs. Test this case before the change.
+- **Owner:** lean-builds. **Not urgent:** until then carried jobs get a booking that covers their largest known compiler.
+
+## Wishes from the trial of whole sets (31 December, by the coordinating session)
+- **A set in one step:** the receiver writes a set to a side folder and then renames its files in one go, so that a sync that is ended in between leaves the old state or the new one. Today 60 files are written one after the other within 5 to 8 ms (`../LOGICAL-CHANGE-SETS-THAT-LEAVE-WHOLE-AND-COMPILE/day-of-the-switch.md`). It needs the set named in the journal; today each file is an entry of its own.
+- **Idea of g1-m02, for our small Macs:** the snapshot writes its file table while it reads instead of keeping all rows until the end (`~/.local/share/semio/own-texts-secured/g1-m02/29ac7a62…`, `visitObservedTreeV1`, option `exactInventory`). TypeScript, not native; its helper `visitObservedTreeV1` is not on live; g1-m02's text of the churn module has it (`…/g1-m02/624bf84603fb…`), so the two files belong together. Whoever takes it up must put it over a-changing-tree-is-read-again-stage, which mends the same loop.
+
+## From lean-builds, 31 December, 15:55: growth works below a grant of the TypeScript worker (seen by remote-exec on g1-m10, 15:32 and 15:35)
+
+- **Goes before "growth of a lent job books as lent".** Today no compiler of a carried job can get more memory than the booking: every try ends at once with `Admission(Ledger(Kind(InvalidData)))`, and the unit waits.
+- **Cause, by reading:** `checked_revision` (`🎫️gate/📜️receipt/🤝️borrow/🦀️.rs`) demands a `revision` in the parent grant; no program file of the TypeScript gate writes one. The same function refuses every parent that carries `lentSinceMs`, so a lent job would fail even with a revision.
+- **To decide:** either the TypeScript gate writes revisions, or the native side accepts a parent without one and proves its state another way. Two jobs that wait for each other's memory: the test case of the entry above.
+- **Without a release:** see the message to remote-exec; three measured component builds on a machine replace the assumed 6,144 MB.
+- **Nothing written yet.**
+
+## Changed: native lane repair (`a-used-lane-is-removed-with-its-receipts-stage`), 31 December, 15:48
+
+- New sum 17b85d60… (`stage-sum.py`), still 10 files. The first compile on g1-m10 was red: live's own test calls `host_disk_for_placement`, which live's code lacks. The function and its use in `🛤️session/🦀️.rs` lay in the older `native-lanes-stage` (25 December) and are taken over from there, word for word. Not compiled yet.
+
+## No native `repo` can be built from live (seen on g1-m21, 31 December, 16:28)
+The check of the smaller sync program passed all crates of the sync and stopped at `semio-framework-repo-mcp`: the catalogue row `cache disk` is neither exposed nor excluded in `build-surface.json`. Live has the same gap. Two stages have to come first in every native candidate: `cache-disk-is-declared-stage` (or `mcp-cache-disk-stage`, the same aim) and `replica-command-rows-stage` (without its two rows the program stops at its start). `operation-catalogue-repair-stage` no longer fits live; to be looked at. All are source of `repo`: held, not landed. For now they lie only in the build folder `speed-keys-1-new-folder`.
+
+## From lean-builds, 31 December, 16:33: native lane repair tested; two old faults of the lane pool found
+
+- **`a-used-lane-is-removed-with-its-receipts-stage`** (17b85d60…): the lanes crate compiled and ran on g1-m21 (16:29 to 16:30): 39 tests green, 2 red, 2 ignored. Log `~/.local/share/semio/lane-repair-out-lanes/cargo.log`. The second crate (unit hashes) and the compile check of the main `repo` program are still open.
+- **The two red tests are live's own** (`plan_acquire` and `room_verdict` are the same text in live and stage; live's tests did not compile, so nobody saw it):
+  1. A build that keeps no incremental session should take the newest idle lane of its workspace and flavour, whatever crates it was built for. The native code opens a new one. Costs disk and time.
+  2. When exactly one byte is missing on the volume, the pool should report a shortage. The native code reports none.
+- **Owner:** lean-builds. Not mended yet; both belong into the same release as the lane repair.
+
+### Same repair, second crate (unit hashes), 31 December, 16:32 to 16:33
+
+- 59 tests green, 3 red. The new test of the repair passes. Log `~/.local/share/semio/lane-repair-out-hashes/cargo.log`.
+- **The three red ones are in parts the repair does not touch:** two policy names the clean-up reads are missing in the policy (`prune.capBytes`, `prune.reserveBytes`), one fixture file is not found, and one rule about when a watcher starts differs from the agreed vectors.
+- Before a release these three and the two of the lane pool have to be mended, because this program deletes files.
+
+## From remote-exec, 31 December, 16:40: two fixed sleeps per compile (read, not measured)
+
+- About 75 ms per compile: a sampler that is joined in slices of 100 ms, and the broker's 50 ms accept poll. Page `cost-of-one-cached-unit-2026-12-31.md` in remote-exec's ticket. With 796 restored units in a row that would be about a minute. Measure first; then both wait for the event instead of the clock. Owner: lean-builds.
+
+## Correction and repair, 31 December, 16:43: the two lane pool faults
+
+- **Fault 1 was described wrongly above.** Real builds do take the related idle lane; the test data had a new wording (`share` is "workspace" or "owner") the native side could not read. Really missing were the kind "owner" and the source origin of a lane: the native pool could take a lane of another source.
+- **Fault 2 is real:** the room was judged by the free space of the host disk alone; a smaller volume the lanes lie on was overlooked.
+- **Stage `the-native-lane-pool-follows-the-agreed-rules-stage`** (2fc24182…, 3 files) mends both, on top of the lane repair. Not compiled yet; folder `native-lanes-both-folder`.
+
+## From dashboard, 31 December, 19:29: a new `repo` changes open chats over to the light MCP launcher
+
+- **What:** once stage B of the light front (`the-light-front-takes-over-stage`) is live, installing a new `repo` gives every OPEN chat the light launcher, each when no call of it is running. No chat has to be closed.
+- **Why:** the relay watches `current.json` and `dispatch-native.json` (`🛡️front/🚪️launch/🦀️.rs` 152) and then replaces its launcher when nothing is open (`🧭️supervisor/🦀️.rs` 485 to 494); the new launcher runs B's entry. **Read, not tried.** Installed relays of today are assumed to do the same.
+- **Worth:** 48 old launchers held 12.7 GB on 11 Macs at 19:28 (only the largest are published, so a lower bound). The gain per launcher with the real native server is not measured yet.
+- **So:** release after B, not before, if both are near.
+- Belongs together with lean-builds' entry of 00:59 (a session ends within seconds of its client).
+
+## From lean-builds, 31 December, 20:30: the light lane of the memory gate, native side
+
+- **What:** live's TypeScript gate lets grants held for 5 minutes or longer leave the light lane since 18:55 (`residents-leave-the-light-lane-stage`). The native gate (`🎫️gate/🚪️selection`, `🎫️gate/📖️status`) still counts them, so small requests that wait in the native program stay behind old services.
+- **Stage:** `the-native-light-lane-lets-old-grants-go-stage`, sum 98cf3e699ef811bdfc4044103ebbef5f926596eaee7562a68faebd674c3197ce, 4 files. `light_lane` and `lend_lane` change together; the first alone would make large requests need about 1 GB more. `lend_lane_to_lent` looked at the age before and is unchanged.
+- **Tests in it:** the ten shared cases of the resident services against the answers of the Python model, and large requests of 2,000, 3,000 and 4,000 MB that start beside four old services at the same free memory as without them.
+- **Not compiled and not run yet** (quiet on the hub). Needed before the release: a compile and test run on a worker.
+- **Order:** any time; it touches no file of the lane repairs.

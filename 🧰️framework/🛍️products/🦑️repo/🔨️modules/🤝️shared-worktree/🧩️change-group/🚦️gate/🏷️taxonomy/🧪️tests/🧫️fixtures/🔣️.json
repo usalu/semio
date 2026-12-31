@@ -1,0 +1,353 @@
+[
+ {
+  "id": "31 December: a listed folder with the emoji of its neighbour",
+  "before": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "after": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data",
+      "🧩️omitted-glb": "change-omitted-opaque-glb-chunks"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "members": [
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🦠️mutation/🦀️.rs"
+  ],
+  "added": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🦠️mutation/🦀️.rs"
+  ],
+  "existing": [],
+  "red": [
+   {
+    "kind": "emoji",
+    "folder": "📃️document/🧩️omitted-glb",
+    "neighbour": "🧩️change-extensions"
+   }
+  ],
+  "elsewhere": [],
+  "unread": false
+ },
+ {
+  "id": "the same clash that was there before holds nothing",
+  "before": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data",
+      "🧩️omitted-glb": "change-omitted-opaque-glb-chunks"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "after": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data",
+      "🧩️omitted-glb": "change-omitted-opaque-glb-chunks"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "members": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️change-extensions/🦠️mutation/🦀️.rs"
+  ],
+  "added": [],
+  "existing": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️change-extensions/🦠️mutation/🦀️.rs"
+  ],
+  "red": [],
+  "elsewhere": [
+   {
+    "kind": "emoji",
+    "folder": "📃️document/🧩️omitted-glb",
+    "neighbour": "🧩️change-extensions"
+   }
+  ],
+  "unread": false
+ },
+ {
+  "id": "mending the clash is clean",
+  "before": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data",
+      "🧩️omitted-glb": "change-omitted-opaque-glb-chunks"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "after": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data",
+      "📦️omitted-glb": "change-omitted-opaque-glb-chunks"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "members": [
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json"
+  ],
+  "added": [],
+  "existing": [],
+  "red": [],
+  "elsewhere": [],
+  "unread": false
+ },
+ {
+  "id": "a new folder the taxonomy does not list",
+  "before": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "after": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "members": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🦠️mutation/🦀️.rs"
+  ],
+  "added": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🦠️mutation/🦀️.rs"
+  ],
+  "existing": [],
+  "red": [
+   {
+    "kind": "unlisted",
+    "folder": "📃️document/🧩️omitted-glb"
+   },
+   {
+    "kind": "emoji",
+    "folder": "📃️document/🧩️omitted-glb",
+    "neighbour": "🧩️change-extensions"
+   }
+  ],
+  "elsewhere": [],
+  "unread": false
+ },
+ {
+  "id": "a folder that was there already is not new",
+  "before": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "after": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "members": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🦠️mutation/🦀️.rs"
+  ],
+  "added": [],
+  "existing": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧩️omitted-glb/🦠️mutation/🦀️.rs"
+  ],
+  "red": [],
+  "elsewhere": [],
+  "unread": false
+ },
+ {
+  "id": "a test folder is no mutation folder",
+  "before": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "after": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "members": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧪️tests/🔬️unit/🦀️.rs"
+  ],
+  "added": [
+   "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations/📃️document/🧪️tests/🔬️unit/🦀️.rs"
+  ],
+  "existing": [],
+  "red": [],
+  "elsewhere": [],
+  "unread": false
+ },
+ {
+  "id": "an unreadable taxonomy judges nothing",
+  "before": {
+   "mutationDomainOwners": {
+    "s/🗿️artifacts/🧊️gltf/🧬️schema/🧬️mutations": {
+     "📃️document": {
+      "🧩️change-extensions": "change-document-extension-data"
+     }
+    }
+   },
+   "pathEmojiPolicy": {
+    "genericEmojiIdentities": []
+   },
+   "mutationDirectoryPattern": "^.+️[a-z][a-z0-9]*(?:-[a-z0-9]+)+$",
+   "mutationBehaviorFacetDirs": [
+    "🦠️mutation",
+    "🔺️diff",
+    "↩️inverse"
+   ]
+  },
+  "after": "{",
+  "members": [
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json"
+  ],
+  "added": [],
+  "existing": [],
+  "red": [],
+  "elsewhere": [],
+  "unread": true
+ }
+]
+

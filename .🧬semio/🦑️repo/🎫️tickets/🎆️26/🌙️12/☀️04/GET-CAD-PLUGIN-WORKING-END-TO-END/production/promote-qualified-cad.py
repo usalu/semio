@@ -46,7 +46,7 @@ def qualification_receipt(path):
 
 
 def promote(qualification, stage, distribution, checkout, baseline, deployed, dry_run,
-            *, publisher=subprocess.run, verify=None):
+            *, native_roster, publisher=subprocess.run, verify=None):
     if any(not path.is_dir() for path in (stage, distribution, checkout)):
         raise ValueError("Expected existing stage, distribution and Pages directories")
     stage, distribution, checkout = (path.resolve() for path in (stage, distribution, checkout))
@@ -56,15 +56,19 @@ def promote(qualification, stage, distribution, checkout, baseline, deployed, dr
     if not re.fullmatch(r"[a-f0-9]{12}", deployed):
         raise ValueError("Expected the currently deployed release ID")
     proof = qualification_receipt(qualification)
+    roster = read_bounded(native_roster, 65536)
+    if sha256(roster).hexdigest() != proof["nativeRosterSha256"]:
+        raise ValueError("Native roster differs from CAD qualification")
     packed_path = stage / ".static-site.json"
     packed = read_bounded(packed_path, 32 * 1024 * 1024)
     if sha256(packed).hexdigest() != proof["packedReceiptSha256"]:
         raise ValueError("Packed stage differs from CAD qualification")
     verify = verify or runpy.run_path(str(HERE / "verify-cad-native-site.py"))["verify"]
-    files = verify(stage, None, require_extensions=True)
+    files = verify(stage, None, require_extensions=True, roster_data=roster)
     if (files["release"] != proof["release"] or files["indexSha256"] != proof["indexSha256"]
             or files["browserManifestSha256"] != proof["manifestSha256"]
             or files["core"]["sha256"] != proof["coreSha256"]
+            or files["nativeRosterSha256"] != proof["nativeRosterSha256"]
             or read_bounded(packed_path, 32 * 1024 * 1024) != packed):
         raise ValueError("Stage identities differ from CAD qualification")
 
@@ -87,9 +91,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("qualification", "stage", "distribution", "checkout"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--native-roster", type=Path, required=True)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--deployed-release", required=True)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     promote(args.qualification, args.stage, args.distribution, args.checkout,
-            args.baseline, args.deployed_release, args.dry_run)
+            args.baseline, args.deployed_release, args.dry_run, native_roster=args.native_roster)

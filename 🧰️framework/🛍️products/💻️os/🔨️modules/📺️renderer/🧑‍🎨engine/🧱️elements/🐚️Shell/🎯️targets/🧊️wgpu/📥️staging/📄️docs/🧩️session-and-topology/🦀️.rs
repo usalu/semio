@@ -5,7 +5,7 @@
 use super::*;
 
 fn owns_spawned_window<'a>(window_id: &str, space_mode: bool, windows: impl Iterator<Item = &'a str>) -> bool {
-    space_mode && (window_id == "spawned" || windows.into_iter().any(|id| id == window_id))
+    space_mode && windows.into_iter().any(|id| id == window_id)
 }
 
 fn exclusive_window_owner(primary: bool, spawned: bool) -> Option<bool> {
@@ -14,6 +14,13 @@ fn exclusive_window_owner(primary: bool, spawned: bool) -> Option<bool> {
 
 //#region ShellLifecycle
 impl DocumentState {
+    /// 🪟️ The concrete ID of the hosted pane whose body can be painted.
+    pub fn hosted_window_id(&self) -> Option<&str> {
+        let view = &self.spawned_session.as_ref()?.view_state;
+        let id = view.window_id.as_deref()?;
+        view.window_instances.iter().any(|window| window.id == id).then_some(id)
+    }
+
     /// 🏠 Only the primary program contributes to the shell history projection.
     pub fn is_primary_session(&self, session: &ActiveSession) -> bool {
         self.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.app.id == session.app.id && owner.instance_id == session.instance_id)
@@ -52,15 +59,10 @@ impl DocumentState {
             if self.session.as_ref().is_some_and(|session| session.view_state.window_instances.iter().any(|window| window.id == window_id)) { return None; }
             return Some(spawned);
         }
-        if window_id == "spawned" { None } else { self.session.as_ref() }
-    }
-
-    /// 🎯️ The unique live session that owns a mounted window and its controller.
-    pub fn mounted_window_action_owner(&self, window_id: &str, controller_id: &str, plugins: &PluginState) -> Option<(String, u32)> {
-        let primary = self.session.as_ref().filter(|session| session.view_state.window_instances.iter().any(|window| window.id == window_id));
-        let spawned = self.spawned_session.as_ref().filter(|session| plugins.space_mode && session.view_state.window_instances.iter().any(|window| window.id == window_id));
-        let session = match exclusive_window_owner(primary.is_some(), spawned.is_some())? { false => primary?, true => spawned? };
-        (session.app.controller_id == controller_id).then(|| (session.plugin_id.clone(), session.instance_id))
+        let dormant_hosted = plugins.space_mode && self.spawned_session.as_ref().is_some_and(|session| {
+            session.view_state.window_instances.is_empty() && session.view_state.focused_window_id.as_deref() == Some(window_id)
+        });
+        if dormant_hosted { None } else { self.session.as_ref() }
     }
 
     /// 🎹 Routes shell input to the focused program. Retired guest addresses cannot select the host.
@@ -84,7 +86,7 @@ impl DocumentState {
     pub fn action_session(&self, action: &ActionDescriptor, plugins: &PluginState) -> Option<&ActiveSession> {
         let requested = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str);
         let spawned = self.spawned_session.as_ref().filter(|_| plugins.space_mode);
-        if requested == Some("spawned") || spawned.is_some_and(|session| requested.is_some_and(|id| session.view_state.window_instances.iter().any(|window| window.id == id))) {
+        if spawned.is_some_and(|session| requested.is_some_and(|id| session.view_state.window_instances.iter().any(|window| window.id == id))) {
             return spawned.filter(|session| session.app.controller_id == action.controller_id);
         }
         if let Some(spawned) = spawned.filter(|session| session.app.controller_id == action.controller_id && self.session.as_ref().is_none_or(|host| host.app.controller_id != action.controller_id)) {
@@ -101,19 +103,19 @@ impl DocumentState {
         }
     }
 
-    /// 📨️ Resolves the declared command owner, preferring a matching program at the input's window.
-    pub fn command_session(&self, owner: &semio_framework::manifest::CommandOwnerAddress, context_window: Option<&str>, plugins: &PluginState) -> Option<&ActiveSession> {
+    /// 📨️ Resolves a declared command owner and requires an exact mount for a window address.
+    pub fn command_session<'a>(&'a self, owner: &semio_framework::manifest::CommandOwnerAddress, window_owner: Option<&'a ActiveSession>, plugins: &PluginState) -> Option<&'a ActiveSession> {
         use semio_framework::manifest::CommandOwnerAddress;
         let matches = |session: &&ActiveSession| match owner {
             CommandOwnerAddress::Os => false,
             CommandOwnerAddress::Plugin { plugin_id } => &session.plugin_id == plugin_id,
             CommandOwnerAddress::App { plugin_id, app_id } | CommandOwnerAddress::Mode { plugin_id, app_id, .. } => &session.plugin_id == plugin_id && &session.app.id == app_id,
         };
-        let spawned = self.spawned_session.as_ref().filter(|_| plugins.space_mode).filter(matches);
-        if let Some(session) = spawned.filter(|session| context_window.is_some_and(|id| id == "spawned" || session.view_state.window_instances.iter().any(|window| window.id == id))) {
-            return Some(session);
+        if let Some(session) = window_owner {
+            return Some(session).filter(matches);
         }
-        self.session.as_ref().filter(matches).or(spawned)
+        self.session.as_ref().filter(matches)
+            .or_else(|| self.spawned_session.as_ref().filter(|_| plugins.space_mode).filter(matches))
     }
 
     pub fn prepare_hot_reload(&mut self, plugins: Vec<ProgramBridgeEntry>, plugins_state: &mut PluginState, directory: &mut DirectoryState) {

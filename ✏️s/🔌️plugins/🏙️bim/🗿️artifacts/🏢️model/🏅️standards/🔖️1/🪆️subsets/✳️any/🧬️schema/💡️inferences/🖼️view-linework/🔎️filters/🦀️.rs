@@ -2,6 +2,7 @@
 //! answers to "is this drawn in this view?"; the view's authored fields only parameterise them, nothing here is stored.
 
 use crate::standards::v1::subsets::any::schema::inferences::plan_linework;
+use semio_framework_geometry::{bulge::BulgeSeg, Point};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::SolidFamily;
 use crate::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanLinework, PlanPolyline, PlanRegion, PlanStyle, PlanText, PlanVertex};
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::view_linework::clip::{clip_ring, clip_segment, Rect};
@@ -93,19 +94,30 @@ pub fn lets_through(snapshot: &ModelSnapshot, view: &View, element: &str, kind: 
     }
 }
 
-fn spans(vertices: &[PlanVertex]) -> Option<(f64, f64, f64, f64)> {
-    vertices.iter().fold(None, |bounds, vertex| match bounds {
-        None => Some((vertex.x, vertex.y, vertex.x, vertex.y)),
-        Some((x0, y0, x1, y1)) => Some((x0.min(vertex.x), y0.min(vertex.y), x1.max(vertex.x), y1.max(vertex.y))),
-    })
+fn spans(vertices: &[PlanVertex], closed: bool) -> Option<(f64, f64, f64, f64)> {
+    let first = vertices.first()?;
+    let (mut x0, mut y0, mut x1, mut y1) = (first.x, first.y, first.x, first.y);
+    let mut from = first;
+    for to in vertices[1..].iter().chain(closed.then_some(first)) {
+        let (ax, ay, bx, by) = if from.bulge == 0.0 {
+            (to.x, to.y, to.x, to.y)
+        } else {
+            let segment = BulgeSeg::new(Point::new(from.x, from.y), Point::new(to.x, to.y), from.bulge);
+            let bounds = segment.bounds();
+            (bounds.x0(), bounds.y0(), bounds.x1(), bounds.y1())
+        };
+        (x0, y0, x1, y1) = (x0.min(ax), y0.min(ay), x1.max(bx), y1.max(by));
+        from = to;
+    }
+    Some((x0, y0, x1, y1))
 }
 
 /// ✂️ The plan primitives that touch the crop rectangle; a primitive is kept whole or dropped, never cut at the rectangle.
 pub fn crop_plan(lines: PlanLinework, rect: &Rect) -> PlanLinework {
-    let touches = |vertices: &[PlanVertex]| spans(vertices).is_some_and(|(x0, y0, x1, y1)| rect.meets(x0, y0, x1, y1));
+    let touches = |vertices: &[PlanVertex], closed| spans(vertices, closed).is_some_and(|(x0, y0, x1, y1)| rect.meets(x0, y0, x1, y1));
     PlanLinework {
-        regions: lines.regions.into_iter().filter(|region: &PlanRegion| touches(&region.outer)).collect(),
-        polylines: lines.polylines.into_iter().filter(|line: &PlanPolyline| touches(&line.vertices)).collect(),
+        regions: lines.regions.into_iter().filter(|region: &PlanRegion| touches(&region.outer, true)).collect(),
+        polylines: lines.polylines.into_iter().filter(|line: &PlanPolyline| touches(&line.vertices, line.closed)).collect(),
         texts: lines.texts.into_iter().filter(|text: &PlanText| rect.contains([text.x, text.y])).collect(),
         bounds: crate::standards::v1::subsets::any::schema::inferences::plan_linework::PlanBounds { min_x: rect.x0, min_y: rect.y0, max_x: rect.x1, max_y: rect.y1 },
         ..lines

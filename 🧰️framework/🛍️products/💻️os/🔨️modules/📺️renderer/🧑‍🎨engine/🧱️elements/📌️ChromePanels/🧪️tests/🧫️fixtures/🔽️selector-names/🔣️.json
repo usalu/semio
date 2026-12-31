@@ -1,5 +1,9 @@
 {
   "locales": ["en", "de"],
+  "distribution": {
+    "hidden": ["framework.settings.driver", "framework.settings.terminology"],
+    "kept": ["framework.settings.appearance", "framework.settings.language"]
+  },
   "ids": [
     "framework.settings.appearance",
     "framework.settings.layout",

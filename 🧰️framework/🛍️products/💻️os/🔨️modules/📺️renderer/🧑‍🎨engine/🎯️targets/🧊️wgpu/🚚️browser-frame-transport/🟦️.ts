@@ -222,9 +222,9 @@ export class BrowserFrameTransport {
   mediaPort(slotToken: string): MediaTransportPort {
     const send = (instanceId: number, operation: BrowserMediaOperation): Promise<BrowserMediaValue> => this.sendMediaOperation(slotToken, instanceId, operation);
     return {
-      submitMediaExport: async (instanceId, port, parentDocumentId, revision) => {
+      submitMediaExport: async (instanceId, port, parentDocumentId, revision, variant = 0) => {
         const slot = this.mediaSlots.get(slotToken);
-        if (!slot?.props.resource || port !== slot.props.resource.outputPort || parentDocumentId !== slot.parentDocumentId || revision !== BigInt(slot.props.revision)) throw new Error("browser-media.owner");
+        if (!slot?.props.resource || port !== slot.props.resource.outputPort || parentDocumentId !== slot.parentDocumentId || revision !== BigInt(slot.props.revision) || variant !== slot.props.resource.variant) throw new Error("browser-media.owner");
         return await send(instanceId, { operation: "submit" }) as Awaited<ReturnType<MediaTransportPort["submitMediaExport"]>>;
       },
       pollMediaExport: async (instanceId, handle) => await send(instanceId, { operation: "poll", handle }) as Awaited<ReturnType<MediaTransportPort["pollMediaExport"]>>,

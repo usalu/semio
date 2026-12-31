@@ -117,6 +117,8 @@ test("releases undelivered and duplicate file holders without freeing a handed-o
   const forgetRetained = transaction.submit(retained);
   assert.ok(forgetRetained);
   assert.equal(transaction.submit(retained), undefined);
+  await assert.rejects(transaction.keep(new Blob([bytes]), control), /byte-file\.already-submitted/u);
+  assert.equal((await store.holders()).length, handoff.holdersBeforeDispatch);
   await transaction.release();
   assert.throws(() => transaction.submit(retained), /byte-file\.unowned-picker-reference/u);
   assert.equal((await store.holders()).length, handoff.holdersAfterCleanup);

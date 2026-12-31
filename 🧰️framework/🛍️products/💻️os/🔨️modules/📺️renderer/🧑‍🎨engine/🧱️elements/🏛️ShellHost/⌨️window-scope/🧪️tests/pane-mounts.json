@@ -61,5 +61,21 @@
       "check": "missing",
       "accepted": false
     }
-  ]
+  ],
+  "preview": {
+    "issued": "model",
+    "focused": "outline",
+    "mounted": [
+      "model",
+      "outline"
+    ],
+    "remaining": [
+      "outline"
+    ],
+    "events": [
+      "show:model",
+      "drop:model"
+    ],
+    "noWindow": null
+  }
 }

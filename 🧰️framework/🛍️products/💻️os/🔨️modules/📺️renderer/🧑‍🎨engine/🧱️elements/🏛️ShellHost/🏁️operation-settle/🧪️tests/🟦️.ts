@@ -1,7 +1,8 @@
 /** 🏁️ Operation-settle laws: a Vitest suite (fake timers with `advanceTimersByTimeAsync`), owned by the React renderer Vitest config. Run it with `repo test-file`; `bun test` cannot run it. */
 import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
-import {backgroundWorkOvertakenV1,createOperationSettleV1,runFollowUpUntilSettledV1} from "../🟦️.ts";
+import {createOperationSettleV1,runFollowUpUntilSettledV1} from "../🟦️.ts";
+import {backgroundWorkOvertakenV1} from "../background-fault.ts";
 
 afterEach(()=>vi.useRealTimers());
 const completion=()=>({instanceId:fixture.instanceId,operation:BigInt(fixture.operation),revision:BigInt(fixture.revision)});

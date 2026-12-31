@@ -66,7 +66,7 @@ function harness(currentOwner = true) {
       onAction: async (action: unknown) => { cancellations.push(action); return { kind: "applied", inputSeq: 0 }; },
       actionOrigin: undefined,
       hostWindowId: undefined,
-      core: { uiLocaleRef: { current: "en" }, localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text), isViewerReadOnlyFault: () => false, isMutationRejectedFault: () => false },
+      core: { documentTransferRef: { current: null }, uiLocaleRef: { current: "en" }, localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text), isViewerReadOnlyFault: () => false, isMutationRejectedFault: () => false },
       applied: () => outcomeOf({ kind: "applied", inputSeq: entry.provenance.inputSeq }),
       refuse: (reason: InputRefusalReasonV1, detail?: string, _notified?: boolean, diagnostic?: Parameters<typeof inputRefusedV1>[3], _draft?: unknown, level?: string) => { refusalLevels.push(level ?? "warning"); return outcomeOf(inputRefusedV1(entry.provenance.inputSeq, reason, detail, diagnostic)); },
       refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),

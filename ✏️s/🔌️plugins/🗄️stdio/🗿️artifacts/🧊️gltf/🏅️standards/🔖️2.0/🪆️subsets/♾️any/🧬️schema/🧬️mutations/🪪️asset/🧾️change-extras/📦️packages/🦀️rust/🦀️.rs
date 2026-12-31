@@ -26,7 +26,7 @@ pub mod standards {
                         pub mod change_document_extension_data;
                         #[path = "../../../../📃️document/📝️change-extras/🦀️.rs"]
                         pub mod change_document_extra_data;
-                        #[path = "../../../../📃️document/🧩️omitted-glb/🦀️.rs"]
+                        #[path = "../../../../📃️document/🗜️omitted-glb/🦀️.rs"]
                         pub mod change_omitted_opaque_glb_chunks;
                         #[path = "../../../../🕸️mesh/🧩️change-extensions/🦀️.rs"]
                         pub mod change_mesh_extension_data;

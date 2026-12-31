@@ -36,7 +36,7 @@ def closure(d):
         if man(x) is None:miss.append(x);continue
         seen.add(x);st+=kids(x)
     return seen,miss
-rows=[l.rstrip('\n').split('\t') for l in open(T+'/hub-component-projects-2026-12-31.txt') if l.strip()]
+rows=[l.rstrip('\n').split('\t') for l in open(sys.argv[1] if len(sys.argv)>1 else T+'/hub-component-projects-2026-12-31.txt') if l.strip()]
 use=collections.defaultdict(list);missing=set()
 for name,root in rows:
     c,m=closure(root);missing|=set(m)

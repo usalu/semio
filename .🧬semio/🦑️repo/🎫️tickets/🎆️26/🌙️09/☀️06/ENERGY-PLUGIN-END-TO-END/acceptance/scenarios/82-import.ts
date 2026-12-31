@@ -2,17 +2,43 @@ import {copyFileSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {example, panel, shows, text, until, type Context, type Scenario} from "../lib.ts";
 import {command, download, energyModel, fresh, language, openFile} from "../files.ts";
+import {control, host, pick} from "../model.ts";
+import fixture from "../gbxml-opening-observation.json" with {type: "json"};
+import {withOmittedEpjsonDoor, withOmittedIdfDoor, type EnergyPlusOpening} from "../energyplus-opening-fixture.ts";
+import {openingReceipt, observedDoorPreview, retainsImportedDoor, sameImportedDoor, withOmittedGbxmlOpening} from "../gbxml-opening-observation.ts";
 
-const NOTICE = /Opened with \d+ skipped or approximated entries/u;
+const openingAlert = (context: Context) => context.page.locator(`[data-semio-transient-notice][data-notice-code="${fixture.noticeCode}"]`).last();
+const doorInWorld = async (context: Context, selected = false): Promise<string | null> => {
+  const viewport = host(context);
+  const read = (name: string) => viewport.getAttribute(name, {timeout: 3000}).then((value: string | null) => JSON.parse(value ?? "null"));
+  const [meshes, instances, selection] = await Promise.all([
+    read("data-meshes-json"), read("data-instances-json"), selected ? read("data-selection-json") : undefined,
+  ]);
+  return observedDoorPreview(meshes, instances, selection);
+};
+
+async function clearOpeningAlert(context: Context): Promise<void> {
+  const alert = openingAlert(context);
+  if (await alert.isVisible()) await alert.getByRole("button").last().click({timeout: 5000});
+  await alert.waitFor({state: "hidden", timeout: 5000});
+}
+
+const receivedOpenings = (context: Context, locale: "en" | "de", omitted?: string) => until(async () => {
+  const alert = openingAlert(context);
+  if (!await alert.isVisible()) return false;
+  const message = await alert.innerText({timeout: 1000});
+  return openingReceipt(message, locale, Number(omitted !== undefined)) && (!omitted || message.includes(omitted));
+}, 20_000, 100);
 const tree = async (context: Context) => (await panel(context, "artifact")).map(row => row.text).join(" | ");
 const holds = async (context: Context, names: string[]) => Boolean(await until(async () => {const rows = await tree(context); return names.every(name => rows.includes(name));}, 60_000, 500));
 
 /** 🔂️ Opens one fixture and checks the content it must bring. */
 async function opens(context: Context, label: string, path: string, names: string[], notice: boolean): Promise<void> {
+  if (notice) await clearOpeningAlert(context);
   const refused = await openFile(context, path);
   context.check(`${label} accepted by the file dialog`, !refused, refused ?? "");
+  if (notice) context.check(`${label} notice`, await receivedOpenings(context, "en"));
   context.check(`${label} opens`, await holds(context, names), (await tree(context)).slice(0, 250));
-  if (notice) context.check(`${label} notice`, await shows(context, NOTICE, 20_000), (await text(context)).match(/Opened with[^\n]{0,200}/u)?.[0] ?? "no notice");
   await context.shot(label);
 }
 
@@ -43,14 +69,11 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
   const qualified = join(context.out, "qualified-two-rooms.gbxml");
   const originalXml = readFileSync(imperial, "utf8");
   writeFileSync(qualified, originalXml.replace("<gbXML ", '<building:gbXML xmlns:building="http://www.gbxml.org/schema" ').replace("</gbXML>", "</building:gbXML>"));
-  const previousWarning = context.page.locator('[data-semio-transient-notice][data-notice-code="energy.import.report"]');
-  if (await previousWarning.isVisible()) await previousWarning.getByRole("button").last().click({timeout: 5000});
   await opens(context, "qualified gbXML", qualified, ["a-south", "South window"], true);
   for (const [label, orderMark, bigEndian] of [
     ["UTF-16LE gbXML", [0xff, 0xfe], false],
     ["UTF-16BE gbXML", [0xfe, 0xff], true],
   ] as const) {
-    if (await previousWarning.isVisible()) await previousWarning.getByRole("button").last().click({timeout: 5000});
     const encoded = Buffer.from(originalXml.replace("UTF-8", "UTF-16"), "utf16le");
     if (bigEndian) encoded.swap16();
     const path = join(context.out, bigEndian ? "two-rooms-be.gbxml" : "two-rooms-le.gbxml");
@@ -58,6 +81,29 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
     await opens(context, label, path, ["a-south", "South window"], true);
   }
 
+  const importedDoor = await until(() => doorInWorld(context), 30_000, 250);
+  if (context.check("gbXML door appears in the 3D preview", importedDoor)) await context.shot("gbxml-door");
+  const selectedDoor = importedDoor && await pick(context, `d${importedDoor.value}`, "door.name");
+  const inspector = selectedDoor && await control(context, "door.name");
+  const selectedInWorld = inspector && await until(async () => await doorInWorld(context, true) === importedDoor?.value, 15_000, 250);
+  context.check("gbXML door selection reaches the matching inspector", inspector && selectedInWorld && (await inspector.innerText()).includes(fixture.doorName));
+
+  const file = await download(context, () => command(context, "export-model", [{id: "format", label: /^(File format|Dateiformat)$/u, value: "JSON", option: true}]));
+  const originalDoorDocument = file && JSON.parse(file.text);
+  const retained = importedDoor && retainsImportedDoor(originalDoorDocument, importedDoor.value);
+  context.check("native JSON keeps the imported door outline", retained);
+  let restored = false;
+  let sameDoor = false;
+  if (retained && file && importedDoor && await example(context, /bestest[ -]?600\b/iu) !== null && await holds(context, ["South Window West"])) {
+    const refused = await openFile(context, file.path);
+    restored = !refused && Boolean(await until(async () => await doorInWorld(context) === importedDoor.value, 30_000, 250));
+    if (restored) {
+      const reopened = await download(context, () => command(context, "export-model", [{id: "format", label: /^(File format|Dateiformat)$/u, value: "JSON", option: true}]));
+      sameDoor = !!reopened && sameImportedDoor(originalDoorDocument, JSON.parse(reopened.text), importedDoor.value);
+    }
+  }
+  context.check("native JSON restores the same door preview", restored);
+  context.check("native JSON preserves ordered door geometry and references after reopening", sameDoor);
   const before = await tree(context);
   const rootCases = JSON.parse(readFileSync(energyModel("io", "import", "deserializers", "artifacts", "xml", "1.0", "gbxml", "tests", "fixtures", "root-route.json"), "utf8")) as {kind: string; xml: string; accepted: boolean}[];
   for (const kind of ["nested root lookalike", "foreign default namespace"]) {
@@ -83,14 +129,57 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
   const malformedCode = "energy.import.malformed-gbxml";
   const malformed = malformedLaw.cases.find((row: {encoding: string; code: string}) => row.encoding === "utf8" && row.code === malformedCode);
   if (!malformed) throw Error("Missing malformed gbXML browser fixture");
+  const foreignJson = join(context.out, "foreign-wrapper.json");
+  writeFileSync(foreignJson, JSON.stringify({
+    schema: "energy.model.example", model: nativeModel, referencedModel: null, weatherLink: null, portableWeather: null,
+    Building: {"Unrelated building": {}},
+  }));
+  const jsonLaw = JSON.parse(readFileSync(energyModel("editor", "tests", "natural-file-law", "native-json-refusal.json"), "utf8")) as {
+    labels: Record<string, Record<"en" | "de", string>>;
+    cases: {id: string; text: string; code: string}[];
+  };
+  const jsonRefusals = ["duplicate fields", "incomplete model", "foreign array"].map(id => {
+    const row = jsonLaw.cases.find(item => item.id === id);
+    if (!row) throw Error("Missing JSON refusal fixture " + id);
+    const path = join(context.out, "json-" + id.replaceAll(" ", "-") + ".json");
+    writeFileSync(path, row.text);
+    return {...row, path};
+  });
+  const foreignJsonCode = "energy.import.not-energy-json";
+  const foreignJsonAlert = context.page.locator(`[data-semio-transient-notice][data-notice-code="${foreignJsonCode}"]`);
   const malformedPath = join(context.out, "invalid-building.gbxml");
   writeFileSync(malformedPath, malformed.xml);
   const malformedAlert = context.page.locator(`[data-semio-transient-notice][data-notice-code="${malformedCode}"]`);
+  const omittedOpening = join(context.out, "gbxml-omitted-opening.gbxml");
+  writeFileSync(omittedOpening, withOmittedGbxmlOpening(originalXml));
+  const energyPlus = JSON.parse(readFileSync(energyModel("editor", "tests", "natural-file-law", "opening-receipt.json"), "utf8")).energyPlus as EnergyPlusOpening;
+  const omittedEpjson = join(context.out, "epjson-omitted-opening.epjson");
+  const omittedIdf = join(context.out, "idf-omitted-opening.idf");
+  writeFileSync(omittedEpjson, withOmittedEpjsonDoor(readFileSync(epjson, "utf8"), energyPlus));
+  writeFileSync(omittedIdf, withOmittedIdfDoor(readFileSync(idf, "utf8"), energyPlus));
   for (const locale of ["en", "de"] as const) {
     if (!await language(context, locale) ||
         !await until(async () => await context.page.locator("html").getAttribute("lang") === locale, 10_000, 250)) {
       throw Error("Could not select language for the gbXML refusal check: " + locale);
     }
+    for (const [format, path, retained] of [
+      ["epJSON", omittedEpjson, [energyPlus.epjsonHost, energyPlus.epjsonOpening]],
+      ["IDF", omittedIdf, ["ZONE ONE", energyPlus.idfHost]],
+    ] as const) {
+      await clearOpeningAlert(context);
+      const refused = await openFile(context, path);
+      context.check(`${locale}: ${format} names and counts the skipped door`,
+        !refused && await receivedOpenings(context, locale, energyPlus.omittedName));
+      context.check(`${locale}: ${format} keeps supported geometry after skipping a door`,
+        await holds(context, [...retained]) && !(await tree(context)).includes(energyPlus.omittedName));
+    }
+    await clearOpeningAlert(context);
+    const omissionRefusal = await openFile(context, omittedOpening);
+    context.check(`${locale}: gbXML names and counts the skipped opening`,
+      !omissionRefusal && await receivedOpenings(context, locale, fixture.omittedOpening.name));
+    context.check(`${locale}: gbXML keeps supported openings after skipping an opening`,
+      await holds(context, ["a-south", "South window"]) &&
+      !!await until(() => doorInWorld(context), 30_000, 250) && !(await tree(context)).includes(fixture.omittedOpening.name));
     if (await malformedAlert.isVisible()) await malformedAlert.getByRole("button").last().click({timeout: 5000});
     await malformedAlert.waitFor({state: "hidden", timeout: 5000});
     if (!await holds(context, ["a-south", "South window"])) throw Error("The authored gbXML model is missing before the refusal check");
@@ -100,6 +189,22 @@ export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSO
     const localized = malformedAlert.filter({hasText: malformedLaw.labels[malformedCode][locale]});
     context.check(`${locale}: malformed gbXML refusal is localized`, await localized.waitFor({state: "visible", timeout: 20_000}).then(() => true, () => false));
     context.check(`${locale}: malformed gbXML leaves model intact`, await tree(context) === model);
+    if (await foreignJsonAlert.isVisible()) await foreignJsonAlert.getByRole("button").last().click({timeout: 5000});
+    await foreignJsonAlert.waitFor({state: "hidden", timeout: 5000});
+    const rejectedJson = await openFile(context, foreignJson);
+    const typedJson = foreignJsonAlert.filter({hasText: jsonLaw.labels[foreignJsonCode]![locale]});
+    context.check(`${locale}: foreign native JSON is refused with its own notice`, !rejectedJson && await typedJson.waitFor({state: "visible", timeout: 20_000}).then(() => true, () => false));
+    context.check(`${locale}: foreign native JSON leaves the current model intact`, await tree(context) === model);
+    for (const row of jsonRefusals) {
+      const current = context.page.locator(`[data-semio-transient-notice][data-notice-code="${row.code}"]`);
+      if (await current.isVisible()) await current.getByRole("button").last().click({timeout: 5000});
+      await current.waitFor({state: "hidden", timeout: 5000});
+      const rejected = await openFile(context, row.path);
+      const message = current.filter({hasText: jsonLaw.labels[row.code]![locale]});
+      context.check(`${locale}: JSON ${row.id} shows its localized refusal`,
+        !rejected && await message.waitFor({state: "visible", timeout: 20_000}).then(() => true, () => false));
+      context.check(`${locale}: JSON ${row.id} leaves the current model intact`, await tree(context) === model);
+    }
   }
   await context.shot("refused");
   if (await malformedAlert.isVisible()) await malformedAlert.getByRole("button").last().click({timeout: 5000});

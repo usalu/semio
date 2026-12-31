@@ -162,9 +162,10 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ me
     if (!node) return;
     const pane = menuOwner();
     if (!pane) return;
-    const owner = pane.dataset.windowFocusOwner ?? `menu-owner-${++nextWindowFocusOwner}`;
-    pane.dataset.windowFocusOwner = owner;
-    node.dataset.windowFocusOwner = owner;
+    const inherited = pane.closest<HTMLElement>("[data-window-focus-portal-owner]")?.dataset.windowFocusPortalOwner;
+    const owner = inherited ?? pane.dataset.windowFocusOwner ?? `menu-owner-${++nextWindowFocusOwner}`;
+    if (!inherited) pane.dataset.windowFocusOwner = owner;
+    node.dataset.windowFocusPortalOwner = owner;
   }, [menuOwner]);
   reactHostPort.useLayoutEffect(() => {
     if (!open) {

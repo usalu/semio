@@ -1,0 +1,6 @@
+{
+  "scope": {"document": "document-a", "generation": 7, "pick": "pick-1"},
+  "operation": "mutation-1",
+  "bytes": "catalog mesh fixture",
+  "events": ["admit", "bind", "secure", "accepted", "persisted"]
+}

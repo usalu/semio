@@ -1,3 +1,4 @@
+import { wgpuNaturalBackgroundLiveV1 } from "../../📥️natural-action-lane/🟦️.ts";
 import { collectWgpuOpeningTurns, createWgpuActorTimers, registerWgpuActorTimers, wgpuOpeningTimerQuiet } from "../../⏱️timers/🟦️.ts";
 /** 🔌️ The plugin handle: app creation and destruction, actions, rendering, codec access and disposal.
  *
@@ -24,11 +25,12 @@ import { globalInstanceIds } from "./🧰️module-instance-ids/🟦️.ts";
 import { createClosedPluginInstances, PluginHandleRetirementError } from "../../../../../🧱️elements/🔌️PluginRuntime/🪢️handle-scope/detached-retirement.ts";
 
 /** 🧷️ Assembles the plugin handle over the closure state of the earlier groups. */
-export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, retireInvocations, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, linkedReads }: { readonly pluginId: string; readonly linkedReads?: { admit(instanceId: number, pluginId: string, appId: string): void; retire(instanceId: number): void } } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor" | "retireInvocations"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, retireInvocations, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, naturalLanes, naturalSender, linkedReads }: { readonly pluginId: string; readonly naturalSender?: WgpuPluginHandle["sendNaturalSourceAction"];  readonly linkedReads?: { admit(instanceId: number, pluginId: string, appId: string): void; retire(instanceId: number): void } } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects" | "naturalLanes"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor" | "retireInvocations"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
   const downloadListeners = new Set<(instanceId: number) => void>();
   const timerOwners = new Map<number, () => void>();
   const closedInstances = createClosedPluginInstances();
   const handle: WgpuPluginHandle = {
+    ...(naturalSender ? { sendNaturalSourceAction: naturalSender } : {}),
     pluginId,
     manifest,
     packageId,
@@ -59,7 +61,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
         const execute = executeFor(actorId);
         const activation = lifecycle.activation;
         const live = () => {
-          if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId || lifecycleByInstance.get(instanceId) !== lifecycle) return false;
+          if (!wgpuNaturalBackgroundLiveV1(actorIdByInstance.get(instanceId) === actorId && lifecycleByInstance.get(instanceId) === lifecycle, state.disposing, closingInstances.has(instanceId), naturalLanes.retiring(instanceId))) return false;
           try { activation.assertActive(); return true; } catch { return false; }
         };
         const timers = createWgpuActorTimers(live, id => deliverTimer(instanceId, actorId, activation, id), error => { if (live()) turnOutcomes.push({ instanceId, error }); });
@@ -112,15 +114,18 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       if (previous) return previous;
       const actorId = closedInstances.actorFor(instanceId) ?? actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
+      const naturalRetirement = naturalLanes.retire(instanceId);
+      void naturalRetirement.catch(() => {});
       closingInstances.add(instanceId);
       retireInvocations(instanceId);
       const retirement = Promise.resolve().then(() => closedInstances.release(instanceId, actorId, async () => {
-        linkedReads?.retire(instanceId);
-        timerOwners.get(instanceId)?.();
-        timerOwners.delete(instanceId);
         const opening = openingInstances.get(instanceId);
         await opening?.then(() => {}, () => {});
         if (actorIdByInstance.get(instanceId) !== actorId) throw new Error("plugin-retirement.owner-changed");
+        await naturalRetirement;
+        linkedReads?.retire(instanceId);
+        timerOwners.get(instanceId)?.();
+        timerOwners.delete(instanceId);
         retireWgpuDownloads(instanceId);
         retireHostDocumentEffects(instanceId);
         channelByInstance.get(instanceId)?.dispose();

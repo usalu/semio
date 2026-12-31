@@ -1,4 +1,10 @@
 use super::*;
+use semio_framework_value::retirement::controlled::ControlledRetirement;
+use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
+const FOLD_BATCH_MAXIMUM_ITEMS: usize = HistoryFoldJob::<()>::ORIGINAL_MAXIMUM_BATCH_ITEMS;
+const FOLD_BATCH_ITEM_COPY_BYTES: usize = HistoryFoldJob::<()>::TEST_BATCH_ITEM_COPY_BYTES;
+const FOLD_BATCH_ITEM_CAPACITY_BYTES: usize = HistoryFoldJob::<()>::TEST_BATCH_ITEM_CAPACITY_BYTES;
+const FOLD_BATCH_ITEM_RELEASE_BYTES: usize = HistoryFoldJob::<()>::TEST_BATCH_ITEM_RELEASE_BYTES;
 use semio_framework_value_native_owned::native_decoding::{OriginalWorkAuthority,OriginalWorkRecipient,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalSourceTurnIdentity,OriginalConstructionAuthority,OriginalConstructionRecipient,OriginalConstructionGrant,OriginalConstructionGrantComplete,OriginalConstructionAccept,OriginalConstructionAcceptComplete};
 struct Physical{left:RetainedCloneGrant,submitted:RetainedCloneProgress}
 fn debit(g:&mut RetainedCloneGrant,p:RetainedCloneProgress){assert!(p.fits(*g));g.maximum_items-=p.copied_items;g.maximum_copy_bytes-=p.copied_bytes;g.maximum_capacity_bytes-=p.retained_capacity_bytes;g.maximum_release_bytes-=p.released_bytes;}

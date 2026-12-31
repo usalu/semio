@@ -250,7 +250,7 @@ pub async fn encode_app_command(command: &AppCommand) -> Result<PagedCommand, se
             out.varint(*seq)?;
             out.varint(*operation)?;
         }
-        AppCommand::SubmitMediaExport { seq, port, expected_parent_document_id, expected_base_revision, checkpoint_id } => {
+        AppCommand::SubmitMediaExport { seq, port, expected_parent_document_id, expected_base_revision, checkpoint_id, variant } => {
             out.byte(37)?;
             out.varint(*seq)?;
             out.string(port)?;
@@ -258,6 +258,7 @@ pub async fn encode_app_command(command: &AppCommand) -> Result<PagedCommand, se
             out.varint(*expected_base_revision)?;
             out.byte(u8::from(checkpoint_id.is_some()))?;
             if let Some(id)=checkpoint_id{out.string(id)?;}
+            out.varint(u64::from(*variant))?;
         }
         AppCommand::PollMediaExport { seq, handle } | AppCommand::CancelMediaExport { seq, handle } | AppCommand::TakeMediaExportChunk { seq, handle } => {
             let tag = match command {

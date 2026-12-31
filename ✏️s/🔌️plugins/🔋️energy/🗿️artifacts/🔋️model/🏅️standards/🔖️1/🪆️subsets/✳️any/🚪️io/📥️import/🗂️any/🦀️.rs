@@ -3,7 +3,7 @@
 use crate::snapshot::EnergyModelSnapshot;
 use semio_framework_diagnostic::notice::Noticed;
 use semio_framework_diagnostic::{TextError, TextSpan};
-use semio_framework_pack_json::Value;
+use semio_framework_pack_json::{JsonError, Value};
 use semio_framework_value::ValueRefusalKind;
 
 /// 🚧️ The failure of the recognized Energy file format.
@@ -11,6 +11,9 @@ use semio_framework_value::ValueRefusalKind;
 pub enum ImportError {
     NotUtf8(std::str::Utf8Error),
     NotGbxml,
+    NotEnergyJson,
+    MalformedJson(JsonError),
+    InvalidJsonModel(TextError),
     Gbxml(TextError),
     Idf(crate::idf::IdfImportError),
     Text(TextError),
@@ -21,8 +24,10 @@ impl std::fmt::Display for ImportError {
         match self {
             Self::NotUtf8(error) => write!(formatter, "invalid UTF-8: {error}"),
             Self::NotGbxml => formatter.write_str("the XML root element is not gbXML"),
+            Self::NotEnergyJson => formatter.write_str("the JSON schema does not identify an Energy model"),
+            Self::MalformedJson(error) => write!(formatter, "{error}"),
             Self::Idf(error) => write!(formatter, "{error}"),
-            Self::Gbxml(error) | Self::Text(error) => write!(formatter, "{error}"),
+            Self::Gbxml(error) | Self::InvalidJsonModel(error) | Self::Text(error) => write!(formatter, "{error}"),
         }
     }
 }
@@ -40,7 +45,7 @@ pub fn deserialize_json(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, Te
 }
 
 fn deserialize_json_value(document: &Value) -> Result<Noticed<EnergyModelSnapshot>, TextError> {
-    if crate::epjson::is_epjson(document) {
+    if document.get("schema").is_none() && crate::epjson::is_epjson(document) {
         return crate::epjson::deserialize(document);
     }
     crate::json::deserialize_value(document).map(Noticed::plain)
@@ -62,11 +67,15 @@ pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, I
         return deserialize_gbxml(bytes);
     }
     let text = std::str::from_utf8(bytes).map_err(ImportError::NotUtf8)?;
-    match text.trim_start_matches('\u{feff}').trim_start().chars().next() {
+    let head = text.trim_start_matches('\u{feff}').trim_start();
+    match head.chars().next() {
         Some('<') => deserialize_gbxml(bytes),
-        Some('{') => {
-            let document = crate::json::parse_json_text(text).map_err(|error| ImportError::Text(refused(error.to_string())))?;
-            deserialize_json_value(&document).map_err(ImportError::Text)
+        first if matches!(first, Some('{' | '[' | '"' | '-' | '0'..='9')) || matches!(head.trim_end(), "true" | "false" | "null") => {
+            let document = crate::json::parse_json_text(text).map_err(ImportError::MalformedJson)?;
+            if document.as_object().is_none() || document.get("schema").is_some_and(|schema| schema.as_str() != Some(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA)) {
+                return Err(ImportError::NotEnergyJson);
+            }
+            deserialize_json_value(&document).map_err(ImportError::InvalidJsonModel)
         }
         _ => crate::txt::deserialize_text(bytes, text),
     }

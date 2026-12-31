@@ -39,3 +39,16 @@ g1-m21's `generateTripleSphereCut` and `generateOverlappingTransverseCut` know n
 - `stage-reach.py`: clean (contract, rust, native, worktree 0). It asks to **land in 3 steps** (new fixtures first). Its list of 30 Dec 22:33 names older texts held unsent for these paths (g1-m22 `placed`, g1-m10 sphere, analytic and cylinder test, g1-m21 analytic): no stop, look before landing.
 - Tests: **queued, not run**: `light-keeper.py`, job `solid-cut-whole-stage-1bc95a1f-1798693339072`, all 38 test files of S and D (with S`🧪️tests`). It is not in `light-turns/order`, so it waits behind about 30 jobs; to repair live it should be put to the front by fast-landings.
 - Not run: the app itself, Rust, anything outside S and D's tests.
+
+## The two red files of the test run of 19:38 (read, 20:00; nothing changed, nothing queued)
+
+Paths as above. **The stage is stale as a whole: do not land it.** Its 7 changed files all have newer text on live (g1-m21 and g1-m16, 17:09 to 17:38); it would overwrite today's work of both.
+
+| Red | Cause | Whose |
+|---|---|---|
+| S`🧪️tests/placed.test.ts` (2 of 10); the file is not in the stage, so live's text ran | g1-m16 rewrote the expectation (17:12 to 17:47): an unsupported B-rep now falls back to the mesh. The stage's S`🧩️placed/🟦️.ts` still throws (`:670`, `:184`); live's text of g1-m16 does not | expectation overtaken by newer text of g1-m16 |
+| D`🪈️cylinder/🧪️tests/🟦️.test.ts:161` (stage copy, `radius: 2`) | the stage's sphere path accepts a contour anywhere from 0.49 to 1 of the disk radius (D`📐️conic/🟦️.ts:79`); contour 1 against radius 2 is 0.5 | our join, and a real difference of two authors |
+
+The second one in detail: g1-m10 wrote the test for g1-m10's analytic, which compares the contour strictly (`corroborates`). The stage took g1-m10's test with g1-m21's `sphericalCap`, which only asks the loose disk matcher. The sentence above that spheres "compare already" was **wrong**. g1-m21 then changed the expectation on live to `radius: 3` (17:17; 0.33 falls below 0.49). Live's analytic has `corroborates` for spheres again (`:92`, g1-m16 17:17), so live rejects 2 and 3 (inferred, not run).
+
+The two new fixtures of the stage are read by no live file any more. Proposal: withdraw the stage; mend nothing in it. The comparison `solid-cut-two-live-CHECK-ONLY-stage` (waiting, 0 tries) tells whether live is green on both files. For the authors, later: whether `matchesBand`'s 0.49 is meant for full spheres.

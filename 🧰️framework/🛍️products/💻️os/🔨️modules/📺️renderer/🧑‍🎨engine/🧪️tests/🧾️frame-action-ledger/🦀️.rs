@@ -261,9 +261,11 @@ fn the_ledger_is_the_runtimes_and_no_frame_candidate_owns_one() {
     }
     assert!(!RENDERER_SOURCE().contains("deferred_actions.pop_front()"), "no close ladder retires a user's commit as a retirement unit");
     let superseded = FRAME_JOB_SOURCE().split("AppFrameTransactionStep::Superseded => {").nth(1).expect("superseded frame arm");
-    let discard = superseded.find("transaction.discard_presented_input_candidate(&self.runtime)").expect("exact external input witness return");
-    let drop = superseded.find("self.phase = ActiveFramePhase::Terminal;").expect("plain frame candidate drop");
-    assert!(discard < drop, "a superseded candidate returns its external input witness before the action-free candidate is dropped");
+    let branch = superseded.split("AppFrameTransactionStep::Fault =>").next().unwrap();
+    let discard = branch.find("if !transaction.discard_presented_input_candidate(&self.runtime)").expect("exact external input witness return");
+    let retire = branch.find("self.retiring_phase = Some(std::mem::replace(&mut self.phase, ActiveFramePhase::Terminal))").expect("transfer to retained retirement");
+    assert!(discard < retire && branch[discard..retire].contains("return ActiveFrameStep::Pending;"), "the candidate stays active until its external input witness has been returned");
+    assert!(FRAME_JOB_SOURCE().contains("match retire_active_phase(phase,"), "the retained close ladder advances separately");
 }
 
 /// 🧹️ A STALE world3d draw rebuild is closed, never recorded as a frame fault.

@@ -92,3 +92,26 @@ fn retained_input_refusal_settlement_obeys_the_shared_draft_disposition_law() {
     }
     assert!(RETAINED_INPUT_RECEIPTS.with(|cell| cell.borrow().slots.iter().all(Option::is_none)));
 }
+
+/// 🪟️ Duplicate row keys resolve only inside the requested retained window.
+#[test]
+fn row_controls_stay_with_their_window_when_row_keys_repeat() {
+    for (window, control, witness) in [("a-row-owner", "first-control", 9811), ("z-row-owner", "second-control", 9812)] {
+        let records = serde_json::json!([
+            {"id":0,"key":"root","component":{"type":"container"},"layout":{"kind":"stack","axis":"vertical","gap":"none","padding":{"all":"none"},"align":"stretch","justify":"start","grow":true,"wrap":false},"style":{},"activity":"idle","accessibility":{},"children":[1]},
+            {"id":1,"key":"shared-row","component":{"type":"treeItem","label":"Row"},"layout":{"kind":"leaf","width":"fill","height":"hug"},"style":{},"activity":"idle","accessibility":{},"children":[2]},
+            {"id":2,"key":control,"component":{"type":"input","kind":"text","value":""},"layout":{"kind":"leaf","width":"fill","height":"hug"},"style":{},"activity":"idle","accessibility":{}}
+        ]);
+        let rows = records.as_array().unwrap();
+        let header = ui_contract::UiDocumentLeaseHeader { generation: 1, surface: ui_contract::SurfaceId::try_from(window).unwrap(), revision: ui_contract::UiRevision(1), root: ui_contract::UiNodeId(0), layout_epoch: 1, node_count: rows.len() };
+        let mut document = semio_ui_retained_tree::tree::UiDocumentTree::new(header).unwrap();
+        for row in rows { document.try_upsert_record(serde_json::from_value(row.clone()).unwrap()).unwrap(); }
+        publish_presented_document(window, 1, witness, "fixture", document);
+    }
+    let row = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_row_controls("z-row-owner", "shared-row").unwrap();
+    assert_eq!(row.window_id, "z-row-owner");
+    assert_eq!(row.controls[0].key, "second-control");
+    assert!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_row_controls("missing-row-owner", "shared-row").is_none());
+    retire_presented_document("a-row-owner");
+    retire_presented_document("z-row-owner");
+}

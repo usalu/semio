@@ -22,7 +22,7 @@ try{for(const [name,type] of Object.entries({chromium,webkit})){
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('[data-action="specular-csv"]').click()]);
   assert.equal(download.suggestedFilename(),'semio-acoustic-specular.csv');
   const csv=csvParse(Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8'));
-  assert.equal(csv.length,7);assert.equal(csv[0].model,'specular');assert.equal(csv[0]['frequency (Hz)'],'');assert.equal(csv[1]['frequency (Hz)'],'125');assert.ok('Ts (ms)' in csv[0]);
+  assert.equal(csv.length,7);assert.equal(csv[0].model,'specular');assert.equal(csv[0]['frequency (Hz)'],'');assert.equal(csv[0].band,'broadband');assert.ok(csv.slice(1).every(row=>row.band==='octave'));assert.equal(csv[1]['frequency (Hz)'],'125');assert.ok('Ts (ms)' in csv[0]);
 
   const heading = page.locator('[data-path="receiver.heading"]');
   await heading.fill('90');

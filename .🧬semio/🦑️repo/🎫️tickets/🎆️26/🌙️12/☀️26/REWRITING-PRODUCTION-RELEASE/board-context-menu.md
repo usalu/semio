@@ -1,0 +1,3 @@
+# Rewriting Board2d context menu
+
+The shared Board2d host already issues board2d menu requests with the actual surface and hit IDs. Rewriting now supplies the side and selected IDs to localized rule actions, and the Before board classifies selected IDs against the composed working graph and emits batched nodeDelete/edgeDelete events through applyBoardEvents. The After board exposes no editing actions. The existing Rust context menu test now uses board2d and asserts action arguments. The dispatcher and board projection are being implemented concurrently; this change has not been compiled or run against a candidate, and browser cycle acceptance remains outstanding.

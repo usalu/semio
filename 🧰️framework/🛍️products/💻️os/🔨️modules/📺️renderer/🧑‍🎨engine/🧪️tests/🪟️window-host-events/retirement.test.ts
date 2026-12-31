@@ -1,3 +1,4 @@
+import { createWindowMountRegistryV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/mount.ts";
 /** 🧹️ The canvas close boundary delivers one event to the still-mounted pane. */
 import { renderHook } from "@testing-library/react";
 import { Mode } from "@semio-tech/ui-react";
@@ -26,6 +27,8 @@ test("retires the exact closing pane before clearing its registers", async () =>
   const ref = <T>(current: T) => ({ current });
   const session = { pluginId: "draw", app: { id: "edit", controllerId: "draw", modes: [{ id: "edit", label: "Edit" }] }, instanceId: 1, viewState: {} };
   const effectiveModeLayout = { kind: "stack", children: fixture.windows.map(instanceId => ({ kind: "window", windowKindId: "canvas", instanceId })) };
+  const mountedWindowOwnersRef = createWindowMountRegistryV1();
+  mountedWindowOwnersRef.reconcile(new Set(fixture.windows));
   const events: unknown[] = [];
   const onAction = vi.fn(async (action: unknown) => { events.push(action); });
   const dispatch = vi.fn((action: { type: string }) => { events.push(action.type); });
@@ -33,7 +36,7 @@ test("retires the exact closing pane before clearing its registers", async () =>
     hostMode: false, initialExampleReady: true, uiLocale: "en", uiTerminology: "native",
     session, sessionRef: ref(session), effectiveModeLayout, effectiveModeLayoutRef: ref(effectiveModeLayout),
     activeWindowId: fixture.windows[0], loadedPlugins: [], pluginSupervisorById: {}, appLabelsOverlay: { modeLabels: {} },
-    shellStateRef: ref({ sync: { syncStatusByDocumentId: {} } }), openDocumentSessionsRef: ref(new Map()), currentDocumentRuntimeKey: null,
+    shellState: { sync: { syncStatusByDocumentId: {} } }, mountedWindowOwnersRef, openDocumentSessionsRef: ref(new Map()), currentDocumentRuntimeKey: null,
     extraWindowInstancesRef: ref([{ id: fixture.windows[1], windowKindId: "canvas" }]), world3dWindowViewRegistry: { retireWindow: vi.fn() },
     noteShellCommand: vi.fn(async () => {}), onAction, dispatch,
   };

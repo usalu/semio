@@ -138,6 +138,10 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, namedAr
       });
     } catch (error) {
       if (!current()) return;
+      if (error instanceof Error && error.message === "natural-source.unconfirmed-retirement") {
+        notify("import-interrupted", name);
+        return;
+      }
       if (!task.signal.aborted) console.warn(`[os-shell] ${actionId} could not take ${name}`, error);
       if (task.signal.aborted) notify("import-cancelled", name);
       else {

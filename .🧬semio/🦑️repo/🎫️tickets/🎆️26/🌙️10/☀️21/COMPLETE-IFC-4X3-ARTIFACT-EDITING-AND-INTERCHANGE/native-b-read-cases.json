@@ -1,0 +1,36 @@
+{
+  "invalid": [
+    {
+      "path": "checkpoint.spaceId",
+      "value": "other"
+    },
+    {
+      "path": "checkpoint.checkpointId",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "path": "checkpoint.descriptorDigestV1",
+      "value": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    {
+      "path": "checkpoint.aggregateSha256",
+      "value": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "path": "checkpoint.frontier.head_edit_id",
+      "value": "different"
+    },
+    {
+      "path": "source.expressId",
+      "value": 999
+    },
+    {
+      "path": "source.globalId",
+      "value": "0000000000000000000000"
+    },
+    {
+      "path": "source.independentlyValid",
+      "value": false
+    }
+  ]
+}

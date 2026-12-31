@@ -10,7 +10,7 @@ import schema from "../../../🔧️tools/🏗️bazel/🏃️execution/🧬️s
 import {createNativeBuildCallerCapabilitiesV1} from "../../../📥️caller/🟦️.ts";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import * as execution from "../../../🔧️tools/🏗️bazel/🏃️execution/🟦️.ts";
-import {eventuallyV1,startClusterV1} from "../🧰️cluster/🟦️.ts";
+import {CLUSTER_SANDBOX_V1,eventuallyV1,startClusterV1} from "../🧰️cluster/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 
 const binary=process.env.SEMIO_TEST_BAZEL_BINARY,sha=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex"),contract=schema.definitions.Contract.const,host=execution.bazelExecutionPlatformV1(process.platform,process.arch);
@@ -50,7 +50,7 @@ test.skipIf(!binary)("law: real Bazel runs hermetic actions on a worker in its o
   };
   const {workspace,planned}=await generate("ws",{host:host.id,remote:{platform:host.id,properties:{...host.properties}},tools:{[host.id]:process.execPath}}),local=await generate("ws-local",{host:host.id,tools:{[host.id]:process.execPath}}),label=(id:string)=>planned.tasks[id]!.label;
   expect(local.planned.tasks["app:build"]!.label).toBe(label("app:build"));
-  workerProcess=Bun.spawn([registeredToolExecutableV1("bun"),entry,"--join",cluster.server.workerUrl,"--name","second-process","--concurrency","2","--work-directory",join(directory,"worker"),"--language","en"],{stdout:"pipe",stderr:"pipe",cwd:directory,env:{...process.env}});
+  workerProcess=Bun.spawn([registeredToolExecutableV1("bun"),entry,"--join",cluster.server.workerUrl,"--sandbox",CLUSTER_SANDBOX_V1,"--name","second-process","--concurrency","2","--work-directory",join(directory,"worker"),"--language","en"],{stdout:"pipe",stderr:"pipe",cwd:directory,env:{...process.env}});
   await eventuallyV1(()=>cluster.server.scheduler.status().workers.length===1,30000,"the worker process must register");
 
   const environmentVariables={SEMIO_REMOTE_EXECUTION_ENDPOINT:cluster.server.grpcUrl,SEMIO_REMOTE_EXECUTION_PLATFORM:host.id,SEMIO_REMOTE_EXECUTION_INSTANCE:"main"};

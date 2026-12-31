@@ -21,7 +21,7 @@
       ],
       "precipitationMm": [
         300,
-        1800
+        1600
       ],
       "limitC": -1
     },
@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        1600
+        1620
       ],
       "spacingM": 8,
       "notes": {
@@ -285,7 +285,7 @@
           "en": "Pacific coast of North America",
           "de": "Pazifikküste Nordamerikas"
         },
-        "kind": "cultivated",
+        "kind": "naturalised",
         "ring": [
           [
             -124.0,
@@ -762,24 +762,18 @@
         "reference": "silvics-robinia"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.europe",
-      "regions.eastern-north-america",
-      "regions.western-north-america",
-      "regions.east-asia",
-      "regions.south-eastern-australia",
-      "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -816,6 +810,16 @@
         "id": "wp-locust",
         "citation": "Wikipedia, Robinia pseudoacacia",
         "url": "https://en.wikipedia.org/wiki/Robinia_pseudoacacia"
+      },
+      {
+        "id": "ecocrop-9297",
+        "citation": "FAO Ecocrop data sheet 9297 (absolute pH, rain, altitude; killing temperature of early growth).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=9297"
+      },
+      {
+        "id": "fva-robinia",
+        "citation": "de Avila, Albrecht (2017). Baumartensteckbriefe: robinia_pseudoacacia. FVA Baden-Württemberg (waldwissen.net).",
+        "url": "https://www.waldwissen.net/assets/waldwirtschaft/waldbau/fva_artensteckbriefe/robinia_pseudoacacia_baumartensteckbrief.pdf"
       }
     ]
   }

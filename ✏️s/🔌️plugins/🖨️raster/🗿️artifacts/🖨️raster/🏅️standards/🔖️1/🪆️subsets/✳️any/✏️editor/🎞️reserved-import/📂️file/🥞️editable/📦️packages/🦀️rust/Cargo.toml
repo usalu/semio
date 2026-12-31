@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-raster-raster-editor-psd-ingress"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bounded editable Photoshop file admission for Raster"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-job = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-s-artifact-raster-raster-import-ingress = { workspace = true }
+semio-s-artifact-raster-raster-io-psd = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+semio-s-artifact-raster-raster-mutations = { workspace = true }
+
+semio-plugin = { workspace = true }
+
+[dev-dependencies]
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

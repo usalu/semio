@@ -1,4 +1,5 @@
-use super::*;
+use semio_s_artifact_energy_model_import::gbxml::decode_model;
+use semio_s_plugin_energy_engine_air_exchange::InfiltrationMethod;
 use semio_framework_pack_json::{parse, JsonMemberPolicy, Value};
 
 fn close(row: &Value, key: &str, actual: f64, name: &str) {
@@ -19,6 +20,7 @@ fn doors_and_interior_openings_match_the_independent_reading() {
         close(row, "areaM2", door.area_m2, &door.name);
         close(row, "heightM", door.height_m, &door.name);
         close(row, "sillM", door.sill_height_m, &door.name);
+        assert_eq!(door.vertices_m.len(), 4);
         assert_eq!(row.get("surface").and_then(Value::as_str), Some(surface(door.surface_id).as_str()));
         let construction = model.constructions.iter().find(|construction| construction.id == door.construction_id).expect("construction");
         assert_eq!(row.get("construction").and_then(Value::as_str), Some(construction.name.as_str()));
@@ -31,12 +33,78 @@ fn doors_and_interior_openings_match_the_independent_reading() {
         let row = expected.get("windows").and_then(|rows| rows.get(&window.name)).expect("expected window");
         close(row, "areaM2", window.area_m2, &window.name);
         close(row, "sillM", window.sill_height_m, &window.name);
+        close(row, "uValueWM2K", window.u_value_w_m2k, &window.name);
+        close(row, "shgc", window.shgc, &window.name);
+        close(row, "vlt", window.vlt, &window.name);
+        assert_eq!(window.vertices_m.len(), 4);
         assert_eq!(row.get("surface").and_then(Value::as_str), Some(surface(window.surface_id).as_str()));
     }
-    let about: Vec<(&str, &str)> = notices.iter().map(|notice| (notice.code.as_str(), crate::export::report::object_of(notice).1)).collect();
-    for wanted in [("gbxml.opening.skipped", "Hatch"), ("gbxml.door.from-u-value", "Front door"), ("gbxml.door.construction-assumed", "Shed door"), ("gbxml.door.read-as-window", "Patio door")] {
+    let about: Vec<(&str, &str)> = notices.iter().map(|notice| (notice.code.as_str(), semio_s_artifact_energy_model_export::report::object_of(notice).1)).collect();
+    for wanted in [("gbxml.opening.skipped", "Hatch"), ("gbxml.door.from-u-value", "Front door"), ("gbxml.door.construction-assumed", "Shed door"), ("gbxml.opening.door-as-window", "Patio door")] {
         assert!(about.contains(&wanted), "{wanted:?} is missing from {about:?}");
     }
     assert!(notices.iter().all(|notice| !notice.text.en.is_empty() && !notice.text.de.is_empty()));
     assert!(model.validate().is_ok(), "{:?}", model.validate().err());
+}
+
+const IMPERIAL: &str = include_str!("../🧫️fixtures/imperial-two-rooms.xml");
+
+fn expected() -> Value {
+    parse(include_str!("../🧫️fixtures/expected.json"), JsonMemberPolicy::Reject).expect("expected.json")
+}
+
+#[test]
+fn every_loss_is_noticed_with_type_and_name() {
+    let (_, notices) = decode_model(IMPERIAL).expect("decode");
+    let about: Vec<(String, String, String)> = notices.iter().map(|notice| (notice.code.as_str().to_string(), semio_s_artifact_energy_model_export::report::object_of(notice).0.to_string(), semio_s_artifact_energy_model_export::report::object_of(notice).1.to_string())).collect();
+    for (code, kind, name) in [
+        ("gbxml.door.construction-assumed", "Opening", "East door"),
+        ("gbxml.surface.construction-assumed", "Surface", "a-roof"),
+        ("gbxml.element.ignored", "gbXML", "document"),
+        ("gbxml.name.changed", "Space", "Store; north"),
+        ("gbxml.infiltration.assumed-natural", "Zone", "Office zone"),
+        ("gbxml.infiltration.unset", "Zone", "Store zone"),
+    ] {
+        assert!(about.contains(&(code.to_string(), kind.to_string(), name.to_string())), "{code} {kind} {name} is missing from {about:?}");
+    }
+    assert!(notices.iter().all(|notice| !notice.text.en.is_empty() && !notice.text.de.is_empty()));
+}
+
+#[test]
+fn air_change_rates_become_infiltration_weighted_by_space_volume() {
+    let (model, notices) = decode_model(include_str!("../🧫️fixtures/air-changes.xml")).expect("decode");
+    let expected = expected();
+    let rates = expected.get("airChanges").and_then(|cases| cases.get("air-changes")).expect("rates");
+    for zone in &model.zones {
+        let infiltration = model.infiltrations.iter().find(|infiltration| infiltration.zone_id == zone.id);
+        match rates.get(&zone.name).and_then(Value::as_f64) {
+            Some(rate) => {
+                let infiltration = infiltration.expect("a stated rate");
+                assert_eq!(infiltration.method, InfiltrationMethod::ScheduledAch);
+                assert!((infiltration.design_flow_ach - rate).abs() <= 1e-5 * rate.abs().max(1.0), "{}", zone.name);
+            }
+            None => assert!(infiltration.is_none(), "{}: unset stays unset", zone.name),
+        }
+    }
+    let about: Vec<(&str, &str)> = notices.iter().map(|notice| (notice.code.as_str(), semio_s_artifact_energy_model_export::report::object_of(notice).1)).collect();
+    for wanted in [("gbxml.infiltration.partly-stated", "z2"), ("gbxml.infiltration.unset", "z3"), ("gbxml.infiltration.blower-door", "e"), ("gbxml.infiltration.volume-missing", "z4"), ("gbxml.infiltration.assumed-natural", "z1")] {
+        assert!(about.contains(&wanted), "{wanted:?} is missing from {about:?}");
+    }
+}
+
+
+#[test]
+fn opaque_door_keeps_its_original_concave_ring() {
+    let source = include_str!("../🧫️fixtures/openings.xml");
+    let start = source.find("<Opening id=\"o1\"").unwrap();
+    let begin = start + source[start..].find("<PolyLoop>").unwrap() + "<PolyLoop>".len();
+    let end = begin + source[begin..].find("</PolyLoop>").unwrap();
+    let vertices = [[0.5, 0.0, 0.0], [1.5, 0.0, 0.0], [1.5, 0.0, 2.1], [1.2, 0.0, 2.1], [1.2, 0.0, 1.8], [0.5, 0.0, 1.8]];
+    let points: String = vertices.iter().map(|point| format!("<CartesianPoint><Coordinate>{}</Coordinate><Coordinate>{}</Coordinate><Coordinate>{}</Coordinate></CartesianPoint>", point[0], point[1], point[2])).collect();
+    let xml = format!("{}{points}{}", &source[..begin], &source[end..]);
+    let (model, _) = decode_model(&xml).unwrap();
+    let door = model.doors.iter().find(|door| door.name == "Front door").unwrap();
+    let mut reversed = vertices.to_vec();
+    reversed.reverse();
+    assert!(door.vertices_m == vertices || door.vertices_m == reversed);
 }

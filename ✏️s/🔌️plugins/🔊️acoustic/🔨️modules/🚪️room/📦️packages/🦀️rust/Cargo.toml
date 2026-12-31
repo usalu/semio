@@ -1,0 +1,35 @@
+[package]
+name = "semio-acoustic-room"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../.."
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-acoustic-simulation = { path = "../../../🧮️simulation/📦️packages/🦀️rust" }
+semio-framework = { path = "../../../../../../../🧰️framework/📦️packages/🦀️rust" }
+semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-contract = { path = "../../../../../🗄️stdio/📇️registry/🧬️contract/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-wav = { path = "../../../../../🗄️stdio/🗿️artifacts/🔊️wav/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-csv = { path = "../../../../../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-stl = { path = "../../../../../🗄️stdio/🗿️artifacts/🔺️stl/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-artifact-reference = { path = "../../../../../../../🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-dsl-record = { path = "../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { path = "../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-framework-pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-schema-registry = { path = "../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
+
+semio-framework-schema-composition = { path = "../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
+
+semio-plugin-store-lifecycle = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-async = { path = "../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-json = { path = "../../../../../🗄️stdio/🗿️artifacts/🧾️json/📦️packages/🦀️rust" }

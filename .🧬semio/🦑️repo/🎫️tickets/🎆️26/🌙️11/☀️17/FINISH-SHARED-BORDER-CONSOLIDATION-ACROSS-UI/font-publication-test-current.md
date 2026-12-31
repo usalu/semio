@@ -1,0 +1,7 @@
+# Font publication test alignment
+
+The tracked reader test imported the removed `requireInfiniteFontPublishedV1` and failed during module loading. It now tests the current `withInfiniteFontArtifactV1` entry point, including invocation and actual-mode refusal, artifact request fields, and scope lifetime across an asynchronous consumer. The language-neutral request cases are checked against both the production schema validator and an independent SQLite oracle. The prepared binding fixture now supplies the required group-member control and recheck fields, and the intentionally forged claim is explicitly typed as invalid. The held fixture's dynamic imports now retain their actual module types.
+
+Validation: `repo tools exec --light bun -- test` with the reader, prepared binding and prepared claim test paths passed 5 tests (28 assertions). The ticket `plugin-command-types.cjs` harness checked those three roots and `held.test.ts` with zero TypeScript errors.
+
+The held integration test was also attempted with `SEMIO_TEST_ARTIFACT_DIR` under this ticket's generated directory. Its checkout snapshot rejected the 164-character root against its 160-character bound. A temporary four-character reduction to the test prefix reached the subsequent stricter bounded playground overlay rejection; the prefix change was reverted. This is a fixture-root constraint, so the held integration test remains unverified in this ticket location. Production custody was not altered.

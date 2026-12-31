@@ -6,6 +6,8 @@
     "desktop",
     "phone",
     "languages",
+    "views",
+    "previewFocusChecks",
     "geometry"
   ],
   "properties": {
@@ -49,6 +51,34 @@
             "minLength": 1
           }
         }
+      }
+    },
+    "views": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "editor",
+          "file menu",
+          "compact editor",
+          "compact menu"
+        ]
+      }
+    },
+    "previewFocusChecks": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "pointerFocus",
+          "contextShortcut",
+          "doubleClick",
+          "selectionPreserved"
+        ]
       }
     },
     "geometry": {

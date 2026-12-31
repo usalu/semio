@@ -1,0 +1,42 @@
+[
+  {
+    "extent": 0,
+    "offset": 0,
+    "length": null
+  },
+  {
+    "extent": 1,
+    "offset": 0,
+    "length": 1
+  },
+  {
+    "extent": 4096,
+    "offset": 0,
+    "length": 4096
+  },
+  {
+    "extent": 4097,
+    "offset": 4096,
+    "length": 1
+  },
+  {
+    "extent": 4194304,
+    "offset": 4190208,
+    "length": 4096
+  },
+  {
+    "extent": 4194305,
+    "offset": 0,
+    "length": null
+  },
+  {
+    "extent": 4097,
+    "offset": 1,
+    "length": null
+  },
+  {
+    "extent": 4096,
+    "offset": 4096,
+    "length": null
+  }
+]

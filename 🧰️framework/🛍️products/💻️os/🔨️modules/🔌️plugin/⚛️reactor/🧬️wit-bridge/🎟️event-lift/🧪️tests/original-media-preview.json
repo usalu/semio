@@ -1,0 +1,77 @@
+{
+  "event": {
+    "tag": "original-media-control",
+    "val": {
+      "loan": {
+        "operationId": "0000000000000001",
+        "generation": "0000000000000002",
+        "instanceId": 1,
+        "documentId": "fixture",
+        "baseRevision": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "owner": 1,
+      "seq": 1,
+      "kind": 7,
+      "extent": 4096,
+      "control": null
+    }
+  },
+  "cases": [
+    {
+      "name": "native",
+      "control": {
+        "tag": "complete",
+        "val": {
+          "preview": false
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "opted in",
+      "control": {
+        "tag": "complete",
+        "val": {
+          "preview": true
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "missing payload",
+      "control": {
+        "tag": "complete"
+      },
+      "expected": null
+    },
+    {
+      "name": "missing preview",
+      "control": {
+        "tag": "complete",
+        "val": {}
+      },
+      "expected": null
+    },
+    {
+      "name": "wrong type",
+      "control": {
+        "tag": "complete",
+        "val": {
+          "preview": 1
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "unknown field",
+      "control": {
+        "tag": "complete",
+        "val": {
+          "preview": true,
+          "other": true
+        }
+      },
+      "expected": null
+    }
+  ]
+}

@@ -5,7 +5,9 @@ use semio_framework_value::retirement::controlled::ControlledRetirement;
 pub(super) struct EnergyAuthorityRetirement{
  model:Model,
  config:SimulationConfig,
- validation:[FixedTable<model::EntityId,()>;4],
+ validation:[FixedTable<model::EntityId,()>;3],
+ surface_areas:FixedTable<model::EntityId,f64>,
+ window_areas:FixedTable<model::EntityId,f64>,
  previous_temperatures:Vec<f64>,
  previous_loads:Vec<f64>,
  warmup_convergence:Option<WarmupConvergenceWork>,
@@ -22,7 +24,9 @@ impl EnergyAuthorityRetirement{
   Self{
    model:std::mem::take(&mut authority.model),
    config:std::mem::take(&mut authority.config),
-   validation:[std::mem::take(&mut authority.validation.zone_ids),std::mem::take(&mut authority.validation.material_ids),std::mem::take(&mut authority.validation.construction_ids),std::mem::take(&mut authority.validation.surface_ids)],
+   validation:[std::mem::take(&mut authority.validation.zone_ids),std::mem::take(&mut authority.validation.material_ids),std::mem::take(&mut authority.validation.construction_ids)],
+    surface_areas:std::mem::take(&mut authority.validation.surface_areas),
+    window_areas:std::mem::take(&mut authority.validation.window_areas),
    previous_temperatures:std::mem::take(&mut authority.previous_temperatures),
    previous_loads:std::mem::take(&mut authority.previous_loads),
    warmup_convergence:authority.warmup_convergence.take(),

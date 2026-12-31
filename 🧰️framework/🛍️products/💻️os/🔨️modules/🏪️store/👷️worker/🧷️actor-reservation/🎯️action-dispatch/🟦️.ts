@@ -240,6 +240,7 @@ export class ReservationActionDispatch {
           const current=()=>{this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.child!==child||this.session.closed)throw new Error("picker-custody.owner-retired")};
           const transferred=await this.session.originalMediaTransfer.advance(payload,async(crossing,observe)=>{current();invoked=true;const value=crossing?.page?await this.hub.lanes.invokeCommandPage(child,crossing.page,current):await this.hub.lanes.invokePoll(child,crossing?.events??[],null,current);mutations+=await this.hub.patches.driveTurnResult(value,child,current,publication,undefined,observe);current()});
           if(publication.refusals.length)throw new BrowserActorGuestRefusalV1(publication.refusals[0]??null);
+          if(transferred.receipt.preview !== undefined && (mutations !== 0 || transferred.commit !== null || publication.commit !== null)) throw new Error("signed-original-media.preview-with-mutation");
           return {...browserActorActionDisposition(request,"guest-applied",mutations,transferred.commit,parseBrowserActorHostEffectBytesV1(publication.hostEffects),undefined,parseBrowserActorHistoryPatchBytesV1(publication.historyPatches)),originalMediaReceipt:transferred.receipt};
         }
         if (payload.kind === "mounted-download") {

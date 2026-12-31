@@ -4,5 +4,19 @@
     "normals",
     "uv",
     "wireframe"
-  ]
+  ],
+  "diagnostics": {
+    "normals": "MeshNormalMaterial",
+    "uv": "MeshBasicMaterial",
+    "checker": {
+      "width": 8,
+      "height": 8,
+      "samples": [
+        { "x": 0, "y": 0, "rgba": [115, 115, 191, 255] },
+        { "x": 7, "y": 0, "rgba": [140, 63, 105, 255] },
+        { "x": 0, "y": 7, "rgba": [63, 140, 105, 255] },
+        { "x": 7, "y": 7, "rgba": [255, 255, 191, 255] }
+      ]
+    }
+  }
 }

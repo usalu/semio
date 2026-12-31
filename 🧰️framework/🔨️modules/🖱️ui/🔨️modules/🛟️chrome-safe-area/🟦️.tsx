@@ -1,4 +1,5 @@
 /** 🛟 Owns the chrome panel safe-area bookkeeping and the shell navbar trailing reserve that panels yield to. */
+import { createChromeMeasurementV1 } from "./measurement.ts";
 import { ephemeralMap } from "@semio-tech/framework-transient";
 import * as React from "react";
 import { reactHostPort } from "../../🧱️elements/🔌️Ports/⚛️react/🟦️.ts";
@@ -396,18 +397,21 @@ export function useChromePanelSafeArea({
       }
     };
     sync();
-    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    const ownerWindow = host.ownerDocument.defaultView ?? window;
+    const measurement = createChromeMeasurementV1(ownerWindow, sync);
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measurement.schedule) : null;
     resizeObserver?.observe(host);
     resizeObserver?.observe(affordance);
     if (priorityPane) resizeObserver?.observe(priorityPane);
     if (priorityToggle) resizeObserver?.observe(priorityToggle);
-    const positionObserver = priorityPane && typeof MutationObserver !== "undefined" ? new MutationObserver(sync) : null;
+    const positionObserver = priorityPane && typeof MutationObserver !== "undefined" ? new MutationObserver(measurement.schedule) : null;
     if (priorityPane) positionObserver?.observe(priorityPane, { attributes: true, attributeFilter: ["style", "data-folded"] });
-    window.addEventListener("resize", sync);
+    ownerWindow.addEventListener("resize", measurement.schedule);
     return () => {
       resizeObserver?.disconnect();
       positionObserver?.disconnect();
-      window.removeEventListener("resize", sync);
+      ownerWindow.removeEventListener("resize", measurement.schedule);
+      measurement.close();
     };
   }, [affordanceRef, anchor, attached, enabled, gapPx, headPx, hostRef, openBodyShare, panels, priorityPane, yieldAxis]);
   return safeArea;

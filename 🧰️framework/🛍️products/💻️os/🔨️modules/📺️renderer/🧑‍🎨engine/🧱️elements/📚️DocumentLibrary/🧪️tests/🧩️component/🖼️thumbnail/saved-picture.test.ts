@@ -3,7 +3,8 @@ import {encodeDocumentArchiveBytes, type AppDocumentIdentity, type MediaExportHa
 import {savedPictureV1} from "../../../🖼️thumbnail/🌐️browser/saved-picture.ts";
 import {createDocumentPictureTrackerV1} from "../../../🖼️thumbnail/🌐️browser/🟦️.ts";
 import {THUMBNAIL_POLICY_V1} from "../../../🖼️thumbnail/🟦️.ts";
-import {createBrowserStoreV1, memoryRecordStoreV1} from "../../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
+import {createBrowserStoreV1, memoryRecordStoreV1, type BrowserStoreV1} from "../../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
+import {withBrowserCustodyV1} from "../../../../../../../🏪️store/🌐️browser-store/🔒️custody/🟦️.ts";
 import law from "../../🧫️fixtures/🖼️thumbnail/saved-picture.json" with {type:"json"};
 
 const painted = vi.hoisted(() => ({widths: [] as string[], bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47])}));
@@ -17,6 +18,16 @@ vi.mock("../../../🖼️thumbnail/🎨️paint/🟦️.ts", () => ({
 
 const picture = {port: law.port, mediaType: "image/svg+xml"} as const;
 const archive = (index: number) => encodeDocumentArchiveBytes({parent_pack: law.pack, parent_spr: law.history[index]!, members: []});
+const locks = {
+  request: async (name: string, _options: unknown, run: (lock: unknown) => Promise<unknown>) => run({ name, mode: "exclusive" }),
+} as unknown as Pick<LockManager, "request">;
+const save = (store: BrowserStoreV1, id: string, index: number, expected: number | null) => withBrowserCustodyV1(locks, id, async permit => {
+  const custody = expected === null ? await store.reserveCustody(id, permit) : await store.readCustody(id, permit);
+  if (!custody) throw new Error("Missing document custody");
+  if (expected === null) await store.createReserved(id, law.artifact, law.app, undefined, custody.generation, permit);
+  expect((await store.write(id, archive(index), expected, { custody: { generation: custody.generation, permit } })).ok).toBe(true);
+});
+const pictureTimeout = {timeout: THUMBNAIL_POLICY_V1.settleMilliseconds * 3};
 const authority: MediaExportHandle = {app_instance_id: law.detached, parent_document_id: law.artifact, base_revision: 19n, operation_id: 2n, generation: 1n};
 const setup = (signal = new AbortController().signal) => {
   let version = -1;
@@ -51,8 +62,8 @@ describe("savedPictureV1", () => {
     }
     expect(handle.loadAppDocumentArchive.mock.calls.map(([instance]) => instance)).toEqual([law.detached, law.detached]);
     expect(handle.submitMediaExport.mock.calls).toEqual([
-      [law.detached, law.port, law.artifact, authority.base_revision],
-      [law.detached, law.port, law.artifact, authority.base_revision],
+      [law.detached, law.port, law.artifact, authority.base_revision, 0],
+      [law.detached, law.port, law.artifact, authority.base_revision, 0],
     ]);
     expect(handle.destroyApp.mock.calls).toEqual([[law.detached], [law.detached]]);
   });
@@ -98,6 +109,21 @@ describe("savedPictureV1", () => {
     await expect(run(Uint8Array.of(0))).rejects.toThrow("document archive");
     expect(handle.createApp).not.toHaveBeenCalled();
   });
+
+  it("retires a detached instance when cancellation arrives during creation", async () => {
+    const stop = new AbortController();
+    const {handle, run} = setup(stop.signal);
+    const created = Promise.withResolvers<number>();
+    handle.createApp.mockReturnValueOnce(created.promise);
+    const pending = run();
+    await vi.waitFor(() => expect(handle.createApp).toHaveBeenCalledTimes(1));
+    stop.abort();
+    created.resolve(law.detached);
+    expect(await pending).toBeNull();
+    expect(handle.createApp).toHaveBeenCalledExactlyOnceWith(law.app);
+    expect(handle.loadAppDocumentArchive).not.toHaveBeenCalled();
+    expect(handle.destroyApp).toHaveBeenCalledExactlyOnceWith(law.detached);
+  });
 });
 
 it("publishes the picture of the saved archive through the active document tracker", async () => {
@@ -107,16 +133,16 @@ it("publishes the picture of the saved archive through the active document track
   const {handle, show} = setup();show(1);
   const track = createDocumentPictureTrackerV1({snapshot: () => ({activeId: id}),captureRevision:async () => () => true}, async () => store);
   try {
-    await store.create(id, law.artifact);
-    await store.write(id, archive(1), null);
+    await save(store, id, 1, null);
     const app = {id: law.app, io: {ports: [{id: law.port, direction: "out", mediaType: {class: "twoD", form: "vector"}}]}};
     track(id, {handle, app, instanceId: law.visible} as never);
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(THUMBNAIL_POLICY_V1.settleMilliseconds);
-    expect(Array.from((await store.thumbnail(id))?.bytes ?? [])).toEqual(Array.from(painted.bytes));
+    await vi.waitFor(async () => expect(Array.from((await store.thumbnail(id))?.bytes ?? [])).toEqual(Array.from(painted.bytes)), pictureTimeout);
     expect(painted.widths).toEqual(["30"]);
-    expect(handle.exportAppMedia).toHaveBeenCalledTimes(1);
-    expect(handle.createApp).not.toHaveBeenCalled();
+    expect(handle.submitMediaExport).toHaveBeenCalledTimes(1);
+    expect(handle.createApp).toHaveBeenCalledExactlyOnceWith(law.app);
+    expect(handle.destroyApp).toHaveBeenCalledExactlyOnceWith(law.detached);
   } finally {
     track(id, null);
     store.close();
@@ -142,13 +168,12 @@ it("reuses the exact stored thumbnail on reload and renders the next saved revis
   let stop: (() => void) | undefined;
   try {
     const first = setup();first.show(0);
-    await store.create(id, law.artifact);
-    await store.write(id, archive(0), null);
+    await save(store, id, 0, null);
     stop = open(first.handle);
     await settle();
-    expect(first.handle.exportAppMedia).toHaveBeenCalledTimes(1);
-    await store.write(id, archive(0), 1);await settle();
-    expect(first.handle.exportAppMedia).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(first.handle.submitMediaExport).toHaveBeenCalledTimes(1), pictureTimeout);
+    await save(store, id, 0, 1);await settle();
+    expect(first.handle.submitMediaExport).toHaveBeenCalledTimes(1);
     stop();
     store.close();
 
@@ -157,11 +182,11 @@ it("reuses the exact stored thumbnail on reload and renders the next saved revis
     stop = open(reopened.handle);
     await settle();
     expect(Array.from((await store.thumbnail(id))?.bytes ?? [])).toEqual(Array.from(painted.bytes));
-    expect(reopened.handle.exportAppMedia).not.toHaveBeenCalled();
+    expect(reopened.handle.submitMediaExport).not.toHaveBeenCalled();
 
-    reopened.show(1);await store.write(id, archive(1), 1);
+    reopened.show(1);await save(store, id, 1, 1);
     await settle();
-    expect(reopened.handle.exportAppMedia).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(reopened.handle.submitMediaExport).toHaveBeenCalledTimes(1), pictureTimeout);
     expect(painted.widths.at(-1)).toBe("30");
   } finally {
     stop?.();
@@ -173,20 +198,20 @@ it("reuses the exact stored thumbnail on reload and renders the next saved revis
 it("never stores an old export after a newer saved head takes ownership", async () => {
   vi.useFakeTimers();
   const store = await createBrowserStoreV1(memoryRecordStoreV1()), id = "changing-preview";
-  const pending = Promise.withResolvers<{data: Uint8Array}>(), source = setup();source.show(0);
-  source.handle.exportAppMedia.mockImplementationOnce(() => pending.promise);
+  const pending = Promise.withResolvers<MediaExportStatus>(), source = setup();source.show(0);
+  source.handle.pollMediaExport.mockImplementationOnce(() => pending.promise);
   const keep = vi.fn(store.setThumbnailForHead);let generation = 0;
   const track = createDocumentPictureTrackerV1({snapshot: () => ({activeId: id}),captureRevision:async () => { const captured = generation;return () => generation === captured; }}, async () => ({...store,setThumbnailForHead:keep}));
   const app = {id: law.app, io: {ports: [{id: law.port, direction: "out", mediaType: {class: "twoD", form: "vector"}}]}};
   try {
-    await store.create(id, law.artifact);await store.write(id, archive(0), null);
+    await save(store, id, 0, null);
     track(id, {handle:source.handle,app,instanceId:law.visible} as never);
     await vi.advanceTimersByTimeAsync(0);await vi.advanceTimersByTimeAsync(THUMBNAIL_POLICY_V1.settleMilliseconds);
-    expect(source.handle.exportAppMedia).toHaveBeenCalledTimes(1);
-    generation++;source.show(1);await store.write(id, archive(1), 1);
-    pending.resolve({data:new TextEncoder().encode(law.drawings[0]!)});
+    await vi.waitFor(() => expect(source.handle.submitMediaExport).toHaveBeenCalledTimes(1), pictureTimeout);
+    generation++;source.show(1);await save(store, id, 1, 1);
+    pending.resolve({handle: authority, state: "complete", applied_progress: 1n, checkpoint_available: false, mime_type: picture.mediaType, total_bytes: BigInt(new TextEncoder().encode(law.drawings[0]!).length), detail: "", descriptor: [1]});
     await vi.advanceTimersByTimeAsync(0);await vi.advanceTimersByTimeAsync(THUMBNAIL_POLICY_V1.settleMilliseconds);
     expect(keep.mock.calls.map(([,head]) => head.revision)).toEqual([2]);
-    expect((await store.thumbnail(id))?.revision).toBe(2);
+    await vi.waitFor(async () => expect((await store.thumbnail(id))?.revision).toBe(2), pictureTimeout);
   } finally { track(id,null);store.close();vi.useRealTimers(); }
 });

@@ -1,0 +1,17 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "face": 72,
+  "surface": 73,
+  "edge": 53,
+  "oriented": 63,
+  "curve": 30,
+  "column": 0,
+  "controls": [
+    1,
+    3,
+    5,
+    7
+  ],
+  "status": "edge-on-surface-only",
+  "samples": 33
+}

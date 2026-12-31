@@ -1,6 +1,12 @@
 {
   "responses": 3,
   "surfaceKind": "table",
+  "responsePane": [
+    { "count": 0, "view": "summary", "query": "", "status": "empty", "controls": false, "scroll": true },
+    { "count": 3, "view": "summary", "query": "unmatched", "status": "no-match", "controls": true, "scroll": true },
+    { "count": 3, "view": "table", "query": "", "status": null, "controls": true, "scroll": false },
+    { "count": 3, "view": "single", "query": "", "status": null, "controls": true, "scroll": false }
+  ],
   "reportInvalidation": {
     "count": 10000,
     "answersPerResponse": 3,

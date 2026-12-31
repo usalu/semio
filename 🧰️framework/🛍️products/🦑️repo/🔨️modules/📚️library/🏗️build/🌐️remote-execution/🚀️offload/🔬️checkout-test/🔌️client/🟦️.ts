@@ -17,6 +17,7 @@ import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
 import {readUnitPeakV1,writeUnitPeakV1} from "../../🚦️admission/🟦️.ts";
 import {offloadQueueWaitMillisecondsV1,type OffloadReasonV1} from "../../📐️policy/🟦️.ts";
 import {checkoutTestStartCodeTextV1,checkoutTestStartCodeV1} from "../🚫️start-code/🟦️.ts";
+import {checkoutTestFenceOfV1,type CheckoutTestFenceV1} from "../🚧️fence/🟦️.ts";
 import {checkoutTestNeedV1,checkoutTestPeakKeyV1,checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestTextV1,checkoutTestChunkKeyV1,checkoutTestLogNoticeV1,checkoutTestLinesV1,checkoutExecutionHostV1,type CheckoutExecutionPlatformV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestFaultV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import {checkoutPollReadV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
 import {openNativeCheckoutOutputV1,type CheckoutDecoderCheckpointV1} from "../🌊️stream/🟦️.ts";
@@ -60,8 +61,8 @@ export type CheckoutTestPortsV1=Readonly<{replica?:CheckoutTestReplicaV1;openSes
 /** 🔁️ The reasons after which the next Ready machine is tried: the machine had no room, refused the file (not Ready, replica behind, other file content) or offers no checkout tests. */
 const NEXT_MACHINE_V1:ReadonlySet<OffloadReasonV1>=new Set<OffloadReasonV1>(["no-idle-machine","no-compatible-worker","queue-timeout","worker-policy"]);
 
-/** 🏁️ How one remote test run ended: the origin that ran the file with its structured result, its exit status and its output; or a reason to run the file here. A failing test file is a result, never a reason to run it again here. `submitted` of a `local` outcome says whether this call handed a request to the scheduler: `false` means no worker can have seen it, `true` means it was handed over at least once, whatever happened afterwards. */
-export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unknown;exitCode:number;stderr:string;streamed:boolean;seconds:number}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string;submitted:boolean;worker?:string;fault?:CheckoutTestFaultV1;retryAfterMilliseconds?:number}>|Readonly<{kind:"unmet";origin:string;unmet:CheckoutTestUnmetV1["unmet"];detail:string;missingTool?:string}>;
+/** 🏁️ How one remote test run ended: the origin that ran the file with its structured result, its exit status and its output; or a reason to run the file here. A failing test file is a result, never a reason to run it again here. `fence` is what the worker says about its fence; without it the verdict is never official. `submitted` of a `local` outcome says whether this call handed a request to the scheduler: `false` means no worker can have seen it, `true` means it was handed over at least once, whatever happened afterwards. */
+export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unknown;exitCode:number;stderr:string;streamed:boolean;seconds:number;fence?:CheckoutTestFenceV1}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string;submitted:boolean;worker?:string;fault?:CheckoutTestFaultV1;retryAfterMilliseconds?:number}>|Readonly<{kind:"unmet";origin:string;unmet:CheckoutTestUnmetV1["unmet"];detail:string;missingTool?:string}>;
 
 /** 🧷️ Where the memos of the offload of one checkout live: the git-ignored `.cache/f/offload-test` below its root, never the root itself (a memo rewritten every few minutes inside the tracked tree is a source change for every build that runs).
  * @see ../../🚦️admission/🟦️.ts */
@@ -149,8 +150,8 @@ export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{pl
     if(outputs.peakMegabytes!==undefined)writeUnitPeakV1(peaks,peakKey,outputs.peakMegabytes,1);
     const live=following.current,streamedBytes=live?.bytes()??0;
     const remainingLog=live!==undefined&&streamedBytes>0?live.finish(outputs.stderr.subarray(streamedBytes)):outputs.stderr.toString("utf8");
-    const stderr=remainingLog+checkoutTestLogNoticeV1(execution.actionResult.execution_metadata,input.language);
-    return{kind:"done",origin:answer.origin,result:answer.result,exitCode:outputs.exitCode,stderr,streamed:streamedBytes>0,seconds:Math.round((Date.now()-started)/100)/10};
+    const stderr=remainingLog+checkoutTestLogNoticeV1(execution.actionResult.execution_metadata,input.language),fence=checkoutTestFenceOfV1(execution.actionResult.execution_metadata);
+    return{kind:"done",origin:answer.origin,result:answer.result,exitCode:outputs.exitCode,stderr,streamed:streamedBytes>0,seconds:Math.round((Date.now()-started)/100)/10,...fence===undefined?{}:{fence}};
    }finally{rmSync(staging,{recursive:true,force:true});}
   };
   const now=ports.now??Date.now,until=now()+(input.retryMilliseconds??policy.wait.retryMilliseconds),pause=ports.sleep??sleepUnlessAborted;

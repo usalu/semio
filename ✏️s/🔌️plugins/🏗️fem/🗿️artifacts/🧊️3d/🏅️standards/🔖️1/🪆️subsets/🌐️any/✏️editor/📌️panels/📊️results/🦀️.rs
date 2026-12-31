@@ -20,6 +20,7 @@ use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot
 use semio_plugin::plugin_app_close_prelude::Buildable;
 use semio_plugin::plugin_app_close_prelude::HasBase;
 use semio_plugin::plugin_app_close_prelude::HasChildren;
+use semio_plugin::plugin_app_close_prelude::HasStackLayout;
 use semio_plugin::plugin_app_close_prelude::InputKind;
 use semio_plugin::plugin_app_close_prelude::Trigger;
 use semio_plugin::ui_node_list;
@@ -211,7 +212,7 @@ pub fn render(doc: &Fem3dSnapshot, window: Option<&Fem3dResultsWindowConfig>, cl
     let waveforms = [("ramp".to_owned(), labels.ramp.as_str().to_owned()), ("sine".to_owned(), labels.sine.as_str().to_owned())];
     let loop_value = animation.loop_mode.key();
     let waveform_value = animation.waveform.key();
-    let transport = ui::row()
+    let transport = ui::row().wrap(true)
         .try_id("fem3d-play-results.transport.controls")
         .map_err(|_| error("ui.row.id"))?
         .try_children(ui_node_list([

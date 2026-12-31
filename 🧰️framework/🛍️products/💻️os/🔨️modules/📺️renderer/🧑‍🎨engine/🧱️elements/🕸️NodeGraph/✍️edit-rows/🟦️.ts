@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}. The engine-drawn gestures read the same declaration in Rust.
  */
 
-import type { WireDrop } from "../🪢️wire-drop/🟦️.ts";
+import type { WireDrop } from "../🪢️wire-drop/🧬️contract/🟦️.ts";
 
 export type NodeGraphEditRowOptIn = {
   readonly insert: boolean;

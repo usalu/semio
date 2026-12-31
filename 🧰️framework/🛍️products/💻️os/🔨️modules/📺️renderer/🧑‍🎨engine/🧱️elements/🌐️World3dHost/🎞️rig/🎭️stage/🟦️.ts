@@ -43,7 +43,11 @@ type Deformed = {
   readonly skeleton: Skeleton | null;
   readonly bonesChanged: (() => void) | null;
   readonly extendedDraw: ReturnType<typeof attachWorldSkinDraw> | null;
-  readonly skinLimited: boolean;
+  readonly skinProblem: RigSkinProblem;
+  readonly skinIndex: ReturnType<BufferGeometry["getAttribute"]> | undefined;
+  readonly skinWeight: ReturnType<BufferGeometry["getAttribute"]> | undefined;
+  readonly skinIndexVersion: number;
+  readonly skinWeightVersion: number;
   readonly world: Matrix4 | null;
   poseKey: string | null;
   node: number;
@@ -51,6 +55,9 @@ type Deformed = {
   holding: boolean;
   revision: number;
 };
+const attributeVersion = (attribute: ReturnType<BufferGeometry["getAttribute"]> | undefined): number =>
+  !attribute ? -1 : "version" in attribute ? attribute.version : attribute.data.version;
+
 type Skinnable = Mesh & { isLine?: boolean; isPoints?: boolean; isSkinnedMesh?: boolean; skeleton?: Skeleton; bindMatrix?: Matrix4; bindMatrixInverse?: Matrix4; getVertexPosition: unknown; applyBoneTransform?: unknown; boundingBox?: unknown; morphTargetInfluences?: number[] };
 
 const noRaycast = () => {};
@@ -180,7 +187,9 @@ function animatedNodes(lane: RigLane): Set<number> {
 const deformsAtRest = (lane: RigLane): boolean =>
   lane.bindings.length > 0 || lane.nodes.some(node => node.weights.some(weight => weight !== 0));
 
-export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () => RigTransport, view: () => RigView, group: Group, onSkinLimit?: (limited: boolean) => void) {
+export type RigSkinProblem = "skin" | "skin-limit" | null;
+
+export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () => RigTransport, view: () => RigView, group: Group, onSkinProblem?: (problem: RigSkinProblem) => void) {
   let lane = initialLane;
   let revision = 0;
   const pose = createRigPose(lane);
@@ -190,7 +199,8 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
   const moved = new Set<Object3D>();
   const deformed = new Map<Skinnable, Deformed>();
   let limitedSkins = 0;
-  let reportedLimit: boolean | undefined;
+  let invalidSkins = 0;
+  let reportedProblem: RigSkinProblem | undefined;
   const hidden = new Set<Object3D>();
   const silenced = new Map<Mesh, Mesh["raycast"]>();
   const scratch = new Float64Array(16);
@@ -236,7 +246,7 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     object.updateMatrixWorld(true);
   };
 
-  const textures = new Map<BufferGeometry, { resource: ReturnType<typeof createWorldSkinTexture>; leases: number }>();
+  const textures = new Map<BufferGeometry, { resource: ReturnType<typeof createWorldSkinTexture>; leases: number; index: ReturnType<BufferGeometry["getAttribute"]>; indexVersion: number; weight: ReturnType<BufferGeometry["getAttribute"]>; weightVersion: number }>();
   let rejectedTextures = new WeakSet<BufferGeometry>();
   let layerBudget: number | undefined;
   const arrayLayers = () => {
@@ -251,9 +261,11 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     if (!renderer) return null;
     if (rejectedTextures.has(source)) return false as const;
     let texture = textures.get(source);
+    const index = source.getAttribute("skinIndex"), weight = source.getAttribute("skinWeight");
+    if (texture && (texture.index !== index || texture.weight !== weight || texture.indexVersion !== attributeVersion(index) || texture.weightVersion !== attributeVersion(weight))) texture = undefined;
     if (!texture) {
       try {
-        texture = { resource: createWorldSkinTexture(influences, renderer.capabilities.maxTextureSize, arrayLayers), leases: 0 };
+        texture = { resource: createWorldSkinTexture(influences, renderer.capabilities.maxTextureSize, arrayLayers), leases: 0, index, weight, indexVersion: attributeVersion(index), weightVersion: attributeVersion(weight) };
       } catch (error) {
         if (!(error instanceof WorldSkinTextureLimit)) throw error;
         rejectedTextures.add(source);
@@ -269,7 +281,7 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
         draw.dispose();
         if (--texture.leases !== 0) return;
         texture.resource.dispose();
-        textures.delete(source);
+        if (textures.get(source) === texture) textures.delete(source);
       },
     };
   };
@@ -278,7 +290,8 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     const record = deformed.get(mesh);
     if (!record) return;
     deformed.delete(mesh);
-    if (record.skinLimited) limitedSkins -= 1;
+    if (record.skinProblem === "skin-limit") limitedSkins -= 1;
+    if (record.skinProblem === "skin") invalidSkins -= 1;
     if (mesh.geometry === record.posed) mesh.geometry = record.source;
     record.extendedDraw?.dispose();
     record.posed.dispose();
@@ -296,14 +309,40 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
 
   const prepare = (mesh: Skinnable, skin: number | null): Deformed | null => {
     const known = deformed.get(mesh);
-    if (known && mesh.geometry === known.posed && known.skin === skin) return known;
-    if (known) release(mesh);
+    if (known && mesh.geometry === known.posed && known.skin === skin
+      && known.skinIndex === known.source.getAttribute("skinIndex") && known.skinWeight === known.source.getAttribute("skinWeight")
+      && known.skinIndexVersion === attributeVersion(known.source.getAttribute("skinIndex"))
+      && known.skinWeightVersion === attributeVersion(known.source.getAttribute("skinWeight"))) return known;
+    if (known) {
+      MEASURED.get(known.source)?.joints.clear();
+      release(mesh);
+    }
     const source = mesh.geometry;
     const hasSkin = skin !== null && source.getAttribute("skinIndex") !== undefined;
     if (!hasSkin && !source.morphAttributes.position) return null;
     const influences = hasSkin ? worldSkinInfluences(source) : undefined;
-    const extendedDraw = influences && (influences.stride > 4 || mesh.isPoints) ? skinDraw(mesh, source, influences) : null;
-    const skinned = hasSkin && extendedDraw !== false;
+    const index = source.getAttribute("skinIndex");
+    const weight = source.getAttribute("skinWeight");
+    if (influences && influences.stride > 4 && index && weight && index.itemSize === 4 && weight.itemSize === 4 && index.count === weight.count && influences.joints.length === index.count * influences.stride) {
+      for (let vertex = 0; vertex < index.count; vertex++) for (let slot = 0; slot < 4; slot++) {
+        influences.joints[vertex * influences.stride + slot] = index.getComponent(vertex, slot);
+        influences.weights[vertex * influences.stride + slot] = weight.getComponent(vertex, slot);
+      }
+    }
+    const joints = skin === null ? 0 : lane.skins[skin]?.joints.length ?? 0;
+    const validJoint = (value: number) => Number.isInteger(value) && value >= 0 && value < joints;
+    const validIndices = (values: ArrayLike<number>) => {
+      for (let at = 0; at < values.length; at++) if (!validJoint(values[at]!)) return false;
+      return true;
+    };
+    const validFirst = () => {
+      for (let vertex = 0; vertex < index.count; vertex++) for (let slot = 0; slot < 4; slot++) if (!validJoint(index.getComponent(vertex, slot))) return false;
+      return true;
+    };
+    const invalid = hasSkin && (!weight || index.itemSize !== 4 || weight.itemSize !== 4 || index.count !== source.getAttribute("position").count
+      || weight.count !== index.count || !validFirst() || (influences !== undefined && !validIndices(influences.joints)));
+    const extendedDraw = !invalid && influences && (influences.stride > 4 || mesh.isPoints) ? skinDraw(mesh, source, influences) : null;
+    const skinned = hasSkin && !invalid && extendedDraw !== false;
     const posed = new kit.BufferGeometry();
     for (const [name, attribute] of Object.entries(source.attributes)) posed.setAttribute(name, attribute);
     posed.setIndex(source.index);
@@ -316,23 +355,27 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     if (!source.boundingSphere) source.computeBoundingSphere();
     posed.boundingBox = source.boundingBox!.clone();
     posed.boundingSphere = source.boundingSphere!.clone();
-    const joints = skinned ? lane.skins[skin!]!.joints : [];
+    const skinJoints = skinned ? lane.skins[skin!]!.joints : [];
     const measured = measure(source);
-    if (skinned && !measured.joints.has(joints.length)) {
+    if (skinned && !measured.joints.has(skinJoints.length)) {
       const indices = influences?.joints ?? source.getAttribute("skinIndex").array;
       const weights = influences?.weights ?? source.getAttribute("skinWeight").array;
-      measured.joints.set(joints.length, rigJointBoxes(source.getAttribute("position").array, indices, weights, joints.length, influences?.stride));
+      measured.joints.set(skinJoints.length, rigJointBoxes(source.getAttribute("position").array, indices, weights, skinJoints.length, influences?.stride));
     }
     const bones = skinned ? stageSkeleton(kit, lane.skins[skin!]!) : null;
     const record: Deformed = {
       source,
       posed,
-      boxes: skinned ? measured.joints.get(joints.length)! : null,
+      boxes: skinned ? measured.joints.get(skinJoints.length)! : null,
       rest: measured.rest,
       reach: measured.reach,
       skin,
       extendedDraw: extendedDraw || null,
-      skinLimited: extendedDraw === false,
+      skinProblem: invalid ? "skin" : extendedDraw === false ? "skin-limit" : null,
+      skinIndex: index,
+      skinWeight: weight,
+      skinIndexVersion: attributeVersion(index),
+      skinWeightVersion: attributeVersion(weight),
       world: skinned ? new kit.Matrix4() : null,
       poseKey: null,
       node: -1,
@@ -352,7 +395,8 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
       mesh.applyBoneTransform = influences && influences.stride > 4 ? worldSkinVertex(influences, pose.joints[skin!]!, mesh.bindMatrix, mesh.bindMatrixInverse) : kit.SkinnedMesh.prototype.applyBoneTransform;
     }
     deformed.set(mesh, record);
-    if (record.skinLimited) limitedSkins += 1;
+    if (record.skinProblem === "skin-limit") limitedSkins += 1;
+    if (record.skinProblem === "skin") invalidSkins += 1;
     return record;
   };
 
@@ -585,10 +629,10 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     holding = !state.playing;
     const stale = new Set<Object3D>();
     if (deforms || clip || moved.size > 0 || deformed.size > 0) instances(clip !== null, moving(clip), stale);
-    const limited = limitedSkins > 0;
-    if (reportedLimit !== limited) {
-      reportedLimit = limited;
-      onSkinLimit?.(limited);
+    const problem: RigSkinProblem = invalidSkins > 0 ? "skin" : limitedSkins > 0 ? "skin-limit" : null;
+    if (reportedProblem !== problem) {
+      reportedProblem = problem;
+      onSkinProblem?.(problem);
     }
     const handles = state.playing ? furniture() : [];
     for (const child of handles) stale.add(child);

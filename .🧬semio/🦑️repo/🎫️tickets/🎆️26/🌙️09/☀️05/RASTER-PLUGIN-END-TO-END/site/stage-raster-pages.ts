@@ -32,10 +32,12 @@ const workspace = fileURLToPath(new URL("../../../../../../../../", import.meta.
 const generated = fileURLToPath(new URL("../🗑️generated/", import.meta.url));
 const materials: Pick<NoticeSources, "inventory" | "sysroot" | "typst"> & { componentSha256: string; componentSource?: string; locks?: Readonly<Record<string, string>>; engineAssets?: Readonly<Record<string, string>>; unlocked?: boolean } = proofOnly ? { inventory: { source: sourceOffer, crates: [], embedded: [] }, sysroot: "", typst: "", componentSha256: "" } : JSON.parse(await readFile(join(generated, "raster-release-inventory.json"), "utf8"));
 let provenanceNotice = "";
+let provenanceSource: string | undefined;
 if (!proofOnly) {
   const provenance: unknown = JSON.parse(await readFile(join(generated, "raster-provenance.json"), "utf8"));
   assertRasterReleaseProvenanceV1(provenance, materials.componentSource);
   provenanceNotice = provenanceTextV1(provenance);
+  provenanceSource = provenance.componentSource;
 }
 const site = sites.raster;
 const cname = await readFile(join(resolve(checkout), "CNAME"));
@@ -63,6 +65,12 @@ process.once("SIGTERM", stop);
 try {
   const image = await readFile(join(workspace, site.image));
   const signal = controller.signal;
+  const expectedPreviousReceiptSha256 = proofOnly ? undefined : await readFile(join(resolve(checkout), ".static-site.json"), { signal })
+    .then(bytes => createHash("sha256").update(bytes).digest("hex"))
+    .catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    });
   const report = (label: string, done: number, total: number) => {
     if (done % 100 === 0 || done === total) console.log(`${label} ${done}/${total}`);
   };
@@ -120,12 +128,22 @@ try {
       await verifyRasterSettledTools(proof, signal);
       await verifyRasterDevices(proof, signal);
     },
+    browser: (engine) => verifyRasterSmoke(proof, signal, engine),
     evidence: () => verifyRasterProofFiles(proof, verified, signal),
     publish: async () => {
       assert.equal(createHash("sha256").update(await readFile(join(proof, ".static-site.json"), { signal })).digest("hex"), candidateManifestSha256, "Retained candidate manifest changed after approval");
-      const staged = await publishStaticSite({ ...publication, target: resolve(checkout), baseline, verifiedPreview: { scope: "distribution", receipt: verified }, progress: ({ phase, done, total }) => report(phase, done, total) });
+      assert.ok(provenanceSource, "Release source provenance is required for installed readback");
+      const staged = await publishStaticSite({
+        ...publication, target: resolve(checkout), baseline, expectedPreviousReceiptSha256,
+        verifiedPreview: { scope: "distribution", receipt: verified },
+        progress: ({ phase, done, total }) => report(phase, done, total),
+      });
       assert.deepEqual(staged, verified);
-      const readback = await promisify(execFile)("repo", ["tools", "exec", "--light", "python", "--", fileURLToPath(new URL("./verify-installed-raster-pages.py", import.meta.url)), resolve(checkout), "--candidate-manifest-sha256", candidateManifestSha256], { signal });
+      const verifier = fileURLToPath(new URL("./verify-installed-raster-pages.py", import.meta.url));
+      const readback = await promisify(execFile)("repo", [
+        "tools", "exec", "--light", "python", "--", verifier, resolve(checkout),
+        "--candidate-manifest-sha256", candidateManifestSha256, "--component-source", provenanceSource, "--wasm", materials.componentSha256,
+      ], { signal });
       process.stdout.write(readback.stdout);
       console.log(`Staged the verified ${site.host} release with ${staged.files.length} files in ${resolve(checkout)}`);
     },

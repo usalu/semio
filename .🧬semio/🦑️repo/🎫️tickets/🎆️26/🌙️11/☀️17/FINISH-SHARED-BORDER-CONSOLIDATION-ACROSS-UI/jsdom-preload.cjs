@@ -1,0 +1,3 @@
+const {JSDOM}=require("jsdom");const w=new JSDOM("<!doctype html><html><body></body></html>",{url:"http://localhost",pretendToBeVisual:true}).window;for(const k of ["window","document","HTMLElement","Element","HTMLInputElement","HTMLTextAreaElement","KeyboardEvent","Event","EventTarget","Node","navigator"])Object.defineProperty(globalThis,k,{value:k==="window"?w:w[k],configurable:true});
+globalThis.ResizeObserver=class {observe(){} unobserve(){} disconnect(){}};window.ResizeObserver=globalThis.ResizeObserver; Element.prototype.scrollIntoView=()=>{};
+globalThis.MutationObserver=window.MutationObserver;globalThis.DOMRect=window.DOMRect;

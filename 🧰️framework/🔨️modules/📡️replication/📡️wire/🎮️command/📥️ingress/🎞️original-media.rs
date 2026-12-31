@@ -25,7 +25,7 @@ pub struct PickerCustodyIdentity { pub activation_generation:u64, pub action_seq
 #[value(crate = "::semio_framework_value", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum OriginalMediaWireControl {
     Begin { name: String, media_type: String },
-    Complete,
+    Complete { preview: bool },
     Cancel,
     CustodyPage,
     CustodyAck(PickerCustodyIdentity),
@@ -62,6 +62,12 @@ pub struct OriginalMediaWireCommit {
     pub revision: u64,
 }
 
+/// 🖼️ One bounded ephemeral page of the original media preview.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
+pub struct OriginalMediaWirePreview { pub extent: u32, pub offset: u32, pub bytes: Vec<u8> }
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
@@ -75,5 +81,6 @@ pub struct OriginalMediaWireAck {
     pub page_index: Option<u32>,
     pub commit: Option<OriginalMediaWireCommit>,
     pub custody: Option<PickerCustodyIdentity>,
+    pub preview: Option<OriginalMediaWirePreview>,
     pub result: OriginalMediaWireResult,
 }

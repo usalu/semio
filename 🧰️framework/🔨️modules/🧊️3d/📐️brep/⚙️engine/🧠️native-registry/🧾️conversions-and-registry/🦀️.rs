@@ -103,6 +103,47 @@ impl BrepRegistry {
         let Entity::Solid(id,Some(proof))=self.live.get(handle)? else{return None;};
         self.body.solids.contains(*id).then_some((*id,proof))
     }
+    /// 🧱️ Identifies a live orthogonal result with label-bound operand roles.
+    pub fn live_orthogonal_cut_preview(&self, handle: &str) -> Option<SolidId> {
+        let (id, SolidProvenance::Orthogonal(cells)) = self.preview_provenance(handle)? else { return None; };
+        cells.has_face_roles().then_some(id)
+    }
+    /// 🔢️ Reads the ordered cutter count of a live certified orthogonal cut.
+    pub fn live_orthogonal_cut_cutter_count(&self, handle: &str) -> Option<u8> {
+        let (_, SolidProvenance::Orthogonal(cells)) = self.preview_provenance(handle)? else { return None; };
+        cells.has_face_roles().then(|| cells.cutter_count()).flatten()
+    }
+
+    /// 🎨️ Reads a live orthogonal face source ordinal by persistent label.
+    pub fn live_orthogonal_cut_face_source(&self, handle: &str, label: u64) -> Option<u8> {
+        let (_, SolidProvenance::Orthogonal(cells)) = self.preview_provenance(handle)? else { return None; };
+        cells.face_source(label)
+    }
+
+    /// 🎨️ Reads a live orthogonal edge source ordinal by persistent label.
+    pub fn live_orthogonal_cut_edge_source(&self, handle: &str, label: u64) -> Option<u8> {
+        let (_, SolidProvenance::Orthogonal(cells)) = self.preview_provenance(handle)? else { return None; };
+        cells.edge_source(label)
+    }
+
+    /// 🎨️ Reads an orthogonal face's certified source by persistent label.
+    pub fn live_orthogonal_cut_face_role(&self, handle: &str, label: u64) -> Option<semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalFaceRole> {
+        let (_, SolidProvenance::Orthogonal(cells)) = self.preview_provenance(handle)? else { return None; };
+        cells.face_role(label)
+    }
+
+    /// 🎨️ Reads a certified orthogonal edge role by persistent label.
+    pub fn live_orthogonal_cut_edge_role(&self, handle: &str, label: u64) -> Option<semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalFaceRole> {
+        let (_, SolidProvenance::Orthogonal(cells)) = self.preview_provenance(handle)? else { return None; };
+        cells.edge_role(label)
+    }
+
+    /// 📐️ Reads whether a certified orthogonal edge is a geometric feature.
+    pub fn live_orthogonal_cut_edge_is_feature(&self, handle: &str, label: u64) -> Option<bool> {
+        let (_, SolidProvenance::Orthogonal(cells)) = self.preview_provenance(handle)? else { return None; };
+        cells.edge_is_feature(label)
+    }
+
     /// 🌉️ Uses the live constructor proof to select the funded native preview recipe.
     pub fn admit_live_primitive_preview(&self,handle:&str,tolerance:f64)->Result<Option<PrimitivePreviewJob>,ValueError>{
         let Some((id,proof))=self.preview_provenance(handle)else{return Ok(None);};

@@ -115,7 +115,7 @@ async fn render(app: &mut RewritingTestApp, body_key: &str, view: &ViewModel) ->
 /// 🕹️ Dispatches the framework-injected `interactionSelect` verb against one domain. On a mounted app the verb is
 /// admitted as a framework-reserved job and publishes later, so both are settled here.
 async fn select(app: &mut RewritingTestApp, domain: &str, ids: &[&str]) {
-    let targets: Vec<semio_framework_pack_json::Value> = ids.iter().map(|id| semio_framework_pack_json::json!({ "granularity": "node", "id": format!("{NODE_TARGET_PREFIX}{id}") })).collect();
+    let targets: Vec<semio_framework_pack_json::Value> = ids.iter().map(|id| semio_framework_pack_json::json!({ "granularity": "node", "id": id })).collect();
     let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "domainId": domain, "targets": semio_framework_pack_json::to_json_string(&targets) }));
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "interactionSelect", Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("interactionSelect");
     semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interactionSelect reserved-job commit");
@@ -153,13 +153,6 @@ async fn dispatch_rail(app: &mut RewritingTestApp, action: &str, args: &[(&str, 
     artifact_app_laws::settle_registered_typed_operation(&mut app.0, REWRITING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|failure| failure.contained_fault().unwrap_or_else(|| semio_plugin::Fault::from(format!("{failure:?}"))))
 }
 
-/// 🕸️ Dispatches one `nodeGraphEdit` batch on `surface` and settles it.
-async fn graph_edit(app: &mut RewritingTestApp, surface: &str, rows: semio_framework_pack_json::Value) -> Result<artifact_app_laws::TypedOperationFixtureReceipt, Fault> {
-    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "surfaceId": surface, "operations": rows.to_string() }));
-    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "nodeGraphEdit", Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(|failure| failure.primary_fault().cloned().unwrap_or_else(|| semio_plugin::Fault::from(format!("{failure:?}"))))?;
-    artifact_app_laws::settle_registered_typed_operation(&mut app.0, REWRITING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|failure| semio_plugin::Fault::from(format!("{failure:?}")))
-}
-
 /// 📜️ The edited history rows of the document.
 async fn edit_rows(app: &mut RewritingTestApp) -> usize {
     use semio_plugin::PluginApp;
@@ -176,7 +169,7 @@ fn child_lane(receipt: &artifact_app_laws::TypedOperationFixtureReceipt) -> bool
 async fn command_text_and_binary_round_trip() {
     let ids = vec!["a".to_owned()];
     let commands = vec![
-        TrinityRewritingCommand::NodeGraphEdit { surface_id: TRINITY_REWRITING_PLAY_SURFACE_LHS.into(), operations_json: "[]".into() },
+        TrinityRewritingCommand::ApplyBoardEvents { surface_id: TRINITY_REWRITING_PLAY_SURFACE_LHS.into(), events_json: "[]".into() },
         TrinityRewritingCommand::SetRole { role: "delete".into(), ids: ids.clone() },
         TrinityRewritingCommand::DeleteElements { side: "right".into(), ids: ids.clone() },
         TrinityRewritingCommand::SetParameter { name: "label".into(), value: "hi".into(), commit: false },
@@ -269,13 +262,16 @@ async fn the_rule_menu_says_what_deleting_does_on_each_side() {
     let mut app = new_app().await;
     for (surface, words) in [(TRINITY_REWRITING_PLAY_SURFACE_LHS, "Remove from the rule"), (TRINITY_REWRITING_PLAY_SURFACE_RHS, "Delete: keep on the left, remove when applied")] {
         let request = ContextMenuRequest {
-            menu: semio_plugin::UiMenuRef { id: "nodeGraph".into(), args: None },
-            surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: surface.into(), kind: "nodeGraph".into(), hits: Vec::new(), selection: vec![semio_plugin::ContextMenuSelectionGroup { domain: "node".into(), ids: vec!["a".into()] }], text: None }),
+            menu: semio_plugin::UiMenuRef { id: "board2d".into(), args: None },
+            surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: surface.into(), kind: "board2d".into(), hits: Vec::new(), selection: vec![semio_plugin::ContextMenuSelectionGroup { domain: "node".into(), ids: vec!["a".into()] }], text: None }),
             window_instance_id: None,
             point: None,
         };
         let menu = app.0.context_menu(&request, &ViewModel::new(Locale::En, Terminology::Native)).await;
         assert!(menu.iter().any(|item| item.label.as_deref() == Some(words)), "{menu:?}");
+        for action in ["addRuleNode", "addConnectedNode", "connectSelected", "deleteRuleElements"] {
+            assert!(menu.iter().any(|item| item.action.as_deref() == Some(action) && item.args.is_some()), "{action}: {menu:?}");
+        }
     }
 }
 
@@ -354,6 +350,22 @@ async fn adding_a_working_node_edits_the_child_and_undoes() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn catalogue_drop_places_working_node_and_undoes() {
+    let mut app = new_app().await;
+    let before = live_working(&app).await;
+    let args = semio_framework_pack_json::json!({ "surfaceId": TRINITY_REWRITING_PLAY_SURFACE_BEFORE, "kind": "Piece", "x": 117.0, "y": -63.0 });
+    artifact_app_laws::dispatch_fixture_action(&mut app.0, "addNode", Some(semio_framework_pack_json::to_dsl_value(&args)), &meta("local"), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("catalogue drop");
+    let receipt = settle(&mut app).await;
+    assert!(child_lane(&receipt));
+    let after = live_working(&app).await;
+    assert_eq!(after.nodes.len(), before.nodes.len() + 1);
+    let added = after.nodes.iter().find(|node| !before.nodes.iter().any(|old| old.id == node.id)).unwrap();
+    assert_eq!((added.position.x, added.position.y), (117.0, -63.0));
+    history(&mut app, "undo").await;
+    assert_eq!(live_working(&app).await, before);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn patching_a_node_edits_the_child_and_undoes() {
     let mut app = new_app().await;
     let id = working_node_ids(&app).await[0].clone();
@@ -364,8 +376,36 @@ async fn patching_a_node_edits_the_child_and_undoes() {
 async fn a_graph_edit_on_the_before_canvas_edits_the_child_and_undoes() {
     let mut app = new_app().await;
     let id = working_node_ids(&app).await[0].clone();
-    let rows = semio_framework_pack_json::json!([{ "operation": "delete", "nodeIds": [id], "synapseIds": [] }]);
-    assert_child_edit(&mut app, TrinityRewritingCommand::NodeGraphEdit { surface_id: TRINITY_REWRITING_PLAY_SURFACE_BEFORE.into(), operations_json: rows.to_string() }).await;
+    let rows = semio_framework_pack_json::json!([{ "name": "nodeDelete", "payload": { "id": id } }]);
+    assert_child_edit(&mut app, TrinityRewritingCommand::ApplyBoardEvents { surface_id: TRINITY_REWRITING_PLAY_SURFACE_BEFORE.into(), events_json: rows.to_string() }).await;
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn board_link_closes_a_directed_cycle_and_undoes() {
+    let mut app = new_app().await;
+    let payload = r#"<?xml version="1.0"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns"><graph edgedefault="directed"><node id="a"/><node id="b"/><node id="c"/><edge id="ab" source="a" target="b"/><edge id="bc" source="b" target="c"/></graph></graphml>"#;
+    let import = TrinityRewritingCommand::ImportGraph { name: "chain.graphml".into(), payload: payload.into() };
+    artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &import, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import chain");
+    settle(&mut app).await;
+    let before = live_working(&app).await;
+    assert_eq!(before.edges.len(), 2);
+
+    let handle = crate::viewer::rewriting::rule_canvas::board_wildcard_handle_id;
+    let payload = semio_framework_pack_json::json!({ "id": "board-ca", "source": handle("c", false), "target": handle("a", true) });
+    let args = semio_framework_pack_json::json!({ "surfaceId": TRINITY_REWRITING_PLAY_SURFACE_BEFORE, "eventsJson": semio_framework_pack_json::json!([
+        { "name": "edgeCreate", "payload": payload.clone() },
+        { "name": "proximityConnect", "payload": payload }
+    ]).to_string() });
+    let rows = edit_rows(&mut app).await;
+    artifact_app_laws::dispatch_fixture_action(&mut app.0, "applyBoardEvents", Some(semio_framework_pack_json::to_dsl_value(&args)), &meta("local"), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("board releases a closing edge");
+    settle(&mut app).await;
+    let after = live_working(&app).await;
+    assert_eq!(after.edges.len(), 3);
+    assert!(after.edges.iter().any(|edge| edge.source.value == "c" && edge.target.value == "a"));
+    assert_eq!(edit_rows(&mut app).await, rows + 1);
+    history(&mut app, "undo").await;
+    assert_eq!(live_working(&app).await, before);
 }
 
 #[semio_framework_async_macros::async_test]

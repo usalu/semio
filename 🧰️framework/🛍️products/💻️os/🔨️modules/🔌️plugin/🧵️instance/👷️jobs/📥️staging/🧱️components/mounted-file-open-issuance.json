@@ -11,7 +11,8 @@
       "issued": true,
       "picker": true,
       "request": 11,
-      "expected": true
+      "expected": true,
+      "origin": true
     },
     {
       "name": "other request",
@@ -19,7 +20,8 @@
       "issued": true,
       "picker": true,
       "request": 12,
-      "expected": true
+      "expected": true,
+      "origin": true
     },
     {
       "name": "unowned picker",
@@ -27,7 +29,8 @@
       "issued": true,
       "picker": true,
       "request": 11,
-      "expected": false
+      "expected": false,
+      "origin": false
     },
     {
       "name": "unissued picker",
@@ -35,7 +38,8 @@
       "issued": false,
       "picker": true,
       "request": 11,
-      "expected": false
+      "expected": false,
+      "origin": true
     },
     {
       "name": "issued non-picker",
@@ -43,7 +47,19 @@
       "issued": true,
       "picker": false,
       "request": 11,
+      "expected": false,
+      "origin": true
+    },
+    {
+      "name": "picker without mounted action",
+      "mounted": true,
+      "issued": true,
+      "picker": true,
+      "origin": false,
+      "request": 11,
       "expected": false
     }
-  ]
+  ],
+  "activation": 5,
+  "action": 17
 }

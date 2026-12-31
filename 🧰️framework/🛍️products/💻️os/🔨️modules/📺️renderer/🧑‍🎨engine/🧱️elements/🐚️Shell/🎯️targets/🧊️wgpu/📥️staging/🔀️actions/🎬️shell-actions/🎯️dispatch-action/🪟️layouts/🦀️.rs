@@ -17,22 +17,45 @@ pub const ROW_CONTROL_FOCUS_REFUSED_CODE: &str = "shell.row-control-focus.refuse
 
 
 impl<'ctx> ActionsCtx<'ctx> {
-    /// 🎯️ Runs [`semio_framework::FOCUS_WINDOW_ACTION_ID`]: opens the window of the named kind when it is closed, raises it, takes the keyboard focus off any chrome control so the keyboard ring continues inside the window, and announces the result politely (the transient notice is a live status node of the accessibility tree) in the interface language. A kind the app never declared, a missing argument or a full topology queue is announced as a refusal and returned as the error.
-    pub(super) fn framework_focus_window(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+    /// 🎯️ Opens or raises a primary window, or raises an already mounted hosted pane, then announces the result and moves keyboard focus.
+    pub(super) fn framework_focus_window(&mut self, action: &ActionDescriptor, owner: Option<(&str, u32)>) -> Result<(), String> {
         let is_de = self.prefs.locale_id == "de";
         let Some(window_kind_id) = action.args.as_ref().and_then(|args| args.get(semio_framework::FOCUS_WINDOW_ARG_KIND)).and_then(semio_framework_value::DslValue::as_str).map(str::to_string) else {
             return Err(format!("{} needs the argument {}", semio_framework::FOCUS_WINDOW_ACTION_ID, semio_framework::FOCUS_WINDOW_ARG_KIND));
         };
         let fallback = action.args.as_ref().and_then(|args| args.get(semio_framework::FOCUS_WINDOW_ARG_FALLBACK)).and_then(semio_framework_value::DslValue::as_str).map(str::to_string);
-        let kind_name = |ctx: &Self, kind_id: &str| ctx.docs.session.as_ref().and_then(|session| session.app.window_kinds.iter().find(|kind| kind.id == kind_id)).map_or_else(|| kind_id.to_string(), |kind| kind.label.resolve(ctx.prefs.active_terminology(), ctx.prefs.active_locale()).to_string());
+        let owned_session = match owner {
+            Some(owner) => Some(self.docs.action_session_for_owner(action, self.plugins, Some(owner)).ok_or("window focus owner retired")?),
+            None => None,
+        };
+        let hosted = owned_session.filter(|session| !self.docs.is_primary_session(session));
+        let session = hosted.or(self.docs.session.as_ref());
+        let kind_name = |kind_id: &str| session.and_then(|session| session.app.window_kinds.iter().find(|kind| kind.id == kind_id)).map_or_else(|| kind_id.to_string(), |kind| kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string());
         let device = self.focus_device();
-        let Some(target_kind_id) = self.dock.resolve_window_kind_for_device(self.docs, &window_kind_id, fallback.as_deref(), device) else {
-            let message = shell_chrome_string("window.focus.unavailable", is_de).replace("{name}", &kind_name(self, &window_kind_id)).replace("{device}", shell_chrome_string(device.vocab_key(), is_de));
+        let target = match hosted {
+            Some(session) if session.app.window_kinds.iter().any(|kind| kind.id == window_kind_id) => {
+                let declared: Vec<String> = session.app.window_kinds.iter().map(|kind| kind.id.clone()).collect();
+                semio_renderer_wgpu_shell_dock::resolve_device_window_kind(Some(&declared), &window_kind_id, fallback.as_deref())
+            }
+            Some(_) => None,
+            None => self.dock.resolve_window_kind_for_device(self.docs, &window_kind_id, fallback.as_deref(), device),
+        };
+        let Some(target_kind_id) = target else {
+            let message = shell_chrome_string("window.focus.unavailable", is_de).replace("{name}", &kind_name(&window_kind_id)).replace("{device}", shell_chrome_string(device.vocab_key(), is_de));
             self.chrome.show_transient_notice(message, semio_framework::Severity::Warning, Some(WINDOW_FOCUS_REFUSED_CODE));
             return Err(format!("window kind {window_kind_id} is not part of the {} layout", device.id()));
         };
-        let name = kind_name(self, &target_kind_id);
-        match self.dock.focus_window_of_kind(self.docs, &target_kind_id, self.windows, self.settle) {
+        let name = kind_name(&target_kind_id);
+        let outcome = if let Some(hosted) = hosted {
+            let outcome = self.dock.stage_hosted_window(self.docs, hosted, &target_kind_id)?;
+            if let WindowKindFocus::Raised { window_id } = &outcome { self.windows.active_window_id = Some(window_id.clone()); }
+            self.settle.owe_refresh(UiDirtyScope::Full);
+            self.settle.owe_settle();
+            Ok(outcome)
+        } else {
+            self.dock.focus_window_of_kind(self.docs, &target_kind_id, self.windows, self.settle)
+        };
+        match outcome {
             Ok(outcome) => {
                 self.input.accessibility_focused_control_id = None;
                 let key = if matches!(outcome, WindowKindFocus::Opened { .. }) { "window.focus.opened" } else { "window.focus.raised" };
@@ -46,23 +69,29 @@ impl<'ctx> ActionsCtx<'ctx> {
         }
     }
 
+    /// 📍️ Resolves a page request to its unique mounted pane and checks a captured app owner.
+    fn page_window_body(&self, window: &str, owner: Option<&(String, u32)>) -> Option<String> {
+        let (session, kind) = self.dock.mounted_window(&self.docs, self.plugins, window)?;
+        if owner.is_some_and(|(plugin, instance)| plugin != &session.plugin_id || *instance != session.instance_id) {
+            return None;
+        }
+        Some(kind.body_key.clone())
+    }
+
     /// 📄️ Changes a semantic form page on its live window without invoking a guest action.
-    pub(super) fn framework_set_form_page(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+    pub(super) fn framework_set_form_page(&mut self, action: &ActionDescriptor, owner: Option<&(String, u32)>) -> Result<(), String> {
         let args = action.args.as_ref().ok_or("form-page.needs-address")?;
         let window_id = args.get("windowId").and_then(semio_framework_value::DslValue::as_str).ok_or("form-page.needs-window")?;
         let page = args.get("page").and_then(semio_framework_value::DslValue::as_f64)
             .filter(|page| page.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(page))
             .ok_or("form-page.out-of-range")?;
-        if self.dock.dock.window_kind_id(window_id).is_none() {
-            return Err("form-page.window-unmounted".into());
-        }
-        let body = self.dock.document_body_key(window_id, &self.docs).ok_or("form-page.window-no-body")?;
+        let body = self.page_window_body(window_id, owner).ok_or("form-page.window-unmounted")?;
         self.dock.tree_windows.set_form_page(&body, window_id, page as u32);
         Ok(())
     }
 
     /// 📨️ Requests a page from the live window body for its exact resource owner and revision.
-    pub(super) fn framework_set_window_resource_page(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+    pub(super) fn framework_set_window_resource_page(&mut self, action: &ActionDescriptor, action_owner: Option<&(String, u32)>) -> Result<(), String> {
         use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_REQUEST_OWNER_ARG};
         let args = action.args.as_ref().ok_or("window-resource-page.needs-address")?;
         let text = |key| args.get(key).and_then(semio_framework_value::DslValue::as_str);
@@ -74,22 +103,38 @@ impl<'ctx> ActionsCtx<'ctx> {
         let page = args.get("page").and_then(semio_framework_value::DslValue::as_f64)
             .filter(|page| page.fract() == 0.0 && (0.0..=f64::from(resource.pages())).contains(page))
             .ok_or("window-resource-page.out-of-range")? as u32;
-        if !resource.matches_owner(window_id, owner) || self.dock.dock.window_kind_id(window_id).is_none()
+        if !resource.matches_owner(window_id, owner)
             || !semio_renderer_wgpu_ui_engine::retained_document_consumer::ui_document_window_accepts_resource_generation(window_id, generation) {
             return Err("window-resource-page.owner-unmounted".into());
         }
-        let body = self.dock.document_body_key(window_id, &self.docs).ok_or("window-resource-page.window-no-body")?;
+        let body = self.page_window_body(window_id, action_owner).ok_or("window-resource-page.owner-unmounted")?;
         self.dock.tree_windows.set_window_resource_page(&body, window_id, key, page);
         Ok(())
     }
 
     /// ✏️ Runs [`semio_framework::FOCUS_ROW_CONTROL_ACTION_ID`]: plans the first editable cell of the named tree row with the shared rule ([`semio_framework::plan_row_control_focus`]) and queues it as the pending keyboard focus, which the pointer context applies with the input state in hand. A row nobody presents, or one without an editable cell, is announced politely as a refusal in the interface language and returned as the error. A successful focus is not announced: the focused field announces itself through the accessibility tree.
-    pub(super) fn framework_focus_row_control(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+    pub(super) fn framework_focus_row_control(&mut self, action: &ActionDescriptor, owner: Option<&(String, u32)>) -> Result<(), String> {
         let is_de = self.prefs.locale_id == "de";
         let Some(row_id) = action.args.as_ref().and_then(|args| args.get(semio_framework::FOCUS_ROW_CONTROL_ARG_ROW)).and_then(semio_framework_value::DslValue::as_str).map(str::to_string) else {
             return Err(format!("{} needs the argument {}", semio_framework::FOCUS_ROW_CONTROL_ACTION_ID, semio_framework::FOCUS_ROW_CONTROL_ARG_ROW));
         };
-        let row = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_row_controls(&row_id);
+        let window_id = match action.args.as_ref().and_then(|args| args.get("windowId")) {
+            Some(value) => Some(value.as_str().ok_or("row-control.window-owner")?),
+            None => self.windows.active_window_id.as_deref(),
+        };
+        if let (Some((plugin, instance)), Some(window)) = (owner, window_id) {
+            if self.dock.input_session(self.docs, Some(window), &self.plugins).is_none_or(|session| &session.plugin_id != plugin || session.instance_id != *instance) {
+                return Err("row-control.window-owner".into());
+            }
+        }
+        let surface_id = match action.args.as_ref().and_then(|args| args.get("surfaceId")) {
+            Some(value) => Some(value.as_str().ok_or("row-control.window-owner")?),
+            None => window_id,
+        };
+        if let Some(surface) = surface_id {
+            if window_id != Some(window_pane_owner(surface).unwrap_or(surface)) { return Err("row-control.window-owner".into()); }
+        }
+        let row = surface_id.and_then(|surface| semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_row_controls(surface, &row_id));
         let chosen = row.as_ref().and_then(|row| {
             let controls: Vec<semio_framework::RowControl<'_>> = row.controls.iter().map(|control| semio_framework::RowControl { id: control.key.as_str(), kind: control.kind.as_str(), disabled: control.disabled }).collect();
             let key = semio_framework::plan_row_control_focus(&controls)?;

@@ -24,7 +24,7 @@ export async function writeGapReportFixtureV1(root, visuals = []) {
       const screenshot = supplied?.screenshot ?? join(directory, "00-fixture-" + check + ".png");
       if (!supplied) await writeFile(screenshot, png);
       checks.push({ check, group: scenario.group, status: "look", look, screenshot: basename(screenshot) });
-      reviews.set(key, { group: scenario.group, check, look, screenshot, sha256: supplied?.sha256 ?? digest(png) });
+      reviews.set(key, { group: scenario.group, check, look, screenshot: scenario.name + "/" + basename(screenshot), sha256: supplied?.sha256 ?? digest(png) });
     }
     const bytes = Buffer.from(JSON.stringify({ url: "http://127.0.0.1:7010", checks }));
     await writeFile(join(directory, "acceptance-gaps.json"), bytes);

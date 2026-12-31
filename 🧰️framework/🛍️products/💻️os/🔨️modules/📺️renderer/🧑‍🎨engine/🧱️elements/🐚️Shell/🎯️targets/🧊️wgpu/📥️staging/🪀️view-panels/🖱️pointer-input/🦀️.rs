@@ -48,8 +48,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             let owner = (pending.plugin_id.clone(), pending.instance_id);
             let focused = self.windows.active_window_id.as_deref();
             let session = self.docs.input_session(focused, &self.plugins);
-            let window = if focused == Some("spawned") { session.and_then(|session| session.view_state.window_id.as_deref()) } else { focused };
-            let current = window == Some(pending.window_id.as_str())
+            let current = focused == Some(pending.window_id.as_str())
                 && self.windows.window_control_mounts.accepts(&pending.window_id, Some(&pending.window_mount))
                 && session.is_some_and(|session| session.plugin_id == pending.plugin_id && session.app.id == pending.app_id && session.instance_id == pending.instance_id && session.view_state.active_tool_id.as_deref() == Some(pending.tool_id.as_str()))
                 && self.docs.app_document_identities.generation(&owner) == pending.document_generation

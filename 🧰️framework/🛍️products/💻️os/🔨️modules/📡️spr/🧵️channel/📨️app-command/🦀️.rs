@@ -236,6 +236,7 @@ pub enum AppCommand {
         expected_parent_document_id: String,
         expected_base_revision: u64,
         checkpoint_id: Option<String>,
+        variant: u32,
     },
     PollMediaExport {
         seq: u64,

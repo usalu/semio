@@ -8,7 +8,7 @@ use std::{mem::size_of, task::Waker};
 
 use semio_framework::kernel::{Effect, RequestId};
 use semio_framework::{Fault, MediaType};
-use semio_framework_job::{close_original_effect_step, OriginalTurnFailure, StepContext};
+use semio_framework_job::{close_original_effect_step, OriginalSourceBinding, OriginalTurnFailure, StepContext};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_value::{RetainedCloneProgress, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError};
 
@@ -75,6 +75,7 @@ pub enum BlobOrder<'a> {
 /// answers `true`: a pending request is given up at once. A transfer must be idle before it is dropped.
 #[derive(Default)]
 pub struct BlobTransfer {
+    scope: Option<(OriginalSourceBinding, u64, u32)>,
     request: Option<RequestId>,
     receiver: Option<SharedRequestReceiver>,
     reply: Option<Reply>,
@@ -82,6 +83,12 @@ pub struct BlobTransfer {
 }
 
 impl BlobTransfer {
+    fn validate(&self, cx: &StepContext<'_>) -> Result<(), ValueError> {
+        cx.original_source_parent()?;
+        if self.scope.is_some_and(|(source, _, _)| !source.matches(cx)) { return Err(ValueError::invariant("blob transfer changed original Source")); }
+        Ok(())
+    }
+
     pub fn is_idle(&self) -> bool {
         self.receiver.is_none() && self.reply.is_none() && self.retiring.is_none()
     }
@@ -96,6 +103,8 @@ impl BlobTransfer {
         if !self.is_idle() {
             return Err(ValueError::invariant("blob transfer already holds a request").into());
         }
+        cx.original_source_parent()?;
+        let Some((registry, instance)) = (match &host.backend { HostBackend::Poll(registry) => registry.scope_identity() }) else { return Ok(false) };
         let moved = match &order {
             BlobOrder::Write { bytes, .. } => bytes.as_ref().map(Vec::capacity),
             BlobOrder::Load { hash } => hash.as_ref().map(String::capacity),
@@ -103,7 +112,7 @@ impl BlobTransfer {
         }
         .ok_or_else(|| ValueError::invariant("blob transfer input is absent"))?;
         let input_copy = if matches!(&order, BlobOrder::CurrentRange { .. }) { size_of::<Option<CurrentByteRangeRequest>>() } else { 0 };
-        let demand = RetirementDemand { copy_bytes: size_of::<Option<SharedRequestReceiver>>() + input_copy, capacity_bytes: SharedRequestReceiver::admission_capacity_bytes(), release_bytes: moved, depth: 1, ..Default::default() };
+        let demand = RetirementDemand { copy_bytes: size_of::<Option<SharedRequestReceiver>>() + size_of::<Option<(OriginalSourceBinding, u64, u32)>>() + input_copy, capacity_bytes: SharedRequestReceiver::admission_capacity_bytes(), release_bytes: moved, depth: 1, ..Default::default() };
         if cx.is_cancelled() || cx.should_yield() || !cx.retained_work_can_enter(demand) {
             return Ok(false);
         }
@@ -116,12 +125,14 @@ impl BlobTransfer {
         .map_err(|_| ValueError::invariant("blob request was refused"))?;
         self.request = Some(request);
         self.receiver = Some(receiver);
+        self.scope = Some((OriginalSourceBinding::borrow(cx), registry, instance));
         spend(cx, demand, demand.capacity_bytes, demand.release_bytes)?;
         Ok(true)
     }
 
     /// 📥️ Advances toward the reply; `true` once [`Self::reply`] answers and the receiver is closed.
     pub fn settle(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if !self.is_idle() { self.validate(cx)?; }
         if self.reply.is_none() {
             let Some(receiver) = self.receiver.as_mut() else { return Ok(false) };
             self.reply = receiver.take_original(cx)?;
@@ -157,6 +168,11 @@ impl BlobTransfer {
 
     /// ♻️ One funded action toward an idle transfer; `true` once idle. Also the cancel path. `host` is the sending instance's.
     pub fn close(&mut self, host: &Host, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if !self.is_idle() {
+            self.validate(cx)?;
+            let Some((registry, instance)) = (match &host.backend { HostBackend::Poll(registry) => registry.scope_identity() }) else { return Ok(false) };
+            if self.scope.is_none_or(|(_, expected, owner)| (registry, instance) != (expected, owner)) { return Err(ValueError::invariant("blob transfer changed actor registry or instance").into()); }
+        }
         if self.waiting() {
             let demand = self.close_demand(0)?;
             if cx.retirement_should_yield() || !cx.retained_work_can_enter(demand) {

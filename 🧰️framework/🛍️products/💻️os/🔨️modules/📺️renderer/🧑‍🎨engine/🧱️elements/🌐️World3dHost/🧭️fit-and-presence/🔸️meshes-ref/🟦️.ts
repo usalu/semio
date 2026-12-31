@@ -142,7 +142,7 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   const reportCamera = (): void => {
     if (!cameraSync || selection.interactive === false) return;
     noteDispatchedWorldCamera(cameraState);
-    void onAction({ controllerId: node.controllerId, action: "setCamera", args: worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, cameraState, shotViewport()), provenance: { windowId: null, causedBy: null, origin: "tick" } } as Parameters<typeof onAction>[0]);
+    void onAction({ controllerId: node.controllerId, action: "setCamera", args: { ...worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, cameraState, shotViewport()), synchronized: true }, provenance: { windowId: null, causedBy: null, origin: "tick" } } as Parameters<typeof onAction>[0]);
   };
   const reportFirstCamera = useRef(reportCamera);
   useViewSignsV1(signsRoot, reportCamera);

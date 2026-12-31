@@ -77,9 +77,13 @@ export function captureEditorInputOwner(target: Element): (candidate: Element) =
 /** 🖼️ A held gesture belongs to the mounted editor and its original input target. */
 export function captureEditorSurfaceOwner(host: Element, target: Element): (candidate?: Element) => boolean {
   const owns = captureEditorInputOwner(target);
+  const pane = windowOf(host);
+  const shell = host.closest("[data-shell-id]");
+  const shellCurrent = shell && captureInputIdentity(shell, ["data-shell-id"]);
   const current = captureInputIdentity(host, ["data-surface-id", "data-controller-id", "data-window-instance-id", "data-view-mode"]);
-  return (candidate = target) => host.isConnected && host.contains(target) && current() && owns(target) &&
-    (candidate === target || (host.contains(candidate) && owns(candidate)));
+  const eligible = (candidate: Element) => host.contains(candidate) && windowOf(candidate) === pane && !candidate.closest("[inert], [data-shell-fault-boundary]") && owns(candidate);
+  return (candidate = target) => host.isConnected && host.closest("[data-shell-id]") === shell && (!shellCurrent || shellCurrent()) &&
+    current() && eligible(target) && (candidate === target || eligible(candidate));
 }
 
 function inputTarget(host: Element, event: Event): Element | null {

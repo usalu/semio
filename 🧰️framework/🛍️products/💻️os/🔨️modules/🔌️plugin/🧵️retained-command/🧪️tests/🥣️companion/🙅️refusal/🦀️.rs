@@ -34,6 +34,7 @@ struct RefusingWork {
     code: String,
     message: String,
     pending_steps: usize,
+    borrowed_preview: bool,
     held: Vec<u8>,
     closing: bool,
     witness: Arc<Witness>,
@@ -64,6 +65,10 @@ impl ArtifactCommandWork<TestApp> for RefusingWork {
             return Ok(ArtifactCommandWorkStep::Pending { stage: "refusal", preview: b"refusal" });
         }
         Err(Fault::new(FaultOrigin::App, FaultCode::new(self.code.clone()), self.message.clone()).into())
+    }
+
+    fn preview_payload(&self) -> Option<&[u8]> {
+        (self.borrowed_preview && self.witness.calls.load(Ordering::SeqCst) == 1 && !self.closing).then_some(self.held.as_slice())
     }
 
     fn begin_close(&mut self) {
@@ -159,6 +164,7 @@ async fn refusal_law(name: &str) {
     let message = case["message"].as_str().unwrap();
     let pending_steps = case["pendingSteps"].as_u64().unwrap() as usize;
     let held_bytes = case["heldBytes"].as_u64().unwrap() as usize;
+    let borrowed_preview = case["borrowedPreview"].as_bool().unwrap_or(false);
     let cancel = case["cancel"].as_str().unwrap();
     let ends = case["ends"].as_str().unwrap();
     let witness = Arc::new(Witness::default());
@@ -166,7 +172,7 @@ async fn refusal_law(name: &str) {
     let completion = ArtifactToolCompletion::<TestApp>::new();
     let consumer = completion.clone();
     let (mut payload, issuer) = test_retained_command_payload(completion).await;
-    payload.work = Box::new(RefusingWork { code: code.into(), message: message.into(), pending_steps, held: vec![0xA5; held_bytes], closing: false, witness: witness.clone() });
+    payload.work = Box::new(RefusingWork { code: code.into(), message: message.into(), pending_steps, borrowed_preview, held: vec![0xA5; held_bytes], closing: false, witness: witness.clone() });
     let mut job = ManuallyDrop::new(ArtifactRetainedCommandJob::new(payload));
     let mut origin = ManuallyDrop::new(OriginalJobReturnOrigin::empty());
     let policy = fixture_mounted_policy();
@@ -175,8 +181,16 @@ async fn refusal_law(name: &str) {
     assert!(caller.turn_with_decoder(policy.preparation, &mut decoder, |cx| job.test_admit_original_source(cx)).unwrap());
 
     let mut terminal = None;
+    let mut preview_count = 0;
     for _ in 0..MAXIMUM_TURNS {
         let outcome = caller.turn(policy.maintenance, |cx| Ok(job_step(&mut job, &mut origin, cx))).unwrap();
+        if let FixtureStepOutcome::Preview(ref bytes) = outcome {
+            if borrowed_preview && bytes.len() == held_bytes && bytes.iter().all(|byte| *byte == 0xA5) {
+                preview_count += 1;
+                assert_eq!(witness.calls.load(Ordering::SeqCst), 1, "{name}: publication must finish before the source work resumes");
+                if cancel == "after-preview" { caller.cancel().cancel_now(); }
+            }
+        }
         if cancel == "after-refusal" && witness.calls.load(Ordering::SeqCst) > pending_steps {
             caller.cancel().cancel_now();
         }
@@ -245,7 +259,9 @@ async fn refusal_law(name: &str) {
             assert_eq!((oracle["code"].as_str(), oracle["message"].as_str()), (Some(code), Some(message)), "{name}");
         }
     }
-    assert_eq!(witness.calls.load(Ordering::SeqCst), pending_steps + 1, "{name}: a refused work is never stepped again");
+    if borrowed_preview { assert_eq!(preview_count, 1, "{name}: the complete dynamic preview must be published once"); }
+    let expected_work_calls = if cancel == "after-preview" { 1 } else { pending_steps + 1 };
+    assert_eq!(witness.calls.load(Ordering::SeqCst), expected_work_calls, "{name}: terminal work is never stepped again");
     assert!(witness.quoted.load(Ordering::SeqCst) > 0, "{name}: work demand is quoted through its vtable");
     assert!(witness.owner_close_calls.load(Ordering::SeqCst) > 0, "{name}: close is dispatched through the owner-aware hook");
     assert_eq!(witness.released.load(Ordering::SeqCst), held_bytes, "{name}: held memory is released exactly once");
@@ -271,4 +287,14 @@ async fn a_refusal_as_a_cancel_arrives_ends_cancelled() {
 #[semio_framework_async_macros::async_test]
 async fn a_published_fault_stays_the_result_when_a_cancel_arrives_later() {
     refusal_law("cancel-after-published").await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_work_owned_preview_is_paged_before_work_resumes_and_retires_on_refusal() {
+    refusal_law("borrowed-preview-then-refusal").await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn cancelling_after_a_work_owned_preview_retires_without_stepping_work_again() {
+    refusal_law("borrowed-preview-then-cancel").await;
 }

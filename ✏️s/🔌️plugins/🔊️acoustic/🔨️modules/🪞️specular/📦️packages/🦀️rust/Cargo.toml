@@ -1,0 +1,19 @@
+[package]
+name = "semio-acoustic-specular"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../.."
+
+[dependencies]
+semio-acoustic-room = { path = "../../../🚪️room/📦️packages/🦀️rust" }
+semio-acoustic-simulation = { path = "../../../🧮️simulation/📦️packages/🦀️rust" }
+semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
+semio-framework-job-payload = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
+semio-framework-tool-run = { path = "../../../../../../../🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust" }
+semio-framework-tool-run-tick-wire = { path = "../../../../../../../🧰️framework/🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-plugin-tool-run = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }

@@ -64,7 +64,7 @@ impl ShellDockState {
         let Some(session) = docs.session.as_ref() else { return false };
         self.shell_hooks.note_mode(session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id));
         let Some(choice) = self.shell_hooks.observe(&session.plugin_id, &session.app.id, width_px.max(0.0).round() as u32, None, lang) else { return false };
-        docs.revoke_native_window_scopes();
+        docs.revoke_native_window_scopes_for(session);
         self.dock.apply_layout_diff(&choice.layout);
         self.layout_override = Some(choice.layout);
         true

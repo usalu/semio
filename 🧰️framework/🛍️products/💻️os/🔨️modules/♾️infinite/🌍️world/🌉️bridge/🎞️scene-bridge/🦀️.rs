@@ -428,9 +428,15 @@ pub struct World3dSceneSelectionRecord {
     #[serde(default)]
     pub ids: Vec<String>,
     #[serde(default)]
-    pub gumball_selection_ids: Vec<String>,
+    pub gumball_selection_ids: Option<Vec<String>>,
+    #[serde(default)]
+    pub selection_mode: Option<String>,
+    #[serde(default)]
+    pub nudge_step: Option<f64>,
     #[serde(default)]
     pub component_transform: Option<WorldComponentTransform>,
+    #[serde(default)]
+    pub component_transforms: Vec<WorldComponentTransform>,
     #[serde(default)]
     pub gumball_active: Option<bool>,
     #[serde(default)]
@@ -474,6 +480,20 @@ pub struct World3dSceneSelectionRecord {
     pub marquee_visible_only: bool,
     #[serde(default)]
     pub double_click_action: Option<String>,
+}
+
+#[cfg(test)]
+mod nudge_selection_tests {
+    use super::*;
+    #[test]
+    fn preserves_authored_targets_and_step() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️nudge-selection.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let selection: World3dSceneSelectionRecord = serde_json::from_value(row["selection"].clone()).unwrap();
+            assert_eq!(serde_json::to_value(selection.gumball_selection_ids).unwrap(), row["expectedTargets"], "{row}");
+            assert_eq!(serde_json::to_value(selection.nudge_step).unwrap(), row["expectedStep"], "{row}");
+        }
+    }
 }
 
 fn deserialize_hover_source_window<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<Option<String>>, D::Error> {
@@ -886,11 +906,13 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
         || selection_state.local_instance_hover);
     let component_ids:Vec<String>=record.component_ids.iter().filter_map(scene_component_id_text).collect();
     let (hovered_object,hovered_mode,hovered_id)=record.hovered_component.map_or((None,None,None),|hovered|(hovered.object_id,hovered.mode,hovered.id.as_ref().and_then(scene_component_id_text)));
+    let nudge_component_vertices = record.component_transform.as_ref().is_some_and(|value| !value.vertex_ids.is_empty()) || record.component_transforms.iter().any(|value| !value.vertex_ids.is_empty());
+    let nudge_step = record.nudge_step.filter(|step| step.is_finite());
     let component_transform = record.component_transform.filter(|value| !value.instance_id.is_empty() && value.instance_id.len() <= WORLD_INTERACTION_ID_BYTE_CAPACITY && value.vertex_ids.len() <= 600_000 && value.vertex_ids.windows(2).all(|pair| pair[0] < pair[1]));
     let component_transform_changed = gumball_state.component_transform != component_transform;
     let gumball_target=record.gumball_target.filter(|target|target.iter().all(|value|value.is_finite()));
     let asked = selection_state.tool_pick.ask(record.tool_pick);
-    let changed=asked || component_transform_changed || selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids!=record.gumball_selection_ids || gumball_state.gumball_target!=gumball_target
+    let changed=asked || component_transform_changed || selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids != record.gumball_selection_ids.as_deref().unwrap_or_default() || selection_state.nudge_target_ids != record.gumball_selection_ids || selection_state.nudge_selection_mode.as_deref() != Some(record.selection_mode.as_deref().or(record.granularity.as_deref()).unwrap_or("object")) || selection_state.nudge_step != nudge_step || selection_state.nudge_component_vertices != nudge_component_vertices || gumball_state.gumball_target!=gumball_target
         || gumball_state.gumball_active!=record.gumball_active
         || instance_hover_changed || selection_state.component_ids!=component_ids || selection_state.component_selection_ids!=record.component_selection_ids
         || selection_state.hovered_component_object_id!=hovered_object || selection_state.hovered_component_mode!=hovered_mode || selection_state.hovered_component_id!=hovered_id
@@ -922,7 +944,11 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
         selection_state.selection_method = method;
     }
     selection_state.selected_ids = record.ids;
-    gumball_state.gumball_selection_ids = record.gumball_selection_ids;
+    gumball_state.gumball_selection_ids = record.gumball_selection_ids.clone().unwrap_or_default();
+    selection_state.nudge_target_ids = record.gumball_selection_ids;
+    selection_state.nudge_selection_mode = Some(record.selection_mode.or_else(|| record.granularity.clone()).unwrap_or_else(|| "object".into()));
+    selection_state.nudge_step = nudge_step;
+    selection_state.nudge_component_vertices = nudge_component_vertices;
     if component_transform_changed {
         gumball_state.component_transform = component_transform;
         gumball_state.component_transform_revision = gumball_state.component_transform_revision.saturating_add(1);

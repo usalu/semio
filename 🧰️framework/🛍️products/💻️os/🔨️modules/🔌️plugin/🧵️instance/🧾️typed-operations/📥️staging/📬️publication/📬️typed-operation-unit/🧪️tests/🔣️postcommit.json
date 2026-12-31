@@ -1,0 +1,54 @@
+{
+  "committed": {
+    "generation": 7,
+    "revisionByte": 37,
+    "incarnation": 15
+  },
+  "cases": [
+    {
+      "current": {
+        "generation": 7,
+        "revisionByte": 37,
+        "incarnation": 15
+      },
+      "cancelled": false,
+      "stale": false
+    },
+    {
+      "current": {
+        "generation": 7,
+        "revisionByte": 37,
+        "incarnation": 15
+      },
+      "cancelled": true,
+      "stale": true
+    },
+    {
+      "current": {
+        "generation": 8,
+        "revisionByte": 37,
+        "incarnation": 15
+      },
+      "cancelled": false,
+      "stale": true
+    },
+    {
+      "current": {
+        "generation": 7,
+        "revisionByte": 38,
+        "incarnation": 15
+      },
+      "cancelled": false,
+      "stale": true
+    },
+    {
+      "current": {
+        "generation": 7,
+        "revisionByte": 37,
+        "incarnation": 16
+      },
+      "cancelled": false,
+      "stale": true
+    }
+  ]
+}

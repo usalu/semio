@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "a sparse image counts what it holds and ranks below a fuller folder", "platform": "darwin", "files": [{"path": "fixed.dmg", "size": 25768796160, "blocks": 6082560}, {"path": "m/out/blob", "size": 4294967296, "blocks": 8388608}], "bytes": 30063763456, "allocatedBytes": 7409238016, "top": [{"path": "m/out", "allocatedBytes": 4294967296}, {"path": "fixed.dmg", "allocatedBytes": 3114270720}]},
+  {"name": "a sparse file on linux", "platform": "linux", "files": [{"path": "fixed.dmg", "size": 67108864, "blocks": 2048}], "bytes": 67108864, "allocatedBytes": 1048576, "top": [{"path": "fixed.dmg", "allocatedBytes": 1048576}]},
+  {"name": "a file of holes only holds nothing", "platform": "darwin", "files": [{"path": "fixed.dmg", "size": 67108864, "blocks": 0}], "bytes": 67108864, "allocatedBytes": 0, "top": [{"path": "fixed.dmg", "allocatedBytes": 0}]},
+  {"name": "a preallocated file holds more than its size", "platform": "darwin", "files": [{"path": "reserved", "size": 4096, "blocks": 32776}], "bytes": 4096, "allocatedBytes": 16781312, "top": [{"path": "reserved", "allocatedBytes": 16781312}]},
+  {"name": "a compressed file holds less than its size", "platform": "darwin", "files": [{"path": "packed", "size": 1048576, "blocks": 208}], "bytes": 1048576, "allocatedBytes": 106496, "top": [{"path": "packed", "allocatedBytes": 106496}]},
+  {"name": "a dense file holds its whole blocks", "platform": "linux", "files": [{"path": "dense", "size": 5000, "blocks": 16}, {"path": "empty", "size": 0, "blocks": 0}], "bytes": 5000, "allocatedBytes": 8192, "top": [{"path": "dense", "allocatedBytes": 8192}, {"path": "empty", "allocatedBytes": 0}]},
+  {"name": "windows rounds the size up to the cluster whatever blocks say", "platform": "win32", "files": [{"path": "fixed.dmg", "size": 67108864, "blocks": 2048}, {"path": "small", "size": 5000, "blocks": 1}], "bytes": 67113864, "allocatedBytes": 67117056, "top": [{"path": "fixed.dmg", "allocatedBytes": 67108864}, {"path": "small", "allocatedBytes": 8192}]},
+  {"name": "without a block count the size is rounded up to the cluster", "platform": "linux", "files": [{"path": "small", "size": 5000, "blocks": null}, {"path": "empty", "size": 0, "blocks": null}], "bytes": 5000, "allocatedBytes": 8192, "top": [{"path": "small", "allocatedBytes": 8192}, {"path": "empty", "allocatedBytes": 0}]}
+ ]
+}

@@ -23,7 +23,11 @@ test("suite captures the exact authored closure and loads the copied runner", as
     expect(await suite.verify()).toBe(true);
     const runner = await import(suite.root + "/bim-acceptance-runner.mjs");
     expect((await runner.expectedGapChecksV1("gaps-files")).some(row => row.check === "surface-role-round-trip")).toBe(true);
+    const views = await runner.expectedGapChecksV1("gaps-views");
+    expect(views.filter(row => /^(?:plan|section)-outline-keyboard(?:-de)?$/u.test(row.check)).map(row => row.check).sort()).toEqual(["plan-outline-keyboard", "plan-outline-keyboard-de", "section-outline-keyboard", "section-outline-keyboard-de"]);
     expect(await readFile(join(suite.root, "bim-acceptance-gaps.ts"))).toEqual(await readFile(join(ticket, "bim-acceptance-gaps.ts")));
+    expect(await readFile(join(suite.root, "bim-section-outline-acceptance.ts"))).toEqual(await readFile(join(ticket, "bim-section-outline-acceptance.ts")));
+    expect((await readFile(join(suite.root, "bim-acceptance-gaps.ts"), "utf8"))).toContain("const releasePointerGuard = await watchSectionPointerV1(driver.page)");
     await suite.close();
     await expect(suite.verify()).rejects.toThrow("closed");
   } finally { await suite?.close(); await rm(folder, { recursive: true, force: true }); }

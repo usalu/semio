@@ -5,3 +5,11 @@ pub use semio_s_artifact_puzzle_2d_mut_any_10::*;
 mod turns_two_nodes;
 #[path = "../../🔄️rotate-selection/🧪️tests/🎯️skips-the-region/🦀️.rs"]
 mod skips_the_region;
+#[path = "../../🔄️rotate-selection/🧪️tests/🧱️repeated-targets/🦀️.rs"]
+mod repeated_targets;
+#[path = "../../🔄️rotate-selection/🧪️tests/⚠️skips-locked-ghost/🦀️.rs"]
+mod skips_locked_ghost;
+#[path = "../../🔄️rotate-selection/🧪️tests/🚫️rejects-ghosts/🦀️.rs"]
+mod rejects_ghosts;
+#[path = "../../🔄️rotate-selection/🧪️tests/⏸️keeps-a-zero-angle/🦀️.rs"]
+mod keeps_a_zero_angle;

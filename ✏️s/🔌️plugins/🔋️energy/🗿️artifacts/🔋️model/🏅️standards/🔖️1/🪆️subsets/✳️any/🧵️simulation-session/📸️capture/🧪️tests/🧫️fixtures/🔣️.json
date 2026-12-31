@@ -1,0 +1,11 @@
+{
+  "maximumItems": 4194304,
+  "maximumBytes": 536870912,
+  "overflow": "energy.session.capture-admission-exceeded",
+  "runPeriod": {
+    "startMonth": 1,
+    "startDay": 1,
+    "endMonth": 1,
+    "endDay": 1
+  }
+}

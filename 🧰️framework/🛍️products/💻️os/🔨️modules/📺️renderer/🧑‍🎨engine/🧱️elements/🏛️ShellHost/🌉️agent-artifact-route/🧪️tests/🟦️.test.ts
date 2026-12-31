@@ -11,7 +11,7 @@ import { encodeAppFrame, decodeAppFrame } from "@semio-tech/framework/app-channe
 import { decodeShellAppCommand, shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
 import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import type { InputOutcomeV1 } from "../../🎯️input-ledger/🟦️.ts";
-import { agentModeTargetV1, createAgentArtifactRouteV1, decodeAgentDeferredPlanV1 } from "../🟦️.ts";
+import { createAgentArtifactRouteV1, decodeAgentDeferredPlanV1 } from "../🟦️.ts";
 import { FRAMEWORK_RESERVED_ACTION_IDS } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { declaredProgramCommandV1, shellPerformsDocumentTransferV1, ownedCallerViewContextV1, invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../📨️program-invocation/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
@@ -272,7 +272,7 @@ describe("live artifact neutral contract", () => {
     const { ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
     const loaded = ports.loadedPluginsRef.current[0]!;
     const handle = { ...loaded.handle, readStoreState: async () => ({ ops: config.ops, pack: Uint8Array.from(config.pack), spr: Uint8Array.from(config.spr) }), readWindowConfigPacks: async () => windowConfigs };
-    const route = createAgentArtifactRouteV1({ ...ports, loadedPluginsRef: { current: [{ ...loaded, handle }] }, viewStateOf: () => view, changeMode: (_instanceId: number, modeId: string) => modeId === "review" } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
+    const route = createAgentArtifactRouteV1({ ...ports, loadedPluginsRef: { current: [{ ...loaded, handle }] }, viewStateOf: () => view, changeMode: (_program: unknown, modeId: string) => modeId === "review" } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
     for (const row of cases) {
       const frame = (await route({ seq: 1n, instanceId: "2", command: decodeShellAppCommand(new TextEncoder().encode(JSON.stringify({ version: 1, ...row.command }))) } as Parameters<typeof route>[0], () => {}))[0]!;
       expect(shellAppFrameToJson(frame)).toEqual({ version: 1, kind: "state", state: row.state });
@@ -788,12 +788,23 @@ test("every committed run of the shared corpus answers and follows its load like
   }
 });
 
-test("every mode switch of the shared corpus moves the same session as the wgpu shell", () => {
+test("every mode switch of the shared corpus moves the same session as the wgpu shell", async () => {
   const { modes } = JSON.parse(readFileSync(new URL("../../../../../../🌉️mcp/🧪️tests/📖️shell-reads/🔣️.json", import.meta.url), "utf8"));
-  const spawned = modes.spawned.map((instanceId: number) => ({ id: `spawned-${instanceId}`, instanceId }));
+  const { ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
+  ports.sessionRef.current.instanceId = modes.primary;
+  ports.spawnedAppsRef.current = modes.spawned.map((instanceId: number) => ({ id: `spawned-${instanceId}`, instanceId, pluginId: "note", appId: "note" }));
+  const declared = modes.declared.map((id: string) => ({ id }));
+  Object.assign(ports.sessionRef.current.app, { modes: declared });
+  Object.assign(ports.loadedPluginsRef.current[0]!.manifest.apps[0]!, { modes: declared });
+  const targets: (string | null)[] = [];
+  const route = createAgentArtifactRouteV1({
+    ...ports,
+    changeMode: ({ spawnedId }: { spawnedId: string | null }) => { targets.push(spawnedId); return true; },
+  } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
   for (const row of modes.cases) {
-    const expected = row.target === null ? null : { spawnedId: row.target === "primary" ? null : `spawned-${row.instance}` };
-    expect([row.name, agentModeTargetV1(modes.primary, spawned, row.instance, modes.declared, row.mode)]).toEqual([row.name, expected]);
+    const [frame] = await route({ seq: 1n, instanceId: String(row.instance), command: { kind: "viewRun", modeId: row.mode } }, () => {});
+    const expected = row.target === null ? [] : [row.target === "primary" ? null : `spawned-${row.instance}`];
+    expect([row.name, targets.splice(0), frame?.kind]).toEqual([row.name, expected, row.target === null ? "error" : "state"]);
   }
 });
 
@@ -807,3 +818,39 @@ test("every history head of the shared corpus is the one the wgpu shell and the 
   }
 });
 
+
+test("agent calls resolve colliding instance numbers using the mounted program owner", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../🧪️fixtures/program-owners.json", import.meta.url), "utf8"));
+  using db = new Database(":memory:");
+  const owner = db.query<{ pluginId: string }, [string, number, string | null, string | null, string | null]>(
+    "select value ->> '$.pluginId' as pluginId from json_each(?1) where value ->> '$.instanceId' = ?2 and (?3 is null or (value ->> '$.pluginId' = ?3 and (value ->> '$.pluginId') || ':' || (value ->> '$.appId') || ':' || ?2 = ?4 and value ->> '$.windowId' = ?5))",
+  );
+  for (const reverse of [false, true]) {
+    const { ports } = harness(async () => ({ kind: "applied", inputSeq: 1 }));
+    ports.sessionRef.current.instanceId = cases.programs[0].instanceId;
+    if (reverse) ports.spawnedAppsRef.current.reverse();
+    const seen: string[] = [];
+    const note = ports.loadedPluginsRef.current[0]!;
+    const historyOf = (pluginId: string) => async () => {
+      seen.push(pluginId);
+      return { cursor: 0, upserts: [] };
+    };
+    ports.loadedPluginsRef.current = [
+      { manifest: { apps: [ports.sessionRef.current.app], commands: [] }, handle: { pluginId: "host", readHistory: historyOf("host") } },
+      { ...note, handle: { ...note.handle, readHistory: historyOf("note") } },
+    ];
+    const route = createAgentArtifactRouteV1({
+      ...ports,
+      ownsWindow: (instance: string, plugin: string, window: string) => cases.programs.some((entry: { instanceId: number; pluginId: string; windowId: string }) => String(entry.instanceId) === instance && entry.pluginId === plugin && entry.windowId === window),
+      viewStateOf: () => { seen.push("view"); return null; },
+      changeMode: ({ pluginId }: { pluginId: string }) => { seen.push(pluginId); return true; },
+    } as unknown as Parameters<typeof createAgentArtifactRouteV1>[0]);
+    for (const { instanceId, expected, ...command } of cases.calls) {
+      const matches = owner.all(JSON.stringify(cases.programs), instanceId, command.ownerPluginId ?? null, command.ownerArtifactRef ?? null, command.ownerWindowId ?? null);
+      expect(matches.length === 1 ? matches[0]!.pluginId : null).toBe(expected);
+      const frame = (await route({ seq: 1n, instanceId: String(instanceId), command }, () => {}))[0];
+      expect(seen.splice(0)).toEqual(expected === null ? [] : [expected]);
+      expect(frame?.kind === "error").toBe(expected === null);
+    }
+  }
+});

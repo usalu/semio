@@ -8,6 +8,12 @@ mod tests {
     include!("../../🔬️unit/🎲️property-and-differential-laws/🦀️.rs");
 }
 
+#[path = "../../../📥️decode/🫳️borrowed/📄️string-token/🧪️tests.rs"]
+mod string_token_tests;
+
+#[path = "../../../✍️text-writer/🧪️tests.rs"]
+mod text_writer_tests;
+
 #[path = "../🔢️quoted-unsigned/🦀️.rs"]
 mod quoted_unsigned_tests;
 

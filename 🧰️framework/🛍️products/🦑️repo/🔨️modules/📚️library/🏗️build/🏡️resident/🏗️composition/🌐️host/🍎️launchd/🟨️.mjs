@@ -37,7 +37,8 @@ export function allowedEnvironmentV1(environment){
 /** 🏷️ The label of the job of one service: one per runtime directory and implementation tag, so starting the service of a new implementation never boots out the running service of another one. */
 export function launchAgentLabelV1(runtimeDirectory,tag=""){return SERVICE_LABEL_PREFIX_V1+createHash("sha256").update(String(runtimeDirectory)+"\0"+String(tag)).digest("hex").slice(0,12);}
 
-/** 📜️ The property list of the job: the launcher as program with the arguments of the service, the working directory of the checkout, the allow-listed environment, log files of the service, loaded without RunAtLoad (the demand start follows), never restarted by launchd (the clients start it on demand) and without killing the children of the service when it ends. */
+/** 📜️ The property list of the job: the launcher as program with the arguments of the service, the working directory of the checkout, the allow-listed environment, log files of the service, loaded without RunAtLoad (the demand start follows), never restarted by launchd (the clients start it on demand), without killing the children of the service when it ends, and in the class a waiting person needs: without `ProcessType` launchd runs the job at scheduler priority 20 instead of 31 and slows its file access, so every plan waits on a busy machine.
+ * @see https://keith.github.io/xcode-man-pages/launchd.plist.5.html */
 export function launchAgentPlistV1({label,program,arguments:argv,workingDirectory,environment,log}){
  const allowed=allowedEnvironmentV1(environment);
  return['<?xml version="1.0" encoding="UTF-8"?>','<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">','<plist version="1.0">','<dict>',
@@ -46,7 +47,7 @@ export function launchAgentPlistV1({label,program,arguments:argv,workingDirector
   ...workingDirectory===undefined?[]:["<key>WorkingDirectory</key>"+string(workingDirectory)],
   "<key>EnvironmentVariables</key><dict>"+Object.keys(allowed).map(name=>"<key>"+escapeXml(name)+"</key>"+string(allowed[name])).join("")+"</dict>",
   "<key>StandardOutPath</key>"+string(log),"<key>StandardErrorPath</key>"+string(log),
-  "<key>KeepAlive</key><false/>","<key>AbandonProcessGroup</key><true/>",
+  "<key>KeepAlive</key><false/>","<key>AbandonProcessGroup</key><true/>","<key>ProcessType</key><string>Interactive</string>",
   "</dict>","</plist>",""].join("\n");
 }
 

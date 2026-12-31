@@ -1,0 +1,42 @@
+{
+  "schema": "semio.store.caller-generation/v1",
+  "operation": 42,
+  "generation": 7,
+  "cases": [
+    {
+      "name": "wrong-operation",
+      "operation": 43,
+      "generation": 7,
+      "funded": true,
+      "accepted": false
+    },
+    {
+      "name": "underfunded",
+      "operation": 42,
+      "generation": 7,
+      "funded": false,
+      "accepted": false
+    },
+    {
+      "name": "admitted",
+      "operation": 42,
+      "generation": 7,
+      "funded": true,
+      "accepted": true
+    },
+    {
+      "name": "same-idempotent",
+      "operation": 42,
+      "generation": 7,
+      "funded": true,
+      "accepted": true
+    },
+    {
+      "name": "wrong-generation",
+      "operation": 42,
+      "generation": 8,
+      "funded": true,
+      "accepted": false
+    }
+  ]
+}

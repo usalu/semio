@@ -27,6 +27,32 @@
   "initiallyOpen": [
     "a"
   ],
+  "hosted": {
+    "pane": "hosted-editor",
+    "kind": "a",
+    "cases": [
+      {
+        "requested": "a",
+        "fallback": null,
+        "raised": true
+      },
+      {
+        "requested": "b",
+        "fallback": null,
+        "raised": true
+      },
+      {
+        "requested": "b",
+        "fallback": "a",
+        "raised": true
+      },
+      {
+        "requested": "unknown",
+        "fallback": "a",
+        "raised": false
+      }
+    ]
+  },
   "announcements": [
     {
       "locale": "en",
@@ -184,5 +210,260 @@
       "message": "Das Fenster Struktur gehört nicht zum Layout Tablet"
     }
   ],
-  "fallbackArgument": "fallbackWindowKindId"
+  "fallbackArgument": "fallbackWindowKindId",
+  "flowProfiles": [
+    {"mode": "edit", "layout": null, "panes": [["flow-main", "Flow", 0.5], ["flow-preview", "Preview", 0.3], ["flow-compiled-dag", "DSL", 0.2]]},
+    {"mode": "generate", "layout": "flow-generate", "panes": [["flow-generations", "Generations", 0.22], ["flow-generate-form", "Form", 0.43], ["flow-generate-preview", "Preview", 0.35]]}
+  ],
+  "openingShares": [
+    {
+      "name": "Flow Preview takes its declared share",
+      "current": [
+        [
+          "flow-main",
+          null
+        ]
+      ],
+      "declared": [
+        [
+          "flow-main",
+          0.5
+        ],
+        [
+          "flow-preview",
+          0.3
+        ],
+        [
+          "flow-compiled-dag",
+          0.2
+        ]
+      ],
+      "window": "flow-preview",
+      "expected": [
+        [
+          "flow-main",
+          0.7
+        ],
+        [
+          "flow-preview",
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "Reopening restores the declared share",
+      "current": [
+        [
+          "plan",
+          0.28
+        ],
+        [
+          "world",
+          0.38
+        ],
+        [
+          "section",
+          0.18
+        ]
+      ],
+      "declared": [
+        [
+          "plan",
+          0.28
+        ],
+        [
+          "world",
+          0.38
+        ],
+        [
+          "section",
+          0.18
+        ],
+        [
+          "schedule",
+          0.16
+        ]
+      ],
+      "window": "schedule",
+      "expected": [
+        [
+          "plan",
+          0.28
+        ],
+        [
+          "world",
+          0.38
+        ],
+        [
+          "section",
+          0.18
+        ],
+        [
+          "schedule",
+          0.16
+        ]
+      ]
+    },
+    {
+      "name": "An unlisted window takes an even share",
+      "current": [
+        [
+          "a",
+          null
+        ],
+        [
+          "b",
+          null
+        ],
+        [
+          "c",
+          null
+        ]
+      ],
+      "declared": [
+        [
+          "a",
+          null
+        ]
+      ],
+      "window": "d",
+      "expected": [
+        [
+          "a",
+          0.25
+        ],
+        [
+          "b",
+          0.25
+        ],
+        [
+          "c",
+          0.25
+        ],
+        [
+          "d",
+          0.25
+        ]
+      ]
+    },
+    {
+      "name": "An empty dock opens one full pane",
+      "current": [],
+      "declared": [
+        [
+          "a",
+          null
+        ]
+      ],
+      "window": "a",
+      "expected": [
+        [
+          "a",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "Opening bounds an unusually narrow declared share",
+      "current": [
+        [
+          "a",
+          null
+        ]
+      ],
+      "declared": [
+        [
+          "a",
+          0.95
+        ],
+        [
+          "b",
+          0.05
+        ]
+      ],
+      "window": "b",
+      "expected": [
+        [
+          "a",
+          0.9
+        ],
+        [
+          "b",
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "Opening bounds an unusually wide declared share",
+      "current": [
+        [
+          "a",
+          null
+        ]
+      ],
+      "declared": [
+        [
+          "a",
+          0.2
+        ],
+        [
+          "b",
+          0.8
+        ]
+      ],
+      "window": "b",
+      "expected": [
+        [
+          "a",
+          0.5
+        ],
+        [
+          "b",
+          0.5
+        ]
+      ]
+    },
+    {
+      "name": "A dock with all-zero saved sizes opens with finite equal shares",
+      "current": [
+        [
+          "a",
+          0
+        ],
+        [
+          "b",
+          0
+        ]
+      ],
+      "declared": [
+        [
+          "a",
+          0
+        ],
+        [
+          "b",
+          0
+        ],
+        [
+          "c",
+          0
+        ]
+      ],
+      "window": "c",
+      "expected": [
+        [
+          "a",
+          0.3333
+        ],
+        [
+          "b",
+          0.3333
+        ],
+        [
+          "c",
+          0.3333
+        ]
+      ]
+    }
+  ]
 }

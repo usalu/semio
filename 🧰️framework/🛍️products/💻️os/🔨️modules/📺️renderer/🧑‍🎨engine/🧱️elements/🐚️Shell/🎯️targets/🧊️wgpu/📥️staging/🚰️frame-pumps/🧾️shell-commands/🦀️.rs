@@ -25,7 +25,7 @@ impl<'ctx> ActionsShellCommands for ActionsCtx<'ctx> {
         shell_turn(async move {
             use semio_renderer_wgpu_ui_engine::retained_document_consumer::workspace_paste_surface_token;
             if !request.start() { return Err("clipboard.dispatch-state".into()); }
-            let session = self.docs.command_session(&request.invocation().address.owner, Some(request.window_id()), &self.plugins)
+            let session = self.dock.command_window_session(&self.docs, &self.plugins, &request.invocation().address.owner, request.window_id())
                 .filter(|session| request.accepts_target(session.instance_id, workspace_paste_surface_token(request.window_id())))
                 .cloned()
                 .ok_or("clipboard.window-owner")?;

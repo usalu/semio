@@ -53,7 +53,7 @@
       "id": "orphaned-with-lane",
       "original": "orphaned",
       "lane": true,
-      "decision": "quarantine"
+      "decision": "keep"
     },
     {
       "id": "orphaned-without-lane",
@@ -266,5 +266,85 @@
       "table": "p7\nf3\nn/c/b/d/x\n",
       "held": false
     }
+  ],
+  "setAside": [
+    {
+      "id": "build output and records of the plain store",
+      "top": [
+        "m"
+      ],
+      "mounted": [
+        "u",
+        "cargo",
+        "build-telemetry",
+        "timing",
+        "profile-guard.json"
+      ],
+      "undeclared": []
+    },
+    {
+      "id": "an empty rest",
+      "top": [],
+      "mounted": [],
+      "undeclared": []
+    },
+    {
+      "id": "a name nobody declared",
+      "top": [
+        "m"
+      ],
+      "mounted": [
+        "u",
+        "notes.txt"
+      ],
+      "undeclared": [
+        "m/notes.txt"
+      ]
+    },
+    {
+      "id": "something beside the store",
+      "top": [
+        "m",
+        "work"
+      ],
+      "mounted": [
+        "u"
+      ],
+      "undeclared": [
+        "work"
+      ]
+    },
+    {
+      "id": "other case is another name",
+      "top": [
+        "m"
+      ],
+      "mounted": [
+        "U"
+      ],
+      "undeclared": [
+        "m/U"
+      ]
+    }
+  ],
+  "declared": [
+    "u",
+    "cargo",
+    "b",
+    "t",
+    "tmp",
+    "components",
+    "configuration",
+    "cargo-digest-memo.json",
+    "published",
+    "pinned",
+    "compiler-release.json",
+    "compiler-prototype.json",
+    "storage-events.jsonl",
+    ".fseventsd",
+    ".Spotlight-V100",
+    "build-telemetry",
+    "timing",
+    "profile-guard.json"
   ]
 }

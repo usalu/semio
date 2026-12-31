@@ -1,4 +1,4 @@
-import {spawnSync} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {accessSync,constants,lstatSync,readlinkSync,realpathSync} from "node:fs";
 import {cp,symlink} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -6,6 +6,8 @@ import {dirname,isAbsolute,posix,relative,resolve,sep,win32} from "node:path";
 import {HERMETIC_TABLE_V1} from "../../🏃️execution/🔒️hermetic/🟦️.ts";
 import type {RemoteExecutionSandboxV1} from "../🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧱️ What a sandbox must confine: the command, its exact environment, where it runs, the one tree it may write (the private input root with its scratch directory) and whether it may use the network. */
 export type RemoteExecutionSandboxSpecV1=Readonly<{argv:readonly string[];env:Readonly<Record<string,string>>;cwd:string;root:string;network:boolean;readable?:readonly string[]}>;
@@ -49,7 +51,7 @@ export function remoteExecutionBubblewrapArgumentsV1(spec:RemoteExecutionSandbox
  return ["bwrap",...(spec.network?[]:["--unshare-net"]),"--unshare-pid","--unshare-ipc","--die-with-parent","--new-session",...system,"--dev","/dev","--proc","/proc","--tmpfs","/tmp",...(spec.readable??[]).flatMap(path=>["--ro-bind",path,path]),"--bind",spec.root,spec.root,"--chdir",spec.cwd,"--clearenv",...Object.entries(spec.env).flatMap(([name,value])=>["--setenv",name,value]),"--",...spec.argv];
 }
 
-/** 🩺️ The command line that proves a Linux host can run the real sandbox: exactly the namespaces, devices and `/proc` mount of {@link remoteExecutionBubblewrapArgumentsV1} around `/bin/true`, so a container that allows a bare `bwrap --ro-bind / /` but refuses a new `/proc` or process namespace is not mistaken for a host that confines (the worker then takes the private root and says so). */
+/** 🩺️ The command line that proves a Linux host can run the real sandbox: exactly the namespaces, devices and `/proc` mount of {@link remoteExecutionBubblewrapArgumentsV1} around `/bin/true`, so a container that allows a bare `bwrap --ro-bind / /` but refuses a new `/proc` or process namespace is not mistaken for a host that confines (the worker then takes no work from others, see {@link awaitRemoteExecutionSandboxV1}). */
 export function remoteExecutionBubblewrapProbeArgumentsV1(root:string):string[]{
  return remoteExecutionBubblewrapArgumentsV1({argv:["/bin/true"],env:{},cwd:root,root,network:false}).slice(1);
 }
@@ -107,13 +109,70 @@ export function remoteExecutionSandboxOrderV1(platform:string=process.platform):
  return row.flatMap(name=>name==="sandboxed"&&sandbox?[sandbox]:name==="isolated-root"?["isolated-root" as const]:[]);
 }
 
-/** 🎛️ Picks the strategy for a worker: an explicit name must be available, `auto` takes the first available one of the host's table. */
+/** 🎛️ Picks the strategy for a worker: an explicit name must be available; `auto` takes the host's own sandbox and refuses when it does not work, and the private root only on a host that has none of its own. */
 export function selectRemoteExecutionSandboxV1(requested:"auto"|RemoteExecutionSandboxV1,platform:string=process.platform):RemoteExecutionSandboxStrategyV1{
- if(requested!=="auto"){
-  const strategy=STRATEGIES[requested];
-  if(!strategy.available())throw refuseBuildV1("invalid","remote-execution.sandbox-strategy-not-available-on-this-host",{requested:String(requested)});
-  return strategy;
- }
- for(const name of remoteExecutionSandboxOrderV1(platform)){const strategy=STRATEGIES[name];if(strategy.available())return strategy;}
- return STRATEGIES["isolated-root"];
+ const name=requested==="auto"?remoteExecutionSandboxOrderV1(platform)[0]!:requested,strategy=STRATEGIES[name];
+ if(!strategy.available())throw refuseBuildV1("invalid","remote-execution.sandbox-strategy-not-available-on-this-host",{requested:String(name)});
+ return strategy;
 }
+
+/** 🏠️ The sandbox of its own a host has, `undefined` on a host that has only the private root. */
+export function remoteExecutionOwnSandboxV1(platform:string=process.platform):RemoteExecutionSandboxV1|undefined{
+ const first=remoteExecutionSandboxOrderV1(platform)[0];
+ return first==="isolated-root"?undefined:first;
+}
+
+/** ⏲️ The pauses and the time limit of the probe (`Probe` of the schema). */
+export const REMOTE_EXECUTION_SANDBOX_PROBE_V1=schema.definitions.Probe.const;
+
+/** 📨️ What a probe found: the sandbox confines, it refused, or it gave no answer in time. */
+export type RemoteExecutionSandboxAnswerV1=Readonly<{kind:"confines"}|{kind:"refused"|"slow";detail:string}>;
+
+/** 🧪️ Runs one probe command line under a time limit. */
+export type RemoteExecutionSandboxProofV1=(argv:readonly string[],milliseconds:number,signal?:AbortSignal)=>Promise<RemoteExecutionSandboxAnswerV1>;
+
+/** 📏️ The command line that proves the sandbox `name` works on this host. */
+export function remoteExecutionSandboxProofArgumentsV1(name:RemoteExecutionSandboxV1):readonly string[]{
+ return name==="darwin-sandbox"?["/usr/bin/sandbox-exec","-p","(version 1)(allow default)","/usr/bin/true"]:["bwrap",...remoteExecutionBubblewrapProbeArgumentsV1(realpathSync(tmpdir()))];
+}
+
+/** 🔬️ The probe as a process of its own that does not block this one. */
+export const proveRemoteExecutionSandboxV1:RemoteExecutionSandboxProofV1=(argv,milliseconds,signal)=>new Promise(resolve=>{
+ let child:ReturnType<typeof spawn>;
+ try{child=spawn(argv[0]!,argv.slice(1),{stdio:["ignore","ignore","pipe"],windowsHide:true});}
+ catch(error){resolve({kind:"refused",detail:(error as Error).message});return;}
+ let said="",late=false;
+ const stop=():void=>{child.kill("SIGKILL");},timer=setTimeout(()=>{late=true;stop();},milliseconds);
+ const done=(answer:RemoteExecutionSandboxAnswerV1):void=>{clearTimeout(timer);signal?.removeEventListener("abort",stop);resolve(answer);};
+ signal?.addEventListener("abort",stop,{once:true});
+ child.stderr!.on("data",chunk=>{if(said.length<512)said+=String(chunk);});
+ child.on("error",error=>{done({kind:"refused",detail:error.message});});
+ child.on("close",(code,received)=>{done(late?{kind:"slow",detail:`${milliseconds/1000} s`}:code===0?{kind:"confines"}:{kind:"refused",detail:`${code===null?String(received):`exit ${code}`} ${said.split("\n")[0]}`.trim()});});
+});
+
+/** 🪡️ The seams of the waiting: a test injects the host, the probe, the pause and the strategy. */
+export type RemoteExecutionSandboxSeamsV1=Readonly<{platform?:string;prove?:RemoteExecutionSandboxProofV1;pause?:(milliseconds:number,signal:AbortSignal)=>Promise<unknown>;strategy?:(name:RemoteExecutionSandboxV1)=>RemoteExecutionSandboxStrategyV1}>;
+
+/** ⏳️ The strategy a worker may run with. In `auto` on a host with a sandbox of its own it is that sandbox and nothing else: while the probe fails `refused` hears why and for how long, and the probe runs again after a growing pause; `undefined` once `signal` aborts. An explicit name and a host without a sandbox answer as {@link selectRemoteExecutionSandboxV1} does. */
+export async function awaitRemoteExecutionSandboxV1(input:Readonly<{requested:"auto"|RemoteExecutionSandboxV1;signal:AbortSignal;seams?:RemoteExecutionSandboxSeamsV1|undefined;refused:(kind:"refused"|"slow",detail:string,seconds:number)=>void}>):Promise<RemoteExecutionSandboxStrategyV1|undefined>{
+ const {seams,signal}=input,platform=seams?.platform??process.platform,own=remoteExecutionOwnSandboxV1(platform),probe=REMOTE_EXECUTION_SANDBOX_PROBE_V1;
+ if(input.requested!=="auto"||own===undefined)return selectRemoteExecutionSandboxV1(input.requested,platform);
+ for(let pause=probe.firstPauseMilliseconds;!signal.aborted;pause=Math.min(pause*probe.factor,probe.maximumPauseMilliseconds)){
+  const answer=await (seams?.prove??proveRemoteExecutionSandboxV1)(remoteExecutionSandboxProofArgumentsV1(own),probe.timeoutMilliseconds,signal);
+  if(signal.aborted)break;
+  if(answer.kind==="confines")return seams?.strategy?.(own)??STRATEGIES[own];
+  input.refused(answer.kind,answer.detail,pause/1000);
+  await (seams?.pause??sleepUnlessAborted)(pause,signal);
+ }
+ return undefined;
+}
+
+/** 🕳️ The first line of the sandbox launcher when it, and not the action inside it, ended a run: it could not be started or could not set the sandbox up; `undefined` for every end of the action itself. */
+export function remoteExecutionSandboxLostV1(name:RemoteExecutionSandboxV1,launcher:string,exitCode:number,stderr:Uint8Array):string|undefined{
+ if(name==="isolated-root"||exitCode===0)return undefined;
+ const line=new TextDecoder().decode(stderr.subarray(0,512)).split("\n")[0]!;
+ return line.startsWith(name==="darwin-sandbox"?"sandbox-exec: ":"bwrap: ")||line.startsWith(`Cannot start ${launcher}:`)?line:undefined;
+}
+
+/** 🗣️ Why the unit whose sandbox did not start was not run, in both languages. */
+export const remoteExecutionSandboxUnitTextV1=(detail:string):string=>`${schema.texts.unit.en} / ${schema.texts.unit.de}`.replace(/\{detail\}/gu,()=>detail.slice(0,160));

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Browser, Page } from "playwright";
 import sharp from "sharp";
-import { composite, readDownload, stroke, waitForCanvasColor, waitForImportedAsset } from "../🔬️raster-check-driver.ts";
+import { artifactLayer, composite, readDownload, stroke, waitForCanvasColor, waitForImportedAsset } from "../🔬️raster-check-driver.ts";
 import { dismissIntroduction } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
 import { emptyExample } from "./raster-release-browser.ts";
 import { PNG_EXPORT_EXECUTE_SELECTOR } from "./raster-export-control.ts";
@@ -52,15 +52,16 @@ export async function choose(page: Page, label: string, file: { name: string; mi
   await (await pending).setFiles(file);
 }
 
-async function importedKey(page: Page) {
+async function importedLayer(page: Page) {
   const layer = await page.waitForFunction(selector => {
-    const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { name: string; imageKey?: string }[];
-    return layers.find(row => row.name === "Imported Image")?.imageKey ?? false;
+    const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { id: string; name: string; imageKey?: string }[];
+    const imported = layers.filter(row => row.name === "Imported Image" && row.id && row.imageKey);
+    return imported.length === 1 ? imported[0] : false;
   }, composite, { timeout });
-  const key = await layer.jsonValue();
+  const result = await layer.jsonValue();
   await layer.dispose();
-  assert.ok(key);
-  return key;
+  assert.ok(result && result.imageKey);
+  return { id: result.id, imageKey: result.imageKey };
 }
 
 function equalPixels(actual: Awaited<ReturnType<typeof pixels>>, expected: Awaited<ReturnType<typeof pixels>>, message: string) {
@@ -70,8 +71,23 @@ function equalPixels(actual: Awaited<ReturnType<typeof pixels>>, expected: Await
   assert.ok(actual.data.equals(expected.data), message);
 }
 
+async function layerThumbnail(page: Page, layerId: string, previous?: string) {
+  const layer = page.locator(`[role="treeitem"][data-ui-node-key=${JSON.stringify(layerId)}]`);
+  const { row } = await artifactLayer(page, layer, "Artifact", timeout);
+  const selector = 'img[data-icon-kind="image"][src^="data:image/png;base64,"]'
+    + (previous ? `:not([src=${JSON.stringify(previous)}])` : "");
+  const image = row.locator(selector);
+  await image.waitFor({ timeout });
+  const url = await image.getAttribute("src");
+  assert.ok(url?.startsWith("data:image/png;base64,") && url.length <= 512, "The row carries a bounded PNG thumbnail");
+  const { data, info } = await sharp(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"))
+    .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height, info.channels], [16, 16, 4], "The layer thumbnail has the expected sampling extent");
+  return { url, data };
+}
+
 /** 🗃️ Exercises the actual browser archive download and file picker in isolated storage. */
-export async function verifyRasterArchive(browser: Browser, origin: string): Promise<void> {
+export async function verifyRasterArchive(browser: Browser, origin: string, verifyThumbnails = false): Promise<void> {
   const source = await browser.newContext({ locale: "en-US", viewport: { width: 1600, height: 1050 }, acceptDownloads: true });
   const restored = await browser.newContext({ locale: "en-US", viewport: { width: 1600, height: 1050 }, acceptDownloads: true });
   const errors: string[] = [];
@@ -88,11 +104,16 @@ export async function verifyRasterArchive(browser: Browser, origin: string): Pro
     }
     const image = await sharp(raw, { raw: { width: 128, height: 128, channels: 4 } }).png().toBuffer();
     await choose(page, "Import Image", { name: "archive-fixture.png", mimeType: "image/png", buffer: image });
-    const originalKey = await importedKey(page);
+    const original = await importedLayer(page);
     const before = await pixels(page);
-    await stroke(page, page.locator(composite).first(), { x: 0.48, y: 0.48 }, originalKey);
+    const originalThumbnail = verifyThumbnails ? await layerThumbnail(page, original.id) : undefined;
+    await stroke(page, page.locator(composite).first(), { x: 0.48, y: 0.48 }, original.imageKey);
     const saved = await pixels(page);
     assert.ok(!saved.data.equals(before.data), "The saved document must contain the first stroke");
+    const savedThumbnail = originalThumbnail ? await layerThumbnail(page, original.id, originalThumbnail.url) : undefined;
+    if (originalThumbnail && savedThumbnail) {
+      assert.ok(!savedThumbnail.data.equals(originalThumbnail.data), "The thumbnail must show the stroke before archive export");
+    }
     const archive = await download(page, "Export Document");
     assert.match(archive.name, /\.semio-archive$/i);
     assert.ok(archive.bytes.length > 0);
@@ -104,22 +125,36 @@ export async function verifyRasterArchive(browser: Browser, origin: string): Pro
     await choose(reopened, "Import Document", { name: archive.name, mimeType: "application/octet-stream", buffer: archive.bytes });
     const replace = reopened.getByRole("button", { name: "Continue without saving", exact: true }).filter({ visible: true }).first();
     if (await replace.waitFor({ timeout: 5000 }).then(() => true, () => false)) await replace.click();
-    const reopenedKey = await importedKey(reopened);
+    const restoredLayer = await importedLayer(reopened);
     assert.deepEqual(await reopened.locator('[data-notice-code="shell.documentTransfer.import-failed"], [data-notice-code="shell.documentTransfer.import-unreadable"]').allTextContents(), []);
     equalPixels(await pixels(reopened), saved, "Reopened archive must reproduce every saved pixel");
     await waitForDocumentOpening(reopened, timeout);
+    const hydratedThumbnail = savedThumbnail ? await layerThumbnail(reopened, restoredLayer.id) : undefined;
+    if (hydratedThumbnail && savedThumbnail) {
+      assert.deepEqual(hydratedThumbnail.data, savedThumbnail.data, "Archive hydration restores the exact thumbnail pixels");
+    }
     const surface = reopened.locator(composite).first();
     const marker = await waitForCanvasColor(surface, [246, 31, 187]);
     console.log(`Archive stroke marker ${marker.x.toFixed(3)}, ${marker.y.toFixed(3)}`);
-    const nextKey = await stroke(reopened, surface, marker, reopenedKey);
+    const nextKey = await stroke(reopened, surface, marker, restoredLayer.imageKey);
     const painted = await pixels(reopened);
     assert.ok(!painted.data.equals(saved.data), "The reopened layer must accept a new stroke");
+    const paintedThumbnail = hydratedThumbnail ? await layerThumbnail(reopened, restoredLayer.id, hydratedThumbnail.url) : undefined;
+    if (paintedThumbnail && hydratedThumbnail) {
+      assert.ok(!paintedThumbnail.data.equals(hydratedThumbnail.data), "The hydrated layer thumbnail updates after a stroke");
+    }
     await menu(reopened, "Edit", "Undo");
     const undoKey = await waitForImportedAsset(reopened, nextKey, true);
     equalPixels(await pixels(reopened), saved, "Undo after reopen must restore every saved pixel");
+    const undoneThumbnail = paintedThumbnail ? await layerThumbnail(reopened, restoredLayer.id, paintedThumbnail.url) : undefined;
+    if (undoneThumbnail && savedThumbnail) assert.deepEqual(undoneThumbnail.data, savedThumbnail.data, "Undo restores the saved thumbnail pixels");
     await menu(reopened, "Edit", "Redo");
     await waitForImportedAsset(reopened, undoKey, true);
     equalPixels(await pixels(reopened), painted, "Redo after reopen must restore every edited pixel");
+    if (undoneThumbnail && paintedThumbnail) {
+      const redone = await layerThumbnail(reopened, restoredLayer.id, undoneThumbnail.url);
+      assert.deepEqual(redone.data, paintedThumbnail.data, "Redo restores the edited thumbnail pixels");
+    }
     assert.deepEqual(errors, []);
   } finally {
     await source.close().catch(() => undefined);

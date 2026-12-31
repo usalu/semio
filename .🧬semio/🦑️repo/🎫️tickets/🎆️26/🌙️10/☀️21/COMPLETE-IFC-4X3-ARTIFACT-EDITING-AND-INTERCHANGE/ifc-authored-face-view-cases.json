@@ -1,0 +1,13 @@
+{
+  "source": "c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161",
+  "product": "181",
+  "item": "180",
+  "face": "115",
+  "solid": "unsupported",
+  "trim": "unresolved",
+  "mode": "authored-face-only",
+  "labels": {
+    "en": "One authored face shown; the solid and remaining trims are not validated.",
+    "de": "Eine Originalfläche wird angezeigt; der Körper und die übrigen Begrenzungen sind nicht geprüft."
+  }
+}

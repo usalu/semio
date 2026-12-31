@@ -1,11 +1,12 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
 import { createHash } from "node:crypto";
 import { crashShootingWorker, exportDrawing, findShootingWorker, observeShootingWorkersV1 } from "./recovery-browser-support.ts";
 
 const [url] = process.argv.slice(2);
 assert(url && new URL(url).hostname === "127.0.0.1", "Pass a loopback Pages URL");
-const browser = await chromium.launch({
+const browser = await launchBrowserV1({
   executablePath: process.env.CHROME_PATH, headless: true, args: ["--enable-unsafe-swiftshader"],
 });
 const modifier = process.platform === "darwin" ? "Meta" : "Control";
@@ -33,14 +34,18 @@ async function importModel(page: Page, name: string, model: string) {
   const selected = await chooser;
   const input = selected.element();
   await input.evaluate(node => {
+    if (!(node instanceof HTMLInputElement)) throw new Error("Expected a file input");
     node.addEventListener("change", () => {
-      const file = (node as HTMLInputElement).files?.[0];
+      const file = node.files?.[0];
       if (file) node.dataset.fixtureSelection = JSON.stringify({ name: file.name, size: file.size });
     }, { once: true });
   });
   const buffer = Buffer.from(model);
   await selected.setFiles({ name, mimeType: "text/plain", buffer });
-  const delivered = await input.evaluate(node => JSON.parse(node.dataset.fixtureSelection ?? "null"));
+  const delivered = await input.evaluate(node => {
+    if (!(node instanceof HTMLInputElement)) throw new Error("Expected a file input");
+    return JSON.parse(node.dataset.fixtureSelection ?? "null");
+  });
   assert.deepEqual(delivered, { name, size: buffer.length }, "The browser input must deliver the exact selected model");
 
   try {

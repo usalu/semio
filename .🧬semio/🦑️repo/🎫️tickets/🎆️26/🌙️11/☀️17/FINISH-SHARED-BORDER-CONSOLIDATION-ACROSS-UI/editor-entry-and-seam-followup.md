@@ -1,0 +1,7 @@
+# Editor entry and dock seam follow-up
+
+This targeted read-only pass did not establish a new parallel editor shell or an independently reproducible seam defect. A source scan of TypeScript and TSX in the plugin tree for `ShellHost`, `EditorShell`, `ShellProvider`, `useEditor`, and `editorLayout` found no production plugin declaring an alternative shell under those names. This is a bounded search, not proof that no differently named implementation exists. Existing domain and editor audit notes remain the relevant evidence for the inspected apps.
+
+The current Chromium dock harness (`dock-layout-runtime.md`) mounts the production Layout, panel and shared-border components and checks contiguous geometry, tab selection, scrolling and folding, but expressly does not mount a complete application shell or verify that each seam is painted once. The existing Window harness (`wide-pane-current.md`) checks panes separately. The highest-value next verification slice is therefore a mounted real application shell with two editor windows and a scrollable dock panel: test the actual seam after panel folding, tab switch, window resizing and fractional device scales, and inspect the shared-border segment ownership on each adjacent edge. This is a coverage gap, not an asserted visual defect. No browser run was performed in this pass.
+
+The already documented WGPU hosted multi-pane limitation has a concrete entry and acceptance case in `wgpu-hosted-workspace-map.md`; it is not repeated or characterized as a newly discovered inconsistency here.

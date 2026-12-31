@@ -90,6 +90,38 @@ fn actions_and_search_publish_vertical_scroll_roots() {
 }
 
 #[test]
+fn republishing_window_panes_keeps_the_hosted_controls_with_their_owner() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = actions_shell();
+    let mut guest = shell.docs.session.clone().unwrap();
+    guest.instance_id += 1;
+    guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "hosted::pane".into(), window_kind_id: "main".into() }];
+    shell.docs.replace_spawned_session(Some(guest));
+    shell.plugins.space_mode = true;
+    shell.windows.window_control_mounts.admit("hosted::pane");
+    shell.windows.window_engagements.insert("hosted::pane".into(), WindowEngagement {
+        input: Some(semio_ui_layout::layout::WindowEngagementInput { id: Some("guest-search".into()), value: Some(String::new()), placeholder: None, disabled: None, on_change: None, on_submit: None, on_repeat_last: None, on_abort: None }),
+        session_active: Some(true),
+        options: None,
+        control: None,
+        controls: None,
+        status: None,
+        possible_engagements: None,
+        requested_utility: None,
+    });
+    WindowActionsCtx::of(&mut shell).republish_window_action_panes().unwrap();
+    assert!(shell.docs.window_actions_documents.contains_key("pane-top"));
+    assert!(shell.docs.window_actions_documents.contains_key("hosted::pane"));
+    assert!(shell.docs.window_search_documents.contains_key("hosted::pane"));
+    shell.docs.replace_spawned_session(None);
+    WindowActionsCtx::of(&mut shell).republish_window_action_panes().unwrap();
+    assert!(shell.docs.window_actions_documents.contains_key("pane-top"));
+    assert!(!shell.docs.window_actions_documents.contains_key("hosted::pane"));
+    assert!(!shell.docs.window_search_documents.contains_key("hosted::pane"));
+    semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
+}
+
+#[test]
 fn the_mounted_actions_tree_keeps_fixed_rows_clips_the_terminal_row_and_scrolls_to_it() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut caller = pane_turns();
@@ -1140,6 +1172,35 @@ fn retire_value_row_shell(mut shell: ShellState, caller: semio_renderer_wgpu_ui_
     WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("pane owners retire");
     shell.docs.drain_retained_document_arenas();
     caller.finish();
+}
+
+#[test]
+fn space_submission_keeps_the_hosted_engagement_program() {
+    let mut shell = actions_shell();
+    let primary = shell.docs.session.as_mut().unwrap();
+    primary.app.tools = vec![semio_framework::ToolDefinition { id: "paintBrush".into(), label: LocalizedLabel::data("Brush"), icon_id: "pencil".into(), keys: None, run: None }];
+    primary.view_state.active_tool_id = None;
+    let mut guest = primary.clone();
+    guest.instance_id += 1;
+    guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "guest::pane".into(), window_kind_id: primary.app.window_kinds.first().id.clone() }];
+    let controller = guest.app.controller_id.clone();
+    shell.docs.replace_spawned_session(Some(guest));
+    shell.plugins.space_mode = true;
+    shell.windows.active_window_id = Some("guest::pane".into());
+    shell.windows.window_engagements.insert("guest::pane".into(), WindowEngagement {
+        session_active: Some(true), options: None,
+        input: Some(semio_ui_layout::layout::WindowEngagementInput {
+            id: Some("line".into()), value: Some("run".into()), placeholder: None, disabled: None, on_change: None,
+            on_submit: Some(ActionDescriptor { controller_id: controller, action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": "paintBrush" }) }),
+            on_repeat_last: None, on_abort: None,
+        }),
+        control: None, controls: None, status: None, possible_engagements: None, requested_utility: None,
+    });
+    let mut input = InputState::<ActionDescriptor>::default();
+    let result = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_space_press(&PointerModifiers::default(), &mut input));
+    assert!(result.is_ok() || result.as_ref().err().map(String::as_str) == Some("action program missing"), "{result:?}");
+    assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id, None);
+    assert_eq!(shell.docs.spawned_session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some("paintBrush"));
 }
 
 #[test]

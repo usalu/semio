@@ -1,8 +1,10 @@
 /** 🧪️ The eased view shift against d3-ease, and which floating things are reported as covering the selection. */
 // @vitest-environment jsdom
 import { easeCubicOut } from "d3-ease";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fixture from "../🧫️fixtures/🔣️.json";
+import { tidyFlowSelection } from "../../🧹️flow-tidy/🟦️.ts";
+import journal from "../../../../🧪️tests/🧫️fixtures/🧫️node-graph-journal/🔣️.json";
 import { graphObscuringRects, graphViewShiftCamera } from "../🟦️.ts";
 
 describe("graph view shift", () => {
@@ -23,4 +25,19 @@ describe("graph view shift", () => {
     document.elementFromPoint = (x, y) => (x >= panel[0]! && y >= panel[1]! ? floating : canvas);
     expect(graphObscuringRects(host, selection, minimap)).toEqual(rects);
   });
+});
+
+
+it("publishes the retained session’s tidy rows to its own graph", async () => {
+  const row = journal.answers.find((item) => item.id === "rows-kept-junk-dropped")!;
+  const task = { result: Promise.resolve(row.json), subscribe: () => () => {}, cancel: vi.fn() };
+  const dispatch = vi.fn(), renderFlow = vi.fn(), paintOverlays = vi.fn();
+  const session = { reorganizeSelection: () => task };
+  tidyFlowSelection({ sessionRef: { current: session }, scene: { nodes: [], edges: [] }, dispatch, renderFlow, paintOverlays } as never);
+  await task.result;
+  await Promise.resolve();
+  expect(dispatch).toHaveBeenCalledOnce();
+  expect(dispatch.mock.calls[0]?.[1]).toEqual({ operations: row.rows });
+  expect(renderFlow).toHaveBeenCalledOnce();
+  expect(paintOverlays).toHaveBeenCalledOnce();
 });

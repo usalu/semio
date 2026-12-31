@@ -1280,7 +1280,7 @@ describe("Tree value column", () => {
       const text = view.container.querySelector<HTMLElement>(`[id="${id}"] [data-slot="${slot}"]`)!;
       expect(text.getAttribute("title"), id).toBe(longValue);
       expect(text.className, id).toMatch(/(?:^|\s)truncate(?:\s|$)/);
-      expect(text.className, id).toMatch(/(?:^|\s)shrink-0(?:\s|$)/);
+      expect(text.className, id).toContain(id === "described" ? "shrink-[999]" : "shrink-0");
     }
   });
 

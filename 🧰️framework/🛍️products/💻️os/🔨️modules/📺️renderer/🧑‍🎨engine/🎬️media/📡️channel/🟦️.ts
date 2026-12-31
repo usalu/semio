@@ -14,8 +14,8 @@ function reply<T>(frames: readonly AppFrameValue[], select: (frame: AppFrameValu
 /** 📡️ Adapts the canonical channel replies for every renderer's media runner. */
 export function mediaTransportPort(requireChannel: (instanceId: number) => Pick<AppChannelClient, "submitMediaExport" | "pollMediaExport" | "cancelMediaExport" | "takeMediaExportChunk">): MediaTransportPort {
   return {
-    submitMediaExport: async (instanceId, port, parentDocumentId, revision) => {
-      const result = reply(await requireChannel(instanceId).submitMediaExport(port, parentDocumentId, revision), (frame) => "MediaExportSubmitted" in frame ? frame.MediaExportSubmitted : undefined);
+    submitMediaExport: async (instanceId, port, parentDocumentId, revision, variant = 0) => {
+      const result = reply(await requireChannel(instanceId).submitMediaExport(port, parentDocumentId, revision, null, variant), (frame) => "MediaExportSubmitted" in frame ? frame.MediaExportSubmitted : undefined);
       assertMediaExportAuthority(result.handle, { app_instance_id: instanceId, parent_document_id: parentDocumentId, base_revision: revision });
       return result.handle;
     },

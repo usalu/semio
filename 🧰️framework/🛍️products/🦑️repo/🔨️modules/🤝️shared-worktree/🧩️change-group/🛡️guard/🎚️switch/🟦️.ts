@@ -5,19 +5,18 @@ import {readFileSync} from "node:fs";
 import {hostname} from "node:os";
 import {join} from "node:path";
 
-export type GuardSwitchV1=Readonly<{mode:"off"|"observe"|"hold";machines:readonly string[]}>;
+export type GuardSwitchV1=Readonly<{mode:"off"|"observe"|"asked"|"hold";machines:readonly string[]}>;
 export const GUARD_SWITCH_PATH_V1="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🛡️guard/🔣️.json";
 
 /** 🏷️ The fleet name of this machine: the origin its replica daemon hands to the sidecars, since a host may be called anything; for a given host, or without an origin, the host name (`g1-m21` for `semio-g1-m21.local`). */
 export const guardMachineV1=(host?:string,origin:string|undefined=process.env.SEMIO_FLEET_ORIGIN):string=>host===undefined&&origin?origin:(host??hostname()).toLowerCase().split(".")[0]!.replace(/^semio-/u,"");
 
-/** ⚖️ What this machine does by the text of the switch: `hold` only on a listed machine of a holding switch, `observe` elsewhere or when it says so, `off` for everything unknown or unreadable. */
+/** ⚖️ What this machine does by the text of the switch: its mode on a listed machine (`*` is all), `off` on every other and for everything unknown or unreadable. */
 export function judgeGuardModeV1(source:string|undefined,machine:string):GuardSwitchV1["mode"]{
  let set:Partial<GuardSwitchV1>|null=null;
  try{set=JSON.parse(source??"") as Partial<GuardSwitchV1>|null;}catch{}
- if(set?.mode==="observe")return "observe";
- if(set?.mode!=="hold"||!Array.isArray(set.machines))return "off";
- return set.machines.some(name=>name==="*"||name===machine)?"hold":"observe";
+ if(set?.mode!=="observe"&&set?.mode!=="asked"&&set?.mode!=="hold"||!Array.isArray(set.machines))return "off";
+ return set.machines.some(name=>name==="*"||name===machine)?set.mode:"off";
 }
 
 /** 👓️ The mode of the guard of this machine in a worktree. */

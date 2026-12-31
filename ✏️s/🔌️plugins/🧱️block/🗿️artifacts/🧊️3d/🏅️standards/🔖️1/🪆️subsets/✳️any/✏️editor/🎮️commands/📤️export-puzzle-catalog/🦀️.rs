@@ -27,7 +27,7 @@ pub fn retained_effect(snapshot: &Block3dSnapshot, revision: [u8; 32]) -> Result
     let plan = match semio_s_artifact_block_3d_io_write::puzzle_catalog::puzzle3d_catalog_plan(snapshot, revision) {
         Ok(plan) => plan,
         Err("no-catalog-byte-file") => return Ok(None),
-        Err(error) => return Err(Fault::from(error)),
+        Err(error) => return Err(semio_s_plugin_block_exchange::puzzle_catalog_export_fault(error)),
     };
     semio_framework_pack_json::bounded_json_len(&plan, 255 * 1024).ok_or_else(|| Fault::from("retained-catalog-plan-too-large"))?;
     Ok(Some(semio_framework::kernel::Effect::DownloadMediaExport {

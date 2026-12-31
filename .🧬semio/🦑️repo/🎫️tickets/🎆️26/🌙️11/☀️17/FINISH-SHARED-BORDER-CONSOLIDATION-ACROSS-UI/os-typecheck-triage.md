@@ -6,7 +6,7 @@ The ticket-local TypeScript native preview, version 7.0.0-dev.20260707.2, comple
 
 The second snapshot contained 956 diagnostics, including 411 renderer, 162 store, 142 dev tooling, and 131 plugin diagnostics. Thirty-plus remaining diagnostics on production paths came from the imported repository library. The snapshots span concurrent edits in the shared worktree. The later snapshot found a removed contribution helper still re-exported by the package facade, a missing terrain story locale, and a Vite listener passing an input recheck in place of its projection data. Those paths were fixed and checked locally after the snapshot.
 
-The third snapshot contained 926 diagnostics across the configuration and its dependencies. It reported no diagnostics on renderer production or story paths. Renderer test diagnostics and errors in other packages remain. Four selected Rust and scheduler TypeScript adapters, the Flow receipt contracts, and the resident grant regression were checked after this snapshot.
+The third snapshot contained 926 diagnostics across the configuration and its dependencies. It reported no diagnostics on renderer production or story paths. The subsequent snapshot contained 1,162 diagnostics across the shared tree, including production renderer errors such as a crash during canvas fit and missing arguments on archive reads. The browser folder capture clients and handlers accounted for 68 diagnostics while their wire variants and public route were absent. A later working-tree snapshot reported 1,152 diagnostics. Focused checks confirmed individual repairs after those snapshots, including the shell locale catalog after its canonical type changed.
 
 ## Confirmed repairs
 
@@ -21,5 +21,8 @@ The third snapshot contained 926 diagnostics across the configuration and its de
 - [Terrain locale and mounted controls](terrain-current.md)
 - [Vite service input ownership](vite-service-input-modes-current.md)
 - [Build, scheduler, and resident capacity contracts](repo-build-contracts-current.md)
+- [Canvas fit and interrupted-run notices](canvas-fit-and-shell-status-current.md)
+- [Shared shell chrome locales](shell-chrome-locales.md)
+- [Unwired folder capture protocol](folder-capture-protocol-audit.md)
 
 The complete canonical OS typecheck and the outstanding diagnostics remain open. No repository dependency was added for the preview compiler.

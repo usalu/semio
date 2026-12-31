@@ -27,11 +27,12 @@ import { localDocumentOriginals } from "../../../🛠️ShellHelpers/🗄️docu
 import { hubDocumentOriginalKeeper } from "../../🧵️backbone-worker/📤️original-upload/🟦️.ts";
 import { byteFileAboveV1, createByteFileStagingV1, fileCatalogSchemaV1, trackSubmittedByteFileV1, type SubmittedByteFileV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
 import { pickPortableCatalogV1, PortableCatalogBindingRefusal, PORTABLE_CATALOG_NAME } from "../../../🛠️ShellHelpers/🎒️portable-catalog/🟦️.ts";
-import { modelFileAsGlbV1, modelFileSetAsGlbV1, modelFileSetPickerV1, modelFilesV1, modelSelectionV1, normalizedOriginalModelV1, validatePickedModelsV1, validatesPickedModelsV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+import { declaresObjFileSetV1, modelFileAsGlbV1, modelFileSetAsGlbV1, modelFileSetPickerV1, modelFilesV1, modelSelectionV1, normalizedOriginalModelV1, validatePickedModelsV1, validatesPickedModelsV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
 import { ModelFault } from "../../../🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
 import { BlobStoreFault } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧬️schema/🟦️.ts";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { originalMediaFailureNoticeV1, pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+import { requestedMeshPreviewV1, signedOriginalMeshPreviewV1 } from "./📎️mesh-preview.ts";
 import { OriginalMediaReadRefusal } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
 import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
 import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
@@ -41,7 +42,8 @@ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
 import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { typedOperationFaultError } from "../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
-import { backgroundWorkOvertakenV1, startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { backgroundWorkOvertakenV1 } from "../../🏁️operation-settle/background-fault.ts";
 import { beginDispatchedOperationTaskV1, beginOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import { selectedFileRefusalNoticeV1, selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
@@ -370,8 +372,9 @@ export async function applyRequestFileOpenEffect(request: Parameters<typeof impo
 }
 
 /** 📥️ Takes the files of one open request, picked or dropped, into the program. */
-async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef, showPendingMesh }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
   readonly originWindow: string | null;
+  readonly showPendingMesh?: (owner: Readonly<{ shell: object; plugin: string; app: string; instance: number; window: string; document?: string }>, file: File) => () => void;
   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly core: ShellCoreAfterSpawnedSession;
@@ -398,6 +401,11 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
     return entry?.scope ? entry : undefined;
   };
   const filter = accept || ".spk,.dsl,.ops,application/octet-stream";
+  const showModelPreview = originWindow && showPendingMesh ? (file: File) => {
+    const document = effectOwner.source?.document?.runtimeKey;
+    return showPendingMesh({ shell: core.scope.rootRef, plugin: baseSession.pluginId, app: baseSession.app.id,
+      instance: baseSession.instanceId, window: originWindow, ...(document === undefined ? {} : { document }) }, file);
+  } : undefined;
   const actor = effectOwner.browserActor === undefined ? null : core.directBrowserActorForSession(baseSession);
   if (effectOwner.browserActor !== undefined && (actor === null || !isCurrentEffectOwner(effectOwner))) return;
   const localPicture = actor === null && typeof args === "object" && args !== null && "originalMedia" in args && hubSession() === undefined ? picturePortV1(baseSession.app) : undefined;
@@ -413,11 +421,17 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
     if (!current()) return;
     if (multiple) throw new Error("original-media.selection-count");
     const request = originalMediaRequest(issued, baseSession.instanceId);
+    const meshPreview = requestedMeshPreviewV1(showModelPreview, current);
+    const signedPreview = actor !== null && showModelPreview !== undefined ? signedOriginalMeshPreviewV1(meshPreview.offer, current) : undefined;
     const exchange = actor !== null ? (() => {
       const cross = effectOwner.browserActor?.crossOriginalMedia;
       if (!cross) throw new Error("original-media.signed-ingress-unavailable");
       const signed = parseSignedOriginalMediaLoan(issued, actor.retained.scope.documentId);
-      return createSignedOriginalMediaExchange(signed, { current, active: () => actor.current(), dispatch: cross, publish: result => core.publishBrowserActorResult(actor, result, effectOwner) });
+      return createSignedOriginalMediaExchange(signed, {
+        current, active: () => actor.current(), dispatch: cross,
+        publish: result => core.publishBrowserActorResult(actor, result, effectOwner),
+        ...(signedPreview ? { preview: signedPreview.offer } : {}),
+      });
     })() : (() => {
       if (!host?.openOriginalMediaIngress) throw new Error("original-media.host-unavailable");
       if (effectOwner.plugin !== host || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId) throw new Error("original-media.owner-mismatch");
@@ -448,6 +462,7 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
           };
           const normalized = await normalizedOriginalModelV1(file, request.maximumFileBytes, {
             signal: control.signal, progress: (completed, total) => { checked(); control.progress(completed, total * 2); },
+            ...(showModelPreview ? { preview: (model: File) => { checked(); meshPreview.offer(model, control.signal); } } : {}),
           });
           checked();
           stagedUrl = await staged.keep(normalized, {
@@ -478,6 +493,8 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
       if (code === "import-media-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
       transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" || code === "import-original-size-limit" ? { maximumBytes: error instanceof OriginalMediaReadRefusal ? error.maximumBytes ?? request.maximumFileBytes : request.maximumFileBytes } : undefined);
     } finally {
+      signedPreview?.retire();
+      meshPreview.retire();
       await staged?.release().catch(error => console.warn("[os-shell] unsubmitted original model could not be released", error));
     }
     return;
@@ -590,6 +607,8 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
   const running = AbortSignal.any([task.signal, withdraw.signal, ...(pick ? [pick.signal] : []), ...(selection ? [selection.signal] : [])]);
   let standIn: Readonly<{ drop: () => void; sent: (share: number) => void }> | undefined;
   let previewActive = true;
+  const meshPreview = requestedMeshPreviewV1(showModelPreview, current);
+  const clearMesh = meshPreview.retire;
   const requireCurrent = () => {
     if (!current()) withdraw.abort();
     running.throwIfAborted();
@@ -654,7 +673,7 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
               return;
             }
             const files = pictureFiles.map((member, position) => position === index ? scaled : member);
-            await importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect: preselectedEffectV1(effect, files), baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef });
+            await importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect: preselectedEffectV1(effect, files), baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef, showPendingMesh });
           } catch (error) {
             if (!active()) return;
             if (documentLoadCancelledV1(error, signal)) transfers.notifyDocumentTransfer("import-cancelled", file.name, "info");
@@ -728,13 +747,18 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
         return file.release().catch(error => console.warn("[os-shell] refused catalog mesh could not be released", error));
       }));
     };
-    const setModel = selected !== undefined && modelFileSetAsGlbV1(baseSession.app, importAction || "importSnapshot");
+    const formats = { gltf: modelFileSetAsGlbV1(baseSession.app, actionId), obj: declaresObjFileSetV1(baseSession.app, actionId) };
+    const setModel = selected !== undefined && (formats.gltf || formats.obj);
     if (setModel && (above === undefined || maxFileBytes === undefined)) throw new Error("model-file-set.missing-bounds");
     const validateModels = catalog === undefined && validatesPickedModelsV1(baseSession.app, importAction || "importSnapshot");
-    const modelControl = { signal: running, progress: (completed: number, total: number) => phaseProgress(0)(completed, total * 2) };
+    const previewMesh = showModelPreview ? (file: File) => {
+      if (previewActive) meshPreview.offer(file, running);
+    } : undefined;
+    const modelControl = { signal: running, progress: (completed: number, total: number) => phaseProgress(0)(completed, total * 2), preview: previewMesh };
     const models = validateModels && selected !== undefined ? await validatePickedModelsV1(selected, 8 * 1024 * 1024, modelControl) :
       above === undefined || selected === undefined || maxFileBytes === undefined || (!setModel && !modelFileAsGlbV1(baseSession.app, importAction || "importSnapshot")) ? undefined :
-      await (setModel ? modelSelectionV1 : modelFilesV1)(selected, above, maxFileBytes, modelControl);
+      setModel ? await modelSelectionV1(selected, above, maxFileBytes, modelControl, formats) :
+      await modelFilesV1(selected, above, maxFileBytes, modelControl);
     const readable = models === undefined ? selected : models.flatMap((model) => ("file" in model ? [model.file] : []));
     const picture = picturePortV1(baseSession.app, importAction || "importSnapshot");
     const bounded = (
@@ -877,7 +901,13 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
     const answers = watchHostAnswersV1(pluginEntry.handle, baseSession.instanceId);
     const lanes = pick !== undefined ? undefined : actor !== null ? importLanes : documentSetLimit !== undefined || abortsImport ? importBatchLanes : undefined;
     const lane = lanes === undefined ? undefined : await enterImportLane(pluginEntry.handle, baseSession.instanceId, running, lanes);
-    const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || "importSnapshot", setModel ? false : Boolean(multiple), dispatchOne, running, (completed: number, total: number) => { if (selected === undefined) { task.progress(completed, total); standIn?.sent(completed / Math.max(1, total)); } else phaseProgress(50)(completed, total); }, { ...((localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined), ...(pick ? { pickSequence: pick.sequence } : {}) }, async (action, actionArgs) => {
+    const dispatchFile: EffectDispatchOne = actor !== null || documentSetLimit === undefined ? dispatchOne : async (action, args) => {
+      const previous = landings.length;
+      await dispatchOne(action, args);
+      const landing = landings[previous];
+      if (landing !== undefined && !await landing) throw new ImportPickUnconfirmedV1("import-pick.file-unconfirmed");
+    };
+    const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || "importSnapshot", setModel ? false : Boolean(multiple), dispatchFile, running, (completed: number, total: number) => { if (selected === undefined) { task.progress(completed, total); standIn?.sent(completed / Math.max(1, total)); } else phaseProgress(50)(completed, total); }, { ...((localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined), ...(pick ? { pickSequence: pick.sequence } : {}) }, async (action, actionArgs) => {
       if (action === "importPickFinish") {
         if (running.aborted || !current() || !(await Promise.all(landings)).every(Boolean) || running.aborted || !current()) throw new Error("import-pick.file-unconfirmed");
       }
@@ -922,6 +952,8 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
     }
   } finally {
     previewActive = false;
+    if (selectionOutcome === undefined) clearMesh();
+    else void selectionOutcome.finally(clearMesh);
     if (!offeredResize) pictureSelection?.release();
     await byteFiles.release().catch(error => console.warn("[os-shell] unsubmitted byte files could not be released", error));
     finishTask();

@@ -7,6 +7,8 @@ import { decodePayload } from "../../../../../../../../../🔨️modules/🖱️
 import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, MAX_BREP_ASSEMBLY_ATTACHMENT_BYTES, MAX_BREP_SOURCE_BYTES, MAX_BREP_SOURCE_PREFIX_BYTES, MAX_BREP_TOPOLOGY_BYTES, brepAttachmentIndex, brepAttachmentRangesOverlap, brepRawBufferView, isBrepSourceCarrier } from "../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
 import { triangulateFaceSteps, type FacePoint, type FaceTriangles } from "../../../../../../../../../🔨️modules/📐️geometry/🔺️triangulation/🟦️.ts";
 
+import { OBJ_SOURCE_EXTENSION, validObjSourceViewsV1 } from "./📎️obj-source.ts";
+
 export type ModelFormat = "glb" | "gltf" | "obj" | "stl" | "ply";
 const FORMATS: readonly ModelFormat[] = ["glb", "gltf", "obj", "stl", "ply"];
 const DECLARED: Readonly<Record<string, ModelFormat>> = { "model/gltf-binary": "glb", "model/gltf+json": "gltf", "model/obj": "obj", "model/stl": "stl", "model/ply": "ply" };
@@ -215,6 +217,8 @@ function* checkDocument(document: Json, binary: number, maximumBytes: number): R
   });
   const extensions = typeof document.extensions === "object" && document.extensions !== null && !Array.isArray(document.extensions) ? document.extensions as Json : undefined;
   if (extensions !== undefined) {
+    if (OBJ_SOURCE_EXTENSION in extensions &&
+        (record(list(document, "buffers")[0]).uri !== undefined || !validObjSourceViewsV1(extensions[OBJ_SOURCE_EXTENSION], views, binary))) throw damaged();
     try {
       const source = brepAttachmentIndex(extensions[GLB_BREP_SOURCE_EXTENSION]);
       const topology = brepAttachmentIndex(extensions[GLB_BREP_TOPOLOGY_EXTENSION]);
@@ -466,13 +470,26 @@ function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => S
 type Surface = { material: number; mode: number; points: number[]; normals: number[]; uvs: number[]; hasUv: boolean; colors: number[]; indices: number[]; corners: Map<string, number> };
 type Part = { name: string; surfaces: Map<number, Surface> };
 
+export type PreparedObjMaterialV1 = Readonly<{
+  baseColor: readonly [number, number, number, number];
+  emissive?: readonly [number, number, number];
+  image?: Readonly<{ path: string; bytes: Uint8Array; mediaType: "image/png" | "image/jpeg" }>;
+}>;
+export type PreparedObjSetV1 = Readonly<{ primary: Uint8Array; materials: ReadonlyMap<string, PreparedObjMaterialV1> }>;
+export type ObjSourceV1 = Readonly<{ path: string; sha256: string; bytes: Uint8Array }> &
+  (Readonly<{ role: "obj" | "mtl"; mediaType?: never }> | Readonly<{ role: "texture"; mediaType: "image/png" | "image/jpeg" }>);
+
+function linearSrgb(value: number): number {
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
 class Scene {
   readonly #parts = new Map<string, Part>();
   readonly #materials = new Map<string, number>([["", 0]]);
   readonly #maximumBytes: number;
   #minimumBinaryBytes = 0;
 
-  constructor(maximumBytes: number) {
+  constructor(maximumBytes: number, private readonly objMaterials?: PreparedObjSetV1["materials"]) {
     this.#maximumBytes = maximumBytes;
   }
 
@@ -509,7 +526,7 @@ class Scene {
     surface.indices.push(index);
   }
 
-  *write(): Steps<Uint8Array<ArrayBuffer>> {
+  *write(sources?: readonly ObjSourceV1[]): Steps<Uint8Array<ArrayBuffer>> {
     const parts = [...this.#parts.values()].map((part) => ({ name: part.name, surfaces: [...part.surfaces.values()].filter((surface) => surface.indices.length > 0) })).filter((part) => part.surfaces.length > 0);
     if (parts.length === 0) throw new ModelFault("empty");
     const binary: Uint8Array[] = [], views: Json[] = [], accessors: Json[] = [], meshes: Json[] = [], nodes: Json[] = [];
@@ -562,8 +579,59 @@ class Scene {
       meshes.push(mesh), nodes.push(node);
     }
     const colored = parts.some((part) => part.surfaces.some((surface) => surface.colors.length > 0));
-    const materials = [...this.#materials.keys()].map((name) => ({ doubleSided: true, pbrMetallicRoughness: { baseColorFactor: colored ? [1, 1, 1, 1] : [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 1 }, ...(name === "" ? {} : { name }) }));
-    const document = { asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: nodes.map((_, at) => at) }], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{ byteLength: size }] };
+    const images: Json[] = [], textures: Json[] = [];
+    const imageIndices = new Map<string, number>();
+    const originalViews = new Map<Uint8Array, number>();
+    const addOriginal = (bytes: Uint8Array): number => {
+      const known = originalViews.get(bytes);
+      if (known !== undefined) return known;
+      const padded = Math.ceil(bytes.length / 4) * 4;
+      if (GLB_BINARY_PREFIX_BYTES + size + padded > this.#maximumBytes) throw new ModelFault("too-large");
+      const index = views.push({ buffer: 0, byteOffset: size, byteLength: bytes.length }) - 1;
+      binary.push(bytes);
+      if (padded !== bytes.length) binary.push(new Uint8Array(padded - bytes.length));
+      size += padded;
+      originalViews.set(bytes, index);
+      return index;
+    };
+    const addImage = (image: NonNullable<PreparedObjMaterialV1["image"]>): number => {
+      const known = imageIndices.get(image.path);
+      if (known !== undefined) return known;
+      const source = images.push({ mimeType: image.mediaType, bufferView: addOriginal(image.bytes) }) - 1;
+      const texture = textures.push({ source }) - 1;
+      imageIndices.set(image.path, texture);
+      return texture;
+    };
+    const materials = [...this.#materials.keys()].map(name => {
+      const definition = this.objMaterials?.get(name);
+      const color = definition?.baseColor;
+      const image = definition?.image;
+      const baseColorFactor = color ? [linearSrgb(color[0]), linearSrgb(color[1]), linearSrgb(color[2]), color[3]]
+        : colored ? [1, 1, 1, 1] : [0.8, 0.8, 0.8, 1];
+      const pbrMetallicRoughness = { baseColorFactor, metallicFactor: 0, roughnessFactor: 1,
+        ...(image ? { baseColorTexture: { index: addImage(image) } } : {}) };
+      return { doubleSided: true, pbrMetallicRoughness, ...(name === "" ? {} : { name }),
+        ...(definition?.emissive && { emissiveFactor: definition.emissive.map(linearSrgb) }),
+        ...(baseColorFactor[3]! < 1 || image?.mediaType === "image/png" ? { alphaMode: "BLEND" } : {}) };
+    });
+    const encoder = new TextEncoder();
+    const sourceOrder = { obj: 0, mtl: 1, texture: 2 } as const;
+    const sourceFiles = sources?.map(source => ({ source, pathBytes: encoder.encode(source.path) }))
+      .sort((left, right) => {
+        const role = sourceOrder[left.source.role] - sourceOrder[right.source.role];
+        if (role !== 0) return role;
+        const a = left.pathBytes, b = right.pathBytes;
+        for (let at = 0; at < Math.min(a.length, b.length); at++) {
+          const order = a[at]! - b[at]!;
+          if (order !== 0) return order;
+        }
+        return a.length - b.length;
+      }).map(({ source: { path, role, sha256, mediaType, bytes } }) => ({
+        path, role, sha256, byteLength: bytes.byteLength, bufferView: addOriginal(bytes), ...(mediaType ? { mediaType } : {}),
+      }));
+    const document = { asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: nodes.map((_, at) => at) }], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{ byteLength: size }],
+      ...(images.length ? { images, textures } : {}),
+      ...(sourceFiles ? { extensionsUsed: [OBJ_SOURCE_EXTENSION], extensions: { [OBJ_SOURCE_EXTENSION]: { version: 1, files: sourceFiles } } } : {}) };
     return yield* writeGlb(document, binary, size, this.#maximumBytes);
   }
 }
@@ -631,12 +699,12 @@ function objIndex(word: string | undefined, count: number): number | undefined {
   return index >= 0 && index < count ? index : undefined;
 }
 
-function* readObj(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
+function* readObj(bytes: Uint8Array, maximumBytes: number, materials?: PreparedObjSetV1["materials"]): Steps<Scene> {
   if (bytes.includes(0)) throw damaged();
   const source = new TextDecoder().decode(bytes);
-  const scene = new Scene(maximumBytes);
+  const scene = new Scene(maximumBytes, materials);
   const points: Vector[] = [], normals: Vector[] = [], uvs: [number, number][] = [];
-  let object = "", group = "", material = 0, held = "", read = 0;
+  let object = "", group = "", material = 0, textured = false, held = "", read = 0;
   for (const [line, number] of lines(source)) {
     read += line.length + 1;
     if (number % BATCH === 0) yield (0.7 * read) / source.length;
@@ -657,7 +725,7 @@ function* readObj(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
       const read = vector(x, y, z);
       if (read === undefined) throw damaged(number);
       (keyword === "v" ? points : normals).push(read);
-    } else if (keyword === "mtllib" && rest !== "") throw external(rest);
+    } else if (keyword === "mtllib" && rest !== "" && materials === undefined) throw external(rest);
     else if (keyword === "vt") {
       const [u, v = "0"] = words(rest);
       const x = coordinate(u), y = coordinate(v);
@@ -666,7 +734,12 @@ function* readObj(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
       uvs.push([a, b]);
     } else if (keyword === "o") (object = rest), (group = "");
     else if (keyword === "g") group = rest === "default" || rest === "off" ? "" : rest;
-    else if (keyword === "usemtl") material = scene.material(rest);
+    else if (keyword === "usemtl") {
+      const definition = materials?.get(rest);
+      if (materials !== undefined && definition === undefined) throw damaged(number);
+      material = scene.material(rest);
+      textured = definition?.image !== undefined;
+    }
     else if (keyword === "f" || keyword === "l") {
       const progress = 0.7 * Math.min(1, read / source.length);
       const corners: { point: number; normal: number; uv: number }[] = [];
@@ -678,12 +751,16 @@ function* readObj(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
         const point = objIndex(fields[0], points.length);
         const uv = fields[1] ? objIndex(fields[1], uvs.length) : -1;
         const normal = fields[2] ? objIndex(fields[2], normals.length) : -1;
-        if (point === undefined || uv === undefined || normal === undefined) throw damaged(number);
+        if (point === undefined || uv === undefined || normal === undefined || (textured && uv < 0)) throw damaged(number);
         corners.push({ point, normal, uv });
         if (keyword === "f") polygon.push(points[point]!);
         if (corners.length % BATCH === 0) yield progress;
       }
-      const put = (surface: Surface, entry: { point: number; normal: number; uv: number }): void => scene.corner(surface, `${entry.point},${entry.normal},${entry.uv}`, points[entry.point]!, entry.normal < 0 ? undefined : unit(normals[entry.normal]!), entry.uv < 0 ? undefined : uvs[entry.uv]);
+      const put = (surface: Surface, entry: { point: number; normal: number; uv: number }): void => {
+        const uv = entry.uv < 0 ? undefined : uvs[entry.uv];
+        scene.corner(surface, `${entry.point},${entry.normal},${entry.uv}`, points[entry.point]!,
+          entry.normal < 0 ? undefined : unit(normals[entry.normal]!), uv && textured ? [uv[0], 1 - uv[1]] : uv);
+      };
       if (keyword === "l") {
         if (corners.length < 2) throw damaged(number);
         const surface = scene.surface(part, material, LINES);
@@ -707,6 +784,12 @@ function* readObj(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
   const tail = held.trimStart();
   if (tail !== "" && !tail.startsWith("#")) throw damaged();
   return scene;
+}
+/** 🖌️ Emits the geometry and authored appearance of an explicitly resolved OBJ selection. */
+export function* modelPreparedObjSetStepsV1(model: PreparedObjSetV1, maximumBytes: number, sources?: readonly ObjSourceV1[]): Steps<Uint8Array<ArrayBuffer>> {
+  if (model.primary.length > maximumBytes) throw new ModelFault("too-large");
+  const scene = yield* readObj(model.primary, maximumBytes, model.materials);
+  return yield* scene.write(sources);
 }
 //#endregion 🔖️Obj
 

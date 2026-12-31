@@ -639,3 +639,26 @@ async fn plant_equipment_is_picked_from_a_list_in_both_languages() {
         assert!(json.contains(known) && json.contains(new), "{json}");
     }
 }
+
+
+#[semio_framework_async_macros::async_test]
+async fn surface_inspection_shows_the_rendered_area_in_both_unit_systems() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/surface-area.json")).unwrap();
+    let mut model = crate::examples::demo::model();
+    for (key, valid) in [("valid", true), ("invalid", false)] {
+        model.surfaces[0].vertices_m = law[key].as_array().unwrap().iter().map(|point| {
+            [point[0].as_f64().unwrap(), 0.0, point[1].as_f64().unwrap()]
+        }).collect();
+        let snapshot = snapshot_of(&model);
+        for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
+            for (unit_system, amount) in [("si", "10.00"), ("ip", "107.64")] {
+                let config = EnergyModelConfig { unit_system: unit_system.into(), ..Default::default() };
+                let json = panel_with(&snapshot, &["40"], &config, locale);
+                let tree: serde_json::Value = serde_json::from_str(&json).unwrap();
+                let area = node_at(&tree, "energy-model-inspection.surface.area").unwrap().to_string();
+                let expected = if valid { amount } else { law["label"][language].as_str().unwrap() };
+                assert!(area.contains(expected), "{area}");
+            }
+        }
+    }
+}

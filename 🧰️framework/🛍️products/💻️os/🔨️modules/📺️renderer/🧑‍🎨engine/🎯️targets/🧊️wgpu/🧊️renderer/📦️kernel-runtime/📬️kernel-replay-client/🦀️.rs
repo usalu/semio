@@ -49,6 +49,18 @@ impl Future for KernelFuture {
     }
 }
 
+/// 🎟️ A completed single-command page admission, owned by its original caller.
+pub struct MountedCommandAdmission { origin: semio_framework::kernel::MountedUiActionOrigin, instance: u32 }
+
+impl MountedCommandAdmission {
+    /// 🔎️ Borrows the exact retained-page origin and instance.
+    pub fn identity(&self) -> (semio_framework::kernel::MountedUiActionOrigin, u32) { (self.origin, self.instance) }
+}
+
+fn mounted_command_sequence(commands: &[protocol::AppCommand]) -> Option<u64> {
+    match commands { [protocol::AppCommand::Command { seq, .. }] if *seq != 0 => Some(*seq), _ => None }
+}
+
 fn persistent_command_completion_port_ready() -> bool {
     KERNEL_REQUEST_QUEUE_CAPACITY != 0 && semio_framework::kernel::COMMAND_MAXIMUM_PAGES != 0 && semio_framework::kernel::COMMAND_MAXIMUM_BYTES >= semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES
 }
@@ -212,12 +224,22 @@ impl KernelClient {
     }
 
     pub async fn exchange_commands(&self, instance: u32, commands: Vec<protocol::AppCommand>) -> Result<ExchangeOutcome, ProgramFault> {
+        self.exchange_commands_inner(instance, commands, false).await.map(|(outcome, _)| outcome)
+    }
+
+    /// 🎫️ Returns the exact admitted page origin for a single mounted command after successful ingress.
+    pub async fn exchange_commands_with_origin(&self, instance: u32, commands: Vec<protocol::AppCommand>) -> Result<(ExchangeOutcome, Option<MountedCommandAdmission>), ProgramFault> {
+        self.exchange_commands_inner(instance, commands, true).await
+    }
+
+    async fn exchange_commands_inner(&self, instance: u32, commands: Vec<protocol::AppCommand>, capture_origin: bool) -> Result<(ExchangeOutcome, Option<MountedCommandAdmission>), ProgramFault> {
+        let mounted_sequence = capture_origin.then(|| mounted_command_sequence(&commands)).flatten();
         if !persistent_command_completion_port_ready() {
             return Err(("persistent command completion submit/poll/cancel authority is not admitted".to_string()).into());
         }
         let mut envelopes = semio_framework::kernel::CommandEnvelopeSet::try_new().map_err(|fault| fault.describe())?;
         for command in commands {
-            let seq = next_seq()?;
+            let seq = match mounted_sequence { Some(seq) => seq, None => next_seq()? };
             let command = protocol::encode_app_command(&command).await.map_err(|fault| fault.describe())?;
             if let Err((fault, rejected)) = envelopes.try_push(semio_framework::kernel::CommandEnvelope { instance, seq, command }) {
                 self.queue.enqueue_retained(KernelRequest::CloseRejectedCommandBuild { key: u64::from(instance), owner: semio_framework::kernel::RejectedCommandBuild::new(envelopes, rejected) }, Arc::new(ResponseSlot::default())).await;
@@ -238,7 +260,7 @@ impl KernelClient {
         };
         let driver = semio_framework::kernel::CommandBatchDriver::new(generation, batch);
         match self.submit(KernelRequest::ExchangeCommands { instance, driver }).await {
-            KernelOutcome::Exchanged(result) => result,
+            KernelOutcome::Exchanged(result) => result.map(|outcome| (outcome, mounted_sequence.map(|action_sequence| MountedCommandAdmission { origin: semio_framework::kernel::MountedUiActionOrigin { activation_generation: generation, action_sequence }, instance }))),
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for command exchange".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for command exchange".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
@@ -375,6 +397,21 @@ mod component_pin_tests {
             let bytes = case["bytes"].as_str().unwrap().as_bytes();
             let pin = super::parse_component_sha256(case["sha256"].as_str().unwrap());
             assert_eq!(pin.is_some_and(|expected| semio_framework_hash::Sha256::digest(bytes) == expected), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod mounted_command_origin_tests {
+    use super::*;
+    #[test]
+    fn only_a_single_nonzero_command_receives_its_own_page_sequence() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️mounted-command-origin.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let seq = row["sequence"].as_u64().unwrap();
+            let command = || if row["command"].as_bool().unwrap() { protocol::AppCommand::Command { seq, command: Vec::new(), view_state: Vec::new() } } else { protocol::AppCommand::ReadDocument { seq } };
+            let commands = (0..row["count"].as_u64().unwrap()).map(|_| command()).collect::<Vec<_>>();
+            assert_eq!(mounted_command_sequence(&commands), row["expected"].as_u64(), "{}", row["name"]);
         }
     }
 }

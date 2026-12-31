@@ -17,14 +17,18 @@ export const REC_TRANSITION = 0x43;
 export const REC_VIEWER = 0x45;
 export const REC_HEAD = 0x46;
 
-/** 🧮️ CRC-32C of a frame's kind, flags and stored bytes. */
-export function crc32c(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
+/** 🧮️ Advances an unfinalized CRC-32C state over one borrowed byte span. */
+export function crc32cUpdate(crc: number, bytes: Uint8Array): number {
   for (const byte of bytes) {
     crc ^= byte;
     for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0x82f63b78 : 0);
   }
-  return (crc ^ 0xffffffff) >>> 0;
+  return crc >>> 0;
+}
+
+/** 🧮️ CRC-32C of a frame's kind, flags and stored bytes. */
+export function crc32c(bytes: Uint8Array): number {
+  return (crc32cUpdate(0xffffffff, bytes) ^ 0xffffffff) >>> 0;
 }
 
 const equal = (left: Uint8Array, right: Uint8Array) => left.length === right.length && left.every((byte, index) => byte === right[index]);

@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "name": "full-decoy",
+      "prefixHex": "ff001b656469742d3030313132323333343435353636373723363535333601001b656469742d3030313132323333343435353636373723363535333600001b656469742d30303131323233333434353536363737233635353336010203000000000000000000000000000000000000000000000000000000000000000000001b656469742d30303131323233333434353536363737233635353336267b226e6f7465223a22656469742d30303131323233333434353536363737233635353336227d01010004636f64651b656469742d30303131323233333434353536363737233635353336011b656469742d3030313132323333343435353636373723363535333601808004001b656469742d30303131323233333434353536363737233635353336001b656469742d303031313232333334343535363637372336353533361c656469742d30303131323233333434353536363737233635353336",
+      "repeatHex": "",
+      "repeat": 0,
+      "suffixHex": "",
+      "sidecars": true,
+      "expect": "complete"
+    },
+    {
+      "name": "dependencies-over",
+      "prefixHex": "00818004",
+      "repeatHex": "",
+      "repeat": 0,
+      "suffixHex": "",
+      "sidecars": false,
+      "expect": "limit"
+    },
+    {
+      "name": "messages-over",
+      "prefixHex": "40000000818004",
+      "repeatHex": "",
+      "repeat": 0,
+      "suffixHex": "",
+      "sidecars": false,
+      "expect": "limit"
+    },
+    {
+      "name": "targets-over",
+      "prefixHex": "40000000010100016300a18d06",
+      "repeatHex": "",
+      "repeat": 0,
+      "suffixHex": "",
+      "sidecars": false,
+      "expect": "limit"
+    },
+    {
+      "name": "targets-above-fields-allowed",
+      "prefixHex": "40000000010100016300818004",
+      "repeatHex": "00",
+      "repeat": 65537,
+      "suffixHex": "00",
+      "sidecars": false,
+      "expect": "complete"
+    },
+    {
+      "name": "invalid-severity",
+      "prefixHex": "400000000104",
+      "repeatHex": "",
+      "repeat": 0,
+      "suffixHex": "",
+      "sidecars": false,
+      "expect": "invalid"
+    },
+    {
+      "name": "dependencies-at-limit",
+      "prefixHex": "00808004",
+      "repeatHex": "0100",
+      "repeat": 65536,
+      "suffixHex": "0000",
+      "sidecars": false,
+      "expect": "complete"
+    },
+    {
+      "name": "messages-at-limit",
+      "prefixHex": "40000000808004",
+      "repeatHex": "000100000000",
+      "repeat": 65536,
+      "suffixHex": "",
+      "sidecars": false,
+      "expect": "complete"
+    },
+    {
+      "name": "targets-at-limit",
+      "prefixHex": "400000000101010000a08d06",
+      "repeatHex": "00",
+      "repeat": 100000,
+      "suffixHex": "00",
+      "sidecars": false,
+      "expect": "complete"
+    }
+  ]
+}

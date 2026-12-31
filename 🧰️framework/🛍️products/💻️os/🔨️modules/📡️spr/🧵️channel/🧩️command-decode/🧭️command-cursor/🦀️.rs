@@ -319,12 +319,17 @@ impl PagedAppCommandDecodeCursor {
                 None
             }
             PagedAppCommandDecodeState::MediaExportSubmitRevision { seq, port, expected_parent_document_id } => {let expected_base_revision=match self.reader.read_varint(){Ok(value)=>value,Err(fault)=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitRevision{seq,port,expected_parent_document_id};return Err(fault)}};self.state=PagedAppCommandDecodeState::MediaExportSubmitSelection{seq,port,expected_parent_document_id,expected_base_revision};None}
-            PagedAppCommandDecodeState::MediaExportSubmitSelection { seq,mut port,mut expected_parent_document_id,expected_base_revision } => {let selection=match self.reader.read_byte(){Ok(value)=>value,Err(fault)=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitSelection{seq,port,expected_parent_document_id,expected_base_revision};return Err(fault)}};match selection{0=>Some(AppCommand::SubmitMediaExport{seq,port:port.take().unwrap(),expected_parent_document_id:expected_parent_document_id.take().unwrap(),expected_base_revision,checkpoint_id:None}),1=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitCheckpoint{seq,port,expected_parent_document_id,expected_base_revision};None},_=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitSelection{seq,port,expected_parent_document_id,expected_base_revision};return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new("plugin.command-checkpoint-tag"),"checkpoint selection tag must be zero or one"))}}}
+            PagedAppCommandDecodeState::MediaExportSubmitSelection { seq,mut port,mut expected_parent_document_id,expected_base_revision } => {let selection=match self.reader.read_byte(){Ok(value)=>value,Err(fault)=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitSelection{seq,port,expected_parent_document_id,expected_base_revision};return Err(fault)}};match selection{0=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitVariant{seq,port,expected_parent_document_id,expected_base_revision,checkpoint_id:None};None},1=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitCheckpoint{seq,port,expected_parent_document_id,expected_base_revision};None},_=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitSelection{seq,port,expected_parent_document_id,expected_base_revision};return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new("plugin.command-checkpoint-tag"),"checkpoint selection tag must be zero or one"))}}}
+            PagedAppCommandDecodeState::MediaExportSubmitVariant { seq,mut port,mut expected_parent_document_id,expected_base_revision,checkpoint_id } => {
+                let value=match self.reader.read_varint(){Ok(value)=>value,Err(fault)=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitVariant{seq,port,expected_parent_document_id,expected_base_revision,checkpoint_id};return Err(fault)}};
+                let variant=match u32::try_from(value){Ok(value)=>value,Err(_)=>{let mut fields=vec![port.take().unwrap().into_bytes(),expected_parent_document_id.take().unwrap().into_bytes()];if let Some(id)=checkpoint_id{fields.push(id.into_bytes())}self.state=PagedAppCommandDecodeState::RejectedFields{fields};return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new("plugin.command-variant"),"media export variant exceeds u32"))}};
+                Some(AppCommand::SubmitMediaExport{seq,port:port.take().unwrap(),expected_parent_document_id:expected_parent_document_id.take().unwrap(),expected_base_revision,checkpoint_id,variant})
+            }
             PagedAppCommandDecodeState::MediaExportSubmitCheckpoint { seq,mut port,mut expected_parent_document_id,expected_base_revision } => {
                 let bytes=match self.reader.read_bounded_bytes(2048){Ok(bytes)=>bytes,Err(fault)=>{self.state=PagedAppCommandDecodeState::MediaExportSubmitCheckpoint{seq,port,expected_parent_document_id,expected_base_revision};return Err(fault)}};
                 let checkpoint_id=match String::from_utf8(bytes){Ok(value)=>value,Err(error)=>{self.state=PagedAppCommandDecodeState::RejectedFields{fields:vec![port.take().unwrap().into_bytes(),expected_parent_document_id.take().unwrap().into_bytes(),error.into_bytes()]};return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new("plugin.command-field-utf8"),"checkpoint selection is not valid UTF-8"))}};
                 if checkpoint_id.is_empty()||checkpoint_id.chars().count()>512{self.state=PagedAppCommandDecodeState::RejectedFields{fields:vec![port.take().unwrap().into_bytes(),expected_parent_document_id.take().unwrap().into_bytes(),checkpoint_id.into_bytes()]};return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new("plugin.command-checkpoint-identity"),"checkpoint identity exceeds its bound"))}
-                Some(AppCommand::SubmitMediaExport{seq,port:port.take().unwrap(),expected_parent_document_id:expected_parent_document_id.take().unwrap(),expected_base_revision,checkpoint_id:Some(checkpoint_id)})
+                self.state=PagedAppCommandDecodeState::MediaExportSubmitVariant{seq,port,expected_parent_document_id,expected_base_revision,checkpoint_id:Some(checkpoint_id)};None
             }
             PagedAppCommandDecodeState::MediaExportHandle { seq, kind, mut decode } => match decode.step(&mut self.reader) {
                 Ok(Some(handle)) => Some(match kind {
@@ -480,7 +485,7 @@ impl PagedAppCommandDecodeCursor {
         }
         if let Some(retained) = match &mut self.state {
             PagedAppCommandDecodeState::MediaExportSubmitDocument { port, .. } => Some(port),
-            PagedAppCommandDecodeState::MediaExportSubmitRevision { port, expected_parent_document_id, .. } | PagedAppCommandDecodeState::MediaExportSubmitSelection { port, expected_parent_document_id, .. } | PagedAppCommandDecodeState::MediaExportSubmitCheckpoint { port, expected_parent_document_id, .. } => Some(if port.is_some() { port } else { expected_parent_document_id }),
+            PagedAppCommandDecodeState::MediaExportSubmitRevision { port, expected_parent_document_id, .. } | PagedAppCommandDecodeState::MediaExportSubmitSelection { port, expected_parent_document_id, .. } | PagedAppCommandDecodeState::MediaExportSubmitCheckpoint { port, expected_parent_document_id, .. } | PagedAppCommandDecodeState::MediaExportSubmitVariant { port, expected_parent_document_id, .. } => Some(if port.is_some() { port } else { expected_parent_document_id }),
             _ => None,
         } {
             if let Some(text) = retained.take() {
@@ -492,6 +497,13 @@ impl PagedAppCommandDecodeCursor {
                 let released = bytes.len();
                 drop(bytes);
                 return (false, released);
+            }
+        }
+        if let PagedAppCommandDecodeState::MediaExportSubmitVariant { checkpoint_id, .. } = &mut self.state {
+            if let Some(text) = checkpoint_id.take() {
+                let bytes = text.into_bytes();
+                if bytes.len() > maximum_bytes { *checkpoint_id = Some(String::from_utf8(bytes).expect("checkpoint remains UTF-8")); return (false, 0); }
+                let released = bytes.len(); drop(bytes); return (false, released);
             }
         }
         if let PagedAppCommandDecodeState::RejectedFields { fields } = &mut self.state {

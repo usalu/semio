@@ -2,7 +2,6 @@
 
 use semio_os_store_sync::{withhold_unshareable, withhold_unshareable_edit, envelope_image_links, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, received_that_fit, stamp_session, transition_refusal, withdrawal_closure, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
 use semio_os_spr::{AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, OpBinary, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
-use semio_os_store_text_io::ArtifactPackFiles;
 use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
 use semio_os_store_sync_folder::{FolderEventLogStorage, FolderTextStorage};
 use tokio::sync::broadcast;
@@ -18,7 +17,7 @@ use tokio_tungstenite::tungstenite::{client::IntoClientRequest, Message};
 mod actor_socket_types_bootstrap_control_and_folder_endpoint;
 use actor_socket_types_bootstrap_control_and_folder_endpoint::{
     instant_at, wall_ms, ArtifactDrive, ArtifactDrivePhase, ArtifactReadinessWake,
-    ConnectedDocumentSocket, DocumentConnectFailure, FolderEndpoint, HubConn,
+    ConnectedDocumentSocket, DocumentConnectFailure, HubConn,
     NativeBootstrapControl, PendingArtifactBootstrap, ARTIFACT_CLOSE_OUTBOX_DRAIN,
 };
 pub use actor_socket_types_bootstrap_control_and_folder_endpoint::ArtifactActor;
@@ -26,12 +25,18 @@ pub use actor_socket_types_bootstrap_control_and_folder_endpoint::ArtifactActor;
 #[path = "🎬️actor-construction-drive-and-commands/🦀️.rs"]
 mod actor_construction_drive_and_commands;
 
+pub use semio_os_store_sync_folder::{PersistenceAdmission, CatalogSourceAdmission, CatalogSourceCustody, CatalogSourceScope};
+
+#[path = "📦️catalog-custody/🦀️.rs"]
+mod catalog_custody;
+
 #[path = "📁️actor-folder-persistence-and-watcher/🦀️.rs"]
 mod actor_folder_persistence_and_watcher;
 #[cfg(feature = "testing")]
-pub use actor_folder_persistence_and_watcher::secure_folder_references;
+pub use semio_os_store_sync_folder::secure_folder_references;
+use semio_os_store_sync_folder::{folder_watch_path_for, FolderEndpoint};
 use actor_folder_persistence_and_watcher::{
-    build_folder_endpoint, folder_watch_path_for, install_watcher,
+    build_folder_endpoint, install_watcher,
 };
 
 #[path = "🔗️actor-hub-link-and-bootstrap/🦀️.rs"]

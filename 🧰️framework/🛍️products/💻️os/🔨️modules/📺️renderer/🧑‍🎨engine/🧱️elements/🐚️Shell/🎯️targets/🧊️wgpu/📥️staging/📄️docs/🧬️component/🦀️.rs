@@ -40,7 +40,6 @@ pub struct DocumentState {
     pub workspace_paste: Option<WorkspacePasteRequest>,
     pub window_ui: HashMap<String, UiDocumentLease>,
     pub panel_documents: HashMap<String, UiDocumentLease>,
-    pub spawned_ui: Option<UiDocumentLease>,
     pub spawned_session: Option<ActiveSession>,
     pub tool_generations: HashMap<(String, String, u32), u64>,
     pub app_document_identities: semio_renderer_wgpu_media_slots::DocumentIdentityRegistry,
@@ -65,6 +64,21 @@ impl DocumentState {
         self.native_window_registry.revoke();
     }
 
+    /// 🛑️ Revokes the witnesses of one program whose mounted layout is changing.
+    pub fn revoke_native_window_scopes_for(&self, session: &ActiveSession) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.native_window_registry.revoke_program(&session.plugin_id, session.instance_id, &session.app.id);
+        #[cfg(target_arch = "wasm32")]
+        let _ = session;
+    }
+
+    /// 🪟️ Revokes the primary app’s layout witnesses while keeping hosted witnesses live.
+    pub fn revoke_primary_native_window_scopes(&self) {
+        if let Some(session) = self.session.as_ref() {
+            self.revoke_native_window_scopes_for(session);
+        }
+    }
+
     /// 🛑️ Revokes scopes issued to a retired logical window.
     pub fn revoke_native_window_scope(&self, window: &str) {
         #[cfg(not(target_arch = "wasm32"))]
@@ -77,8 +91,7 @@ impl DocumentState {
     pub fn replace_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
         if let Some(old) = self.session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
             self.tool_generations.remove(&Self::tool_owner_key(old));
-            #[cfg(not(target_arch = "wasm32"))]
-            self.native_window_registry.revoke_instance(old.instance_id);
+            self.revoke_native_window_scopes_for(old);
         }
         core::mem::replace(&mut self.session, next)
     }
@@ -87,8 +100,7 @@ impl DocumentState {
     pub fn replace_spawned_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
         if let Some(old) = self.spawned_session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
             self.tool_generations.remove(&Self::tool_owner_key(old));
-            #[cfg(not(target_arch = "wasm32"))]
-            self.native_window_registry.revoke_instance(old.instance_id);
+            self.revoke_native_window_scopes_for(old);
         }
         core::mem::replace(&mut self.spawned_session, next)
     }
@@ -98,19 +110,15 @@ impl DocumentState {
         match document { Some(document) => self.window_ui.insert(window, document), None => self.window_ui.remove(&window) }
     }
 
-    /// 🪟️ Replaces the spawned window body before its owner changes.
-    pub fn replace_spawned_body(&mut self, document: Option<UiDocumentLease>) -> Option<UiDocumentLease> {
-        core::mem::replace(&mut self.spawned_ui, document)
-    }
-
     /// 🎫️ Lends a window scope only for an exact mounted session and retained body.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn capture_native_window(&self, plugin: &str, instance: u32, app: &str, view: &semio_framework::ViewModel, window: &str) -> Option<semio_renderer_wgpu_program_bridge::NativeWindowWitness> {
         if !view.window_instances.iter().any(|entry| entry.id == window) { return None; }
-        let primary = self.session.as_ref().is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app);
-        let spawned = self.spawned_session.as_ref().is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app && session.view_state.window_instances.iter().any(|entry| entry.id == window));
-        if !(primary && self.window_ui.contains_key(window) || spawned && self.spawned_ui.is_some()) { return None; }
-        self.native_window_registry.issue(instance, window)
+        let hosted = self.spawned_session.as_ref().filter(|session| session.view_state.window_instances.iter().any(|entry| entry.id == window));
+        let primary = hosted.is_none() && self.session.as_ref().is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app);
+        let spawned = hosted.is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app);
+        if !self.window_ui.contains_key(window) || !(primary || spawned) { return None; }
+        self.native_window_registry.issue(plugin, instance, app, window)
     }
 
     /// 🪪️ Records host-proven provenance on the exact retained document allocation.

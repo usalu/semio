@@ -33,8 +33,8 @@
         "de": "Basenreicher Lehm und Kalkböden"
       },
       "ph": [
-        5.5,
-        8.5
+        5,
+        8
       ],
       "elevationM": [
         0,
@@ -907,7 +907,7 @@
         "reference": "nc-autumn-2025"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -915,7 +915,6 @@
       "climate.limitC",
       "site.light",
       "site.moisture",
-      "site.ph",
       "site.elevationM",
       "site.spacingM",
       "site.notes",
@@ -925,7 +924,8 @@
       "regions.southeast-australia",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -972,6 +972,11 @@
         "id": "wiki-campestre",
         "citation": "Wikipedia, Acer campestre",
         "url": "https://en.wikipedia.org/wiki/Acer_campestre"
+      },
+      {
+        "id": "cornell-7",
+        "citation": "Cornell University, Woody Plants Database: Acer campestre.",
+        "url": "https://woodyplants.cals.cornell.edu/plant/7"
       }
     ]
   }

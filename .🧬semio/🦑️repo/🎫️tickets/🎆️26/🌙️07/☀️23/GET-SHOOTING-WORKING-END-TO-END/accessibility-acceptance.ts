@@ -1,12 +1,13 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
 import { createRequire } from "node:module";
 import type { AxeResults } from "axe-core";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
 
 const [url] = process.argv.slice(2);
 assert(url, "Expected the local Pages URL");
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
-const browser = await chromium.launch({
+const browser = await launchBrowserV1({
   headless: true,
   executablePath: process.env.CHROME_PATH,
   args: ["--enable-unsafe-swiftshader"],

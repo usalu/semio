@@ -1,3 +1,4 @@
+import { siteStorageDefinesV1, type SiteStorageV1 } from "../../🚚️distribution/🐚️shell-environment/🟦️.ts";
 import {preparedLayoutListenerPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/📸️layout.ts";
 import { BOOT_READY_SHELL } from "../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import {OWNED_CAD_SERVE_NONCE_ENV_V1,ownedCadServeReceiptPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
@@ -41,19 +42,6 @@ const loadBuildOwners = (): Promise<typeof import("./🏭️build-owners/🟦️
 const configDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../📦️packages/🟦️typescript");
 const playDir = path.resolve(configDir, "../..");
 const repoRoot = path.resolve(playDir, "../../../../..");
-type SiteStorageV1 = Readonly<{ staticLocalStorage?: boolean }>;
-
-/** 🗄️ Emits the paired browser-store capability and data target for a static local site. */
-export function siteStorageDefinesV1(command: string, site: SiteStorageV1 | undefined, environment: Readonly<Record<string, string | undefined>>) {
-  const staticSite = environment.SEMIO_STATIC_SITE === "1";
-  const browserStore = command === "build" && staticSite && (site?.staticLocalStorage === true || environment.SEMIO_SITE_STATIC_LOCAL_STORAGE === "1");
-  const dataDirectory = browserStore ? "/@browser" : environment.S_DATA_DIR || (staticSite ? "/semio" : "");
-  return {
-    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(dataDirectory),
-    ...(browserStore ? { "import.meta.env.VITE_S_BROWSER_STORE": JSON.stringify("1") } : {}),
-  };
-}
-
 /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
 export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string; readonly site?: SiteStorageV1; readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly localCatalogModule?: string; readonly localInventory?: (root: string) => FrameworkOsDevBuildInventoryV1 }) {
 return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {

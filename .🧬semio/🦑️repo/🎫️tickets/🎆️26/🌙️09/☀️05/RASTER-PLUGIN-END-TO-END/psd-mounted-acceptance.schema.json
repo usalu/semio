@@ -51,7 +51,8 @@
       "required": [
         "name",
         "rgba",
-        "mask"
+        "mask",
+        "opacity"
       ],
       "properties": {
         "name": {
@@ -76,6 +77,11 @@
             "minimum": 0,
             "maximum": 255
           }
+        },
+        "opacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
         }
       }
     },

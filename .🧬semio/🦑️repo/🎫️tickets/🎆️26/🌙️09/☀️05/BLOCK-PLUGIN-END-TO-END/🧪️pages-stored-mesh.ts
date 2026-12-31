@@ -12,6 +12,11 @@ import { byteLink, parseByteFileUrl, readByteFile } from "../../../../../../../�
 import fixture from "./🔣️stored-mesh-release.json" with { type: "json" };
 import { savedDocument, savedDocumentReceipt } from "./🧪️browser-saved-document.ts";
 import { exportCatalogFromTransfer } from "./🧪️catalog-transfer-download.ts";
+import { largeObjCatalogFixture, verifyLargeObjCatalogGlb } from "./🧪️obj-large-fixture.ts";
+
+const meshVariant = process.env.SEMIO_STORED_MESH_VARIANT ?? "";
+assert.ok(meshVariant === "" || meshVariant === "textured-obj");
+const obj = meshVariant === "textured-obj" ? await largeObjCatalogFixture() : undefined;
 
 const vertexCount = fixture.columns * fixture.rows * 3;
 const componentCount = vertexCount * 3;
@@ -53,6 +58,7 @@ function modelBytes(): Buffer {
 }
 
 async function inspectGeometry(bytes: ArrayBuffer) {
+  if (obj) return verifyLargeObjCatalogGlb(new Uint8Array(bytes), obj);
   const model = await new GLTFLoader().parseAsync(bytes, "");
   const meshes = model.scene.getObjectsByProperty("isMesh", true);
   assert.equal(meshes.length, 1);
@@ -167,7 +173,7 @@ async function command(page: Page, world: Locator, label: string, verb: string) 
   return palette.locator(`[data-command-item-id="${verb}"], [data-command-item-id$=".${verb}"]`);
 }
 
-async function chooseFile(page: Page, action: Locator, file: FilePick) {
+async function chooseFile(page: Page, action: Locator, file: FilePick | FilePick[]) {
   await action.waitFor({ timeout: 15_000 });
   const chooser = page.waitForEvent("filechooser", { timeout: 25_000 });
   void chooser.catch(() => undefined);
@@ -389,7 +395,7 @@ async function consumeCatalog(page: Page, reader: Page, model: Buffer, origin: U
   }
 }
 
-const input = modelBytes();
+const input = obj?.bytes ?? modelBytes();
 assert.ok(input.length >= fixture.minimumBytes);
 await inspectGeometry(Uint8Array.from(input).buffer);
 const expected = referenceOf(input);
@@ -397,7 +403,7 @@ if (process.argv[2] === "--fixture-only") {
   const output = process.argv[3];
   if (output) await writeFile(output, input);
   for (const route of fixture.routes as BlockRoute[]) await localPuzzleCatalogOracle(route, input);
-  console.log(JSON.stringify({ meshBytes: input.length, vertexCount, reference: expected, independentLoader: "three", catalogChecks: ["block3d", "block5d"] }));
+  console.log(JSON.stringify({ meshBytes: input.length, vertexCount: obj ? undefined : vertexCount, reference: expected, independentLoader: obj ? "glTF-Transform" : "three", catalogChecks: ["block3d", "block5d"] }));
   process.exit(0);
 }
 
@@ -423,7 +429,7 @@ try {
       page.on("pageerror", error => errors.push(error.message));
       const world = await ready(page, origin, route);
       if (consumers) await chooseFile(page, await command(page, world, "Import", "openImportSnapshot"), await catalogSource(route));
-      await chooseFile(page, await command(page, world, "Import Mesh", fixture.catalog.publicPicker), {
+      await chooseFile(page, await command(page, world, "Import Mesh", fixture.catalog.publicPicker), obj?.picks ?? {
         name: fixture.file, mimeType: "model/gltf-binary", buffer: input,
       });
       const mesh = await storedMesh(page, world, expected);
@@ -464,7 +470,7 @@ try {
         }
       }
       assert.deepEqual(errors, []);
-      console.log(JSON.stringify({ route, points: vertexCount, reference: mesh.url, archiveBytes: archive.length, freshContext: true, reload: true, catalogBytes }));
+      console.log(JSON.stringify({ route, meshVariant, points: obj ? undefined : vertexCount, reference: mesh.url, archiveBytes: archive.length, freshContext: true, reload: true, catalogBytes }));
     } catch (error) {
       failures.push(new Error(`${route} stored-mesh journey failed`, { cause: error }));
     } finally {

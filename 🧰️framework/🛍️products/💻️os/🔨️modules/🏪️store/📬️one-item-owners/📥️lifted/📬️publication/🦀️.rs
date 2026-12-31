@@ -370,6 +370,7 @@ pub struct ArtifactStoreBatchPublication<P, Mutation> {
     /// ♻️ Holds a returned read during preparation or the registry alias during terminal close.
     pub registry_retirement: Option<Box<dyn ErasedSnapshotRetirement>>,
     pub caller_generation: Option<semio_framework_job::Generation>,
+    pub caller_binding: Option<[u8; 32]>,
     pub original_origins: std::mem::ManuallyDrop<Option<std::collections::VecDeque<protocol::MutationOrigin>>>,
     pub origins_retirement:semio_framework_value::retained_clone::RetainedCloneClose,
     pub operation: semio_framework_job::OperationId,
@@ -414,7 +415,23 @@ pub struct ArtifactStoreBatchPublication<P, Mutation> {
     pub turn_work:u64,
 }
 
+fn admit_caller_generation(operation: semio_framework_job::OperationId, caller: &mut Option<semio_framework_job::Generation>, captured_binding: &mut Option<[u8; 32]>, open: bool, requested: semio_framework_job::OperationId, generation: semio_framework_job::Generation, binding: Option<[u8; 32]>, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ValueError> {
+    if !open || operation != requested { return Err(ValueError::invariant("publication caller identity is not admissible")); }
+    if let Some(current) = caller { return if *current == generation && *captured_binding == binding { Ok(Some(Default::default())) } else { Err(ValueError::invariant("publication caller identity changed")) }; }
+    let demand = semio_framework_value::RetirementDemand { copy_bytes: size_of::<Option<semio_framework_job::Generation>>() + size_of::<Option<[u8; 32]>>(), depth: 1, ..Default::default() };
+    if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(None); }
+    *caller = Some(generation);
+    *captured_binding = binding;
+    Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+}
+
 impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
+    /// 🪪️ Admits the exact original caller generation before preparation begins.
+    pub fn admit_caller_generation(&mut self, operation: semio_framework_job::OperationId, generation: semio_framework_job::Generation, binding: Option<[u8; 32]>, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let open = !self.published && !self.close_started && self.preparation.is_none() && self.stage.is_none() && self.phase == ArtifactStoreOneItemPublicationPhase::Preparing;
+        admit_caller_generation(self.operation, &mut self.caller_generation, &mut self.caller_binding, open, operation, generation, binding, grant)
+    }
+
     /// 🛟️ Reports a preparation whose original receiving frame must recover before any close step.
     pub fn pending_preparation_recovery(&self)->bool{self.preparation.as_ref().is_some_and(|owner|owner.has_pending_receiving_recovery())}
     /// 📏️ Quotes the pending preparation recovery from its retained frame, or from its next close demand.
@@ -512,7 +529,7 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
         if let Some(fault) = self.fault.as_ref() { let release_bytes=match &fault.message{std::borrow::Cow::Borrowed(_)=>0,std::borrow::Cow::Owned(text)=>text.capacity()};return Ok(RetirementDemand { release_bytes, depth: 1, ..Default::default() }); }
         if let Some(owner)=self.registry_retirement.as_ref(){return artifact_retirement_box_demands(owner,body);}
         if self.original_registry.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<SnapshotReadRegistryAliasRetirement>()+size_of::<Option<semio_framework_value_snapshot_read::snapshot_read_registry_handle::SnapshotReadRegistryHandle>>()+size_of::<Option<Box<dyn ErasedSnapshotRetirement>>>(),capacity_bytes:size_of::<SnapshotReadRegistryAliasRetirement>(),depth:1,..Default::default()});}
-        Ok(RetirementDemand { depth: usize::from(!self.terminal_is_empty()), ..Default::default() })
+        Ok(RetirementDemand { copy_bytes: if self.terminal_is_empty() { 0 } else { size_of::<Option<semio_framework_job::Generation>>() + size_of::<Option<[u8; 32]>>() }, depth: usize::from(!self.terminal_is_empty()), ..Default::default() })
     }
 
     /// 🎟️ Quotes the exact selected publication retirement action.
@@ -854,8 +871,9 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
 
         paid_inline!();
         self.caller_generation = None;
+        self.caller_binding = None;
         self.phase = ArtifactStoreOneItemPublicationPhase::Complete;
-        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..Default::default() }))
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
     }
 
     pub fn terminal_is_empty(&self) -> bool {
@@ -1034,7 +1052,7 @@ mod stage_work_tests {
     #[test]
     fn original_publication_verb_close_requires_selected_work() {
         let mut publication=ArtifactStoreBatchPublication::<(),()> {
-            original_registry:std::mem::ManuallyDrop::new(None), registry_retirement:None, caller_generation:None, original_origins:std::mem::ManuallyDrop::new(None), origins_retirement:Default::default(), operation:semio_framework_job::OperationId(1), expected_generation:0, expected_revision:[0;32], lane:HistoryLane::Document, footprint:ArtifactStoreOneItemFootprint{work_items:0,retained_bytes:0}, source_census_completed:0, source_census_finished:true, admitted_items:0, authority:None, authority_retirement:None, source:None, preparation:None, item_closing:false, stage:None, group_preparation:None, retained_checkpoint:ArtifactStoreOneItemCheckpoint::default(), receipt:None, attempts:0, published:false, cancel_requested:false, close_started:true, fault:None, receiving_fault:std::mem::ManuallyDrop::new(None), receiving_fault_close:Default::default(), receiving_fault_effect:Default::default(), refused_base:None, refused_authority:None, refused_issuers:Default::default(), phase:ArtifactStoreOneItemPublicationPhase::Closing, verb:Some("verb".into()), transaction:std::mem::ManuallyDrop::new(None), transaction_close:None, lane_insert:None, lane_close:None, lane_ready:false, outbound:false, announce_from:0, announce_items:0, transaction_open:false, turn_work:0,
+            original_registry:std::mem::ManuallyDrop::new(None), registry_retirement:None, caller_generation:None, caller_binding:None, original_origins:std::mem::ManuallyDrop::new(None), origins_retirement:Default::default(), operation:semio_framework_job::OperationId(1), expected_generation:0, expected_revision:[0;32], lane:HistoryLane::Document, footprint:ArtifactStoreOneItemFootprint{work_items:0,retained_bytes:0}, source_census_completed:0, source_census_finished:true, admitted_items:0, authority:None, authority_retirement:None, source:None, preparation:None, item_closing:false, stage:None, group_preparation:None, retained_checkpoint:ArtifactStoreOneItemCheckpoint::default(), receipt:None, attempts:0, published:false, cancel_requested:false, close_started:true, fault:None, receiving_fault:std::mem::ManuallyDrop::new(None), receiving_fault_close:Default::default(), receiving_fault_effect:Default::default(), refused_base:None, refused_authority:None, refused_issuers:Default::default(), phase:ArtifactStoreOneItemPublicationPhase::Closing, verb:Some("verb".into()), transaction:std::mem::ManuallyDrop::new(None), transaction_close:None, lane_insert:None, lane_close:None, lane_ready:false, outbound:false, announce_from:0, announce_items:0, transaction_open:false, turn_work:0,
         };
         let extent=publication.verb.as_ref().unwrap().capacity();
         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:extent,maximum_depth:8};
@@ -1053,6 +1071,27 @@ mod stage_work_tests {
             assert!(result.progress().fits(grant));
         }
         assert!(publication.terminal_is_empty());
+    }
+
+    #[test]
+    fn original_caller_generation_is_paid_exact_and_immutable() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️caller-generation.json")).unwrap();
+        let operation = semio_framework_job::OperationId(fixture["operation"].as_u64().unwrap());
+        let mut caller = None;
+        let mut caller_binding = None;
+        for case in fixture["cases"].as_array().unwrap() {
+            let funded = case["funded"].as_bool().unwrap();
+            let grant = RetainedCloneGrant { maximum_items: usize::from(funded), maximum_copy_bytes: if funded { 1024 } else { 0 }, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+            let actual = admit_caller_generation(operation, &mut caller, &mut caller_binding, true, semio_framework_job::OperationId(case["operation"].as_u64().unwrap()), semio_framework_job::Generation(case["generation"].as_u64().unwrap()), None, grant);
+            assert_eq!(actual.is_ok_and(|step| step.is_some()), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+        }
+        assert_eq!(caller, Some(semio_framework_job::Generation(fixture["generation"].as_u64().unwrap())));
+        let mut bound_caller = None; let mut bound_port = None;
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1024, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        let generation = semio_framework_job::Generation(7);
+        assert!(admit_caller_generation(operation, &mut bound_caller, &mut bound_port, true, operation, generation, Some([1; 32]), grant).unwrap().is_some());
+        assert!(admit_caller_generation(operation, &mut bound_caller, &mut bound_port, true, operation, generation, Some([2; 32]), grant).is_err());
+        assert!(admit_caller_generation(operation, &mut None, &mut None, false, operation, semio_framework_job::Generation(7), None, RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1024, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 }).is_err());
     }
 
 }

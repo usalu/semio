@@ -15,7 +15,7 @@ pub const CATALOG_MANIFEST_BYTES: usize = bundle::PUZZLE3D_MANIFEST_BYTES;
 
 /// 🧩️ Restores all intrinsic mesh URLs before an atomic Puzzle catalog edit can be prepared.
 pub fn decode_catalog_bundle(bytes: &[u8]) -> Result<Value, &'static str> {
-    let bundle::CatalogBundleView { catalog, mut meshes } = bundle::CatalogBundle::decode(bytes, CATALOG_MANIFEST_BYTES)?;
+    let bundle::CatalogBundleView { catalog, mut meshes } = bundle::CatalogBundle::decode_inline(bytes, CATALOG_MANIFEST_BYTES)?;
     let mut fragment = parse(catalog, JsonMemberPolicy::Reject).map_err(|_| "invalid-catalog-archive-manifest")?;
     if fragment.get("schema").and_then(Value::as_str) != Some("manifest") {
         return Err("invalid-catalog-archive-schema");
@@ -82,7 +82,8 @@ fn restores_exact_glbs_and_rejects_unowned_portable_members() {
     let glb = bundle::fixture_triangle(&law["mesh"]);
     assert_eq!(CATALOG_ARCHIVE_BYTES, law["archiveLimit"].as_u64().unwrap() as usize);
     assert_eq!(CATALOG_MANIFEST_BYTES, law["manifestLimit"].as_u64().unwrap() as usize);
-    assert_eq!(bundle::MAX_GLB_BYTES, law["meshLimit"].as_u64().unwrap() as usize);
+    assert_eq!(bundle::MAX_INLINE_GLB_BYTES, law["inlineMeshLimit"].as_u64().unwrap() as usize);
+    assert_eq!(bundle::MAX_ARCHIVE_GLB_BYTES, law["storedMeshLimit"].as_u64().unwrap() as usize);
     let public = law["portableUrl"].as_str().unwrap();
     for case in law["cases"].as_array().unwrap() {
         let references = case["manifestOrdinals"].as_array().unwrap();

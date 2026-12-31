@@ -195,10 +195,11 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         match kind {
             "viewRun" => match text("modeId") {
                 Some(mode) => {
-                    let primary = self.docs.session.as_ref().map(|current| current.instance_id);
-                    let spawned = self.docs.spawned_session.as_ref().map(|current| current.instance_id);
-                    let Some(target) = agent_mode_target(primary, spawned, session.instance_id, session.app.modes.iter().map(|declared| declared.id.as_str()), &mode) else { return refusal("app.command.rejected", "this shell cannot switch this instance to that mode", "diese Shell kann die Instanz nicht in diesen Modus schalten") };
-                    match self.as_window_actions().apply_instance_mode(session.instance_id, target.is_some(), &mode).await { Ok(()) => json!({"version":1,"kind":"state","state":{"modeId":mode}}), Err(error) => refused(error) }
+                    let primary = self.docs.session.as_ref().map(|current| (current.plugin_id.as_str(), current.instance_id));
+                    let spawned = self.docs.spawned_session.as_ref().map(|current| (current.plugin_id.as_str(), current.instance_id));
+                    let owner = (session.plugin_id.as_str(), session.instance_id);
+                    let Some(target) = agent_mode_target(primary, spawned, owner, session.app.modes.iter().map(|declared| declared.id.as_str()), &mode) else { return refusal("app.command.rejected", "this shell cannot switch this instance to that mode", "diese Shell kann die Instanz nicht in diesen Modus schalten") };
+                    match self.as_window_actions().apply_instance_mode(owner.0, owner.1, target, &mode).await { Ok(()) => json!({"version":1,"kind":"state","state":{"modeId":mode}}), Err(error) => refused(error) }
                 }
                 None => {
                     let Some(capability) = text("capabilityId") else { return malformed() };

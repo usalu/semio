@@ -1,0 +1,1592 @@
+{
+ "plan": [
+  {
+   "id": "documents-only",
+   "members": [
+    "a/README.md",
+    "a/📖️texts/🔣️.json",
+    "b/🎫️tickets/x/run.ts",
+    "notes.txt"
+   ],
+   "present": [
+    "a/README.md",
+    "a/📖️texts/🔣️.json",
+    "b/🎫️tickets/x/run.ts",
+    "notes.txt"
+   ],
+   "query": {
+    "typescript": [],
+    "importersOf": [],
+    "rust": []
+   },
+   "facts": {
+    "importers": {},
+    "owners": {},
+    "crates": []
+   },
+   "checks": []
+  },
+  {
+   "id": "typescript-members",
+   "members": [
+    "m/b.ts",
+    "m/a.ts",
+    "m/README.md"
+   ],
+   "present": [
+    "m/b.ts",
+    "m/a.ts",
+    "m/README.md"
+   ],
+   "query": {
+    "typescript": [
+     "m/a.ts",
+     "m/b.ts"
+    ],
+    "importersOf": [],
+    "rust": []
+   },
+   "facts": {
+    "importers": {},
+    "owners": {},
+    "crates": []
+   },
+   "checks": [
+    {
+     "id": "typecheck",
+     "kind": "typecheck",
+     "paths": [
+      "m/a.ts",
+      "m/b.ts"
+     ],
+     "scope": []
+    }
+   ]
+  },
+  {
+   "id": "deleted-and-data-take-importers",
+   "members": [
+    "m/gone.ts",
+    "m/🔣️.json",
+    "m/new.ts"
+   ],
+   "present": [
+    "m/🔣️.json",
+    "m/new.ts"
+   ],
+   "query": {
+    "typescript": [
+     "m/gone.ts",
+     "m/new.ts"
+    ],
+    "importersOf": [
+     "m/gone.ts",
+     "m/🔣️.json"
+    ],
+    "rust": []
+   },
+   "facts": {
+    "importers": {
+     "m/gone.ts": [
+      "n/user.ts"
+     ],
+     "m/🔣️.json": [
+      "m/read.ts",
+      "n/user.ts"
+     ]
+    },
+    "owners": {},
+    "crates": []
+   },
+   "checks": [
+    {
+     "id": "typecheck",
+     "kind": "typecheck",
+     "paths": [
+      "m/new.ts",
+      "m/read.ts",
+      "n/user.ts"
+     ],
+     "scope": []
+    }
+   ]
+  },
+  {
+   "id": "deleted-without-importers",
+   "members": [
+    "m/gone.ts"
+   ],
+   "present": [],
+   "query": {
+    "typescript": [
+     "m/gone.ts"
+    ],
+    "importersOf": [
+     "m/gone.ts"
+    ],
+    "rust": []
+   },
+   "facts": {
+    "importers": {
+     "m/gone.ts": []
+    },
+    "owners": {},
+    "crates": []
+   },
+   "checks": []
+  },
+  {
+   "id": "rust-with-direct-dependents",
+   "members": [
+    "c/one/src/lib.rs"
+   ],
+   "present": [
+    "c/one/src/lib.rs"
+   ],
+   "query": {
+    "typescript": [],
+    "importersOf": [],
+    "rust": [
+     "c/one/src/lib.rs"
+    ]
+   },
+   "facts": {
+    "importers": {},
+    "owners": {
+     "c/one/src/lib.rs": "one"
+    },
+    "crates": [
+     {
+      "name": "one",
+      "manifest": "c/one/Cargo.toml",
+      "directory": "c/one",
+      "workspace": "Cargo.toml",
+      "dependents": [
+       "two",
+       "far"
+      ]
+     },
+     {
+      "name": "two",
+      "manifest": "c/two/Cargo.toml",
+      "directory": "c/two",
+      "workspace": "Cargo.toml",
+      "dependents": []
+     },
+     {
+      "name": "far",
+      "manifest": "x/far/Cargo.toml",
+      "directory": "x/far",
+      "workspace": "x/Cargo.toml",
+      "dependents": []
+     }
+    ]
+   },
+   "checks": [
+    {
+     "id": "cargo:Cargo.toml",
+     "kind": "cargo",
+     "paths": [
+      "c/one/Cargo.toml",
+      "c/two/Cargo.toml"
+     ],
+     "scope": [
+      "c/one",
+      "c/two"
+     ]
+    },
+    {
+     "id": "cargo:x/Cargo.toml",
+     "kind": "cargo",
+     "paths": [
+      "x/far/Cargo.toml"
+     ],
+     "scope": [
+      "x/far"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "manifest-is-rust",
+   "members": [
+    "c/one/Cargo.toml"
+   ],
+   "present": [
+    "c/one/Cargo.toml"
+   ],
+   "query": {
+    "typescript": [],
+    "importersOf": [],
+    "rust": [
+     "c/one/Cargo.toml"
+    ]
+   },
+   "facts": {
+    "importers": {},
+    "owners": {
+     "c/one/Cargo.toml": "one"
+    },
+    "crates": [
+     {
+      "name": "one",
+      "manifest": "c/one/Cargo.toml",
+      "directory": "c/one",
+      "workspace": "Cargo.toml",
+      "dependents": []
+     }
+    ]
+   },
+   "checks": [
+    {
+     "id": "cargo:Cargo.toml",
+     "kind": "cargo",
+     "paths": [
+      "c/one/Cargo.toml"
+     ],
+     "scope": [
+      "c/one"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rust-outside-every-crate",
+   "members": [
+    "loose.rs"
+   ],
+   "present": [
+    "loose.rs"
+   ],
+   "query": {
+    "typescript": [],
+    "importersOf": [],
+    "rust": [
+     "loose.rs"
+    ]
+   },
+   "facts": {
+    "importers": {},
+    "owners": {},
+    "crates": []
+   },
+   "checks": []
+  }
+ ],
+ "blame": [
+  {
+   "id": "typecheck-member",
+   "check": {
+    "id": "typecheck",
+    "kind": "typecheck",
+    "paths": [
+     "m/a.ts"
+    ],
+    "scope": []
+   },
+   "members": [
+    "m/a.ts"
+   ],
+   "path": "m/a.ts",
+   "blame": "member"
+  },
+  {
+   "id": "typecheck-printed-file-is-importer",
+   "check": {
+    "id": "typecheck",
+    "kind": "typecheck",
+    "paths": [
+     "m/a.ts"
+    ],
+    "scope": []
+   },
+   "members": [
+    "m/a.ts"
+   ],
+   "path": "n/user.ts",
+   "blame": "referrer"
+  },
+  {
+   "id": "typecheck-no-file",
+   "check": {
+    "id": "typecheck",
+    "kind": "typecheck",
+    "paths": [
+     "m/a.ts"
+    ],
+    "scope": []
+   },
+   "members": [
+    "m/a.ts"
+   ],
+   "path": "",
+   "blame": "elsewhere"
+  },
+  {
+   "id": "cargo-member",
+   "check": {
+    "id": "cargo:Cargo.toml",
+    "kind": "cargo",
+    "paths": [
+     "c/one/Cargo.toml",
+     "c/two/Cargo.toml"
+    ],
+    "scope": [
+     "c/one",
+     "c/two"
+    ]
+   },
+   "members": [
+    "c/one/src/lib.rs"
+   ],
+   "path": "c/one/src/lib.rs",
+   "blame": "member"
+  },
+  {
+   "id": "cargo-same-crate",
+   "check": {
+    "id": "cargo:Cargo.toml",
+    "kind": "cargo",
+    "paths": [
+     "c/one/Cargo.toml",
+     "c/two/Cargo.toml"
+    ],
+    "scope": [
+     "c/one",
+     "c/two"
+    ]
+   },
+   "members": [
+    "c/one/src/lib.rs"
+   ],
+   "path": "c/one/src/other.rs",
+   "blame": "referrer"
+  },
+  {
+   "id": "cargo-dependent",
+   "check": {
+    "id": "cargo:Cargo.toml",
+    "kind": "cargo",
+    "paths": [
+     "c/one/Cargo.toml",
+     "c/two/Cargo.toml"
+    ],
+    "scope": [
+     "c/one",
+     "c/two"
+    ]
+   },
+   "members": [
+    "c/one/src/lib.rs"
+   ],
+   "path": "c/two/src/lib.rs",
+   "blame": "referrer"
+  },
+  {
+   "id": "cargo-dependency",
+   "check": {
+    "id": "cargo:Cargo.toml",
+    "kind": "cargo",
+    "paths": [
+     "c/one/Cargo.toml",
+     "c/two/Cargo.toml"
+    ],
+    "scope": [
+     "c/one",
+     "c/two"
+    ]
+   },
+   "members": [
+    "c/one/src/lib.rs"
+   ],
+   "path": "c/base/src/lib.rs",
+   "blame": "elsewhere"
+  },
+  {
+   "id": "cargo-name-prefix-is-not-a-directory",
+   "check": {
+    "id": "cargo:Cargo.toml",
+    "kind": "cargo",
+    "paths": [
+     "c/one/Cargo.toml",
+     "c/two/Cargo.toml"
+    ],
+    "scope": [
+     "c/one",
+     "c/two"
+    ]
+   },
+   "members": [
+    "c/one/src/lib.rs"
+   ],
+   "path": "c/oneandmore/src/lib.rs",
+   "blame": "elsewhere"
+  }
+ ],
+ "verdict": [
+  {
+   "id": "nothing",
+   "state": {
+    "members": [
+     "a.md"
+    ],
+    "checks": [],
+    "results": {},
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "passed",
+    "reason": "nothing",
+    "problems": []
+   }
+  },
+  {
+   "id": "green",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [],
+      "blocked": []
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "passed",
+    "reason": "passed",
+    "problems": []
+   }
+  },
+  {
+   "id": "open",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {},
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": null
+  },
+  {
+   "id": "member-error",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "n/user.ts",
+        "reason": "TS2: y"
+       },
+       {
+        "path": "m/a.ts",
+        "reason": "TS1: x"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {
+     "n/user.ts": false
+    },
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "red",
+    "reason": "red",
+    "problems": [
+     {
+      "path": "m/a.ts",
+      "reason": "TS1: x"
+     },
+     {
+      "path": "n/user.ts",
+      "reason": "TS2: y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "member-error-needs-no-baseline",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "m/a.ts",
+        "reason": "TS1: x"
+       },
+       {
+        "path": "n/user.ts",
+        "reason": "TS2: y"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "red",
+    "reason": "red",
+    "problems": [
+     {
+      "path": "m/a.ts",
+      "reason": "TS1: x"
+     },
+     {
+      "path": "n/user.ts",
+      "reason": "TS2: y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "referrer-was-green",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "n/user.ts",
+        "reason": "TS2: y"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {
+     "n/user.ts": true
+    },
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "red",
+    "reason": "red",
+    "problems": [
+     {
+      "path": "n/user.ts",
+      "reason": "TS2: y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "referrer-was-red",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "n/user.ts",
+        "reason": "TS2: y"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {
+     "n/user.ts": false
+    },
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "passed",
+    "reason": "passedElsewhere",
+    "problems": [
+     {
+      "path": "n/user.ts",
+      "reason": "TS2: y"
+     }
+    ]
+   }
+  },
+  {
+   "id": "referrer-unknown",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "n/user.ts",
+        "reason": "TS2: y"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": null
+  },
+  {
+   "id": "referrer-unknown-at-deadline",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "n/user.ts",
+        "reason": "TS2: y"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {},
+    "causes": {
+     "typecheck": "no-worker"
+    },
+    "changed": [],
+    "expired": true
+   },
+   "verdict": {
+    "kind": "unchecked",
+    "reason": "uncheckedNoWorker",
+    "problems": [
+     {
+      "path": "n/user.ts",
+      "reason": "TS2: y"
+     }
+    ],
+    "cause": "no-worker"
+   }
+  },
+  {
+   "id": "silent-at-deadline",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {},
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": true
+   },
+   "verdict": {
+    "kind": "unchecked",
+    "reason": "uncheckedTimeout",
+    "problems": [],
+    "cause": "timeout"
+   }
+  },
+  {
+   "id": "lost-at-deadline",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {},
+    "green": {},
+    "causes": {
+     "typecheck": "worker-lost"
+    },
+    "changed": [],
+    "expired": true
+   },
+   "verdict": {
+    "kind": "unchecked",
+    "reason": "uncheckedWorkerLost",
+    "problems": [],
+    "cause": "worker-lost"
+   }
+  },
+  {
+   "id": "red-never-expires",
+   "state": {
+    "members": [
+     "m/a.ts",
+     "c/one/src/lib.rs"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     },
+     {
+      "id": "cargo:Cargo.toml",
+      "kind": "cargo",
+      "paths": [
+       "c/one/Cargo.toml",
+       "c/two/Cargo.toml"
+      ],
+      "scope": [
+       "c/one",
+       "c/two"
+      ]
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "m/a.ts",
+        "reason": "TS1: x"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": true
+   },
+   "verdict": {
+    "kind": "red",
+    "reason": "red",
+    "problems": [
+     {
+      "path": "m/a.ts",
+      "reason": "TS1: x"
+     }
+    ]
+   }
+  },
+  {
+   "id": "changed-drops-a-red",
+   "state": {
+    "members": [
+     "m/a.ts"
+    ],
+    "checks": [
+     {
+      "id": "typecheck",
+      "kind": "typecheck",
+      "paths": [
+       "m/a.ts"
+      ],
+      "scope": []
+     }
+    ],
+    "results": {
+     "typecheck": {
+      "errors": [
+       {
+        "path": "m/a.ts",
+        "reason": "TS1: x"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [
+     "m/a.ts"
+    ],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "stale",
+    "reason": "stale",
+    "problems": []
+   }
+  },
+  {
+   "id": "elsewhere-only",
+   "state": {
+    "members": [
+     "c/one/src/lib.rs"
+    ],
+    "checks": [
+     {
+      "id": "cargo:Cargo.toml",
+      "kind": "cargo",
+      "paths": [
+       "c/one/Cargo.toml",
+       "c/two/Cargo.toml"
+      ],
+      "scope": [
+       "c/one",
+       "c/two"
+      ]
+     }
+    ],
+    "results": {
+     "cargo:Cargo.toml": {
+      "errors": [
+       {
+        "path": "c/base/src/lib.rs",
+        "reason": "E1: z"
+       }
+      ],
+      "blocked": []
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": {
+    "kind": "passed",
+    "reason": "passedElsewhere",
+    "problems": [
+     {
+      "path": "c/base/src/lib.rs",
+      "reason": "E1: z"
+     }
+    ]
+   }
+  },
+  {
+   "id": "member-not-compiled",
+   "state": {
+    "members": [
+     "c/one/src/lib.rs"
+    ],
+    "checks": [
+     {
+      "id": "cargo:Cargo.toml",
+      "kind": "cargo",
+      "paths": [
+       "c/one/Cargo.toml",
+       "c/two/Cargo.toml"
+      ],
+      "scope": [
+       "c/one",
+       "c/two"
+      ]
+     }
+    ],
+    "results": {
+     "cargo:Cargo.toml": {
+      "errors": [
+       {
+        "path": "c/base/src/lib.rs",
+        "reason": "E1: z"
+       }
+      ],
+      "blocked": [
+       "c/one"
+      ]
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": null
+  },
+  {
+   "id": "member-not-compiled-at-deadline",
+   "state": {
+    "members": [
+     "c/one/src/lib.rs"
+    ],
+    "checks": [
+     {
+      "id": "cargo:Cargo.toml",
+      "kind": "cargo",
+      "paths": [
+       "c/one/Cargo.toml",
+       "c/two/Cargo.toml"
+      ],
+      "scope": [
+       "c/one",
+       "c/two"
+      ]
+     }
+    ],
+    "results": {
+     "cargo:Cargo.toml": {
+      "errors": [
+       {
+        "path": "c/base/src/lib.rs",
+        "reason": "E1: z"
+       }
+      ],
+      "blocked": [
+       "c/one"
+      ]
+     }
+    },
+    "green": {},
+    "causes": {
+     "cargo:Cargo.toml": "refused"
+    },
+    "changed": [],
+    "expired": true
+   },
+   "verdict": {
+    "kind": "unchecked",
+    "reason": "uncheckedRefused",
+    "problems": [
+     {
+      "path": "c/base/src/lib.rs",
+      "reason": "E1: z"
+     }
+    ],
+    "cause": "refused"
+   }
+  },
+  {
+   "id": "dependent-not-compiled",
+   "state": {
+    "members": [
+     "c/one/src/lib.rs"
+    ],
+    "checks": [
+     {
+      "id": "cargo:Cargo.toml",
+      "kind": "cargo",
+      "paths": [
+       "c/one/Cargo.toml",
+       "c/two/Cargo.toml"
+      ],
+      "scope": [
+       "c/one",
+       "c/two"
+      ]
+     }
+    ],
+    "results": {
+     "cargo:Cargo.toml": {
+      "errors": [
+       {
+        "path": "c/base/src/lib.rs",
+        "reason": "E1: z"
+       }
+      ],
+      "blocked": [
+       "c/two"
+      ]
+     }
+    },
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false
+   },
+   "verdict": null
+  },
+  {
+   "id": "dependent-not-compiled-at-deadline",
+   "state": {
+    "members": [
+     "c/one/src/lib.rs"
+    ],
+    "checks": [
+     {
+      "id": "cargo:Cargo.toml",
+      "kind": "cargo",
+      "paths": [
+       "c/one/Cargo.toml",
+       "c/two/Cargo.toml"
+      ],
+      "scope": [
+       "c/one",
+       "c/two"
+      ]
+     }
+    ],
+    "results": {
+     "cargo:Cargo.toml": {
+      "errors": [
+       {
+        "path": "c/base/src/lib.rs",
+        "reason": "E1: z"
+       }
+      ],
+      "blocked": [
+       "c/two"
+      ]
+     }
+    },
+    "green": {},
+    "causes": {
+     "cargo:Cargo.toml": "refused"
+    },
+    "changed": [],
+    "expired": true
+   },
+   "verdict": {
+    "kind": "unchecked",
+    "reason": "uncheckedRefused",
+    "problems": [
+     {
+      "path": "c/base/src/lib.rs",
+      "reason": "E1: z"
+     }
+    ],
+    "cause": "refused"
+   }
+  },
+  {
+   "id": "a problem the set did not bring passes elsewhere",
+   "state": {
+    "members": [
+     "a.md"
+    ],
+    "checks": [],
+    "results": {},
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false,
+    "local": {
+     "elsewhere": [
+      {
+       "path": "elsewhere",
+       "reason": "old"
+      }
+     ]
+    }
+   },
+   "verdict": {
+    "kind": "passed",
+    "reason": "passedElsewhere",
+    "problems": [
+     {
+      "path": "elsewhere",
+      "reason": "old"
+     }
+    ]
+   }
+  },
+  {
+   "id": "an unreadable taxonomy is unchecked",
+   "state": {
+    "members": [
+     "a.md"
+    ],
+    "checks": [],
+    "results": {},
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false,
+    "local": {
+     "elsewhere": [],
+     "unread": "broken"
+    }
+   },
+   "verdict": {
+    "kind": "unchecked",
+    "reason": "uncheckedTaxonomy",
+    "problems": [],
+    "cause": "refused"
+   }
+  },
+  {
+   "id": "a judged set without checks passes",
+   "state": {
+    "members": [
+     "a.md"
+    ],
+    "checks": [],
+    "results": {},
+    "green": {},
+    "causes": {},
+    "changed": [],
+    "expired": false,
+    "local": {
+     "elsewhere": []
+    }
+   },
+   "verdict": {
+    "kind": "passed",
+    "reason": "passed",
+    "problems": []
+   }
+  }
+ ],
+ "answer": [
+  {
+   "id": "typecheck-clean",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 0,
+    "tail": "typecheck: passed, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "passed"
+  },
+  {
+   "id": "typecheck-error",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 1,
+    "tail": "m/a.ts(3,7): error TS2322: no\ntypecheck: FAILED, 1 errors, 0 declaration drifts, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "red"
+  },
+  {
+   "id": "typecheck-incomplete-says-passed",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 3,
+    "tail": "typecheck: passed, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "typecheck-incomplete-without-errors",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 3,
+    "tail": "typecheck: FAILED, 0 errors, 0 declaration drifts, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "typecheck-incomplete-with-an-error",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 3,
+    "tail": "m/a.ts(3,7): error TS2322: no\ntypecheck: FAILED, 1 errors, 0 declaration drifts, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "typecheck-failed-without-errors",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 1,
+    "tail": "typecheck: FAILED, 0 errors, 0 declaration drifts, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "typecheck-drift-rows-cut-off",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 1,
+    "tail": "typecheck: FAILED, 0 errors, 2 declaration drifts, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "typecheck-no-exit-code",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "tail": "typecheck: passed, 1 files (0 importers), 0 errors elsewhere not counted, 1 s\n"
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "typecheck-no-text",
+   "kind": "typecheck",
+   "members": [
+    "m/a.ts"
+   ],
+   "scope": {},
+   "result": {
+    "kind": "typecheck",
+    "exitCode": 0,
+    "tail": ""
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "cargo-clean",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {},
+    "built": [
+     "c",
+     "d"
+    ],
+    "tail": "",
+    "exitCode": 0
+   },
+   "verdict": "passed"
+  },
+  {
+   "id": "cargo-error",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {
+     "c": {
+      "code": "E1",
+      "message": "m",
+      "file": "c/lib.rs"
+     }
+    },
+    "built": [
+     "d"
+    ],
+    "tail": "",
+    "exitCode": 101
+   },
+   "verdict": "red"
+  },
+  {
+   "id": "cargo-nothing-built",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {},
+    "built": [],
+    "tail": "",
+    "exitCode": 0
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "cargo-incomplete",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {},
+    "built": [
+     "c",
+     "d"
+    ],
+    "tail": "",
+    "exitCode": 3
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "cargo-clean-code-with-an-error",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {
+     "c": {
+      "code": "E1",
+      "message": "m",
+      "file": "c/lib.rs"
+     }
+    },
+    "built": [
+     "c",
+     "d"
+    ],
+    "tail": "",
+    "exitCode": 0
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "cargo-dependent-never-compiled",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {
+     "x": {
+      "code": "E1",
+      "message": "m",
+      "file": "x/lib.rs"
+     }
+    },
+    "built": [
+     "c"
+    ],
+    "tail": "",
+    "exitCode": 101
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "cargo-killed",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {
+     "x": {
+      "code": "E1",
+      "message": "m",
+      "file": "x/lib.rs"
+     }
+    },
+    "built": [
+     "c",
+     "d"
+    ],
+    "tail": "",
+    "exitCode": 137
+   },
+   "verdict": "unchecked"
+  },
+  {
+   "id": "cargo-all-compiled-error-elsewhere",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {
+     "x": {
+      "code": "E1",
+      "message": "m",
+      "file": "x/lib.rs"
+     }
+    },
+    "built": [
+     "c",
+     "d"
+    ],
+    "tail": "",
+    "exitCode": 101
+   },
+   "verdict": "passed"
+  },
+  {
+   "id": "cargo-no-exit-code",
+   "kind": "cargo",
+   "members": [
+    "w/c/lib.rs"
+   ],
+   "scope": {
+    "w/c": "c",
+    "w/d": "d"
+   },
+   "result": {
+    "kind": "cargo",
+    "errors": {},
+    "built": [
+     "c",
+     "d"
+    ],
+    "tail": ""
+   },
+   "verdict": "unchecked"
+  }
+ ]
+}

@@ -4,7 +4,7 @@ import {constants,createReadStream,type BigIntStats} from "node:fs";
 import {chmod,copyFile,lstat,mkdir,open,opendir,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
 import {lstatSync,readdirSync,readFileSync,readlinkSync,realpathSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {basename,dirname,join,relative,resolve,sep} from "node:path";
+import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {churnLanguagesV1,concurrentEditV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {inspectStableTreePairV1,observeChurningTreeV1,observeStableTreeV1,type StableTreeEntryV1,type StableTreeOptionsV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts";
 import {machinePathV1} from "../🏠️machine-state/🟦️.ts";
@@ -38,6 +38,20 @@ export type CheckoutProgressV1=Readonly<{phase:"copy"|"seal"|"reuse";files:numbe
 export type CheckoutRetentionV1=Readonly<{retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number}>;
 /** 🎛️ The ports of one capture (see above); `retention` overrides the pruning numbers, `step` names the queue step whose attempts share one snapshot and `fresh` demands a new capture for it. */
 export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputs?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;portableDependencyBindings?:ReadonlyMap<string,string>;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant"|"stable";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1;guardWrite?:(copiedBytes:number,pendingBytes:number)=>void;expectedDigest?:string}>;
+type CheckoutStageScopeV1=Readonly<{workspace:string;stage:string;files:readonly string[];signal:AbortSignal;dev:bigint;ino:bigint;physical:string;cargo:ReadonlySet<string>}>;
+const checkoutStagesV1=new WeakMap<object,CheckoutStageScopeV1>();
+/** 🪪️ Requires the exact live stage, captured roster and optionally one physical Cargo workspace pair. */
+export function requireCheckoutStageV1(value:unknown,expected:Readonly<{workspace:string;stage:string;files:readonly string[];signal:AbortSignal;manifest?:string}>):void{
+ const scope=value&&typeof value==="object"?checkoutStagesV1.get(value):undefined;if(!scope)throw Error("Live checkout stage required");scope.signal.throwIfAborted();
+ if(scope.workspace!==resolve(expected.workspace)||scope.stage!==resolve(expected.stage)||scope.files!==expected.files||scope.signal!==expected.signal)throw Error("Exact checkout stage required");
+ const facts=lstatSync(scope.stage,{bigint:true});if(!facts.isDirectory()||facts.isSymbolicLink()||facts.dev!==scope.dev||facts.ino!==scope.ino||realpathSync(scope.stage)!==scope.physical)throw Error("Physical checkout stage changed");
+ if(expected.manifest!==undefined){const manifest=expected.manifest,tail=relative(scope.stage,manifest),name=tail.split(sep).join("/");if(!isAbsolute(manifest)||resolve(manifest)!==manifest||!tail||tail===".."||tail.startsWith(".."+sep)||isAbsolute(tail)||!name.endsWith("Cargo.toml")||!scope.cargo.has(name)||!scope.cargo.has((name.includes("/")?name.slice(0,name.lastIndexOf("/")+1):"")+"Cargo.lock"))throw Error("Captured Cargo workspace required");for(const path of [manifest,join(dirname(manifest),"Cargo.lock")]){const file=lstatSync(path);if(!file.isFile()||file.isSymbolicLink()||realpathSync(path)!==join(scope.physical,relative(scope.stage,path)))throw Error("Physical captured Cargo source required");}}
+}
+/** 🔐️ Lends stage evidence only while its checkout settlement callback runs. */
+async function withCheckoutStageV1<T>(workspace:string,stage:string,files:readonly string[],signal:AbortSignal,body:(proof:object)=>Promise<T>):Promise<T>{
+ signal.throwIfAborted();const facts=lstatSync(stage,{bigint:true});if(!facts.isDirectory()||facts.isSymbolicLink())throw Error("Physical checkout stage required");const proof=Object.freeze({}) as object,scope=Object.freeze({workspace:resolve(workspace),stage:resolve(stage),files,signal,dev:facts.dev,ino:facts.ino,physical:realpathSync(stage),cargo:new Set(files.filter(file=>file==="Cargo.toml"||file.endsWith("/Cargo.toml")||file==="Cargo.lock"||file.endsWith("/Cargo.lock")))});checkoutStagesV1.set(proof,scope);
+ try{const result=await body(proof);requireCheckoutStageV1(proof,{workspace,stage,files,signal});return result;}finally{checkoutStagesV1.delete(proof);}
+}
 
 type SelectionV1=Readonly<{entries:readonly string[];omitGeneratedOutputs:boolean;portableDependencyBindings?:true}>;
 type ReceiptV1=Readonly<{version:1;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1}>;
@@ -513,7 +527,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
   if(settler){
    const files:string[]=[];
    for(let index=0;index<table.length;index++)if(table.isFile(index))files.push(table.pathAt(index));
-   const rewritten=new Set(await settler({stage,files,signal,...request.onEvent?{onEvent:request.onEvent}:{}}));
+   const rewritten=new Set(await withCheckoutStageV1(origin,stage,files,signal,stageProof=>{const input={stage,files,signal,stageProof,...request.onEvent?{onEvent:request.onEvent}:{}};return settler(input);}));
    for(let index=0;index<table.length&&rewritten.size>0;index++){
     const path=table.pathAt(index);
     if(!rewritten.delete(path))continue;
@@ -1375,3 +1389,27 @@ export async function forgetCheckoutSnapshotStepV1(workspace:string,step:string,
 }
 
 export {checkoutSnapshotRelativeV1,checkoutSnapshotRootOfV1} from "./🧭️place/🟦️.ts";
+
+async function readCheckoutFileClaimsFromLedgerV1(path:string,paths:readonly string[],signal:AbortSignal){
+ const wanted=new Set(paths),seen=new Set<string>(),claims=new Map<string,string>();
+ const rows=await readPhysicalCheckoutMetadataV1(path,reusePolicy.maximumRowsBytes,signal,async chunks=>{
+  const hash=createHash("sha256");
+  await readCheckoutRowLinesV1(chunks,line=>{
+   const row=checkoutRowFromLineV1(line,path=>seen.has(path));
+   if(wanted.has(row.path)){
+    seen.add(row.path);
+    if(row.kind==="file")claims.set(row.path,row.sha256);
+   }
+  },hash,reusePolicy.maximumRowsBytes);
+  return hash.digest("hex");
+ });
+ signal.throwIfAborted();
+ if(rows&&claims.size===wanted.size)return {...rows,claims};
+}
+
+/** 📑️ Reads the selected file claims from the same bounded ledger stream that matches the held source digest. */
+export async function readCheckoutSnapshotFileClaimsV1(root:string,digest:string,paths:readonly string[],signal:AbortSignal):Promise<ReadonlyMap<string,string>>{
+ const rows=await readCheckoutFileClaimsFromLedgerV1(join(root,protocol.rowsName),paths,signal);
+ if(!rows||rows.value!==digest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+ return rows.claims;
+}

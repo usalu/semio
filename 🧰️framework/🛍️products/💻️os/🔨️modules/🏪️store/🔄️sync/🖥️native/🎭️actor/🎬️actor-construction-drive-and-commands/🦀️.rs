@@ -56,6 +56,7 @@ impl ArtifactActor {
             folder_watch_path,
             blobs,
             blob_staging: semio_framework_blob_folder::guest_staging(),
+            catalog_sources: None,
             unsecured_references: Vec::new(),
             secured_blobs: HashSet::new(),
             secured_byte_blobs: HashSet::new(),
@@ -249,9 +250,14 @@ impl ArtifactActor {
             return ArtifactDrive::Terminal;
         }
         if self.command_turns < 32 {
-            if let Some(message) = self.cmd_rx.try_recv() {
+            if let Some(message) = self.cmd_rx.try_recv_item() {
                 self.command_turns += 1;
-                if self.handle_cmd(message).await {
+                let stop = match message {
+                    semio_os_store_sync::ArtifactMailboxItem::Command(message) => self.handle_cmd(message).await,
+                    semio_os_store_sync::ArtifactMailboxItem::Catalog(message) => { self.handle_catalog(message).await; false },
+                    semio_os_store_sync::ArtifactMailboxItem::Atomic(_) => unreachable!("atomic actor intake is not enabled")
+                };
+                if stop {
                     self.closing = true;
                     self.cmd_rx.close();
                 }

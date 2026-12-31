@@ -208,8 +208,8 @@ impl FramePumpsCtx<'_> {
             }
         }
         state.active_utility_by_window = self.windows.active_utility_by_window.iter().map(|(window, utility)| (window.clone(), Some(utility.clone()))).collect();
-        state.active_tool_id = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins).and_then(|owner| owner.view_state.active_tool_id.clone());
-        let visible = self.commands.parked_command_drafts.projects(self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins));
+        state.active_tool_id = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), self.plugins).and_then(|owner| owner.view_state.active_tool_id.clone());
+        let visible = self.commands.parked_command_drafts.projects(self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), self.plugins));
         state.command_panel_expanded = self.commands.expanded_command_id.clone().filter(|key| visible || key.starts_with("os:"));
         state.staged_command_args = self.commands.staged_command_args.iter().filter(|(key, _)| visible || key.starts_with("os:")).map(|(command, args)| (command.clone(), args.iter().map(|(id, value)| (id.clone(), value.clone())).collect())).collect();
         state.panels_visible = by_anchor(|anchor| self.dock.anchor_state(anchor).visible);
@@ -231,9 +231,16 @@ impl FramePumpsCtx<'_> {
             .filter(|(id, kind)| id != kind)
             .map(|(window_id, kind)| semio_os_shell::ExtraWindowInstance { params: self.dock.extra_window_params.get(&window_id).cloned(), window_id, kind })
             .collect();
-        state.observed_windows = self.dock.dock.window_instances().into_iter().map(|(window_id, kind)| semio_os_shell::ObservedWindow { window_id, kind }).collect();
-        state.window_titles_by_id = self.windows.window_title_overrides.iter().map(|(window, entry)| (window.clone(), entry.title.clone())).collect();
-        state.window_icons_by_id = self.windows.window_icon_overrides.iter().map(|(window, entry)| (window.clone(), semio_os_shell::IconName(entry.icon_id.clone()))).collect();
+        for window_id in self.dock.mounted_window_ids(self.docs, self.plugins) {
+            let Some((owner, kind)) = self.dock.mounted_window(self.docs, self.plugins, &window_id) else { continue };
+            if let Some(title) = self.windows.window_title_override(&window_id, owner) {
+                state.window_titles_by_id.insert(window_id.clone(), title.to_string());
+            }
+            if let Some(icon) = self.windows.window_icon_override(&window_id, owner) {
+                state.window_icons_by_id.insert(window_id.clone(), semio_os_shell::IconName(icon.to_string()));
+            }
+            state.observed_windows.push(semio_os_shell::ObservedWindow { window_id, kind: kind.id.clone() });
+        }
         state.search_open = self.commands.search_open;
         state.find_open = self.commands.find_open;
         state.introduction_step_index = chrome.tour_state.as_ref().map(|tour| tour.step_index as u32);
@@ -627,7 +634,7 @@ impl FramePumpsCtx<'_> {
 
     /// 🛠️ Applies an explicit agent selection to the focused app register.
     fn set_agent_tool(&mut self, tool_id: Option<&str>) -> Result<(), String> {
-        let owner = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins).ok_or(UNKNOWN_TARGET)?;
+        let owner = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), self.plugins).ok_or(UNKNOWN_TARGET)?;
         if tool_id.is_some_and(|id| !owner.app.tools.iter().any(|tool| tool.id == id)) {
             return Err(UNKNOWN_TARGET.into());
         }

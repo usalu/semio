@@ -84,7 +84,7 @@ def assemble(two, three, out):
     for name, (source, title, description) in PAGES.items():
         for path in sorted(path for path in source.rglob("*") if path.is_file() and path.name != ".DS_Store"):
             relative = path.relative_to(source).as_posix()
-            if protected(pathlib.PurePosixPath(relative)) or relative in ("index.html", "404.html", "🌐️.html", ".semio-artifact.json") or relative.endswith((".d.ts", ".map")) or relative.endswith("🧾️sources.json") or "/interfaces/" in relative or any(relative.startswith(prefix + "/") for prefix in UNUSED):
+            if protected(pathlib.PurePosixPath(relative)) or relative in ("index.html", "404.html", "🌐️.html", ".semio-artifact.json") or relative.endswith((".cs", ".d.ts", ".map")) or relative.endswith("🧾️sources.json") or "/interfaces/" in relative or any(relative.startswith(prefix + "/") for prefix in UNUSED):
                 continue
             check_portable_path(pathlib.Path(relative), out, known)
             target = out / relative

@@ -71,6 +71,6 @@ pub fn drive_folder_archive<PA: PluginApp>(
     cx.consume_retained(progress)?;
     cx.consume_fuel(work);
     input.take();
-    effects.push(Effect::SendMessage { target: shell, payload: output });
+    effects.push(Effect::SendMessage { target: shell, payload: output , origin: None });
     Ok(())
 }

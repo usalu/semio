@@ -197,6 +197,41 @@ fn assembly_inspector_binds_localized_per_model_controls() {
 }
 
 #[test]
+fn editable_plane_and_camera_coordinates_preserve_precision_and_mixed_state() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/section-coordinates.json")).expect("neutral coordinate vectors");
+    let section = |key: &str| serde_json::from_value::<crate::ShootingSection>({
+        let mut value = fixture[key].clone();
+        value["hatch"] = serde_json::json!("none");
+        value
+    }).expect("section coordinates");
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let primary = &mut snapshot.shots[0];
+    primary.camera_id = None;
+    primary.auto_fit = Some(false);
+    primary.section = Some(section("primary"));
+    let secondary = ShootingShot { id: "precision-second".into(), section: Some(section("secondary")), ..primary.clone() };
+    snapshot.shots.push(secondary);
+    let mut cfg = ShootingConfig::default();
+    cfg.camera.position[0] = fixture["cameraEyeX"].as_f64().expect("camera X");
+    let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state("en"));
+    for mode in ["single", "multiple"] {
+        cfg.selected_shot_ids = if mode == "multiple" { vec![snapshot.shots[0].id.clone(), "precision-second".into()] } else { Vec::new() };
+        let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted(), &ShootingTransient::default()).expect("coordinate inspector");
+        for expected in fixture["fields"].as_array().expect("coordinate field values") {
+            let (field, binding) = node.children.iter().flat_map(|group| group.children.iter()).flat_map(|row| row.children.iter()).find_map(|control| {
+                let semio_plugin::Component::Input(props) = &control.component else { return None };
+                let binding = serde_json::to_value(control.bindings.iter().next()?).expect("field binding");
+                (binding["args"]["field"] == expected["field"]).then_some((props, binding))
+            }).expect("editable coordinate");
+            assert_eq!(field.value.as_str(), expected[mode].as_str().expect("editable number"), "{} {mode}", expected["field"]);
+            assert_eq!(binding["args"]["shotIds"].as_array().expect("shot targets").len(), if mode == "multiple" { 2 } else { 1 });
+        }
+        project(node);
+    }
+}
+
+#[test]
 fn large_assemblies_keep_reported_bounds_when_layer_names_reach_the_budget() {
     let mut transient = ShootingTransient::default();
     let names = (0..256).map(|name| format!("{name:03}{}", "x".repeat(253))).collect::<Vec<_>>();
@@ -209,4 +244,51 @@ fn large_assemblies_keep_reported_bounds_when_layer_names_reach_the_budget() {
     assert!(transient.models.last().is_some_and(|model| !model.truncated));
     assert!(transient.models.iter().all(|model| model.bounds == Some([0.0, 0.0, 0.0, 1.0, 1.0, 1.0])));
     assert!(transient.models.iter().flat_map(|model| &model.layers).map(|name| name.len() + std::mem::size_of::<String>()).sum::<usize>() <= 128 * 1024);
+}
+
+#[test]
+fn active_asset_has_absolute_axis_controls_in_both_locales(){
+ let _arena=semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+ let snapshot=crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+ for locale in ["en","de"] {
+  let labels=crate::editor::shooting::terminology::shooting_play_labels(&view_state(locale));
+  let tree=project(render(&snapshot,&ShootingConfig::default(),labels,&semio_plugin::TreeWindows::unhosted(),&ShootingTransient::default()).unwrap()).to_string();
+  for field in ["positionX","positionY","positionZ","scaleX","scaleY","scaleZ"] {assert!(tree.contains(&format!("shooting-play-inspector.asset.{field}.input")),"{locale}: {field}");}
+ }
+}
+
+#[test]
+fn section_controls_match_the_entire_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/section-selection.json")).expect("section selection vectors");
+    for case in vectors["cases"].as_array().unwrap() {
+        let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+        let original = snapshot.shots[0].clone();
+        snapshot.shots = case["sections"].as_array().unwrap().iter().enumerate().map(|(index, normal)| {
+            let mut shot = original.clone();
+            shot.id = format!("selection-{index}");
+            shot.section = if normal.is_null() { None } else { Some(serde_json::from_value(serde_json::json!({"origin": [0, 0, 0], "normal": normal, "hatch": "none"})).unwrap()) };
+            shot
+        }).collect();
+        let mut cfg = ShootingConfig::default();
+        cfg.selected_shot_ids = snapshot.shots.iter().map(|shot| shot.id.clone()).collect();
+        for locale in ["en", "de"] {
+            let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(locale));
+            let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted(), &ShootingTransient::default()).unwrap();
+            let rows = &node.children[3].children;
+            let semio_plugin::Component::Select(preset) = &rows[0].children[0].component else { panic!("section preset") };
+            assert_eq!(preset.value.as_str(), case["value"].as_str().unwrap(), "{case}");
+            let binding = serde_json::to_value(&rows[0].children[0].bindings[0]).unwrap();
+            assert_eq!(binding["args"]["shotIds"].as_array().unwrap().len(), snapshot.shots.len());
+            for row in rows.iter().skip(1) {
+                let binding = serde_json::to_value(&row.children[0].bindings[0]).unwrap();
+                assert_eq!(binding["args"]["shotIds"].as_array().unwrap().len(), snapshot.shots.len());
+            }
+            let tree = project(node).to_string();
+            for field in ["sectionHatch", "sectionFill", "sectionOriginX", "sectionOriginY", "sectionOriginZ", "sectionNormalX", "sectionNormalY", "sectionNormalZ"] {
+                assert_eq!(tree.contains(&format!("shooting-play-inspector.shot.{field}.input")), case["fields"].as_bool().unwrap(), "{case}: {field}");
+            }
+            assert_eq!(tree.contains("shooting-play-inspector.shot.sectionRemove.input"), case["remove"].as_bool().unwrap(), "{case}");
+        }
+    }
 }

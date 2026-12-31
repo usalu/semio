@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { BufferGeometry, Euler, Float32BufferAttribute, Matrix4, Vector3 } from "three";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { describe, expect, it } from "vitest";
-import { meshIntegrity, polyhedronExtents, polyhedronFault, tessellateSolid, type PolyhedronSolid } from "../../🟦️.ts";
+import { meshIntegrity, polyhedronExtents, polyhedronFault, tessellateSolid, validateModel, type ModelDocument, type PolyhedronSolid } from "../../🟦️.ts";
 import { signedVolume } from "../🧰️support/🟦️.ts";
 
 const data = JSON.parse(readFileSync(new URL("../../🧫️fixtures/🪨️polyhedron/🔣️.json", import.meta.url), "utf8"));
@@ -69,6 +69,25 @@ describe("indexed polyhedra", () => {
     geometry.setIndex(triangles.flat());
     expect(signedVolume(geometry)).toBeCloseTo(expected, 7);
     expect(meshIntegrity(vertices.flat(), triangles.flat()).signedVolume).toBeCloseTo(expected, 10);
+  });
+  it("takes several shells, apart or overlapping, and refuses one of them wound inward", () => {
+    const shifted = data.vertices.map(([x, y, z]: number[]) => [x! + 10, y!, z!]);
+    const second = data.triangles.map((t: number[]) => t.map((v) => v + data.vertices.length));
+    const vertices = [...data.vertices, ...shifted] as [number, number, number][];
+    expect(polyhedronFault(vertices, [...data.triangles, ...second])).toBeNull();
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(vertices.flat(), 3));
+    geometry.setIndex([...data.triangles, ...second].flat());
+    expect(signedVolume(geometry)).toBeCloseTo(2 * data.signedVolume, 6);
+    const overlapping = data.vertices.map(([x, y, z]: number[]) => [x! + 1e-3, y!, z!]);
+    expect(polyhedronFault([...data.vertices, ...overlapping], [...data.triangles, ...second])).toBeNull();
+    expect(polyhedronFault(vertices, [...data.triangles, ...second.map(([a, b, c]: number[]) => [a, c, b])])).toBe("triangles");
+  });
+  it("only warns of a shell that passes through itself, so the plant it belongs to is still shown", () => {
+    const crossed = data.invalid.find((c: { name: string }) => c.name === "crossed bipolar shell with positive signed volume");
+    const document = JSON.parse(readFileSync(new URL("../../🧫️fixtures/🧵️loft/🔣️.json", import.meta.url), "utf8")).cases[0].document as ModelDocument;
+    const issues = validateModel({ ...document, solids: [{ ...solid, node: document.nodes[0]!.id, material: document.materials[0]!.id, vertices: crossed.vertices ?? data.vertices, triangles: crossed.triangles }] });
+    expect(issues.map((issue) => [issue.severity, issue.code])).toEqual([["warning", "self-intersection"]]);
   });
   for (const c of data.invalid) it(c.name, () => expect(polyhedronFault(c.vertices ?? data.vertices, c.triangles)).not.toBeNull());
 });

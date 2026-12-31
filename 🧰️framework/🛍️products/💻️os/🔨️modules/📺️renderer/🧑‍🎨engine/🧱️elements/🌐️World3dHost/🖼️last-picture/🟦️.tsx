@@ -138,9 +138,9 @@ export function LastPictureViewV1({ folder, locale, records: held, opening = doc
     const pointer = lastPicturePointerV1();
     if (pointer === null || recoveryRepeatsV1(globalThis.sessionStorage, Date.now())) return undefined;
     void (async () => {
-      const saved = await folder.read(pointer.key);
-      const found = saved ? await readLastPictureV1(held ?? sharedLastPictureRecordsV1(), pointer.key, saved, page) : null;
-      if (!live || over.current || found === null || found.record.documentId !== pointer.documentId || lastPictureFateV1(opening.get(), pointer.documentId, begun.current, Date.now()) !== "keep") return;
+      const readSaved = () => live && !over.current ? folder.read(pointer.key) : Promise.resolve(undefined);
+      const found = await readLastPictureV1(held ?? sharedLastPictureRecordsV1(), pointer, readSaved, page);
+      if (!live || over.current || found === null || lastPictureFateV1(opening.get(), pointer.documentId, begun.current, Date.now()) !== "keep") return;
       lastPictureShownV1.set(true);
       setPicture(found);
     })().catch((error: unknown) => console.warn("[os-shell] no last picture", error));

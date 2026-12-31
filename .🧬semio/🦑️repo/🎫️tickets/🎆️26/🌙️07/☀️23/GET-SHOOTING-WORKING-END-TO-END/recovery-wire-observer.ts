@@ -31,6 +31,7 @@ export function decodeObservation(capture: Capture): RecoveryObservation | undef
       }
       if (request.kind !== "send" || request.spaceId !== undefined || request.message.kind !== "documentBackbone") return;
       const { documentId, clientInstanceId, message } = request;
+      if (clientInstanceId === undefined) return;
       const edit = parseDocumentBackboneTransportMessage(message.message);
       if (edit.kind === "batch") return { order, documentId, clientInstanceId, kind: "sent", ids: edit.envelopes.map(envelope => envelope.mutation_id) };
       const digest = documentBackboneAtomicDigestV1(message.message);

@@ -1,0 +1,10 @@
+[
+  {
+    "phase": "before-ready",
+    "expectProgress": false
+  },
+  {
+    "phase": "after-progress",
+    "expectProgress": true
+  }
+]

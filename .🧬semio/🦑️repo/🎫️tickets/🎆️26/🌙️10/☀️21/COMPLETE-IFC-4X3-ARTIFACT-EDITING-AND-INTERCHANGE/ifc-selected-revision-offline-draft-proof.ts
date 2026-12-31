@@ -26,6 +26,12 @@ try{
   assert.equal((await page.reload())?.status(),200);
   await page.locator("#editor").waitFor({state:"visible"});
   await restoreProbeDraft(page);
+  const hiddenSibling = process.argv.includes("--hidden-sibling");
+  if (hiddenSibling) {
+    await selectProduct(page,witness.prior);
+    await page.locator("#hide-selection:enabled").click();
+    await page.locator('#hide-selection[aria-pressed="true"]:enabled').waitFor();
+  }
   await selectProduct(page,witness.id);
   assert.equal(await page.locator("#name").inputValue(),title);
   assert.equal(await page.locator("#focus-selection").isEnabled(),false);
@@ -34,8 +40,13 @@ try{
   await page.waitForFunction(()=>document.querySelector('#selected-preview + [role="status"]')?.textContent==="Body loaded.",null,{timeout:60000});
   assert.equal(await page.evaluate(()=>document.activeElement?.id),"focus-selection");
   assert.deepEqual(await exactExport(page),edited);
+  if (hiddenSibling) {
+    await selectProduct(page,witness.prior);
+    assert.equal(await page.locator("#hide-selection").getAttribute("aria-pressed"),"true");
+    assert.equal(await page.locator("#focus-selection").isEnabled(),false);
+  }
   await page.locator("#undo").click();
   await page.waitForFunction(()=>!(document.querySelector("#redo") as HTMLButtonElement).disabled);
   assert.deepEqual(await exactExport(page),original);
-  console.log(JSON.stringify({manifest:expected,file:witness.file,product:witness.id,offlineBody:true,editedBytesExact:true,undoExact:true}));
+  console.log(JSON.stringify({manifest:expected,file:witness.file,product:witness.id,offlineBody:true,hiddenSibling,editedBytesExact:true,undoExact:true}));
 }finally{await browser.close();await closeStaticSite(server)}

@@ -8,6 +8,7 @@ use semio_plugin::Buildable;
 use semio_plugin::BuiltNode;
 use semio_plugin::HasBase;
 use semio_plugin::HasChildren;
+use semio_ui_contract::HasStackLayout;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PluginAssemblyError;
 use semio_plugin::SurfaceKind;
@@ -69,7 +70,7 @@ fn editor_data_text(id: &str, value: String) -> UiAssemblyResult<BuiltNode> {
 
 fn editor_row(id: &str, children: impl IntoIterator<Item = UiAssemblyResult<BuiltNode>>) -> UiAssemblyResult<BuiltNode> {
     let children = ui_node_list(children)?;
-    let builder = ui::row().try_id(id).map_err(|_| ui_error("vcs editor row id admission failed"))?;
+    let builder = ui::row().wrap(true).try_id(id).map_err(|_| ui_error("vcs editor row id admission failed"))?;
     builder.try_children(children).map_err(|_| ui_error("vcs editor row children admission failed"))?.try_build().map_err(|_| ui_error("vcs editor row admission failed"))
 }
 

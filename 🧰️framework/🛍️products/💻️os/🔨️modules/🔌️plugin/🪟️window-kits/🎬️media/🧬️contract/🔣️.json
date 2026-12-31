@@ -181,11 +181,17 @@
             "parentDocumentId",
             "outputPort",
             "revision",
-            "generation"
+            "generation",
+            "variant"
           ],
           "properties": {
             "kind": {
               "const": "artifact-media-export"
+            },
+            "variant": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
             },
             "controllerId": {
               "type": "string",

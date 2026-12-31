@@ -3,6 +3,7 @@
  *
  * 🧫️ Read from `🐚️Shell/🧪️tests/🧫️fixtures/🎯️focus-window-of-kind/🔣️.json` — the SAME file the wgpu laws read (`🔬️wgpu-shell-chrome-parity/🎯️focus-window-of-kind/🦀️.rs`), so desktop, mobile and tablet rows and both languages cannot drift between the implementations. */
 import { describe, expect, it } from "vitest";
+import scopeFixture from "./scope.json" with { type: "json" };
 import { FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_FALLBACK, FOCUS_WINDOW_ARG_KIND, type ShellLocale } from "@semio-tech/framework";
 import { deviceLayoutWindowKindsV1, focusWindowArgsV1, focusWindowBodyV1, focusWindowNoticeV1, openedWindowLayoutV1, planFocusWindowV1, windowKindIdsOfLayoutV1, type FocusWindowDeviceV1, type FocusWindowPlanV1 } from "../../🧱️elements/🏛️ShellHost/🎯️focus-window/🟦️.ts";
 import fixture from "../../🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎯️focus-window-of-kind/🔣️.json" with { type: "json" };
@@ -65,12 +66,43 @@ describe("🎯️ focusWindow", () => {
   }
 
   it("moves the keyboard focus into the body of the stack-active window", async () => {
-    document.body.innerHTML = `<div data-slot="mode-dock-tab" data-window-id="b" data-stack-active="true"><button role="tab" aria-controls="panel-b"></button></div><div id="panel-b" role="tabpanel" tabindex="0"><span>text</span><button id="first">first</button></div>`;
+    document.body.innerHTML = `<section data-slot="mode-dock-stack"><div data-slot="mode-dock-tab" data-window-id="b" data-stack-active="true"><button role="tab" aria-controls="panel-b"></button></div><div id="panel-b" role="tabpanel" data-dock-window-host tabindex="0"><span>text</span><button id="first">first</button></div></section>`;
     expect(await focusWindowBodyV1("b", document)).toBe(true);
     expect(document.activeElement?.id).toBe("first");
     document.body.innerHTML = "";
     expect(await focusWindowBodyV1("b", document, 1)).toBe(false);
   });
+  it("focuses only the requested shell when two shells reuse window and panel ids", async () => {
+    const stack = (id: string) => `<section data-slot="mode-dock-stack"><div data-slot="mode-dock-tab" data-window-id="b" data-stack-active="true"><button role="tab" aria-controls="panel-b"></button></div><div id="panel-b" role="tabpanel" data-dock-window-host tabindex="0"><input id="${id}"></div></section>`;
+    document.body.innerHTML = `<main id="first-shell">${stack("first-cell")}</main><main id="second-shell">${stack("second-cell")}</main>`;
+    const shell = document.getElementById("second-shell")!;
+    expect(await focusWindowBodyV1("b", shell, 0)).toBe(true);
+    expect(document.activeElement?.id).toBe("second-cell");
+    shell.remove();
+    expect(await focusWindowBodyV1("b", shell, 0)).toBe(false);
+    expect(document.activeElement?.id).not.toBe("first-cell");
+  });
+
+  it("uses the issuing mounted Mode when nested shells reuse window identifiers", async () => {
+    const React = await import("react");
+    const { render, cleanup } = await import("@testing-library/react/pure");
+    const { Mode, uiDataLabel } = await import("@semio-tech/ui-react");
+    const previousObserver = globalThis.ResizeObserver;
+    if (!previousObserver) globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as typeof ResizeObserver;
+    const mode = (id: string) => React.createElement(Mode, {
+      windows: [{ id: scopeFixture.windowId, title: uiDataLabel(id), iconId: "app-window", children: React.createElement("button", { id }, id) }],
+      layout: { kind: "stack", children: [{ kind: "window", windowKindId: scopeFixture.windowId }], activeWindowId: scopeFixture.windowId },
+      activeWindowId: scopeFixture.windowId, onActiveWindowChange: () => {},
+    });
+    const view = render(React.createElement("main", { id: "second-shell", "data-shell-id": "outer" },
+      React.createElement("section", { id: "first-shell", "data-shell-id": "inner" }, mode(scopeFixture.first)),
+      mode(scopeFixture.second)));
+    try {
+      expect(await focusWindowBodyV1(scopeFixture.windowId, view.container.querySelector<HTMLElement>("#second-shell"), 0)).toBe(true);
+      expect(document.activeElement?.id).toBe(scopeFixture.second);
+    } finally { cleanup(); globalThis.ResizeObserver = previousObserver; }
+  });
+
 });
 
 describe("🪟️ the place of an opened window", () => {
@@ -78,6 +110,17 @@ describe("🪟️ the place of an opened window", () => {
   const row = (...children: ReturnType<typeof stack>[]) => ({ kind: "split" as const, axis: "horizontal" as const, children });
   const declaredRow = row(stack("plan", 0.28), stack("world", 0.38), stack("section", 0.18), stack("schedule", 0.16));
   const shares = (layout: ReturnType<typeof openedWindowLayoutV1>) => (layout.kind === "split" ? layout.children.map((child) => [windowKindIdsOfLayoutV1({ root: child })[0], Number(child.size!.toFixed(4))]) : null);
+  const from = (items: readonly (readonly (string | number | null)[])[]) => {
+    const children = items.map(([id, size]) => stack(String(id), typeof size === "number" ? size : undefined));
+    if (children.length === 0) return { kind: "stack" as const, children: [] };
+    return children.length === 1 ? children[0]! : row(...children);
+  };
+  for (const fixtureRow of fixture.openingShares) {
+    it(fixtureRow.name, () => {
+      const layout = openedWindowLayoutV1(from(fixtureRow.current), { kind: "window", windowKindId: fixtureRow.window }, from(fixtureRow.declared));
+      expect(shares(layout) ?? [[windowKindIdsOfLayoutV1({ root: layout })[0], 1]]).toEqual(fixtureRow.expected);
+    });
+  }
   it("gives a closed and reopened window its share back and leaves the others as they were", () => {
     expect(shares(openedWindowLayoutV1(row(stack("plan", 0.28), stack("world", 0.38), stack("section", 0.18)), { kind: "window", windowKindId: "schedule" }, declaredRow))).toEqual([["plan", 0.28], ["world", 0.38], ["section", 0.18], ["schedule", 0.16]]);
   });

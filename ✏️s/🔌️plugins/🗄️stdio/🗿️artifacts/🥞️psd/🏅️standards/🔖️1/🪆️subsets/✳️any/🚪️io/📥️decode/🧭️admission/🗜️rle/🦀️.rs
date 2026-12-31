@@ -20,11 +20,11 @@ pub struct PsdRleOwnedJob {
     last_items: usize, last_copy: usize, last_capacity: usize,
 }
 impl PsdRleOwnedJob {
-    /// 🎟️ Takes a framed original source after fixed-work RGB8 PackBits admission.
+    /// 🎟️ Takes a framed original source after fixed-work RGB PackBits admission.
     pub fn new(source: PsdOwnedAdmission) -> Result<Self, (PsdError, PsdOwnedAdmission)> {
         let checked = (|| -> Result<(usize, usize, usize, usize, usize, usize), PsdError> {
             if source.cancelled { return Err(PsdError::Cancelled) }
-            if !source.composite_only || source.header.source_color_mode != PsdColorMode::Rgb || source.header.depth != 8 || !(3..=4).contains(&source.header.channels) { return Err(PsdError::Malformed("the RLE RGB8 composite subset")) }
+            if !source.composite_only || source.header.source_color_mode != PsdColorMode::Rgb || !(source.header.depth == 8 || source.header.depth == 16) || !(3..=4).contains(&source.header.channels) { return Err(PsdError::Malformed("the RLE RGB8 composite subset")) }
             let span = source.composite.ok_or(PsdError::Malformed("an unadmitted composite"))?;
             let resources = source.resources.ok_or(PsdError::Malformed("an unadmitted resource section"))?;
             if source.resource_at != resources.end - resources.start { return Err(PsdError::Malformed("unvalidated image resources")) }
@@ -32,7 +32,7 @@ impl PsdRleOwnedJob {
             let compression = u16::from_be_bytes([prefix[0], prefix[1]]); if compression != 1 { return Err(PsdError::UnsupportedCompression(compression)) }
             let width = source.header.width as usize; let height = source.header.height as usize;
             let pixels = width.checked_mul(height).ok_or(PsdError::Malformed("the composite extent"))?;
-            let output = pixels.checked_mul(4).and_then(|bytes| bytes.checked_add(width)).ok_or(PsdError::Malformed("the composite extent"))?;
+            let output = pixels.checked_mul(4).and_then(|bytes| bytes.checked_add(width * usize::from(source.header.depth / 8))).ok_or(PsdError::Malformed("the composite extent"))?;
             if output as u64 > source.maximum_decoded_bytes { return Err(PsdError::Limit { what: "decoded bytes", requested: output as u64, limit: source.maximum_decoded_bytes }) }
             let rows = height.checked_mul(usize::from(source.header.channels)).ok_or(PsdError::Malformed("the row count"))?;
             let count_bytes = if source.header.version == PsdVersion::Psb { 4 } else { 2 };
@@ -55,7 +55,7 @@ impl PsdRleOwnedJob {
         if self.faulted || self.source.cancelled || self.transferred || self.phase == 7 { return Default::default() }
         let (copy_bytes, capacity_bytes) = match self.phase {
             0 => (size_of::<RowExtent>() + size_of::<usize>() + self.count_bytes, 0), 1 => (size_of::<Vec<u8>>(), self.width * self.height * 4),
-            2 => (4, 0), 3 => (size_of::<Vec<u8>>(), self.width), 4 => (size_of::<PackBitsCursor>() + size_of::<Vec<u8>>() + size_of::<usize>() * 3, 0),
+            2 => (4, 0), 3 => (size_of::<Vec<u8>>(), self.width * usize::from(self.source.header.depth / 8)), 4 => (size_of::<PackBitsCursor>() + size_of::<Vec<u8>>() + size_of::<usize>() * 3, 0),
             5 => (size_of::<PackBitsCursor>() + size_of::<Vec<u8>>() + 1, 0), 6 => (1, 0), _ => (0, 0),
         };
         RetirementDemand { copy_bytes, capacity_bytes, depth: 1, ..Default::default() }
@@ -79,7 +79,7 @@ impl PsdRleOwnedJob {
             let budget = grant.maximum_items.min(grant.maximum_copy_bytes.saturating_sub(overhead)).min(effect.remaining_work_units().unwrap_or(0).min(256) as usize);
             if budget == 0 { return Ok((self.progress(), self.last_turn_progress())) }
             let mut observed = 0;
-            let result = unpack_bits_chunk_observed(&self.source.bytes[self.packed..self.packed_end], self.width, &mut self.scratch, &mut self.cursor, budget, &mut observed);
+            let result = unpack_bits_chunk_observed(&self.source.bytes[self.packed..self.packed_end], self.width * usize::from(self.source.header.depth / 8), &mut self.scratch, &mut self.cursor, budget, &mut observed);
             let work = observed.max(1); self.last_items = work; self.last_copy = overhead + work;
             match effect.performed(work as u64) { Ok(true) => {}, _ => { self.faulted = true; return Err(PsdError::Malformed("the RLE work receipt")) } }
             match result { Ok((_, done)) => { if done { self.phase = 6; } }, Err(error) => { self.faulted = true; return Err(error) } }
@@ -94,12 +94,12 @@ impl PsdRleOwnedJob {
         self.last_items = work; self.last_copy = if self.phase == 2 { work * 4 } else if self.phase == 6 { work } else { demand.copy_bytes };
         let result: Result<(), PsdError> = (|| {
             match self.phase {
-                0 => { let count = self.count(self.row); self.extent.push(count as u64, self.width); self.row += 1; if self.row == self.rows { self.extent.validate(self.end - self.data, true)?; self.row = 0; self.phase = 1; } },
+                0 => { let count = self.count(self.row); self.extent.push(count as u64, self.width * usize::from(self.source.header.depth / 8)); self.row += 1; if self.row == self.rows { self.extent.validate(self.end - self.data, true)?; self.row = 0; self.phase = 1; } },
                 1 => { self.pixels.try_reserve_exact(demand.capacity_bytes).map_err(|_| PsdError::Limit { what: "RLE output memory", requested: demand.capacity_bytes as u64, limit: 0 })?; self.last_capacity = self.pixels.capacity(); *effect.actual() = Some(self.last_capacity); if self.last_capacity > grant.maximum_capacity_bytes { return Err(PsdError::Limit { what: "RLE output capacity", requested: self.last_capacity as u64, limit: grant.maximum_capacity_bytes as u64 }) } self.phase = 2; },
                 2 => { for _ in 0..work { self.pixels.extend_from_slice(&[0, 0, 0, 255]); } if self.pixels.len() == self.width * self.height * 4 { self.phase = 3; } },
                 3 => { self.scratch.try_reserve_exact(demand.capacity_bytes).map_err(|_| PsdError::Limit { what: "RLE row memory", requested: demand.capacity_bytes as u64, limit: 0 })?; self.last_capacity = self.scratch.capacity(); *effect.actual() = Some(self.last_capacity); if self.last_capacity > grant.maximum_capacity_bytes { return Err(PsdError::Limit { what: "RLE row capacity", requested: self.last_capacity as u64, limit: grant.maximum_capacity_bytes as u64 }) } self.phase = 4; },
                 4 => { self.packed_end = self.packed.checked_add(self.count(self.row)).filter(|end| *end <= self.end).ok_or(PsdError::Truncated("the composite image"))?; self.cursor = PackBitsCursor::default(); self.scratch.clear(); self.copied = 0; self.phase = 5; },
-                6 => { let channel = self.row / self.height; let y = self.row % self.height; for index in self.copied..self.copied + work { self.pixels[(y * self.width + index) * 4 + channel] = self.scratch[index]; } self.copied += work; if self.copied == self.width { self.row += 1; self.packed = self.packed_end; self.phase = if self.row == self.rows { 7 } else { 4 }; } },
+                6 => { let channel = self.row / self.height; let y = self.row % self.height; for index in self.copied..self.copied + work { let size = usize::from(self.source.header.depth / 8); let at = index * size; let value = if size == 1 { self.scratch[at] } else { let sample = u32::from(u16::from_be_bytes([self.scratch[at], self.scratch[at + 1]])); ((sample * 255 + 32767) / 65535) as u8 }; self.pixels[(y * self.width + index) * 4 + channel] = value; } self.copied += work; if self.copied == self.width { self.row += 1; self.packed = self.packed_end; self.phase = if self.row == self.rows { 7 } else { 4 }; } },
                 _ => return Err(PsdError::Malformed("the RLE output phase")),
             }
             Ok(())

@@ -35,6 +35,13 @@ def chill(mean):
     return np.select([(mean >= 0) & (mean <= 9), (mean >= -2) & (mean <= 12.5)], [1.0, 0.5], 0.0)
 
 
+def chill_days(low, high):
+    """Chill days of days given by their minimum and maximum: the mean weight of 24 hours on a sine curve, warmest at 15 h."""
+    low, high = np.atleast_1d(np.asarray(low, dtype=float)), np.atleast_1d(np.asarray(high, dtype=float))
+    hours = (low + high)[:, None] / 2 + np.cos((np.arange(24) - 15) * np.pi / 12) * (high - low)[:, None] / 2
+    return chill(hours).mean(axis=1)
+
+
 def degree_days(fixture):
     spec = fixture["series"]
     mean = series(spec["meanC"])
@@ -42,7 +49,7 @@ def degree_days(fixture):
     dormant = next(d for d in range(180, 545) if week[d % 365] < spec["dormantBelowC"]) % 365
     sums = np.cumsum(np.maximum(0, np.roll(mean, -dormant) - spec["baseC"]))
     flush = (dormant + int(np.argmax(sums >= spec["sumK"]))) % 365
-    return {"dormant": dormant + 1, "flush": flush + 1, "warmthK": round(float(np.maximum(0, mean - 5).sum()), 6), "chillDays": float(chill(mean).sum()), "chillWeights": chill(fixture["chillTemperaturesC"]).tolist()}
+    return {"dormant": dormant + 1, "flush": flush + 1, "warmthK": round(float(np.maximum(0, mean - 5).sum()), 6), "chillDays": float(chill(mean).sum()), "chillWeights": chill(fixture["chillTemperaturesC"]).tolist(), "chillOfRanges": np.round(chill_days(*np.transpose(fixture["chillRangesC"])), 6).tolist()}
 
 
 def rings(fixture):
@@ -106,14 +113,15 @@ def amounts(sums):
 def weather_year(normals, weather):
     mean = (curve(normals["minC"]) + curve(normals["maxC"])) / 2 + weather["anomalyK"]
     low = curve(normals["minC"]) + weather["anomalyK"]
+    high = curve(normals["maxC"]) + weather["anomalyK"]
     rain = amounts(normals["precipitationMm"]) * weather["rainShare"]
     soil = np.full(365, 100.0) if weather["irrigated"] or weather["shelter"] != "open" else rain
     if weather["shelter"] == "room":
         mean = 19 + 3 * np.clip(mean / 30, 0, 1)
-        low, rain = mean - 1, np.zeros(365)
+        low, high, rain = mean - 1, mean + 1, np.zeros(365)
     if weather["shelter"] == "greenhouse":
-        mean, low, rain = np.maximum(5, mean + 4), np.maximum(5, low), np.zeros(365)
-    return {"mean": mean, "min": low, "rain": rain, "soil": soil}
+        mean, low, high, rain = np.maximum(5, mean + 4), np.maximum(5, low), np.maximum(5, high + 4), np.zeros(365)
+    return {"mean": mean, "min": low, "max": high, "rain": rain, "soil": soil}
 
 
 def day_hours(latitude):
@@ -131,6 +139,7 @@ def calendar_run(calendar, steady, year, latitude):
     """The calendar over four years: the stages of the third year, or the stage it is stuck in with the trigger that holds least often."""
     days = 4 * 365
     mean = np.tile(year["mean"], 4)
+    chilled = np.tile(chill_days(year["min"], year["max"]), 4)
     hours, month, week = day_hours(latitude), window(year["soil"], 30), window(year["mean"], 7) / 7
     order = [stage["id"] for stage in calendar]
     entered = dict.fromkeys(order, 0)
@@ -140,7 +149,7 @@ def calendar_run(calendar, steady, year, latitude):
         if kind == "warmth":
             return np.maximum(0, mean[entered[trigger["since"]] : i + 1] - trigger["baseC"]).sum() >= trigger["sumK"]
         if kind == "chill":
-            return chill(mean[entered[trigger["since"]] : i + 1]).sum() >= trigger["days"]
+            return chilled[entered[trigger["since"]] : i + 1].sum() >= trigger["days"]
         if kind == "after":
             return i - entered[trigger["since"]] >= trigger["days"]
         if kind == "rain":
@@ -209,7 +218,7 @@ def suitability(fixture):
         wet = climate["precipitationMm"][1]
         limits = [
             ("hardiness", climate["hardinessC"] - extreme, 3, True),
-            ("chill", climate["chillDays"] - chill(year["mean"]).sum(), 0.2 * climate["chillDays"], False),
+            ("chill", climate["chillDays"] - chill_days(year["min"], year["max"]).sum(), 0.2 * climate["chillDays"], False),
             ("winter-warm", monthly.min() - climate["coldestMonthC"], 1, False),
             ("warmth", climate["warmthK"] - np.maximum(0, year["mean"] - 5).sum(), 0.15 * climate["warmthK"], True),
             ("summer-cool", climate["warmestMonthC"][0] - monthly.max(), 2, True),

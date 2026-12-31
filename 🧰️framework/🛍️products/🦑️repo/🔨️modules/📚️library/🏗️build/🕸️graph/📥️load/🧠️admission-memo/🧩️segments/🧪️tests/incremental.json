@@ -6,6 +6,10 @@
     0,
     1
   ],
+  "interleavedWriters": {
+    "appends": [{"writer": 0, "owner": "first"}, {"writer": 1, "owner": "peer"}, {"writer": 0, "owner": "last"}],
+    "retained": ["first", "last", "peer"]
+  },
   "restartRecovery": {
     "name": "recover",
     "first": 7,

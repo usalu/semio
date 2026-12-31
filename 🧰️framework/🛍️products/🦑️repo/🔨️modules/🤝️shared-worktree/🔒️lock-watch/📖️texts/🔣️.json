@@ -1,0 +1,117 @@
+{
+ "version": 1,
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "usage": {
+   "en": "Usage: sidecar | round [--root=<tree>] [--state=<folder>] [--stage=<folder>] [--store=<store>] [--policy=<file>]",
+   "de": "Aufruf: sidecar | round [--root=<Baum>] [--state=<Ordner>] [--stage=<Ordner>] [--store=<Ablage>] [--policy=<Datei>]"
+  },
+  "round.failed": {
+   "en": "Lock watch: the round failed with exit code {code}; the next one starts on time.",
+   "de": "Lock-Wache: Die Runde endete mit Exit-Code {code}; die nächste startet planmäßig."
+  },
+  "misfit": {
+   "en": "Lock of {workspace} does not fit: {line} (manifest {manifest}, {more} more lines), {brought}.",
+   "de": "Lock von {workspace} passt nicht: {line} (Manifest {manifest}, {more} weitere Zeilen), {brought}."
+  },
+  "brought": {
+   "en": "brought by {machine} at {time}",
+   "de": "gebracht von {machine} um {time}"
+  },
+  "brought.unknown": {
+   "en": "no journal entry",
+   "de": "kein Journaleintrag"
+  },
+  "fits": {
+   "en": "Lock of {workspace} fits again.",
+   "de": "Lock von {workspace} passt wieder."
+  },
+  "unread": {
+   "en": "{workspace} could not be read: {detail}",
+   "de": "{workspace} konnte nicht gelesen werden: {detail}"
+  },
+  "unjudged": {
+   "en": "Cargo cannot correct {workspace}: {detail}",
+   "de": "Cargo kann {workspace} nicht korrigieren: {detail}"
+  },
+  "refused": {
+   "en": "Cargo refuses its own correction of {workspace}, a person has to look: {detail}",
+   "de": "Cargo lehnt die eigene Korrektur von {workspace} ab, ein Mensch muss nachsehen: {detail}"
+  },
+  "left-out": {
+   "en": "{workspace} is left to a person: {problems}",
+   "de": "{workspace} bleibt einem Menschen überlassen: {problems}"
+  },
+  "no-proposal": {
+   "en": "{workspace}: Cargo changes nothing, a person has to look.",
+   "de": "{workspace}: Cargo ändert nichts, ein Mensch muss nachsehen."
+  },
+  "proposed": {
+   "en": "Cargo completed the lock of {workspace} and accepts it.",
+   "de": "Cargo hat den Lock von {workspace} vervollständigt und nimmt ihn an."
+  },
+  "disk": {
+   "en": "Only {freeGiB} GiB free, below {minimumGiB} GiB: the lock watch stops its rounds and writes no stage.",
+   "de": "Nur {freeGiB} GiB frei, unter {minimumGiB} GiB: Die Lock-Wache hält ihre Runden an und schreibt keine Stage."
+  },
+  "stage.written": {
+   "en": "Stage with {locks} corrected locks written to {directory}; landing it is up to a person.",
+   "de": "Stage mit {locks} korrigierten Locks nach {directory} geschrieben; das Landen übernimmt ein Mensch."
+  },
+  "stage.removed": {
+   "en": "Outdated stage with {locks} locks removed from {directory}.",
+   "de": "Veraltete Stage mit {locks} Locks aus {directory} entfernt."
+  },
+  "held": {
+   "en": "Lock watch already runs as process {pid}; this start ends.",
+   "de": "Die Lock-Wache läuft bereits als Prozess {pid}; dieser Start endet."
+  },
+  "progress.reading": {
+   "en": "Lock watch: {done} of {total} read.",
+   "de": "Lock-Wache: {done} von {total} gelesen."
+  },
+  "progress.confirming": {
+   "en": "Lock watch: {done} of {total} read a second time.",
+   "de": "Lock-Wache: {done} von {total} ein zweites Mal gelesen."
+  },
+  "progress.done": {
+   "en": "Lock watch: {done} of {total} done.",
+   "de": "Lock-Wache: {done} von {total} fertig."
+  },
+  "round.cancelled": {
+   "en": "Lock watch: the round was stopped by a signal; what was not yet decided is taken up by the next round.",
+   "de": "Lock-Wache: Die Runde wurde durch ein Signal angehalten; noch Unentschiedenes übernimmt die nächste Runde."
+  },
+  "problem.outside-change": {
+   "en": "outside packages would change: {subject}",
+   "de": "fremde Pakete würden sich ändern: {subject}"
+  },
+  "progress.correcting": {
+   "en": "Lock watch: Cargo completed {done} of {total} locks.",
+   "de": "Lock-Wache: Cargo hat {done} von {total} Locks vervollständigt."
+  },
+  "detail.no-index": {
+   "en": "no Cargo index on this machine",
+   "de": "kein Cargo-Index auf dieser Maschine"
+  },
+  "detail.not-root": {
+   "en": "the folder is not certainly its own workspace root, so Cargo may not write there",
+   "de": "der Ordner ist nicht sicher seine eigene Workspace-Wurzel, daher darf Cargo dort nicht schreiben"
+  },
+  "index": {
+   "en": "A locked version is missing in every local index; asking the crates.io index for these outside packages: {names}.",
+   "de": "Eine gesperrte Version fehlt in allen lokalen Indexen; der crates.io-Index wird nach diesen fremden Paketen gefragt: {names}."
+  },
+  "offline": {
+   "en": "The crates.io index cannot be reached for {names}; what needs them stays unjudged.",
+   "de": "Der crates.io-Index ist für {names} nicht erreichbar; was sie braucht, bleibt unbeurteilt."
+  },
+  "detail.no-answer": {
+   "en": "the reading process ended without an answer",
+   "de": "der Leseprozess endete ohne Antwort"
+  }
+ }
+}

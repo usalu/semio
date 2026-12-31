@@ -1,0 +1,742 @@
+gib	last_write	path	what_made_it	can_be_made_again	holder_lsof_15_16	group	why
+227.3	12-31 15:40	/Users/ueli/.l	repo	partly	2 mounted volume(s)	sum	all work trees
+220.2	12-31 15:07	/Users/ueli/.l/3f08	repo	partly	2 mounted volume(s)	sum	all work trees
+197.1	12-29 22:44	/Users/Shared/semio-store	repo fleet	no	mdworker_:8876, mdworker_:9150, bun:98317	sum	fleet store
+191.8	01-04 20:00	/Users/Shared/semio-store/v1	repo fleet	no	mdworker_:8876, mdworker_:9150, bun:98317	sum	fleet store
+172.0	12-31 18:55	/Users/ueli/.local/share/semio	agents	partly	bash:91059, lockf:86248, lockf:95217 +23	sum	all agent folders
+99.4	12-31 18:56	/Users/Shared/semio-store/v1/blobs	repo fleet	no	mdworker_:8876, mdworker_:9150	b	content store: the only copy of saves and snapshot contents may be here
+96.3	12-31 18:56	/private/tmp		partly	UserEvent:1228, privatecl:20915, zsh:2412 +60	sum	all temporary folders
+79.7	12-31 18:56	/private/tmp/claude-501		partly	zsh:2412, claude:21109, sleep:10151 +58	sum	all temporary folders
+77.7	12-31 14:29	/private/tmp/claude-501/s		partly	claude:9672, zsh:9636, zsh:9671 +15	sum	all temporary folders
+49.2	12-31 03:37	/Users/Shared/semio-store/v1/snapshots	repo fleet	not identically	none seen	b	worker snapshots
+36.9	12-22 20:29	/Users/ueli/.local/share/semio/next-install	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+36.6	12-22 20:28	/Users/ueli/.local/share/semio/next-install/sim-a	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+30.8	12-31 18:54	/Users/ueli/.local/share/semio/bounded-mirrors	agents on this hub	no or not proven	bash:91059	b	full mirrors (live plus a stage) for bounded tests; not compared
+27.8	12-31 18:55	/Users/ueli/Documents/semio/.cache	repo	partly	bun:1220, bun:6035, bun:14819 +34; 2 mounted volume(s)	sum	holds groups a and b
+25.7	12-22 12:34	/Users/ueli/.local/share/semio/next-install/sim-a/base	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+25.7	12-22 12:33	/Users/ueli/.local/share/semio/next-install/sim-a/base/gitdir	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+23.4	12-31 12:47	/Users/ueli/Documents/semio/.cache/b	repo	partly	bun:1220, bun:6035, bun:14819 +13; 2 mounted volume(s)	sum	holds groups a and b
+23.3	12-22 12:57	/Users/ueli/.local/share/semio/next-install/sim-a/base/gitdir/objects	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+21.8	12-30 18:25	/Users/ueli/.local/share/semio/git-measure	agents on this hub	no or not proven	none seen	b	copy of a .git made for a measurement; objects not compared with the repo
+21.8	12-30 17:54	/Users/ueli/.local/share/semio/git-measure/copy.git	agents on this hub	no or not proven	none seen	b	copy of a .git made for a measurement; objects not compared with the repo
+19.2	12-31 04:16	/private/tmp/claude-501/s/973194123562	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+19.2	12-31 04:16	/private/tmp/claude-501/s/973194123562/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+19.0	12-30 18:00	/Users/ueli/.local/share/semio/git-measure/copy.git/objects	agents on this hub	no or not proven	none seen	b	copy of a .git made for a measurement; objects not compared with the repo
+18.6	12-30 17:45	/Users/ueli/.local/share/semio/git-measure/copy.git/objects/pack	agents on this hub	no or not proven	none seen	b	copy of a .git made for a measurement; objects not compared with the repo
+16.9	12-28 07:00	/private/tmp/claude-501/s/123895418084/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+16.9	12-28 07:00	/private/tmp/claude-501/s/123895418084	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+16.8	12-22 00:45	/Users/ueli/.local/share/semio/next-install/sim-a/base/gitdir/objects/pack	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+16.8	12-31 18:56	/Users/Shared/semio-store/v1/tmp	repo fleet	yes when no program writes them	none seen	b	archives being written for workers
+16.7	12-31 18:45	/Users/ueli/.local/share/semio/rce-logs	agents on this hub	no or not proven	none seen	b	measurement logs and bytes of remote execution; cannot be reproduced identically
+16.5	12-30 05:57	/Users/ueli/.local/share/semio/rce-logs/20261228	agents on this hub	no or not proven	none seen	b	measurement logs and bytes of remote execution; cannot be reproduced identically
+15.2	12-31 14:39	/Users/ueli/.l/3f08/s	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+14.8	12-31 18:55	/Users/Shared/semio-store/v1/bootstrap	repo fleet	by repo (inferred)	none seen	b	bootstrap code and archives served to workers
+14.8	12-31 18:55	/Users/Shared/semio-store/v1/bootstrap/code	repo fleet	by repo (inferred)	none seen	b	bootstrap code and archives served to workers
+13.9	12-31 14:48	/Users/ueli/Documents/semio/.cache/b/d	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+13.9	12-31 13:51	/Users/ueli/Documents/semio/.cache/b/d/m	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+10.9	12-22 20:39	/Users/ueli/.local/share/semio/next-install/sim-a/final	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+10.8	12-22 15:48	/Users/ueli/.local/share/semio/next-install/sim-a/final/base	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+10.1	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+10.0	12-31 18:56	/Users/Shared/semio-store/v1/fleet	repo fleet	partly	none seen	b	fleet install and fetch data
+9.8	12-15 23:19	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets	agents and devs	no	bun:2417, cut:5912, tail:5911 +33	b	ticket records: scripts, reports, inputs
+9.8	12-31 02:41	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26	agents and devs	no	bun:2417, cut:5912, tail:5911 +33	b	ticket records: scripts, reports, inputs
+9.6	12-24 05:30	/Users/ueli/.l/3f08/c	repo	unknown	none seen	b	per-lane tree (purpose not read)
+9.4	12-31 18:55	/Users/Shared/semio-store/v1/blobs/82	repo fleet	no	none seen	b	content store: the only copy of saves and snapshot contents may be here
+9.0	12-30 17:22	/Users/ueli/Documents/semio/.cache/b/d/m/j	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+8.8	12-31 18:55	/Users/Shared/semio-store/v1/blobs/e7	repo fleet	no	none seen	b	content store: the only copy of saves and snapshot contents may be here
+8.5	12-27 10:39	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+8.4	12-31 18:55	/Users/Shared/semio-store/v1/blobs/75	repo fleet	no	none seen	b	content store: the only copy of saves and snapshot contents may be here
+8.2	12-31 18:55	/Users/Shared/semio-store/v1/blobs/88	repo fleet	no	none seen	b	content store: the only copy of saves and snapshot contents may be here
+8.0	12-27 07:44	/Users/ueli/.l/3f08/st-agent-f1747c	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 07:52	/Users/ueli/.l/3f08/st-agent-94cfa6	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 07:45	/Users/ueli/.l/3f08/st-agent-a90850	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 07:18	/Users/ueli/.l/3f08/st-agent-df8a70	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 06:50	/Users/ueli/.l/3f08/st-agent-9fdebe	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 06:17	/Users/ueli/.l/3f08/st-agent-966ab5	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 06:17	/Users/ueli/.l/3f08/st-agent-6609d1	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 04:21	/Users/ueli/.l/3f08/st-agent-0930a1	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 03:58	/Users/ueli/.l/3f08/st-agent-29cbab	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-27 00:27	/Users/ueli/.l/3f08/st-agent-672133	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 23:05	/Users/ueli/.l/3f08/st-agent-a919d8	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 22:19	/Users/ueli/.l/3f08/st-agent-a5db86	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 19:42	/Users/ueli/.l/3f08/st-agent-75e8be	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 20:04	/Users/ueli/.l/3f08/st-agent-6c68bf	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 19:20	/Users/ueli/.l/3f08/st-agent-df5d29	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 19:38	/Users/ueli/.l/3f08/st-agent-6a875b	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 19:02	/Users/ueli/.l/3f08/st-agent-362ec0	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 17:44	/Users/ueli/.l/3f08/st-agent-a44edd	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+8.0	12-26 08:28	/Users/ueli/.l/3f08/st-agent-14aee6	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+7.7	12-28 06:54	/private/tmp/claude-501/s/543783218155/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+7.7	12-28 06:54	/private/tmp/claude-501/s/543783218155	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+7.7	12-26 00:02	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+7.6	12-27 06:00	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+7.6	12-17 18:45	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+7.5	12-31 14:32	/Users/ueli/.l/3f08/s/repo	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+7.5	12-31 14:30	/Users/ueli/.l/3f08/s/main	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+7.5	12-30 17:01	/Users/Shared/semio-store/v1/fleet/install	repo fleet	partly	none seen	b	fleet install and fetch data
+7.5	12-30 17:01	/Users/Shared/semio-store/v1/fleet/install/blobs	repo fleet	partly	none seen	b	fleet install and fetch data
+6.5	12-28 05:51	/private/tmp/claude-501/s/123895418084/scratchpad/mo	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+6.2	12-27 06:00	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server/v1	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+6.2	12-31 15:07	/Users/ueli/.l/3f08/pool-1	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+6.2	12-30 20:25	/Users/ueli/.l/oc-anew	an agent, by hand	unknown	none seen	b	hand-named trial tree (oc-anew, lay-trial, lp-116a, fl-day)
+6.2	12-30 20:23	/Users/ueli/.l/oc-anew/pool-0	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+6.1	12-22 15:37	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+6.1	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio/🦑️repo	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+6.0	12-22 15:37	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio/🦑️repo/🎫️tickets	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+6.0	12-22 15:37	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio/🦑️repo/🎫️tickets/🎆️26	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+6.0	12-29 21:33	/Users/ueli/.local/share/semio/rce-logs/20261228/r1	agents on this hub	no or not proven	none seen	b	measurement logs and bytes of remote execution; cannot be reproduced identically
+5.9	12-31 03:55	/private/tmp/claude-501/s/613671083556/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+5.9	12-31 03:55	/private/tmp/claude-501/s/613671083556	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+5.9	12-31 18:07	/Users/ueli/Documents/semio/.cache/b/g	repo, bun, cargo	yes, rebuilt or downloaded	1 mounted volume(s)	held	dependency, tool and build caches of this checkout
+5.9	12-22 15:37	/Users/ueli/.local/share/semio/round11	agents on this hub	no or not proven	none seen	b	evidence of round 11
+5.9	12-22 08:35	/Users/ueli/.local/share/semio/round11/evidence	agents on this hub	no or not proven	none seen	b	evidence of round 11
+5.8	12-31 01:02	/Users/ueli/.l/3f08/pool-0	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+5.7	12-29 07:40	/Users/ueli/.l/3f08/warm-0	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+5.6	12-27 03:44	/Users/Shared/semio-store/v1/snapshots/g1-server	repo fleet	not identically	none seen	b	worker snapshots
+5.5	12-31 04:15	/Users/ueli/.l/3f08/pool-2	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+5.5	12-23 10:27	/Users/ueli/.l/3f08/warm-2	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+5.5	12-26 07:36	/Users/ueli/.local/share/semio/crates-proof-src	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+5.5	12-28 17:54	/private/tmp/claude-501/s/790779856170/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+5.5	12-28 07:03	/private/tmp/claude-501/s/790779856170	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+5.1	12-31 04:15	/private/tmp/claude-501/s/249964323991/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+5.1	12-31 04:04	/private/tmp/claude-501/s/249964323991	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+5.0	12-22 22:47	/Users/ueli/.l/3f08/warm-3	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+4.5	12-30 04:46	/private/tmp/claude-501/s/214591160242/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+4.5	12-30 04:34	/private/tmp/claude-501/s/214591160242	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+4.3	12-31 18:55	/Users/ueli/Documents/semio/.cache/f	repo	no	bun:172, bun:98479, bun:99737 +25	b	repo runtime state (claims, runs, agent records)
+4.0	12-28 06:53	/private/tmp/claude-501/s/543783218155/scratchpad/g2c	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.9	12-30 20:28	/Users/ueli/.local/share/semio/bounded-mirrors/rust-partition-birth-stage	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.9	12-30 20:18	/Users/ueli/.local/share/semio/bounded-mirrors/types7-interrupted-verification-is-recovered-stage	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.9	12-31 06:16	/Users/ueli/.l/3f08/pool-3	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.9	12-30 20:16	/Users/ueli/.local/share/semio/bounded-mirrors/relay-books-and-archive-is-bounded-stage	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.9	12-26 22:26	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server/v1/main	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+3.9	12-27 06:00	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server/v1/main/ac	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+3.9	12-27 22:22	/private/tmp/claude-501/s/123895418084/scratchpad/refusal-work	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+3.8	12-30 20:16	/Users/ueli/.local/share/semio/trial-59-41/leankeep	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+3.8	12-30 20:10	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-30 20:01	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew/full	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-31 00:40	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-31 00:39	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck/live	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-31 09:37	/Users/ueli/.l/3f08/pool-1/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.8	12-30 08:56	/Users/ueli/.l/3f08/pool-3/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.8	12-30 08:56	/Users/ueli/.l/3f08/pool-2/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.8	12-31 00:39	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck/live/🧰️framework	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-30 08:56	/Users/ueli/.l/3f08/pool-0/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.8	12-30 20:13	/Users/ueli/.local/share/semio/bounded-mirrors/gate-chain-a-joined-CHECK-ONLY-stage	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.8	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41/leankeep/mirror	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+3.8	12-30 20:05	/Users/ueli/.local/share/semio/bounded-mirrors/one-pack-is-checksummed-red-stage	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.8	12-30 20:27	/Users/ueli/.local/share/semio/bounded-mirrors/rust-partition-birth-stage/🧰️framework	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.8	12-30 20:16	/Users/ueli/.local/share/semio/bounded-mirrors/relay-books-and-archive-is-bounded-stage/🧰️framework	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.8	12-30 20:18	/Users/ueli/.local/share/semio/bounded-mirrors/types7-interrupted-verification-is-recovered-stage/🧰️framework	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.8	12-30 20:13	/Users/ueli/.local/share/semio/bounded-mirrors/gate-chain-a-joined-CHECK-ONLY-stage/🧰️framework	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.8	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41/leankeep/mirror/🧰️framework	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+3.8	12-30 20:05	/Users/ueli/.local/share/semio/bounded-mirrors/one-pack-is-checksummed-red-stage/🧰️framework	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.8	12-30 20:01	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew/full/🧰️framework	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-30 04:37	/private/tmp/claude-501/s/214591160242/scratchpad/otf	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-30 04:33	/private/tmp/claude-501/s/214591160242/scratchpad/otf/root	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-30 03:13	/private/tmp/claude-501/s/214591160242/scratchpad/otf/root/🧰️framework	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-29 07:36	/Users/ueli/.l/3f08/warm-0/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.8	12-30 20:21	/Users/ueli/.l/oc-anew/pool-0/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.8	12-28 05:47	/private/tmp/claude-501/s/543783218155/scratchpad/g2c/v	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-28 05:47	/private/tmp/claude-501/s/543783218155/scratchpad/g2c/v/🧰️framework	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.8	12-27 06:40	/Users/ueli/.l/3f08/st-agent-94cfa6/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 07:12	/Users/ueli/.l/3f08/st-agent-a90850/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 06:40	/Users/ueli/.l/3f08/st-agent-f1747c/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 06:40	/Users/ueli/.l/3f08/st-agent-9fdebe/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 05:46	/Users/ueli/.l/3f08/st-agent-966ab5/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 06:49	/Users/ueli/.l/3f08/st-agent-df8a70/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 05:42	/Users/ueli/.l/3f08/st-agent-6609d1/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 23:36	/Users/ueli/.l/3f08/st-agent-672133/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 02:34	/Users/ueli/.l/3f08/st-agent-0930a1/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-27 03:48	/Users/ueli/.l/3f08/st-agent-29cbab/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 22:56	/Users/ueli/.l/3f08/st-agent-a919d8/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 19:01	/Users/ueli/.l/3f08/st-agent-75e8be/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 19:13	/Users/ueli/.l/3f08/st-agent-df5d29/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 19:43	/Users/ueli/.l/3f08/st-agent-6c68bf/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 22:08	/Users/ueli/.l/3f08/st-agent-a5db86/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 19:27	/Users/ueli/.l/3f08/st-agent-6a875b/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 18:44	/Users/ueli/.l/3f08/st-agent-362ec0/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 17:28	/Users/ueli/.l/3f08/st-agent-a44edd/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.8	12-26 08:16	/Users/ueli/.l/3f08/st-agent-14aee6/🧰️framework	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.7	12-26 06:59	/Users/ueli/.local/share/semio/crates-proof-src/🧰️framework	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+3.7	12-23 10:10	/Users/ueli/.l/3f08/warm-2/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.7	12-22 22:47	/Users/ueli/.l/3f08/warm-3/🧰️framework	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.7	12-28 03:34	/Users/Shared/semio-store/v1/snapshots/g1-m14	repo fleet	not identically	none seen	b	worker snapshots
+3.7	12-26 12:31	/Users/Shared/semio-store/v1/snapshots/g1-m15	repo fleet	not identically	none seen	b	worker snapshots
+3.6	12-20 13:49	/Users/Shared/semio-store/v1/snapshots/g1-m04	repo fleet	not identically	none seen	b	worker snapshots
+3.6	12-31 09:37	/Users/ueli/.l/3f08/s/repo/🧰️framework	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+3.6	12-31 09:37	/Users/ueli/.l/3f08/s/main/🧰️framework	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+3.6	12-30 19:47	/Users/ueli/.local/share/semio/bounded-mirrors/mcp-light-front-r2-stage	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.5	12-30 19:40	/Users/ueli/.local/share/semio/bounded-mirrors/mcp-light-front-r2-stage/🧰️framework	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.4	12-30 16:45	/Users/ueli/Documents/semio/.cache/b/d/m/bun-cache	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+3.4	12-26 03:34	/Users/Shared/semio-store/v1/snapshots/g1-m17	repo fleet	not identically	none seen	b	worker snapshots
+3.3	12-31 03:33	/Users/Shared/semio-store/v1/snapshots/g1-m05	repo fleet	not identically	none seen	b	worker snapshots
+3.3	12-31 18:12	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12	agents and devs	no	cut:5912, tail:5911, zsh:5908 +32	b	ticket records: scripts, reports, inputs
+3.3	12-28 00:21	/private/tmp/claude-501/s/790779856170/scratchpad/skel	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.2	12-30 17:56	/Users/ueli/.l/3f08/pool-1/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-30 18:41	/Users/ueli/.l/3f08/pool-3/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-30 17:56	/Users/ueli/.l/3f08/pool-2/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-31 00:39	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck/live/🧰️framework/🛍️products	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.2	12-30 17:56	/Users/ueli/.l/3f08/pool-0/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-30 20:15	/Users/ueli/.local/share/semio/bounded-mirrors/relay-books-and-archive-is-bounded-stage/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.2	12-30 20:27	/Users/ueli/.local/share/semio/bounded-mirrors/rust-partition-birth-stage/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.2	12-30 20:18	/Users/ueli/.local/share/semio/bounded-mirrors/types7-interrupted-verification-is-recovered-stage/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.2	12-30 20:05	/Users/ueli/.local/share/semio/bounded-mirrors/one-pack-is-checksummed-red-stage/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.2	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41/leankeep/mirror/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+3.2	12-30 20:13	/Users/ueli/.local/share/semio/bounded-mirrors/gate-chain-a-joined-CHECK-ONLY-stage/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.2	12-30 20:01	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew/full/🧰️framework/🛍️products	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.2	12-30 03:13	/private/tmp/claude-501/s/214591160242/scratchpad/otf/root/🧰️framework/🛍️products	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.2	12-29 07:35	/Users/ueli/.l/3f08/warm-0/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-30 20:21	/Users/ueli/.l/oc-anew/pool-0/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-28 05:46	/private/tmp/claude-501/s/543783218155/scratchpad/g2c/v/🧰️framework/🛍️products	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.2	12-27 05:56	/Users/ueli/.l/3f08/st-agent-94cfa6/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-27 07:12	/Users/ueli/.l/3f08/st-agent-a90850/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-27 05:39	/Users/ueli/.l/3f08/st-agent-f1747c/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-27 06:29	/Users/ueli/.l/3f08/st-agent-9fdebe/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-27 05:46	/Users/ueli/.l/3f08/st-agent-966ab5/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-27 06:49	/Users/ueli/.l/3f08/st-agent-df8a70/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-27 05:42	/Users/ueli/.l/3f08/st-agent-6609d1/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 23:36	/Users/ueli/.l/3f08/st-agent-672133/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-27 02:33	/Users/ueli/.l/3f08/st-agent-0930a1/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 10:41	/Users/ueli/.l/3f08/st-agent-29cbab/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 22:56	/Users/ueli/.l/3f08/st-agent-a919d8/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 17:54	/Users/ueli/.l/3f08/st-agent-75e8be/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 19:13	/Users/ueli/.l/3f08/st-agent-df5d29/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 19:43	/Users/ueli/.l/3f08/st-agent-6c68bf/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 22:08	/Users/ueli/.l/3f08/st-agent-a5db86/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 19:27	/Users/ueli/.l/3f08/st-agent-6a875b/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 18:44	/Users/ueli/.l/3f08/st-agent-362ec0/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 17:28	/Users/ueli/.l/3f08/st-agent-a44edd/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-26 06:59	/Users/ueli/.local/share/semio/crates-proof-src/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+3.2	12-26 08:16	/Users/ueli/.l/3f08/st-agent-14aee6/🧰️framework/🛍️products	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+3.2	12-22 22:46	/Users/ueli/.l/3f08/warm-2/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-22 22:47	/Users/ueli/.l/3f08/warm-3/🧰️framework/🛍️products	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+3.2	12-30 18:03	/private/tmp/claude-501/s/988165148325/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.2	12-30 17:32	/private/tmp/claude-501/s/988165148325	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.2	12-30 19:21	/Users/ueli/.local/share/semio/bounded-mirrors/mcp-light-front-r2-stage/🧰️framework/🛍️products	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+3.1	12-30 18:03	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.1	12-30 19:54	/private/tmp/claude-501/s/973194123562/scratchpad/native-4	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.1	12-30 20:01	/private/tmp/claude-501/s/973194123562/scratchpad/native-6	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.1	12-30 20:15	/private/tmp/claude-501/s/973194123562/scratchpad/native-7	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.1	12-30 19:50	/private/tmp/claude-501/s/973194123562/scratchpad/native-3	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.1	12-27 03:32	/Users/Shared/semio-store/v1/snapshots/g1-m11	repo fleet	not identically	none seen	b	worker snapshots
+3.1	12-13 08:17	/Users/Shared/semio-store/sourcing-recovery-01a26856	repo fleet	unknown	none seen	b	machine folder or recovery image beside the store; not read
+3.1	12-14 00:10	/Users/Shared/semio-store/sourcing-recovery-01a26856/dependencies-state.sparsebundle	repo fleet	unknown	none seen	b	machine folder or recovery image beside the store; not read
+3.1	12-14 03:27	/Users/Shared/semio-store/sourcing-recovery-01a26856/dependencies-state.sparsebundle/bands	repo fleet	unknown	none seen	b	machine folder or recovery image beside the store; not read
+3.1	12-27 03:32	/Users/Shared/semio-store/v1/snapshots/g1-m10	repo fleet	not identically	none seen	b	worker snapshots
+3.1	12-24 05:29	/Users/ueli/.l/3f08/c/52b7fba49610	repo	unknown	none seen	b	per-lane tree (purpose not read)
+3.1	12-30 22:20	/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+3.1	12-30 15:29	/Users/ueli/.l/3f08/s/main/🧰️framework/🛍️products	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+3.0	12-22 08:23	/Users/ueli/.local/share/semio/round11/evidence/root-94529badc403	agents on this hub	no or not proven	none seen	b	evidence of round 11
+3.0	12-22 07:59	/Users/ueli/.l/3f08/c/94529badc403	repo	unknown	none seen	b	per-lane tree (purpose not read)
+3.0	12-22 06:55	/Users/ueli/.l/3f08/c/0c1d87b22097	repo	unknown	none seen	b	per-lane tree (purpose not read)
+3.0	12-30 18:02	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native/memory/base	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.0	12-30 18:01	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native/memory	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+3.0	12-30 18:03	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native/memory/base/measure	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.9	12-21 14:55	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11	agents and devs	no	none seen	b	ticket records: scripts, reports, inputs
+2.9	12-27 05:20	/Users/ueli/.l/3f08/pool-1/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-29 06:42	/Users/ueli/.l/3f08/pool-3/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-29 09:29	/Users/ueli/.l/3f08/pool-2/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-27 05:20	/Users/ueli/.l/3f08/pool-0/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-31 00:37	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck/live/🧰️framework/🛍️products/💻️os	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.9	12-30 20:26	/Users/ueli/.local/share/semio/bounded-mirrors/rust-partition-birth-stage/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.9	12-30 20:18	/Users/ueli/.local/share/semio/bounded-mirrors/types7-interrupted-verification-is-recovered-stage/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.9	12-30 20:15	/Users/ueli/.local/share/semio/bounded-mirrors/relay-books-and-archive-is-bounded-stage/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.9	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41/leankeep/mirror/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+2.9	12-30 20:13	/Users/ueli/.local/share/semio/bounded-mirrors/gate-chain-a-joined-CHECK-ONLY-stage/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.9	12-30 20:05	/Users/ueli/.local/share/semio/bounded-mirrors/one-pack-is-checksummed-red-stage/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.9	12-31 01:47	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew/full/🧰️framework/🛍️products/💻️os	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.9	12-30 20:21	/Users/ueli/.l/oc-anew/pool-0/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-30 03:12	/private/tmp/claude-501/s/214591160242/scratchpad/otf/root/🧰️framework/🛍️products/💻️os	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.9	12-31 15:04	/Users/ueli/.l/3f08/pool-1/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-29 07:35	/Users/ueli/.l/3f08/warm-0/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-31 05:18	/Users/ueli/.l/3f08/pool-3/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-31 00:42	/Users/ueli/.l/3f08/pool-2/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-31 00:06	/Users/ueli/.l/3f08/pool-0/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.9	12-31 00:37	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck/live/🧰️framework/🛍️products/💻️os/🔨️modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.9	12-30 19:41	/Users/ueli/.local/share/semio/bounded-mirrors/mcp-light-front-r2-stage/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.8	12-30 19:43	/Users/ueli/.local/share/semio/bounded-mirrors/mcp-light-front-r2-stage/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.8	12-30 20:27	/Users/ueli/.local/share/semio/bounded-mirrors/rust-partition-birth-stage/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.8	12-30 20:18	/Users/ueli/.local/share/semio/bounded-mirrors/types7-interrupted-verification-is-recovered-stage/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.8	12-30 20:15	/Users/ueli/.local/share/semio/bounded-mirrors/relay-books-and-archive-is-bounded-stage/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.8	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41/leankeep/mirror/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+2.8	12-30 20:13	/Users/ueli/.local/share/semio/bounded-mirrors/gate-chain-a-joined-CHECK-ONLY-stage/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.8	12-30 20:05	/Users/ueli/.local/share/semio/bounded-mirrors/one-pack-is-checksummed-red-stage/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.8	12-31 01:46	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew/full/🧰️framework/🛍️products/💻️os/🔨️modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.8	12-30 20:21	/Users/ueli/.l/oc-anew/pool-0/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.8	12-29 01:04	/private/tmp/claude-501/s/543783218155/scratchpad/g2c/v/🧰️framework/🛍️products/💻️os	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.8	12-30 03:12	/private/tmp/claude-501/s/214591160242/scratchpad/otf/root/🧰️framework/🛍️products/💻️os/🔨️modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.8	12-27 05:55	/Users/ueli/.l/3f08/st-agent-94cfa6/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 07:11	/Users/ueli/.l/3f08/st-agent-a90850/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 05:32	/Users/ueli/.l/3f08/st-agent-f1747c/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 06:48	/Users/ueli/.l/3f08/st-agent-df8a70/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 06:28	/Users/ueli/.l/3f08/st-agent-9fdebe/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 05:45	/Users/ueli/.l/3f08/st-agent-966ab5/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 05:38	/Users/ueli/.l/3f08/st-agent-6609d1/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-29 07:35	/Users/ueli/.l/3f08/warm-0/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.8	12-27 02:32	/Users/ueli/.l/3f08/st-agent-0930a1/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 10:40	/Users/ueli/.l/3f08/st-agent-29cbab/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 23:36	/Users/ueli/.l/3f08/st-agent-672133/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 22:56	/Users/ueli/.l/3f08/st-agent-a919d8/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 22:07	/Users/ueli/.l/3f08/st-agent-a5db86/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 19:42	/Users/ueli/.l/3f08/st-agent-6c68bf/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 17:54	/Users/ueli/.l/3f08/st-agent-75e8be/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 19:26	/Users/ueli/.l/3f08/st-agent-6a875b/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 19:12	/Users/ueli/.l/3f08/st-agent-df5d29/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 18:44	/Users/ueli/.l/3f08/st-agent-362ec0/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 17:28	/Users/ueli/.l/3f08/st-agent-a44edd/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 08:15	/Users/ueli/.l/3f08/st-agent-14aee6/🧰️framework/🛍️products/💻️os	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 06:59	/Users/ueli/.local/share/semio/crates-proof-src/🧰️framework/🛍️products/💻️os	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+2.8	12-29 01:03	/private/tmp/claude-501/s/543783218155/scratchpad/g2c/v/🧰️framework/🛍️products/💻️os/🔨️modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.8	12-27 05:55	/Users/ueli/.l/3f08/st-agent-94cfa6/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 07:11	/Users/ueli/.l/3f08/st-agent-a90850/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 05:32	/Users/ueli/.l/3f08/st-agent-f1747c/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 06:48	/Users/ueli/.l/3f08/st-agent-df8a70/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 06:28	/Users/ueli/.l/3f08/st-agent-9fdebe/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 05:45	/Users/ueli/.l/3f08/st-agent-966ab5/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 05:38	/Users/ueli/.l/3f08/st-agent-6609d1/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-22 22:44	/Users/ueli/.l/3f08/warm-2/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.8	12-27 03:41	/Users/ueli/.l/3f08/st-agent-0930a1/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-27 03:48	/Users/ueli/.l/3f08/st-agent-29cbab/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 23:36	/Users/ueli/.l/3f08/st-agent-672133/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 22:56	/Users/ueli/.l/3f08/st-agent-a919d8/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 22:07	/Users/ueli/.l/3f08/st-agent-a5db86/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 19:42	/Users/ueli/.l/3f08/st-agent-6c68bf/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 19:37	/Users/ueli/.l/3f08/st-agent-75e8be/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 19:26	/Users/ueli/.l/3f08/st-agent-6a875b/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 19:12	/Users/ueli/.l/3f08/st-agent-df5d29/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 18:44	/Users/ueli/.l/3f08/st-agent-362ec0/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 17:28	/Users/ueli/.l/3f08/st-agent-a44edd/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 08:15	/Users/ueli/.l/3f08/st-agent-14aee6/🧰️framework/🛍️products/💻️os/🔨️modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.8	12-26 06:59	/Users/ueli/.local/share/semio/crates-proof-src/🧰️framework/🛍️products/💻️os/🔨️modules	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+2.8	12-22 22:45	/Users/ueli/.l/3f08/warm-3/🧰️framework/🛍️products/💻️os	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.8	12-23 10:24	/Users/ueli/.l/3f08/warm-2/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.8	12-22 22:45	/Users/ueli/.l/3f08/warm-3/🧰️framework/🛍️products/💻️os/🔨️modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.8	12-22 15:37	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+2.7	12-23 20:30	/Users/Shared/semio-store/v1/snapshots/g1-m20	repo fleet	not identically	none seen	b	worker snapshots
+2.7	12-30 22:20	/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/💻️os	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+2.7	12-30 15:30	/Users/ueli/.l/3f08/s/main/🧰️framework/🛍️products/💻️os	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+2.7	12-30 17:52	/Users/ueli/.local/share/semio/git-measure/copy.git/cursor	agents on this hub	no or not proven	none seen	b	copy of a .git made for a measurement; objects not compared with the repo
+2.7	12-30 17:52	/Users/ueli/.local/share/semio/git-measure/copy.git/cursor/crepe	agents on this hub	no or not proven	none seen	b	copy of a .git made for a measurement; objects not compared with the repo
+2.7	11-30 13:26	/Users/ueli/.local/share/semio/git-measure/copy.git/cursor/crepe/a849835cc0c7cc2d9bd40783d9a7870efcf8120f	agents on this hub	no or not proven	none seen	b	copy of a .git made for a measurement; objects not compared with the repo
+2.7	12-31 14:31	/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/💻️os/🔨️modules	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+2.7	12-31 14:30	/Users/ueli/.l/3f08/s/main/🧰️framework/🛍️products/💻️os/🔨️modules	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+2.7	12-31 15:04	/Users/ueli/.l/3f08/pool-1/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.7	12-31 05:20	/Users/ueli/.l/3f08/pool-3/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.7	12-31 01:46	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew/full/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.7	12-31 00:36	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck/live/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.7	12-30 21:37	/Users/ueli/.l/3f08/pool-2/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.7	12-30 20:51	/Users/ueli/.l/3f08/pool-0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.7	12-30 20:27	/Users/ueli/.local/share/semio/bounded-mirrors/rust-partition-birth-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.7	12-30 20:18	/Users/ueli/.local/share/semio/bounded-mirrors/types7-interrupted-verification-is-recovered-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.7	12-30 20:15	/Users/ueli/.local/share/semio/bounded-mirrors/relay-books-and-archive-is-bounded-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.7	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41/leankeep/mirror/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+2.7	12-30 20:13	/Users/ueli/.local/share/semio/bounded-mirrors/gate-chain-a-joined-CHECK-ONLY-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.7	12-30 20:05	/Users/ueli/.local/share/semio/bounded-mirrors/one-pack-is-checksummed-red-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.7	12-30 20:21	/Users/ueli/.l/oc-anew/pool-0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.7	12-30 19:43	/Users/ueli/.local/share/semio/bounded-mirrors/mcp-light-front-r2-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+2.7	12-30 03:11	/private/tmp/claude-501/s/214591160242/scratchpad/otf/root/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.7	12-29 07:35	/Users/ueli/.l/3f08/warm-0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.7	12-29 01:03	/private/tmp/claude-501/s/543783218155/scratchpad/g2c/v/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.7	12-27 07:50	/Users/ueli/.l/3f08/st-agent-94cfa6/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 07:42	/Users/ueli/.l/3f08/st-agent-a90850/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 07:41	/Users/ueli/.l/3f08/st-agent-f1747c/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 06:47	/Users/ueli/.l/3f08/st-agent-df8a70/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 06:48	/Users/ueli/.l/3f08/st-agent-9fdebe/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 06:15	/Users/ueli/.l/3f08/st-agent-966ab5/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 05:34	/Users/ueli/.l/3f08/st-agent-6609d1/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 00:23	/Users/ueli/.l/3f08/st-agent-672133/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 04:11	/Users/ueli/.l/3f08/st-agent-0930a1/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-27 03:48	/Users/ueli/.l/3f08/st-agent-29cbab/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 22:55	/Users/ueli/.l/3f08/st-agent-a919d8/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 22:06	/Users/ueli/.l/3f08/st-agent-a5db86/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 19:59	/Users/ueli/.l/3f08/st-agent-6c68bf/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 19:37	/Users/ueli/.l/3f08/st-agent-75e8be/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 19:26	/Users/ueli/.l/3f08/st-agent-6a875b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 19:12	/Users/ueli/.l/3f08/st-agent-df5d29/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 18:43	/Users/ueli/.l/3f08/st-agent-362ec0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 17:40	/Users/ueli/.l/3f08/st-agent-a44edd/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 08:14	/Users/ueli/.l/3f08/st-agent-14aee6/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.7	12-26 07:00	/Users/ueli/.local/share/semio/crates-proof-src/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+2.7	12-22 22:44	/Users/ueli/.l/3f08/warm-3/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.7	12-22 22:44	/Users/ueli/.l/3f08/warm-2/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.5	12-27 07:52	/Users/ueli/.l/3f08/st-agent-94cfa6/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 07:45	/Users/ueli/.l/3f08/st-agent-a90850/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 07:44	/Users/ueli/.l/3f08/st-agent-f1747c/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 07:27	/Users/ueli/.l/3f08/st-agent-df8a70/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 06:50	/Users/ueli/.l/3f08/st-agent-9fdebe/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 06:17	/Users/ueli/.l/3f08/st-agent-6609d1/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 06:17	/Users/ueli/.l/3f08/st-agent-966ab5/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 04:21	/Users/ueli/.l/3f08/st-agent-0930a1/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 03:58	/Users/ueli/.l/3f08/st-agent-29cbab/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 00:27	/Users/ueli/.l/3f08/st-agent-672133/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 23:05	/Users/ueli/.l/3f08/st-agent-a919d8/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 22:19	/Users/ueli/.l/3f08/st-agent-a5db86/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 20:04	/Users/ueli/.l/3f08/st-agent-6c68bf/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 19:42	/Users/ueli/.l/3f08/st-agent-75e8be/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 19:38	/Users/ueli/.l/3f08/st-agent-6a875b/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 19:20	/Users/ueli/.l/3f08/st-agent-df5d29/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 19:02	/Users/ueli/.l/3f08/st-agent-362ec0/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 17:44	/Users/ueli/.l/3f08/st-agent-a44edd/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-26 08:28	/Users/ueli/.l/3f08/st-agent-14aee6/.🧬semio	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+2.5	12-27 11:58	/Users/ueli/.local/share/semio/lost-all-2026-12-26	agents on this hub	no or not proven	none seen	b	kept after a loss
+2.5	12-31 02:04	/Users/ueli/.local/share/semio/capacity-run-trial-2128	agents on this hub	no or not proven	none seen	b	trial mirror
+2.5	12-31 14:31	/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+2.5	12-31 14:30	/Users/ueli/.l/3f08/s/main/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+2.5	12-28 03:33	/Users/Shared/semio-store/v1/snapshots/g1-m18	repo fleet	not identically	none seen	b	worker snapshots
+2.5	12-28 03:33	/Users/Shared/semio-store/v1/snapshots/g1-m16	repo fleet	not identically	none seen	b	worker snapshots
+2.4	12-31 05:27	/Users/ueli/.l/3f08/pool-3.real	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+2.4	12-31 17:57	/Users/ueli/Documents/semio/.cache/b/t	repo, bun, cargo	yes, rebuilt or downloaded	bun:1220, bun:1225, bun:172 +12	held	dependency, tool and build caches of this checkout
+2.4	12-31 12:47	/Users/ueli/Documents/semio/.cache/b/t/m	repo, bun, cargo	yes, rebuilt or downloaded	bun:1220, bun:1225, bun:172 +12	held	dependency, tool and build caches of this checkout
+2.3	12-28 12:52	/Users/Shared/semio-store/v1/fleet/fetch	repo fleet	partly	none seen	b	fleet install and fetch data
+2.3	12-22 11:26	/Users/ueli/.local/share/semio/next-install/sim-a/base/gitdir/cursor/crepe	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+2.3	12-22 11:26	/Users/ueli/.local/share/semio/next-install/sim-a/base/gitdir/cursor	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+2.2	12-28 03:33	/Users/Shared/semio-store/v1/snapshots/g1-m21	repo fleet	not identically	none seen	b	worker snapshots
+2.2	12-30 22:41	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m	agents on this hub	no or not proven	none seen	b	trial mirror
+2.2	11-12 04:35	/Users/ueli/.local/share/semio/next-install/sim-a/base/gitdir/cursor/crepe/10864fdee8eb78a6c81aa3a4f7c83c74abfeac51	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+2.1	12-30 06:49	/Users/Shared/semio-store/mit-bestand-machine	repo fleet	unknown	none seen	b	machine folder or recovery image beside the store; not read
+2.1	12-18 22:20	/Users/ueli/.l/3f08/x	an agent, by hand	unknown	2 mounted volume(s)	b	hand-named trial tree (oc-anew, lay-trial, lp-116a, fl-day)
+2.1	12-30 20:25	/private/tmp/claude-501/s/973194123562/scratchpad/native-9	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.1	12-30 20:21	/private/tmp/claude-501/s/973194123562/scratchpad/native-8	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.1	12-31 14:03	/Users/ueli/.l/3f08/x/p-16c1dec9	an agent, by hand	unknown	1 mounted volume(s)	b	hand-named trial tree (oc-anew, lay-trial, lp-116a, fl-day)
+2.0	12-31 04:15	/private/tmp/claude-501/s/669917017048/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.0	12-31 04:07	/private/tmp/claude-501/s/669917017048	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+2.0	12-22 08:35	/Users/ueli/.local/share/semio/round11/evidence/lane-qf9dfa6	agents on this hub	no or not proven	none seen	b	evidence of round 11
+2.0	12-29 06:25	/Users/ueli/.local/share/semio/rce-logs/20261228/apfs-1	agents on this hub	no or not proven	none seen	b	measurement logs and bytes of remote execution; cannot be reproduced identically
+2.0	12-31 14:30	/private/tmp/claude-501/-Users-ueli-Documents-semio	Claude sessions	not proven	zsh:2412, claude:21109, sleep:10151 +45	b	scratchpad of a Claude session; may hold texts
+1.9	12-30 20:24	/private/tmp/wpxpm3pyov	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.9	12-30 20:24	/private/tmp/wpr52ymnku	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.9	12-26 03:33	/Users/Shared/semio-store/v1/snapshots/g1-m22	repo fleet	not identically	none seen	b	worker snapshots
+1.9	12-27 07:31	/Users/ueli/.l/3f08/st-agent-a90850/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-27 07:01	/Users/ueli/.l/3f08/st-agent-df8a70/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-27 06:43	/Users/ueli/.l/3f08/st-agent-9fdebe/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-27 06:17	/Users/ueli/.l/3f08/st-agent-6609d1/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-27 06:16	/Users/ueli/.l/3f08/st-agent-f1747c/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-27 06:15	/Users/ueli/.l/3f08/st-agent-94cfa6/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-27 06:06	/Users/ueli/.l/3f08/st-agent-966ab5/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-27 03:00	/Users/ueli/.l/3f08/st-agent-0930a1/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 23:47	/Users/ueli/.l/3f08/st-agent-672133/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 23:05	/Users/ueli/.l/3f08/st-agent-a919d8/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 22:19	/Users/ueli/.l/3f08/st-agent-a5db86/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 19:54	/Users/ueli/.l/3f08/st-agent-6c68bf/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 19:38	/Users/ueli/.l/3f08/st-agent-6a875b/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 19:20	/Users/ueli/.l/3f08/st-agent-df5d29/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 18:54	/Users/ueli/.l/3f08/st-agent-362ec0/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 18:03	/Users/ueli/.l/3f08/st-agent-75e8be/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 17:37	/Users/ueli/.l/3f08/st-agent-a44edd/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 10:51	/Users/ueli/.l/3f08/st-agent-29cbab/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-26 08:28	/Users/ueli/.l/3f08/st-agent-14aee6/.🧬semio/🌐hub	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.9	12-22 08:35	/Users/ueli/.local/share/semio/round11/evidence/lane-qf9dfa6/release/build	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.9	12-22 08:35	/Users/ueli/.local/share/semio/round11/evidence/lane-qf9dfa6/release	agents on this hub	no or not proven	none seen	b	evidence of round 11
+1.9	12-25 03:33	/Users/Shared/semio-store/v1/snapshots/g1-m13	repo fleet	not identically	none seen	b	worker snapshots
+1.9	12-31 07:48	/Users/ueli/.l/3f08/s/repo/✏️s	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.9	12-31 07:48	/Users/ueli/.l/3f08/s/main/✏️s	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.8	12-30 18:38	/private/tmp/wparl_i7oe	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	12-30 18:14	/private/tmp/wpx0xnncy8	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	01-01 01:00	/private/tmp/wpck52rlxn	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	12-30 18:38	/private/tmp/wparl_i7oe/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	12-30 18:14	/private/tmp/wpx0xnncy8/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	12-30 20:23	/private/tmp/wpr52ymnku/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	01-01 01:00	/private/tmp/wpck52rlxn/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	12-30 20:21	/private/tmp/wpxpm3pyov/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.8	12-29 07:36	/Users/ueli/.l/3f08/warm-0/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.8	12-31 03:24	/Users/ueli/.l/3f08/pool-0/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.8	12-30 22:20	/Users/ueli/.l/3f08/s/repo/🎓️teaching	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.8	12-30 15:29	/Users/ueli/.l/3f08/s/main/🎓️teaching	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.8	12-30 18:03	/private/tmp/claude-501/-Users-ueli-Documents-semio/34900638-117f-43a6-9e2e-423ee187f452/tasks	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.8	12-30 18:01	/private/tmp/claude-501/-Users-ueli-Documents-semio/34900638-117f-43a6-9e2e-423ee187f452	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.8	12-30 20:30	/private/tmp/claude-501/s/613671083556/scratchpad/mine	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.8	12-30 22:20	/Users/ueli/.l/3f08/s/repo/🎓️teaching/🏛️architecture	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.8	12-30 15:30	/Users/ueli/.l/3f08/s/main/🎓️teaching/🏛️architecture	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.8	12-21 13:40	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08	agents and devs	no	none seen	b	ticket records: scripts, reports, inputs
+1.8	12-26 22:26	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server/v1/.meta/main	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+1.8	12-19 02:06	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server/v1/.meta	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+1.8	12-27 06:00	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server/v1/.meta/main/ac	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+1.8	12-30 04:53	/Users/ueli/.local/share/semio/unsealed-2026-12-29	agents on this hub	no or not proven	none seen	b	unsealed texts kept
+1.8	12-31 01:54	/private/tmp/claude-501/s/669917017048/scratchpad/op	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.8	12-23 10:26	/Users/ueli/.l/3f08/warm-2/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.8	12-22 15:37	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.7	12-21 03:39	/Users/Shared/semio-store/v1/snapshots/g1-m12	repo fleet	not identically	none seen	b	worker snapshots
+1.7	12-31 00:36	/private/tmp/claude-501/s/249964323991/scratchpad/selfcheck/live/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.7	12-30 22:20	/Users/ueli/.l/3f08/s/repo/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-30 20:27	/Users/ueli/.local/share/semio/bounded-mirrors/rust-partition-birth-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+1.7	12-30 20:21	/Users/ueli/.l/oc-anew/pool-0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-30 20:18	/Users/ueli/.local/share/semio/bounded-mirrors/types7-interrupted-verification-is-recovered-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+1.7	12-30 20:15	/Users/ueli/.local/share/semio/bounded-mirrors/relay-books-and-archive-is-bounded-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+1.7	12-30 20:14	/Users/ueli/.local/share/semio/trial-59-41/leankeep/mirror/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	trial mirror; not compared
+1.7	12-30 20:13	/Users/ueli/.local/share/semio/bounded-mirrors/gate-chain-a-joined-CHECK-ONLY-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+1.7	12-30 20:05	/Users/ueli/.local/share/semio/bounded-mirrors/one-pack-is-checksummed-red-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+1.7	12-30 20:01	/private/tmp/claude-501/s/613671083556/scratchpad/oc-anew/full/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.7	12-30 19:43	/Users/ueli/.local/share/semio/bounded-mirrors/mcp-light-front-r2-stage/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	full mirrors (live plus a stage) for bounded tests; not compared
+1.7	12-30 15:30	/Users/ueli/.l/3f08/s/main/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-30 03:11	/private/tmp/claude-501/s/214591160242/scratchpad/otf/root/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.7	12-29 09:29	/Users/ueli/.l/3f08/pool-2/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-29 07:35	/Users/ueli/.l/3f08/warm-0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-29 06:42	/Users/ueli/.l/3f08/pool-3/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-28 05:46	/private/tmp/claude-501/s/543783218155/scratchpad/g2c/v/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.7	12-27 07:11	/Users/ueli/.l/3f08/st-agent-a90850/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-27 06:47	/Users/ueli/.l/3f08/st-agent-df8a70/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-27 06:27	/Users/ueli/.l/3f08/st-agent-9fdebe/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-27 05:54	/Users/ueli/.l/3f08/st-agent-94cfa6/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-27 05:43	/Users/ueli/.l/3f08/st-agent-966ab5/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-27 05:34	/Users/ueli/.l/3f08/st-agent-6609d1/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-27 05:29	/Users/ueli/.l/3f08/st-agent-f1747c/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-27 02:32	/Users/ueli/.l/3f08/st-agent-0930a1/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 23:36	/Users/ueli/.l/3f08/st-agent-672133/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 22:55	/Users/ueli/.l/3f08/st-agent-a919d8/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 22:06	/Users/ueli/.l/3f08/st-agent-a5db86/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 19:41	/Users/ueli/.l/3f08/st-agent-6c68bf/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 19:26	/Users/ueli/.l/3f08/st-agent-6a875b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 19:12	/Users/ueli/.l/3f08/st-agent-df5d29/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 18:43	/Users/ueli/.l/3f08/st-agent-362ec0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 17:53	/Users/ueli/.l/3f08/st-agent-75e8be/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 17:27	/Users/ueli/.l/3f08/st-agent-a44edd/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 10:40	/Users/ueli/.l/3f08/st-agent-29cbab/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 08:14	/Users/ueli/.l/3f08/st-agent-14aee6/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.7	12-26 06:59	/Users/ueli/.local/share/semio/crates-proof-src/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+1.7	12-22 22:44	/Users/ueli/.l/3f08/warm-3/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-22 22:44	/Users/ueli/.l/3f08/warm-2/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-06 15:49	/Users/ueli/.l/3f08/pool-1/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-06 15:49	/Users/ueli/.l/3f08/pool-0/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️plugin-modules	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-29 03:35	/Users/ueli/.local/share/semio/overlay-hand-edits-2026-12-29	agents on this hub	no or not proven	none seen	b	hand edits kept
+1.7	12-28 20:33	/Users/ueli/.local/share/semio/unreferenced-contents-2026-12-28	agents on this hub	no or not proven	none seen	b	contents nothing references; may be the only copy
+1.7	12-30 18:03	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native/memory/base/measure/🎓️teaching	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.7	12-31 14:32	/Users/ueli/.l/3f08/s/repo/✏️s/🔌️plugins	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-31 14:30	/Users/ueli/.l/3f08/s/main/✏️s/🔌️plugins	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-30 22:20	/Users/ueli/.l/3f08/s/repo/🎓️teaching/🏛️architecture/🧍️staffage	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-30 22:14	/Users/ueli/.l/3f08/s/main/🎓️teaching/🏛️architecture/🧍️staffage	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-31 03:53	/Users/ueli/.l/3f08/pool-0/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-30 18:03	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native/memory/base/measure/🎓️teaching/🏛️architecture	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.7	12-30 17:22	/Users/ueli/Documents/semio/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.7	12-29 07:34	/Users/ueli/.l/3f08/warm-0/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.7	12-31 14:32	/Users/ueli/.l/3f08/s/repo/🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-31 14:30	/Users/ueli/.l/3f08/s/main/🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog	repo snapshot	yes if not held (inferred)	none seen	b	shared sealed tree of the checkout
+1.7	12-29 14:06	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22	agents and devs	no	none seen	b	ticket records: scripts, reports, inputs
+1.6	12-30 21:51	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m/.cache	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.6	12-30 21:33	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m/.cache/b	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.6	12-30 21:33	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.6	12-30 21:33	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.6	12-30 21:31	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m/.cache/b/d/m/j	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.6	12-30 21:31	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m/.cache/b/d/m	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.6	12-30 21:31	/Users/ueli/.local/share/semio/capacity-run-trial-2128/m/.cache/b/d	bun, cargo, repo	yes	none seen	a	dependency or build output inside a trial folder
+1.6	12-30 20:22	/private/tmp/wpr52ymnku/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:22	/private/tmp/wpr52ymnku/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:22	/private/tmp/wpr52ymnku/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:22	/private/tmp/wpr52ymnku/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:22	/private/tmp/wpr52ymnku/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:22	/private/tmp/wpr52ymnku/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:22	/private/tmp/wpr52ymnku/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:21	/private/tmp/wpxpm3pyov/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:21	/private/tmp/wpxpm3pyov/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:21	/private/tmp/wpxpm3pyov/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:21	/private/tmp/wpxpm3pyov/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:21	/private/tmp/wpxpm3pyov/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:21	/private/tmp/wpxpm3pyov/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 20:21	/private/tmp/wpxpm3pyov/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:38	/private/tmp/wparl_i7oe/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:38	/private/tmp/wparl_i7oe/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:38	/private/tmp/wparl_i7oe/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:38	/private/tmp/wparl_i7oe/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:38	/private/tmp/wparl_i7oe/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:38	/private/tmp/wparl_i7oe/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:38	/private/tmp/wparl_i7oe/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:14	/private/tmp/wpx0xnncy8/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:14	/private/tmp/wpx0xnncy8/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:14	/private/tmp/wpx0xnncy8/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:14	/private/tmp/wpx0xnncy8/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:14	/private/tmp/wpx0xnncy8/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:14	/private/tmp/wpx0xnncy8/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:14	/private/tmp/wpx0xnncy8/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 15:46	/Users/ueli/Documents/semio/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.6	01-01 01:00	/private/tmp/wpck52rlxn/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	01-01 01:00	/private/tmp/wpck52rlxn/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	01-01 01:00	/private/tmp/wpck52rlxn/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	01-01 01:00	/private/tmp/wpck52rlxn/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	01-01 01:00	/private/tmp/wpck52rlxn/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	01-01 01:00	/private/tmp/wpck52rlxn/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	01-01 01:00	/private/tmp/wpck52rlxn/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-31 17:39	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17	agents and devs	no	none seen	b	ticket records: scripts, reports, inputs
+1.6	12-23 10:26	/Users/ueli/.l/3f08/warm-2/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.6	12-22 15:37	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.6	12-28 00:20	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home2	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.6	12-27 22:45	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home2/registry	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-31 15:07	/Users/ueli/.l/3f08/pool-1/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.6	12-31 05:27	/Users/ueli/.l/3f08/pool-3.real/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.6	12-31 03:46	/Users/ueli/.l/3f08/pool-2/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.6	12-30 20:22	/Users/ueli/.l/oc-anew/pool-0/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.6	12-31 18:55	/Users/Shared/semio-store/v1/blobs/8c	repo fleet	no	none seen	b	content store: the only copy of saves and snapshot contents may be here
+1.6	12-30 18:03	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native/memory/base/measure/🎓️teaching/🏛️architecture/🧍️staffage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.6	01-01 01:00	/private/tmp/wp_j0chs24	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.6	01-01 01:00	/private/tmp/wp_j0chs24/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.6	12-30 19:56	/private/tmp/claude-501/s/973194123562/scratchpad/native-5	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.6	12-28 00:21	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.6	12-27 21:50	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home/registry	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.6	12-30 18:03	/private/tmp/claude-501/s/988165148325/scratchpad/typecheck-native/memory/base/measure/🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.6	12-27 07:52	/Users/ueli/.l/3f08/st-agent-94cfa6/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 07:45	/Users/ueli/.l/3f08/st-agent-a90850/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 07:44	/Users/ueli/.l/3f08/st-agent-f1747c/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 07:18	/Users/ueli/.l/3f08/st-agent-df8a70/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 06:50	/Users/ueli/.l/3f08/st-agent-9fdebe/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 06:17	/Users/ueli/.l/3f08/st-agent-966ab5/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 06:17	/Users/ueli/.l/3f08/st-agent-6609d1/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 03:58	/Users/ueli/.l/3f08/st-agent-29cbab/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.6	12-27 04:21	/Users/ueli/.l/3f08/st-agent-0930a1/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-27 00:27	/Users/ueli/.l/3f08/st-agent-672133/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 22:19	/Users/ueli/.l/3f08/st-agent-a5db86/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 23:05	/Users/ueli/.l/3f08/st-agent-a919d8/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 20:04	/Users/ueli/.l/3f08/st-agent-6c68bf/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 19:42	/Users/ueli/.l/3f08/st-agent-75e8be/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 19:38	/Users/ueli/.l/3f08/st-agent-6a875b/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 19:20	/Users/ueli/.l/3f08/st-agent-df5d29/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 19:02	/Users/ueli/.l/3f08/st-agent-362ec0/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 17:44	/Users/ueli/.l/3f08/st-agent-a44edd/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-26 07:00	/Users/ueli/.local/share/semio/crates-proof-src/✏️s	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+1.5	12-26 08:28	/Users/ueli/.l/3f08/st-agent-14aee6/✏️s	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.5	12-24 08:25	/Users/ueli/.local/share/semio/save-roots-2026-12-23	agents on this hub	no or not proven	none seen	b	saved roots and blobs
+1.5	12-24 05:29	/Users/ueli/.l/3f08/c/52b7fba49610/✏️s	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.5	12-21 13:27	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS	agents and devs	no	none seen	b	ticket records: scripts, reports, inputs
+1.5	12-22 15:37	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.5	12-31 17:39	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE	agents and devs	no	none seen	b	ticket records: scripts, reports, inputs
+1.5	12-30 17:22	/Users/ueli/Documents/semio/.cache/b/d/m/j/916e99b15734187dd7ec	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.5	12-30 17:22	/Users/ueli/Documents/semio/.cache/b/d/m/j/058e19906583b01be92f	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.5	12-30 17:22	/Users/ueli/Documents/semio/.cache/b/d/m/j/19bb79bacb6f1920effc	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.5	12-30 17:22	/Users/ueli/Documents/semio/.cache/b/d/m/j/90c982f044753d6318d9	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.5	12-27 21:54	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home/registry/src/index.crates.io-1949cf8c6b5b557f	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.5	12-27 21:54	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home/registry/src	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.5	12-30 17:02	/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE/🗑️generated	agents	partly	none seen	b	generated output of a ticket that may still be open
+1.5	12-22 08:23	/Users/ueli/.local/share/semio/round11/evidence/root-94529badc403/✏️s	agents on this hub	no or not proven	none seen	b	evidence of round 11
+1.5	12-22 07:49	/Users/ueli/.l/3f08/c/94529badc403/✏️s	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.5	12-22 06:52	/Users/ueli/.l/3f08/c/0c1d87b22097/✏️s	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.5	12-31 15:07	/Users/ueli/.l/3f08/pool-1/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.5	12-31 02:24	/Users/ueli/.l/3f08/pool-3.real/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.5	12-30 15:18	/Users/ueli/.l/3f08/pool-2/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.5	12-30 20:22	/Users/ueli/.l/oc-anew/pool-0/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.4	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/🎓️teaching	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.4	12-24 05:29	/Users/ueli/.l/3f08/c/52b7fba49610/🧰️framework	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.4	12-20 03:44	/Users/Shared/semio-store/v1/snapshots/g1-m06	repo fleet	not identically	none seen	b	worker snapshots
+1.4	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/🎓️teaching/🏛️architecture	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.4	12-30 17:21	/Users/ueli/Documents/semio/.cache/b/d/m/j/916e99b15734187dd7ec/node_modules	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.4	12-30 17:20	/Users/ueli/Documents/semio/.cache/b/d/m/j/058e19906583b01be92f/node_modules	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.4	12-30 17:21	/Users/ueli/Documents/semio/.cache/b/d/m/j/90c982f044753d6318d9/node_modules	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.4	12-30 17:20	/Users/ueli/Documents/semio/.cache/b/d/m/j/19bb79bacb6f1920effc/node_modules	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.4	12-22 08:21	/Users/ueli/.local/share/semio/round11/evidence/root-94529badc403/🧰️framework	agents on this hub	no or not proven	none seen	b	evidence of round 11
+1.4	12-22 07:49	/Users/ueli/.l/3f08/c/94529badc403/🧰️framework	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.4	12-22 06:52	/Users/ueli/.l/3f08/c/0c1d87b22097/🧰️framework	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.4	12-24 08:25	/Users/ueli/.local/share/semio/save-roots-2026-12-23/blobs	agents on this hub	no or not proven	none seen	b	saved roots and blobs
+1.4	12-27 06:10	/Users/ueli/.l/3f08/st-agent-94cfa6/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 07:24	/Users/ueli/.l/3f08/st-agent-a90850/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 06:05	/Users/ueli/.l/3f08/st-agent-f1747c/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 06:57	/Users/ueli/.l/3f08/st-agent-df8a70/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 06:39	/Users/ueli/.l/3f08/st-agent-9fdebe/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 06:01	/Users/ueli/.l/3f08/st-agent-966ab5/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 06:07	/Users/ueli/.l/3f08/st-agent-6609d1/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 03:53	/Users/ueli/.l/3f08/st-agent-29cbab/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-27 02:53	/Users/ueli/.l/3f08/st-agent-0930a1/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 23:44	/Users/ueli/.l/3f08/st-agent-672133/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 22:15	/Users/ueli/.l/3f08/st-agent-a5db86/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 23:03	/Users/ueli/.l/3f08/st-agent-a919d8/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 19:50	/Users/ueli/.l/3f08/st-agent-6c68bf/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 19:35	/Users/ueli/.l/3f08/st-agent-6a875b/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 17:59	/Users/ueli/.l/3f08/st-agent-75e8be/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 19:18	/Users/ueli/.l/3f08/st-agent-df5d29/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 18:53	/Users/ueli/.l/3f08/st-agent-362ec0/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 07:00	/Users/ueli/.local/share/semio/crates-proof-src/✏️s/🔌️plugins	agents on this hub	no or not proven	none seen	b	source mirror for a proof; not compared
+1.4	12-26 17:41	/Users/ueli/.l/3f08/st-agent-a44edd/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	12-26 08:25	/Users/ueli/.l/3f08/st-agent-14aee6/✏️s/🔌️plugins	repo land overlay	the live part yes	none seen	b	work tree of a landing agent (copy of live plus its overlay); may hold its edits, not compared
+1.4	01-01 01:00	/private/tmp/wpprj2l57d	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.4	01-01 01:00	/private/tmp/wpprj2l57d/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.4	12-30 17:22	/Users/ueli/Documents/semio/.cache/b/d/m/j/eacccb02556f13dbe941	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.4	01-01 01:00	/private/tmp/wp_j0chs24/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	01-01 01:00	/private/tmp/wp_j0chs24/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	01-01 01:00	/private/tmp/wp_j0chs24/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	01-01 01:00	/private/tmp/wp_j0chs24/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	01-01 01:00	/private/tmp/wp_j0chs24/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	01-01 01:00	/private/tmp/wp_j0chs24/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	01-01 01:00	/private/tmp/wp_j0chs24/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	12-27 22:53	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home2/registry/src/index.crates.io-1949cf8c6b5b557f	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	12-27 22:53	/private/tmp/claude-501/s/790779856170/scratchpad/skel/home2/registry/src	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.4	12-24 05:29	/Users/ueli/.l/3f08/c/52b7fba49610/✏️s/🔌️plugins	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.4	12-30 17:21	/Users/ueli/Documents/semio/.cache/b/d/m/j/eacccb02556f13dbe941/node_modules	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.3	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/🎓️teaching/🏛️architecture/🧍️staffage	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.3	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/✏️s	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.3	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.3	12-22 08:23	/Users/ueli/.local/share/semio/round11/evidence/root-94529badc403/✏️s/🔌️plugins	agents on this hub	no or not proven	none seen	b	evidence of round 11
+1.3	12-22 07:49	/Users/ueli/.l/3f08/c/94529badc403/✏️s/🔌️plugins	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.3	12-22 06:52	/Users/ueli/.l/3f08/c/0c1d87b22097/✏️s/🔌️plugins	repo	unknown	none seen	b	per-lane tree (purpose not read)
+1.3	12-22 15:38	/Users/ueli/.local/share/semio/next-install/sim-a/final/base/tree/✏️s/🔌️plugins	agents on this hub	no or not proven	none seen	b	named by the coordinator: group b
+1.3	12-29 07:14	/Users/ueli/.local/share/semio/rce-logs/20261228/gap	agents on this hub	no or not proven	none seen	b	measurement logs and bytes of remote execution; cannot be reproduced identically
+1.3	12-30 04:53	/Users/ueli/.local/share/semio/unsealed-2026-12-29/texts	agents on this hub	no or not proven	none seen	b	unsealed texts kept
+1.3	12-29 05:12	/Users/ueli/.local/share/semio/rce-logs/20261228/bytes	agents on this hub	no or not proven	none seen	b	measurement logs and bytes of remote execution; cannot be reproduced identically
+1.3	12-22 22:51	/Users/ueli/.l/3f08/warm-3/✏️s	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.2	01-01 01:00	/private/tmp/wp90b0fi2o	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.2	01-01 01:00	/private/tmp/wp90b0fi2o/m	agents	yes apart from ask/verdict (inferred)	none seen	b	would-promote trial tree (ask.json, verdict.json, a mirror); mirror not compared
+1.2	12-27 10:39	/Users/ueli/Documents/semio/.cache/b/p	repo cache server	not identically	bun:14819	b	persisted build state (fleet cache server store)
+1.2	12-31 18:55	/Users/ueli/Documents/semio/.cache/b/p/m/fleet/cache-server	repo cache server	not identically	bun:14819	b	persisted build state (fleet cache server store)
+1.2	12-27 10:51	/Users/ueli/Documents/semio/.cache/b/p/m/fleet	repo cache server	not identically	bun:14819	b	persisted build state (fleet cache server store)
+1.2	12-27 10:39	/Users/ueli/Documents/semio/.cache/b/p/m	repo cache server	not identically	bun:14819	b	persisted build state (fleet cache server store)
+1.2	01-01 01:00	/private/tmp/wpprj2l57d/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.2	01-01 01:00	/private/tmp/wpprj2l57d/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.2	01-01 01:00	/private/tmp/wpprj2l57d/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.2	01-01 01:00	/private/tmp/wpprj2l57d/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.2	01-01 01:00	/private/tmp/wpprj2l57d/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.2	01-01 01:00	/private/tmp/wpprj2l57d/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.2	01-01 01:00	/private/tmp/wpprj2l57d/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.2	12-27 12:03	/Users/ueli/Documents/semio/.cache/b/d/m/python	repo, bun, cargo	yes, rebuilt or downloaded	none seen	NEVER	the dependencies every build and service of the hub loads: node_modules of the checkout is a link into it (corrected 19:00)
+1.2	12-30 18:01	/private/tmp/claude-501/s/471209934709/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.2	12-30 18:01	/private/tmp/claude-501/s/471209934709	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.2	12-31 18:54	/Users/Shared/semio-store/v1/blobs/af	repo fleet	no	none seen	b	content store: the only copy of saves and snapshot contents may be here
+1.2	12-21 03:39	/Users/Shared/semio-store/v1/snapshots/g1-m02	repo fleet	not identically	none seen	b	worker snapshots
+1.1	12-22 19:47	/Users/ueli/.local/share/semio/pack-starve	agents on this hub	no or not proven	none seen	b	workspace of a finished study; not compared
+1.1	12-22 19:44	/Users/ueli/.local/share/semio/pack-starve/ws	agents on this hub	no or not proven	none seen	b	workspace of a finished study; not compared
+1.1	12-22 18:17	/Users/ueli/.local/share/semio/pack-starve/ws/🧰️framework	agents on this hub	no or not proven	none seen	b	workspace of a finished study; not compared
+1.1	12-22 22:51	/Users/ueli/.l/3f08/warm-3/✏️s/🔌️plugins	repo pool	the live part yes	none seen	b	pool work tree; may hold a stage that is being tried
+1.1	12-22 19:11	/Users/ueli/.local/share/semio/pack-starve/ws/🧰️framework/🔨️modules	agents on this hub	no or not proven	none seen	b	workspace of a finished study; not compared
+1.1	12-31 18:56	/Users/Shared/semio-store/v1/origins	repo fleet	no	bun:98317	b	journals of the machines
+1.1	12-30 23:23	/private/tmp/claude-501/s/669917017048/scratchpad/op/tree	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.1	12-30 17:58	/private/tmp/claude-501/s/090709923352/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.1	12-30 17:53	/private/tmp/claude-501/s/090709923352	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.1	12-26 23:17	/Users/ueli/.local/share/semio/lost-cache-index-2026-12-27/p-stranded-1798346947010/fleet/cache-server/mirror	agents on this hub	no or not proven	none seen	b	stranded cache-server data kept after a loss
+1.1	12-28 07:05	/private/tmp/claude-501/s/123895418084/scratchpad/mcp	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:23	/private/tmp/claude-501/s/973194123562/scratchpad/native-9/a-service-grant-names-its-standing-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:23	/private/tmp/claude-501/s/973194123562/scratchpad/native-9/native-trial-control-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:01	/private/tmp/claude-501/s/973194123562/scratchpad/native-4/native-trial-control-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:01	/private/tmp/claude-501/s/973194123562/scratchpad/native-4/native-trial-policy-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:03	/private/tmp/claude-501/s/973194123562/scratchpad/native-6/native-trial-registry-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 19:52	/private/tmp/claude-501/s/973194123562/scratchpad/native-4/native-trial-registry-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:02	/private/tmp/claude-501/s/973194123562/scratchpad/native-6/native-trial-policy-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:02	/private/tmp/claude-501/s/973194123562/scratchpad/native-6/native-trial-control-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:19	/private/tmp/claude-501/s/973194123562/scratchpad/native-8/native-trial2-base-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:19	/private/tmp/claude-501/s/973194123562/scratchpad/native-8/native-trial2-scheduler-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:13	/private/tmp/claude-501/s/973194123562/scratchpad/native-7/native-trial2-scheduler-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:13	/private/tmp/claude-501/s/973194123562/scratchpad/native-7/native-trial2-base-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:13	/private/tmp/claude-501/s/973194123562/scratchpad/native-7/native-trial2-cas-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 19:48	/private/tmp/claude-501/s/973194123562/scratchpad/native-3/native-trial-registry-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 19:48	/private/tmp/claude-501/s/973194123562/scratchpad/native-3/native-trial-policy-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 19:48	/private/tmp/claude-501/s/973194123562/scratchpad/native-3/native-trial-control-CHECK-ONLY-stage	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-30 20:01	/private/tmp/claude-501/s/973194123562/scratchpad/native-4/native-trial-policy-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:01	/private/tmp/claude-501/s/973194123562/scratchpad/native-4/native-trial-control-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 19:48	/private/tmp/claude-501/s/973194123562/scratchpad/native-3/native-trial-registry-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 19:48	/private/tmp/claude-501/s/973194123562/scratchpad/native-3/native-trial-policy-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 19:48	/private/tmp/claude-501/s/973194123562/scratchpad/native-3/native-trial-control-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:23	/private/tmp/claude-501/s/973194123562/scratchpad/native-9/native-trial-control-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:23	/private/tmp/claude-501/s/973194123562/scratchpad/native-9/a-service-grant-names-its-standing-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 19:53	/private/tmp/claude-501/s/973194123562/scratchpad/native-4/native-trial-registry-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:19	/private/tmp/claude-501/s/973194123562/scratchpad/native-8/native-trial2-base-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:19	/private/tmp/claude-501/s/973194123562/scratchpad/native-8/native-trial2-scheduler-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:13	/private/tmp/claude-501/s/973194123562/scratchpad/native-7/native-trial2-scheduler-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:03	/private/tmp/claude-501/s/973194123562/scratchpad/native-6/native-trial-control-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:03	/private/tmp/claude-501/s/973194123562/scratchpad/native-6/native-trial-policy-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:13	/private/tmp/claude-501/s/973194123562/scratchpad/native-7/native-trial2-base-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:13	/private/tmp/claude-501/s/973194123562/scratchpad/native-7/native-trial2-cas-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-30 20:03	/private/tmp/claude-501/s/973194123562/scratchpad/native-6/native-trial-registry-CHECK-ONLY-stage/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	12-31 18:36	/private/tmp/claude-501/s/721204036117/scratchpad	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	12-31 18:24	/private/tmp/claude-501/s/721204036117	Claude sessions	not proven	none seen	b	scratchpad of a Claude session; may hold texts
+1.0	01-01 01:00	/private/tmp/wp90b0fi2o/m/.cache/b/d/m/j/031f90bc45d3b2ee5558/node_modules	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	01-01 01:00	/private/tmp/wp90b0fi2o/m/.cache/b/d/m/j/031f90bc45d3b2ee5558	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	01-01 01:00	/private/tmp/wp90b0fi2o/m/.cache/b/d/m/j	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	01-01 01:00	/private/tmp/wp90b0fi2o/m/.cache/b/d/m	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	01-01 01:00	/private/tmp/wp90b0fi2o/m/.cache/b/d	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	01-01 01:00	/private/tmp/wp90b0fi2o/m/.cache/b	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+1.0	01-01 01:00	/private/tmp/wp90b0fi2o/m/.cache	repo test and trial runs	yes	none seen	a	dependency or build cache inside a temporary tree
+43.8	12-30 17:55	/Users/Shared/semio-code-aside-2026-12-30	an agent	no	none seen	b	PARTIAL: 807 of about 2,719 entries, du ended 19:12

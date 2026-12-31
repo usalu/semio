@@ -104,6 +104,24 @@ fn created_entities_take_the_first_unused_numbered_id() {
 }
 
 #[test]
+fn localized_vectors_patch_the_exact_values() {
+    use protocol::ColdMutation as _;
+    for row in law()["vectors"].as_array().unwrap() {
+        let field = text(&row["field"]);
+        let base = document();
+        let result = patch(&base, "grip", "g0", &field, &text(&row["text"]));
+        if row["expected"].is_null() {
+            assert_eq!(result.err(), Some(REFUSAL_INVALID_VALUE), "{row}");
+        } else {
+            let after = result.unwrap().iter().fold(base, |base, mutation| protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).unwrap());
+            let grip = after.grips.iter().find(|grip| grip.id == "g0").unwrap();
+            let actual = if field == "position" { grip.position } else { grip.direction };
+            assert_eq!(actual, axes(&row["expected"]), "{row}");
+        }
+    }
+}
+
+#[test]
 fn patch_refusals_follow_the_field_rules() {
     for row in law()["patch"].as_array().unwrap() {
         let result = patch(&document(), &text(&row["entity"]), &text(&row["id"]), &text(&row["field"]), &text(&row["value"]));

@@ -384,7 +384,10 @@ fn encode_shading(model: &Model, document: &mut Object) {
         })
         .collect();
     if !shades.is_empty() {
-        document.insert("Shading:Building:Detailed", Value::Object(Object::from_iter(shades)));
+        if !document.contains_key("Shading:Building:Detailed") { document.insert("Shading:Building:Detailed", Value::Object(Object::new())); }
+        if let Some(Value::Object(combined)) = document.get_mut("Shading:Building:Detailed") {
+            for (name, value) in shades { combined.insert(name, value); }
+        }
     }
 }
 
@@ -479,30 +482,98 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
         document.insert("BuildingSurface:Detailed", Value::Object(Object::from_iter(surfaces)));
     }
 
+    let surface_index: std::collections::HashMap<_, _> = model.surfaces.iter().map(|surface| (surface.id, surface)).collect();
+    let mut hosted_windows = std::collections::HashMap::<_, Vec<_>>::new();
+    for window in &model.fenestrations {
+        hosted_windows.entry(window.surface_id).or_default().push(window);
+    }
+    let mut door_counts = std::collections::HashMap::<_, usize>::new();
+    for door in &model.doors {
+        *door_counts.entry(door.surface_id).or_default() += 1;
+    }
     let mut apertures: Vec<(String, Value)> = Vec::new();
+    let mut aperture_names: std::collections::HashSet<String> = model.fenestrations.iter().map(|window| entity_name("Fenestration", window.id, &window.name).to_lowercase()).collect();
+    let mut projection_shades: Vec<(String, Value)> = Vec::new();
+    let mut shade_names: std::collections::HashSet<String> = model.shading_surfaces.iter().map(|shade| entity_name("Shading", shade.id, &shade.name).to_lowercase()).collect();
     let mut overhangs: Vec<(String, Value)> = Vec::new();
     let mut fins: Vec<(String, Value)> = Vec::new();
     for surface in &model.surfaces {
-        let hosted: Vec<&Fenestration> = model.fenestrations.iter().filter(|window| window.surface_id == surface.id).collect();
+        let Some(hosted) = hosted_windows.get(&surface.id) else { continue };
+        let bay_count = hosted.len() + door_counts.get(&surface.id).copied().unwrap_or_default();
         for (index, window) in hosted.iter().enumerate() {
             let name = entity_name("Fenestration", window.id, &window.name);
-            let Some(rectangle) = aperture_rectangle(surface, window, index, hosted.len()) else {
-                diagnostics.push(notice("epjson.fenestration.undetermined-geometry", "FenestrationSurface:Detailed", &name, "not written, no rectangle fits the host surface and area", "nicht geschrieben, aus Trägerfläche und Fläche ergibt sich kein Rechteck"));
+            if zone_name_of(surface.zone_id).is_none() || construction_name_of(surface.construction_id).is_none() {
+                diagnostics.push(notice("epjson.fenestration.host-unsupported", "FenestrationSurface:Detailed", &name, "not written, its host surface cannot be written", "nicht geschrieben, die Trägerfläche kann nicht geschrieben werden"));
+                continue;
+            }
+            let Some(mut rectangle) = aperture_rectangle(surface, window, index, bay_count) else {
+                diagnostics.push(notice("epjson.fenestration.geometry-unsupported", "FenestrationSurface:Detailed", &name, "not written, no rectangle fits the host surface and area", "nicht geschrieben, aus Trägerfläche und Fläche ergibt sich kein Rechteck"));
                 continue;
             };
+            let Some((triangles, split)) = opening_partition(surface, &mut rectangle) else {
+                diagnostics.push(notice("epjson.fenestration.geometry-unsupported", "FenestrationSurface:Detailed", &name, "not written, its polygon is not a simple planar ring on its host", "nicht geschrieben, das Polygon ist kein einfaches ebenes Polygon auf der Trägerfläche"));
+                continue;
+            };
+            let rectangular = convex_quad && (0..4).all(|i| {
+                let a = rectangle[i];
+                let b = rectangle[(i + 1) % 4];
+                let c = rectangle[(i + 2) % 4];
+                let ab = std::array::from_fn::<_, 3, _>(|axis| b[axis] - a[axis]);
+                let bc = std::array::from_fn::<_, 3, _>(|axis| c[axis] - b[axis]);
+                let product = (0..3).map(|axis| ab[axis] * bc[axis]).sum::<f64>();
+                let scale = (0..3).map(|axis| ab[axis] * ab[axis]).sum::<f64>().sqrt() * (0..3).map(|axis| bc[axis] * bc[axis]).sum::<f64>().sqrt();
+                product.abs() <= 1e-9 * scale
+            });
+            let ordered = upper_left_first(&rectangle);
+            let distance = |a: Vec3, b: Vec3| (0..3).map(|axis| (a[axis] - b[axis]).powi(2)).sum::<f64>().sqrt();
+            let (height, width) = (distance(ordered[0], ordered[1]), distance(ordered[1], ordered[2]));
+            let host_normal = surface_normal(&surface.vertices_m);
+            let aligned = rectangular && host_normal.is_some_and(|normal| {
+                let (right, up) = surface_basis(normal);
+                let projection = |a: Vec3, b: Vec3, axis: Vec3| (0..3).map(|i| (a[i] - b[i]) * axis[i]).sum::<f64>().abs();
+                projection(ordered[0], ordered[1], right) <= 1e-9 * height && projection(ordered[1], ordered[2], up) <= 1e-9 * width
+            });
+            let dimensions_valid = [window.overhang_depth_m, window.fin_depth_m, window.overhang_offset_m, window.fin_offset_m].iter().all(|value| value.is_finite() && *value >= 0.0);
+            let mut casters = Vec::new();
+            if !aligned && dimensions_valid && (window.overhang_depth_m > 0.0 || window.fin_depth_m > 0.0) {
+                if let Some(mut projection) = host_normal.zip(surface.vertices_m.first().copied()).and_then(|(normal, origin)| crate::thermal_geometry::ApertureProjection::new(normal, origin)) {
+                    if rectangle.iter().all(|vertex| projection.include(*vertex)) {
+                        for (index, depth, offset) in [(0, window.overhang_depth_m, window.overhang_offset_m), (1, window.fin_depth_m, window.fin_offset_m), (2, window.fin_depth_m, window.fin_offset_m)] {
+                            if depth > 0.0 {
+                                if let Some(vertices) = projection.caster(index, depth, offset) { casters.push((index, vertices)); }
+                            }
+                        }
+                    }
+                }
+            }
+            let expected = usize::from(window.overhang_depth_m > 0.0) + 2 * usize::from(window.fin_depth_m > 0.0);
+            if !dimensions_valid || (!aligned && casters.len() != expected) {
+                diagnostics.push(notice("epjson.fenestration.shading-unsupported", "FenestrationSurface:Detailed", &name, "not written, its projected shading has invalid geometry or dimensions", "nicht geschrieben, die Verschattung hat ungültige Geometrie oder Maße"));
+                continue;
+            }
+            for (index, vertices) in casters {
+                let mut shade_name = format!("{name} Projection {}", index + 1);
+                while !shade_names.insert(shade_name.to_lowercase()) { shade_name.push_str("_"); }
+                projection_shades.push(entry(shade_name, [("vertices".to_string(), Value::Array(vertices.into_iter().map(vertex_value).collect()))]));
+            }
             let construction = glazing_stack(model, window).map_or_else(|| glazing_construction_name(&name), |stack| entity_name("Construction", stack.id, &stack.name));
-            let mut fields = vec![field("surface_type", "Window"), field("construction_name", construction), field("building_surface_name", entity_name("Surface", surface.id, &surface.name))];
-            if rectangle.len() != 4 {
-                fields.push(field("number_of_vertices", rectangle.len() as f64));
-                diagnostics.push(notice("epjson.fenestration.non-rectangular", "FenestrationSurface:Detailed", &name, format!("has {} corners; EnergyPlus accepts at most four and will refuse it", rectangle.len()), format!("hat {} Ecken; EnergyPlus erlaubt höchstens vier und wird das Objekt ablehnen", rectangle.len())));
+            let rings: Vec<Vec<Vec3>> = if split { triangles.iter().map(|triangle| triangle.iter().map(|index| rectangle[*index]).collect()).collect() } else { vec![rectangle] };
+            for (index, ring) in rings.iter().enumerate() {
+                let part_name = if split {
+                    let mut candidate = format!("{name} Triangle {}", index + 1);
+                    while !aperture_names.insert(candidate.to_lowercase()) { candidate.push_str("_"); }
+                    candidate
+                } else { name.clone() };
+                let mut fields = vec![field("surface_type", "Window"), field("construction_name", construction.clone()), field("building_surface_name", entity_name("Surface", surface.id, &surface.name))];
+                if ring.len() == 3 { fields.push(field("number_of_vertices", 3i64)); }
+                for (corner, vertex) in upper_left_first(ring).iter().enumerate() {
+                    fields.push(field(&format!("vertex_{}_x_coordinate", corner + 1), vertex[0]));
+                    fields.push(field(&format!("vertex_{}_y_coordinate", corner + 1), vertex[1]));
+                    fields.push(field(&format!("vertex_{}_z_coordinate", corner + 1), vertex[2]));
+                }
+                apertures.push(entry(part_name, fields));
             }
-            for (corner, vertex) in upper_left_first(&rectangle).iter().enumerate() {
-                fields.push(field(&format!("vertex_{}_x_coordinate", corner + 1), vertex[0]));
-                fields.push(field(&format!("vertex_{}_y_coordinate", corner + 1), vertex[1]));
-                fields.push(field(&format!("vertex_{}_z_coordinate", corner + 1), vertex[2]));
-            }
-            apertures.push(entry(name.clone(), fields));
-            if window.overhang_depth_m > 0.0 {
+            if aligned && window.overhang_depth_m > 0.0 {
                 overhangs.push(entry(
                     format!("{name} Overhang"),
                     [
@@ -511,12 +582,11 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
                         field("tilt_angle_from_window_door", 90.0),
                         field("left_extension_from_window_door_width", 0.0),
                         field("right_extension_from_window_door_width", 0.0),
-                        field("depth_as_fraction_of_window_door_height", window.overhang_depth_m / if window.height_m > 0.0 { window.height_m } else { (window.area_m2 / APERTURE_ASPECT).sqrt() }),
+                        field("depth_as_fraction_of_window_door_height", window.overhang_depth_m / height),
                     ],
                 ));
             }
-            if window.fin_depth_m > 0.0 {
-                let height = if window.height_m > 0.0 { window.height_m } else { (window.area_m2 / APERTURE_ASPECT).sqrt() };
+            if aligned && window.fin_depth_m > 0.0 {
                 fins.push(entry(
                     format!("{name} Fins"),
                     [
@@ -525,25 +595,26 @@ fn encode_surfaces(model: &Model, document: &mut Object, zone_name_of: &dyn Fn(E
                         field("left_distance_above_top_of_window", 0.0),
                         field("left_distance_below_bottom_of_window", 0.0),
                         field("left_tilt_angle_from_window_door", 90.0),
-                        field("left_depth_as_fraction_of_window_door_width", window.fin_depth_m / height),
+                        field("left_depth_as_fraction_of_window_door_width", window.fin_depth_m / width),
                         field("right_extension_from_window_door", window.fin_offset_m),
                         field("right_distance_above_top_of_window", 0.0),
                         field("right_distance_below_bottom_of_window", 0.0),
                         field("right_tilt_angle_from_window_door", 90.0),
-                        field("right_depth_as_fraction_of_window_door_width", window.fin_depth_m / height),
+                        field("right_depth_as_fraction_of_window_door_width", window.fin_depth_m / width),
                     ],
                 ));
             }
         }
     }
     for window in &model.fenestrations {
-        if !model.surfaces.iter().any(|surface| surface.id == window.surface_id) {
-            diagnostics.push(notice("epjson.fenestration.dangling-host", "FenestrationSurface:Detailed", &entity_name("Fenestration", window.id, &window.name), "not written, its host surface is missing", "nicht geschrieben, die Trägerfläche fehlt"));
+        if !surface_index.contains_key(&window.surface_id) {
+            diagnostics.push(notice("epjson.fenestration.host-unsupported", "FenestrationSurface:Detailed", &entity_name("Fenestration", window.id, &window.name), "not written, its host surface is missing", "nicht geschrieben, die Trägerfläche fehlt"));
         }
     }
-    if !apertures.is_empty() {
-        document.insert("FenestrationSurface:Detailed", Value::Object(Object::from_iter(apertures)));
+    if !projection_shades.is_empty() {
+        document.insert("Shading:Building:Detailed", Value::Object(Object::from_iter(projection_shades)));
     }
+    super::openings::encode_openings(model, document, apertures, &surface_index, diagnostics);
     if !overhangs.is_empty() {
         document.insert("Shading:Overhang:Projection", Value::Object(Object::from_iter(overhangs)));
     }

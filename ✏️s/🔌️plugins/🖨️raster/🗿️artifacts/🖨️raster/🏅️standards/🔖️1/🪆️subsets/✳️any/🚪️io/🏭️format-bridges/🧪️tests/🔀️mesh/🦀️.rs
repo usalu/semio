@@ -153,12 +153,17 @@ async fn pdf_export_holds_the_composite_and_its_transparency_for_lopdf() {
 #[semio_framework_async_macros::async_test]
 async fn every_loss_of_a_target_format_is_reported() {
     let case = case();
-    let source = document(case.width, case.height, case.translucent.clone());
+    let mut source = document(case.width, case.height, case.translucent.clone());
     let codes = |kind: &str| raster_export_losses(kind, &source, true).iter().map(|diagnostic| diagnostic.code.0.to_string()).collect::<Vec<_>>();
     assert_eq!(codes("stdio.json"), Vec::<String>::new());
     assert_eq!(codes("stdio.png"), Vec::<String>::new());
     assert_eq!(codes("stdio.jpg"), ["raster.export.alpha-dropped", "raster.export.lossy"]);
     assert_eq!(codes("stdio.bmp"), ["raster.export.alpha-dropped"]);
+    let mut second_layer = source.layers[0].clone();
+    if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { id, .. } = &mut second_layer { *id = "foreign-test-layer".into(); }
+    source.layers.push(second_layer);
+    assert!(raster_export_losses("stdio.psd", &source, true).is_empty());
+    assert_eq!(raster_export_losses("stdio.png", &source, true)[0].code.0, "raster.export.layers-flattened");
     retire_raster_snapshot(source);
 }
 

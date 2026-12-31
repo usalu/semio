@@ -180,7 +180,7 @@ impl V2Vertices {
             }
             Phase::Vertices=>{write!(text,"],\"curves3\":[").map_err(|_|invalid())?; self.index=0; self.phase=Phase::Curves;}
             Phase::Curves if self.index<self.reach.curve3_count(kernel,handle)?=>{
-                use semio_framework_3d_brep_representation::curve::Curve3;
+                use semio_framework_3d_brep_curve::Curve3;
                 let comma=if self.index==0 {""}else{","};
                 match self.reach.curve3(kernel,handle,self.index)? {
                     Curve3::Line {origin,dir}=>{
@@ -199,7 +199,7 @@ impl V2Vertices {
             }
             Phase::Curves=>{write!(text,"],\"curves2\":[").map_err(|_|invalid())?; self.index=0; self.phase=Phase::Trims;}
             Phase::Trims if self.index<self.reach.curve2_count(kernel,handle)?=>{
-                use semio_framework_3d_brep_representation::curve::Curve2;
+                use semio_framework_3d_brep_curve::Curve2;
                 let comma=if self.index==0 {""}else{","};
                 match self.reach.curve2(kernel,handle,self.index)? {
                     Curve2::Line {origin,dir}=>{
@@ -218,7 +218,7 @@ impl V2Vertices {
             }
             Phase::Trims=>{write!(text,"],\"surfaces\":[").map_err(|_|invalid())?; self.index=0; self.phase=Phase::Surfaces;}
             Phase::Surfaces if self.index<self.reach.surface_count(kernel,handle)?=>{
-                use semio_framework_3d_brep_representation::surface::Surface;
+                use semio_framework_3d_brep_surface::Surface;
                 let surface=self.reach.surface(kernel,handle,self.index)?;
                 let (kind,frame)=match surface {
                     Surface::Plane {frame}=>("plane",frame),
@@ -255,7 +255,7 @@ impl V2Vertices {
             Phase::Surfaces=>{write!(text,"],\"edges\":[").map_err(|_|invalid())?; self.index=0; self.slot=0; self.phase=Phase::EdgeBegin;}
             Phase::EdgeBegin=>{write!(text,"],\"loops\":[").map_err(|_|invalid())?; self.index=0; self.current=None; self.phase=Phase::LoopOpen;}
             Phase::EdgeRecord=>{
-                use semio_framework_3d_brep_representation::curve::Curve3;
+                use semio_framework_3d_brep_curve::Curve3;
                 let edge=self.reach.edge(kernel,handle,self.index)?;
                 if !edge.range.0.is_finite() || !edge.range.1.is_finite() || edge.range.0==edge.range.1 || !edge.tol.0.is_finite() || edge.tol.0<0.0 {return Err(invalid())}
                 let body=kernel.tessellation_body(); let curve=body.curves3.get(edge.curve).ok_or_else(invalid)?;

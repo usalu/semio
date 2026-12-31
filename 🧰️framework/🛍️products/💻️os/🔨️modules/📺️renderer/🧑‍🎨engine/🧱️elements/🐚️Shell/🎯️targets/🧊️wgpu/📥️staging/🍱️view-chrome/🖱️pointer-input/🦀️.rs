@@ -95,7 +95,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             let dock_drop_result = if self.dock.dock_drag.is_some() {
                 self.as_pointer().finish_dock_drag(x, y, input).await
             } else {
-                self.dock.pending_dock_drag = None;
+                if self.dock.pending_dock_drag.take().is_some() { self.dock.cancel_hosted_gesture(); }
                 Ok(())
             };
             if let Some(control_id) = self.input.pending_chrome_release.take() {
@@ -154,11 +154,22 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 input.end_drag();
                 self.input.scroll_thumb_drag = None;
                 if drag_target.as_deref().is_some_and(|id| id.starts_with("dock.split.") || id.starts_with("dock.corner.")) {
-                    self.dock.persist_dock_layout();
-                    if let Some(controller_id) = self.docs.shell_command_controller_id(&self.plugins) {
+                    let valid = if let Some(gesture) = self.dock.hosted_gesture.take() {
+                        if self.dock.hosted_gesture_current(&gesture, &self.docs, &self.windows) {
+                            if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.revision += 1; }
+                            true
+                        } else {
+                            if let Some(workspace) = self.dock.hosted_workspace.as_mut().filter(|workspace| workspace.owner == gesture.owner && workspace.revision == gesture.revision) { workspace.dock = gesture.original; }
+                            false
+                        }
+                    } else {
+                        self.dock.persist_dock_layout();
+                        true
+                    };
+                    if valid { if let Some(controller_id) = self.docs.shell_command_controller_id(&self.plugins) {
                         let note = note_shell_command_action(&controller_id, "shell.windowResize", shell_chrome_string("command.resizeWindow", self.prefs.locale_id == "de"), None);
                         self.as_actions().dispatch_action(note).await?;
-                    }
+                    } }
                 }
             }
             let captured_release = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(pointer_id).and_then(|window_id| self.input.retained_window_body_rect(&window_id).map(|body| (window_id, body)));
@@ -249,10 +260,12 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 return Ok(());
             }
             if matches!(hit.kind, HitKind::DockSplit | HitKind::DockJoinCorner) {
+                if !self.dock.capture_presented_gesture(&self.docs, &self.windows) { return Ok(()); }
                 if !self.input.claim_chrome_pointer(pointer_id) {
+                    self.dock.cancel_hosted_gesture();
                     return Ok(());
                 }
-                self.dock.deactivate_active_window(&mut self.windows);
+                if self.dock.hosted_gesture.is_none() { self.dock.deactivate_active_window(&mut self.windows); }
                 if let Some(id) = hit.control_id.as_deref() {
                     if let Some(rest) = id.strip_prefix("dock.corner.r/") {
                         if let Some((row_part, col_part)) = rest.split_once("/c/") {
@@ -264,11 +277,11 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                                     self.dock.split_resize_index = row_index_str.parse().unwrap_or(0);
                                     self.dock.split_resize_secondary_path = Some(col_path.clone());
                                     self.dock.split_resize_secondary_index = col_index_str.parse().unwrap_or(0);
-                                    self.dock.split_resize_origin = self.dock.dock.begin_split_drag(&row_path);
-                                    self.dock.split_resize_secondary_origin = self.dock.dock.begin_split_drag(&col_path);
+                                    self.dock.split_resize_origin = self.dock.gesture_dock().map(|dock| dock.begin_split_drag(&row_path)).unwrap_or_default();
+                                    self.dock.split_resize_secondary_origin = self.dock.gesture_dock().map(|dock| dock.begin_split_drag(&col_path)).unwrap_or_default();
                                     let geometry = &self.input.presented_input_geometry;
-                                    self.dock.split_resize_axis_total = self.dock.dock.split_axis_extent(&row_path, geometry.dock_canvas_bounds, geometry.dock_axis_separator).unwrap_or(geometry.dock_canvas_bounds.w);
-                                    self.dock.split_resize_secondary_axis_total = self.dock.dock.split_axis_extent(&col_path, geometry.dock_canvas_bounds, geometry.dock_axis_separator).unwrap_or(geometry.dock_canvas_bounds.h);
+                                    self.dock.split_resize_axis_total = self.dock.gesture_dock().and_then(|dock| dock.split_axis_extent(&row_path, geometry.dock_canvas_bounds, geometry.dock_axis_separator)).unwrap_or(geometry.dock_canvas_bounds.w);
+                                    self.dock.split_resize_secondary_axis_total = self.dock.gesture_dock().and_then(|dock| dock.split_axis_extent(&col_path, geometry.dock_canvas_bounds, geometry.dock_axis_separator)).unwrap_or(geometry.dock_canvas_bounds.h);
                                     input.begin_drag(x, y, button, Some(id.to_string()), Some(DragAxis::Both), Some(hit.kind));
                                     return Ok(());
                                 }
@@ -281,9 +294,9 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                             let index: usize = index_str.parse().unwrap_or(0);
                             self.dock.split_resize_path = Some(path.clone());
                             self.dock.split_resize_index = index;
-                            self.dock.split_resize_origin = self.dock.dock.begin_split_drag(&path);
+                            self.dock.split_resize_origin = self.dock.gesture_dock().map(|dock| dock.begin_split_drag(&path)).unwrap_or_default();
                             let geometry = &self.input.presented_input_geometry;
-                            self.dock.split_resize_axis_total = self.dock.dock.split_axis_extent(&path, geometry.dock_canvas_bounds, geometry.dock_axis_separator).unwrap_or_else(|| match hit.drag_axis {
+                            self.dock.split_resize_axis_total = self.dock.gesture_dock().and_then(|dock| dock.split_axis_extent(&path, geometry.dock_canvas_bounds, geometry.dock_axis_separator)).unwrap_or_else(|| match hit.drag_axis {
                                 Some(DragAxis::Vertical) => geometry.dock_canvas_bounds.h,
                                 _ => geometry.dock_canvas_bounds.w,
                             });
@@ -342,27 +355,34 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 if let Some(rest) = id.strip_prefix("dock.tab.").and_then(|rest| rest.strip_suffix(".drag")) {
                     if let Some((path_str_value, window_id)) = rest.split_once('.') {
                         let path = parse_path(path_str_value);
-                        let tab_index = self.dock.dock.tab_index(&path, window_id).unwrap_or(0);
-                        let window_kind_id = self.dock.dock.window_kind_id(window_id).unwrap_or(window_id).to_string();
-                        let template_id = self.dock.dock.window_template_id(window_id).map(str::to_string);
-                        let ghost_label =
-                            self.docs.session.as_ref().and_then(|s| s.app.window_kinds.iter().find(|k| k.id == window_kind_id).map(|k| k.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())).unwrap_or_else(|| window_id.to_string());
-                        self.input.begin_pending_dock_drag(pointer_id, DockDragPayload { kind: DockDragKind::Tab, window_id: window_id.to_string(), window_kind_id, template_id, source_path: path, tab_index, ghost_label }, x, y, &mut self.dock);
+                        if !self.dock.capture_presented_gesture(&self.docs, &self.windows) { return Ok(()); }
+                        let hosted = self.dock.hosted_gesture.is_some();
+                        let Some(tree) = self.dock.gesture_dock() else { return Ok(()) };
+                        let tab_index = tree.tab_index(&path, window_id).unwrap_or(0);
+                        let Some(window_kind_id) = tree.window_kind_id(window_id).map(str::to_string) else { self.dock.cancel_hosted_gesture(); return Ok(()) };
+                        let template_id = tree.window_template_id(window_id).map(str::to_string);
+                        let session = if hosted { self.docs.spawned_session.as_ref() } else { self.docs.session.as_ref() };
+                        let ghost_label = session.and_then(|s| s.app.window_kinds.iter().find(|k| k.id == window_kind_id).map(|k| k.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())).unwrap_or_else(|| window_id.to_string());
+                        if !self.input.begin_pending_dock_drag(pointer_id, DockDragPayload { kind: DockDragKind::Tab, window_id: window_id.to_string(), window_kind_id, template_id, source_path: path, tab_index, ghost_label }, x, y, &mut self.dock) { self.dock.cancel_hosted_gesture(); }
                         return Ok(());
                     }
                 }
                 if let Some(path_str_value) = id.strip_prefix("dock.stack.") {
                     let path = parse_path(path_str_value);
-                    let windows = self.dock.dock.stack_windows_at_path(&path).unwrap_or_default();
+                    if !self.dock.capture_presented_gesture(&self.docs, &self.windows) { return Ok(()); }
+                    let hosted = self.dock.hosted_gesture.is_some();
+                    let Some(tree) = self.dock.gesture_dock() else { return Ok(()) };
+                    let windows = tree.stack_windows_at_path(&path).unwrap_or_default();
                     let active = windows.iter().find(|wid| self.windows.active_window_id.as_deref() == Some(wid.as_str())).or_else(|| windows.first()).cloned().unwrap_or_default();
                     if !active.is_empty() {
-                        let tab_index = self.dock.dock.tab_index(&path, &active).unwrap_or(0);
-                        let window_kind_id = self.dock.dock.window_kind_id(&active).unwrap_or(&active).to_string();
-                        let ghost_label =
-                            self.docs.session.as_ref().and_then(|s| s.app.window_kinds.iter().find(|k| k.id == window_kind_id).map(|k| k.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())).unwrap_or_else(|| active.clone());
-                        self.input.begin_pending_dock_drag(pointer_id, DockDragPayload { kind: DockDragKind::Stack, window_id: active, window_kind_id, template_id: None, source_path: path, tab_index, ghost_label }, x, y, &mut self.dock);
+                        let tab_index = tree.tab_index(&path, &active).unwrap_or(0);
+                        let Some(window_kind_id) = tree.window_kind_id(&active).map(str::to_string) else { self.dock.cancel_hosted_gesture(); return Ok(()) };
+                        let session = if hosted { self.docs.spawned_session.as_ref() } else { self.docs.session.as_ref() };
+                        let ghost_label = session.and_then(|s| s.app.window_kinds.iter().find(|k| k.id == window_kind_id).map(|k| k.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())).unwrap_or_else(|| active.clone());
+                        if !self.input.begin_pending_dock_drag(pointer_id, DockDragPayload { kind: DockDragKind::Stack, window_id: active, window_kind_id, template_id: None, source_path: path, tab_index, ghost_label }, x, y, &mut self.dock) { self.dock.cancel_hosted_gesture(); }
                         return Ok(());
                     }
+                    self.dock.cancel_hosted_gesture();
                 }
             }
             if hit.kind == HitKind::PanelTab {
@@ -421,11 +441,8 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     pub fn candidate_input_geometry(&mut self, theme: &Theme) -> PresentedInputGeometry {
         let body = self.as_session().body_rect(theme);
         let panel_rects = PanelAnchor::ALL.into_iter().filter(|anchor| self.dock.anchor_open(*anchor)).map(|anchor| self.anchor_rect(anchor, body, theme)).collect();
-        let active_owner = self.docs.session.as_ref().and_then(|session| self.docs.media_owner_for_session(session));
-        let spawned_owner = self.docs.spawned_session.as_ref().and_then(|session| self.docs.media_owner_for_session(session));
-        let spawned = self.docs.session.as_ref().and_then(|session| panel_state_from_view(&session.view_state).ok().flatten()).map(|panel| panel.spawned_apps).unwrap_or_default();
         let media_owners = self.input.retained_body_rects_staging.iter().map(|(id, _)| {
-            let owner = if id == "spawned" || spawned.iter().any(|app| &app.id == id) { spawned_owner.clone() } else { active_owner.clone() };
+            let owner = self.dock.mounted_window(self.docs, self.plugins, id).and_then(|(session, _)| self.docs.media_owner_for_session(session));
             (id.clone(), owner)
         }).collect();
         let media_blocked = self.input.candidate_pointer_input_is_modal(&self.chrome) || self.input.overlay_state != OverlayState::None || self.sync.sync_card_kind.is_some() || self.dock.dock_drag.is_some()

@@ -1,0 +1,28 @@
+{
+  "description": {
+    "en": "Every process that runs work of another machine is lowered once, when it starts, and never raised.",
+    "de": "Jeder Prozess, der Arbeit einer anderen Maschine ausführt, wird beim Start einmal herabgestuft und nie angehoben."
+  },
+  "class": {
+    "nice": 10
+  },
+  "lowering": [
+    {
+      "before": 0,
+      "after": 10
+    },
+    {
+      "before": -5,
+      "after": 10
+    },
+    {
+      "before": 10,
+      "after": 10
+    },
+    {
+      "before": 19,
+      "after": 19
+    }
+  ],
+  "units": 3
+}

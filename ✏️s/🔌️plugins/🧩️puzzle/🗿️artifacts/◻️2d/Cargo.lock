@@ -4954,12 +4954,26 @@ name = "semio-framework-replication-causal"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-replication-causal-core",
  "semio-framework-replication-codec",
  "semio-framework-replication-edit",
  "semio-framework-replication-error",
  "semio-framework-replication-ids",
  "semio-framework-replication-mutation",
  "semio-framework-replication-wire-core",
+ "semio-framework-value",
+ "serde",
+]
+
+[[package]]
+name = "semio-framework-replication-causal-core"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-codec",
+ "semio-framework-replication-edit",
+ "semio-framework-replication-error",
+ "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "serde",
 ]
@@ -6453,6 +6467,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-presence",
  "semio-os-channel-projection",
  "serde",
  "serde_json",
@@ -6483,6 +6498,15 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
+]
+
+[[package]]
+name = "semio-os-channel-presence"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-command-ingress",
+ "semio-framework-replication-error",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -8119,6 +8143,7 @@ dependencies = [
  "semio-os-store-one-item",
  "semio-os-store-one-item-publication",
  "semio-os-store-owned-schema-decode",
+ "semio-os-store-snapshot-receiving",
  "semio-os-store-space-history",
  "semio-os-store-space-schema",
  "semio-os-store-text-io",
@@ -8221,6 +8246,7 @@ dependencies = [
  "semio-os-pack",
  "semio-os-spr",
  "semio-os-store-backbone",
+ "semio-os-store-document-mounted-pack",
  "semio-os-store-engine",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
@@ -8236,6 +8262,17 @@ dependencies = [
  "semio-os-store-space-schema",
  "semio-os-store-text-io",
  "semio-os-vcs",
+]
+
+[[package]]
+name = "semio-os-store-document-mounted-pack"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-os-pack",
+ "semio-os-store-owned-schema-decode",
 ]
 
 [[package]]
@@ -8739,11 +8776,13 @@ name = "semio-os-store-initialization-runtime"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "semio-framework-artifact-reference",
  "semio-framework-hash",
  "semio-framework-pack",
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-snapshot-read",
+ "semio-os-directory-schema",
  "semio-os-identity",
  "semio-os-io",
  "semio-os-spr",
@@ -9190,6 +9229,27 @@ dependencies = [
  "semio-os-store-command",
  "semio-os-store-one-item",
  "semio-os-store-one-item-publication",
+]
+
+[[package]]
+name = "semio-os-store-snapshot-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-hash",
+ "semio-framework-job-failure",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-os-pack",
+ "semio-os-semio",
+ "semio-os-spr",
+ "semio-os-store-text-io",
+ "semio-os-vcs",
+ "serde",
 ]
 
 [[package]]
@@ -10536,6 +10596,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-job-worker-authority",
+ "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
@@ -11255,10 +11316,15 @@ dependencies = [
  "semio-framework",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-job-worker",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
+ "semio-plugin-decl-media",
+ "semio-plugin-operation",
+ "semio-plugin-ownership",
  "semio-ui-contract",
 ]
 
@@ -15428,6 +15494,7 @@ dependencies = [
  "semio-framework-tool-run-actions",
  "semio-framework-trace",
  "semio-framework-value",
+ "semio-framework-value-testing-allocator",
  "semio-os-infinite",
  "semio-os-kernel",
  "semio-plugin",
@@ -24552,6 +24619,8 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-reference",
  "semio-framework-async",
+ "semio-framework-geometry",
+ "semio-framework-hash",
  "semio-framework-pack",
  "semio-framework-value",
  "semio-os-kernel",
@@ -24567,6 +24636,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-stl",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -28159,6 +28229,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-async",
+ "semio-framework-pixels-image",
  "semio-plugin",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-semio-base",

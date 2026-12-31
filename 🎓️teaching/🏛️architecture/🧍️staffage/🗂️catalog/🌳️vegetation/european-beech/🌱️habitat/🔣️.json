@@ -21,9 +21,9 @@
       ],
       "precipitationMm": [
         500,
-        2500
+        1800
       ],
-      "limitC": -3
+      "limitC": -1
     },
     "site": {
       "light": "sun-to-half-shade",
@@ -33,8 +33,8 @@
         "de": "Durchlässiger Lehm, von saurer Braunerde bis Kalkboden; keine Staunässe"
       },
       "ph": [
-        4.5,
-        8
+        4,
+        8.2
       ],
       "elevationM": [
         0,
@@ -1003,18 +1003,14 @@
         "reference": "nc-autumn-2025"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
       "regions.ireland",
@@ -1022,7 +1018,8 @@
       "regions.pacific-northwest",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -1054,6 +1051,16 @@
         "id": "tso-beech",
         "citation": "Trees and Shrubs Online, Fagus sylvatica",
         "url": "https://www.treesandshrubsonline.org/articles/fagus/fagus-sylvatica/"
+      },
+      {
+        "id": "ecocrop-6080",
+        "citation": "FAO Ecocrop data sheet 6080 (absolute pH, rain, altitude; killing temperature of early growth).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=6080"
+      },
+      {
+        "id": "fva2-rotbuche",
+        "citation": "FVA Baden-Württemberg (2021). Artensteckbriefe 2.0: Rotbuche.",
+        "url": "https://www.waldwissen.net/assets/FVA/Waldwirtschaft/Artensteckbriefe_2.0/Rotbuche.pdf"
       }
     ]
   }

@@ -8,6 +8,7 @@ type WriterTab = Pick<BrowserTabV1, "claim" | "release" | "epoch">;
 /** 🎟️ Fences each browser document attachment with its tab's current writer epoch. */
 export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<WriterTab>, refused: () => void = () => {}) {
   const bindings = new Map<string, Readonly<{ binding: BrowserBinding; owner: ProgramOwner }>>();
+  const reservations = new Map<string, Set<Readonly<{ epoch: number }>>>();
   const queued = new Map<string, Promise<void>>();
   const attaching = new WeakMap<object, Set<number>>();
 
@@ -24,10 +25,46 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
 
   const sameOwner = (left: ProgramOwner, right: ProgramOwner): boolean => left.handle === right.handle && left.instanceId === right.instanceId;
 
+  const releaseUnowned = (tab: WriterTab, key: string, epoch: number): void => {
+    if (tab.epoch(key) !== epoch || bindings.get(key)?.binding.epoch === epoch) return;
+    for (const reservation of reservations.get(key) ?? []) if (reservation.epoch === epoch) return;
+    tab.release(key);
+  };
+
   /** 🚧️ A program writes into the one entry it was opened for until that binding is released. */
   const boundElsewhere = (key: string, owner: ProgramOwner): boolean => [...bindings].some(([other, held]) => other !== key && sameOwner(held.owner, owner));
 
   return {
+    reserve(key: string, signal: AbortSignal) {
+      return serialize(key, async () => {
+        signal.throwIfAborted();
+        const tab = await tabForDocument();
+        signal.throwIfAborted();
+        const claim = await tab.claim(key);
+        if (claim.role !== "editor") {
+          signal.throwIfAborted();
+          return { claim, release: async () => {} };
+        }
+        const { epoch } = claim;
+        if (signal.aborted) {
+          releaseUnowned(tab, key, epoch);
+          signal.throwIfAborted();
+        }
+        const held = reservations.get(key) ?? new Set();
+        const reservation = { epoch };
+        held.add(reservation);
+        reservations.set(key, held);
+        return {
+          claim,
+          release: () => serialize(key, async () => {
+            if (!held.delete(reservation)) return;
+            if (held.size === 0) reservations.delete(key);
+            releaseUnowned(tab, key, epoch);
+          }),
+        };
+      });
+    },
+
     binding(key: string, owner: ProgramOwner): BrowserBinding {
       const held = bindings.get(key);
       if (held !== undefined && sameOwner(held.owner, owner)) return held.binding;
@@ -62,7 +99,7 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
         } finally {
           heldInstances.delete(owner.instanceId);
           if (heldInstances.size === 0) attaching.delete(owner.handle);
-          if (!attached && epoch !== undefined && previousEpoch !== epoch && tab.epoch(key) === epoch) tab.release(key);
+          if (!attached && epoch !== undefined && previousEpoch !== epoch) releaseUnowned(tab, key, epoch);
         }
       });
     },
@@ -103,7 +140,7 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
     async releaseIfUnused(tab: WriterTab | null, key: string, epoch = tab?.epoch(key)): Promise<void> {
       if (tab === null || epoch === undefined) return;
       await serialize(key, async () => {
-        if (tab.epoch(key) === epoch && bindings.get(key)?.binding.epoch !== epoch) tab.release(key);
+        releaseUnowned(tab, key, epoch);
       });
     },
 
@@ -114,7 +151,7 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
         if (bindings.get(key)?.binding !== binding) return;
         bindings.delete(key);
         const tab = await tabForDocument();
-        if (tab.epoch(key) === epoch) tab.release(key);
+        releaseUnowned(tab, key, epoch);
       });
     },
   };

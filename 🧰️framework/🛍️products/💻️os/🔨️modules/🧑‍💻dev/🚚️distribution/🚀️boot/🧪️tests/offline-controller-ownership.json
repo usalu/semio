@@ -1,4 +1,8 @@
 {
+  "staleUpdate": [
+    { "waiting": false, "expected": "stale" },
+    { "waiting": true, "expected": "update" }
+  ],
   "mounted": [
     {
       "replacement": "before store hookup",

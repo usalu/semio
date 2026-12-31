@@ -4,7 +4,7 @@
 use crate::{fault, RasterConfig, RasterConfigMutation, RasterMutation, RasterSnapshot};
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
-use semio_s_artifact_raster_raster_model::{flatten_raster_layers, layer_node_id, require_layer_edit, RasterCanvas, RasterGuide, RasterGuideAxis, RasterLayerMask, RasterLayerNode, RasterTransform};
+use semio_s_artifact_raster_raster_model::{flatten_raster_layers, layer_locked, layer_node_id, RasterCanvas, RasterGuide, RasterGuideAxis, RasterLayerMask, RasterLayerNode, RasterTransform};
 use semio_s_artifact_raster_raster_mutations_layer_props::change_canvas::ChangeCanvas;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_guides::ChangeGuides;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_transform::ChangeLayerTransform;
@@ -56,8 +56,8 @@ pub fn placed_guides(matrix: [f64; 6], guides: &[RasterGuide]) -> Vec<RasterGuid
 pub fn mutations(payload: &TransformCanvas, snapshot: &RasterSnapshot) -> Result<Vec<RasterMutation>, &'static str> {
     let (matrix, canvas) = canvas_affine(&payload.operation, snapshot.canvas)?;
     canvas.validate().map_err(|_| "raster.transform.invalid")?;
-    for layer in flatten_raster_layers(&snapshot.layers) {
-        require_layer_edit(&snapshot.layers, layer_node_id(layer), false)?;
+    if flatten_raster_layers(&snapshot.layers).into_iter().any(layer_locked) {
+        return Err("raster-layer-locked");
     }
     let mut mutations = Vec::new();
     for layer in &snapshot.layers {

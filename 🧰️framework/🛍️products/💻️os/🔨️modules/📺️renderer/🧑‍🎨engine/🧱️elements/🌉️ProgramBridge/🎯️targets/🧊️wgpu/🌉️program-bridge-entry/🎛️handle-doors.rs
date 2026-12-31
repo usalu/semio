@@ -49,8 +49,8 @@ impl ProgramBridgeEntry {
     }
 
     /// 🚀️ `submitMediaExport`.
-    pub async fn submit_media_export(&self, instance_id: u32, port: &str, parent_document_id: &str, revision: u64, checkpoint_id: Option<String>) -> Result<protocol::MediaExportHandleWire, ProgramFault> {
-        native_handle_doors::submit_media_export(self.client(), instance_id, port, parent_document_id, revision, checkpoint_id).await
+    pub async fn submit_media_export(&self, instance_id: u32, port: &str, parent_document_id: &str, revision: u64, checkpoint_id: Option<String>, variant: u32) -> Result<protocol::MediaExportHandleWire, ProgramFault> {
+        native_handle_doors::submit_media_export(self.client(), instance_id, port, parent_document_id, revision, checkpoint_id, variant).await
     }
 
     /// ⏱️ `pollMediaExport`.

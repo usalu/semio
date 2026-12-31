@@ -7,7 +7,7 @@ extern crate semio_s_spatial_kernel_semio_session as _;
 mod browser {
     use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneStep};
     use semio_framework_value::{AuthoringWallet, RetirementDemand, ValueError, ValueRefusalKind};
-    use semio_s_spatial_kernel_semio_session::{BoreFaceRole, ExactPreview, ExactPreviewFloatBuffer, ExactPreviewIndexBuffer, ExactPreviewStep, ExactSolidJob, ExactSolidJobStep, Session, SessionCapture};
+    use semio_s_spatial_kernel_semio_session::{ExactPreview, ExactPreviewFloatBuffer, ExactPreviewIndexBuffer, ExactPreviewStep, ExactSolidJob, ExactSolidJobStep, Session, SessionCapture};
     use wasm_bindgen::prelude::*;
 
     const CLOSE_STEP_WORK: u64 = 1024;
@@ -272,14 +272,46 @@ mod browser {
             };
             job.cursor.indices(session, &job.handle, buffer, offset, count).map(<[u32]>::to_vec).map_err(value_error)
         }
-        /// 🎨️ Identifies the stock or cutter material of an exact face.
-        pub fn exact_preview_face_role(&self, face: usize) -> Result<u8, JsValue> {
+        /// 🧭️ Identifies the ready preview's certified family.
+        pub fn exact_preview_family(&self) -> Result<String, JsValue> {
             let (session, job) = self.ready_exact_preview()?;
-            match job.cursor.face_role(session, &job.handle, face).map_err(value_error)? {
-                Some(BoreFaceRole::Stock) => Ok(0),
-                Some(BoreFaceRole::Cutter) => Ok(1),
-                None => Err(JsValue::from_str("geometry.exact-preview-face")),
-            }
+            job.cursor.family(session, &job.handle).map(str::to_owned).map_err(value_error)
+        }
+        /// 🏷️ Returns the persistent identity of the previewed solid.
+        pub fn exact_preview_source_label(&self) -> Result<String, JsValue> {
+            let (session, job) = self.ready_exact_preview()?;
+            job.cursor.source_label(session, &job.handle).map(|label| label.to_string()).map_err(value_error)
+        }
+        /// 🏷️ Returns a persistent face or edge identity for an ordinal.
+        pub fn exact_preview_component_label(&self, domain: &str, ordinal: usize) -> Result<Option<String>, JsValue> {
+            let edge = match domain { "face" => false, "edge" => true, _ => return Err(JsValue::from_str("geometry.exact-preview-domain")) };
+            let (session, job) = self.ready_exact_preview()?;
+            let label = job.cursor.component_label(session, &job.handle, edge, ordinal).map_err(value_error)?;
+            if label.is_some_and(|value| !matches!(value.parse::<u64>(), Ok(n) if n > 0) || value.starts_with('0')) { return Err(JsValue::from_str("geometry.exact-preview-label")); }
+            Ok(label.map(str::to_owned))
+        }
+        /// 🎨️ Identifies the certified source ordinal of an exact face.
+        pub fn exact_preview_face_source(&self, face: usize) -> Result<u8, JsValue> {
+            let (session, job) = self.ready_exact_preview()?;
+            job.cursor.face_source(session, &job.handle, face).map_err(value_error)?
+                .ok_or_else(|| JsValue::from_str("geometry.exact-preview-face-source"))
+        }
+        /// 🎨️ Identifies the certified source ordinal of an orthogonal edge.
+        pub fn exact_preview_edge_source(&self, edge: usize) -> Result<u8, JsValue> {
+            let (session, job) = self.ready_exact_preview()?;
+            job.cursor.edge_source(session, &job.handle, edge).map_err(value_error)?
+                .ok_or_else(|| JsValue::from_str("geometry.exact-preview-edge-source"))
+        }
+        /// 🔢️ Reads the number of cutters attested by the certified topology.
+        pub fn exact_preview_cutter_count(&self) -> Result<u8, JsValue> {
+            let (session, job) = self.ready_exact_preview()?;
+            job.cursor.cutter_count(session, &job.handle).map_err(value_error)
+        }
+        /// 📐️ Identifies whether an orthogonal edge is a geometric feature.
+        pub fn exact_preview_edge_feature(&self, edge: usize) -> Result<bool, JsValue> {
+            let (session, job) = self.ready_exact_preview()?;
+            job.cursor.edge_is_feature(session, &job.handle, edge).map_err(value_error)?
+                .ok_or_else(|| JsValue::from_str("geometry.exact-preview-edge-feature"))
         }
         /// 🪡️ Identifies a periodic analytic seam so it is excluded from plotted boundary edges.
         pub fn exact_preview_edge_seam(&self, edge: usize) -> Result<bool, JsValue> {

@@ -671,38 +671,40 @@ impl MapHost {
         serde_json::to_string(&placement).unwrap_or_else(|_| "null".into())
     }
 
-    /// 🕹️ Replaces the deleted `set_selection_json`/`set_hover_json` push-setters. `granularity` is
-    /// the domain's currently-active granularity (an overlay layer's granularity, from
-    /// `InteractionState::active_granularity`) — the framework's `DomainSelection`/`DomainHover` carry
-    /// one flat id list each, scoped to that granularity, so it clears every other granularity's ids
-    /// and tags the hover accordingly. Called at render time with the framework's `InteractionState`,
-    /// not pushed arbitrarily by app code.
+    #[cfg(test)]
     pub fn sync_interaction(&mut self, granularity: &str, selected_ids: &[String], hovered_id: Option<&str>) {
-        let mut selected = std::collections::BTreeMap::new();
-        if !selected_ids.is_empty() {
-            selected.insert(granularity.to_string(), selected_ids.iter().cloned().collect());
-        }
-        let hovered_kind = hovered_id.map(|_| granularity.to_string());
-        if self.selected != selected || self.hovered_kind != hovered_kind || self.hovered_id.as_deref() != hovered_id {
-            self.marks_revision = self.marks_revision.wrapping_add(1);
-        }
-        self.selected = selected;
-        self.hovered_kind = hovered_kind;
-        self.hovered_id = hovered_id.map(str::to_string);
-        self.interaction_revision = self.interaction_revision.wrapping_add(1);
+        let selection = self.pickable_overlays().find(|layer| layer.granularity.as_deref() == Some(granularity))
+            .map(|layer| serde_json::json!({ layer.id.clone(): selected_ids })).unwrap_or_default();
+        let hover = hovered_id.map(|id| serde_json::json!({ "kind": granularity, "id": id })).unwrap_or_default();
+        self.sync_interaction_json(&selection.to_string(), &hover.to_string());
     }
 
-    /// 🕹️ Applies a scene's `selection_json` (`{ <overlay layer id>: [ids] }`) and `hover_json` (`{ "kind": <granularity>, "id" }` or `null`): the first declared pickable layer with selected ids wins, else the hover's granularity, else the first pickable one; the hover only lands when its kind is that granularity. The twin of React `resolveMapInteractionSync`.
+    /// 🕹️ Applies all pickable selection groups and retains the active granularity hover rule.
     pub fn sync_interaction_json(&mut self, selection_json: &str, hover_json: &str) {
         let selection = serde_json::from_str::<serde_json::Value>(selection_json).unwrap_or_default();
         let hover = serde_json::from_str::<serde_json::Value>(hover_json).unwrap_or_default();
         let hover_kind = hover.get("kind").and_then(serde_json::Value::as_str).filter(|kind| !kind.is_empty());
         let ids = |layer: &MapOverlayLayer| -> Vec<String> { selection.get(&layer.id).and_then(serde_json::Value::as_array).map(|rows| rows.iter().filter_map(|row| row.as_str().map(str::to_owned)).collect()).unwrap_or_default() };
-        let selected = self.pickable_overlays().map(|layer| (layer, ids(layer))).find(|(_, ids)| !ids.is_empty());
-        let granularity = selected.as_ref().and_then(|(layer, _)| layer.granularity.clone()).or_else(|| hover_kind.map(str::to_owned)).or_else(|| self.pickable_overlays().find_map(|layer| layer.granularity.clone())).unwrap_or_default();
+        let mut selected = std::collections::BTreeMap::new();
+        let mut active = None;
+        for layer in self.pickable_overlays() {
+            let Some(kind) = layer.granularity.as_ref() else { continue };
+            let ids = ids(layer);
+            if !ids.is_empty() {
+                if active.is_none() { active = Some(kind.clone()); }
+                selected.entry(kind.clone()).or_insert_with(std::collections::BTreeSet::new).extend(ids);
+            }
+        }
+        let granularity = active.or_else(|| hover_kind.map(str::to_owned)).or_else(|| self.pickable_overlays().find_map(|layer| layer.granularity.clone())).unwrap_or_default();
         let hovered = (hover_kind == Some(granularity.as_str())).then(|| hover.get("id").and_then(serde_json::Value::as_str)).flatten();
-        let selected_ids = selected.map(|(_, ids)| ids).unwrap_or_default();
-        self.sync_interaction(&granularity, &selected_ids, hovered);
+        let hovered_kind = hovered.map(|_| granularity);
+        if self.selected != selected || self.hovered_kind != hovered_kind || self.hovered_id.as_deref() != hovered {
+            self.marks_revision = self.marks_revision.wrapping_add(1);
+        }
+        self.selected = selected;
+        self.hovered_kind = hovered_kind;
+        self.hovered_id = hovered.map(str::to_string);
+        self.interaction_revision = self.interaction_revision.wrapping_add(1);
     }
 
     /// 👻️ World coordinates to surface-local pixels through the map's live camera.

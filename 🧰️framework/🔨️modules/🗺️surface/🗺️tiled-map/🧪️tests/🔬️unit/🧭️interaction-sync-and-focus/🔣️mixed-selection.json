@@ -1,0 +1,27 @@
+{
+  "selection": {
+    "pins": [
+      "pin-1"
+    ],
+    "paths": [
+      "path-2"
+    ],
+    "zones": [
+      "ignored"
+    ]
+  },
+  "hover": {
+    "kind": "path",
+    "id": "path-2"
+  },
+  "expected": {
+    "pin": [
+      "pin-1"
+    ],
+    "path": [
+      "path-2"
+    ],
+    "hoverKind": "path",
+    "hoverId": "path-2"
+  }
+}

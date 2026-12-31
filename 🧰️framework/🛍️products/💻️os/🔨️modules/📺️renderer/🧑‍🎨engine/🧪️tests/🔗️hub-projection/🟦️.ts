@@ -58,7 +58,10 @@ describe("🔗️ target-neutral Hub projection", () => {
 
   test("the React workspace and host publish the neutral opener and sections", () => {
     const workspace = readFileSync(join(engineRoot, "🧱️elements", "🔗️HubConnection", "🏛️workspace", "🟦️.tsx"), "utf8");
-    const host = readModuleTreeSource(join(engineRoot, "🧱️elements", "🏛️ShellHost", "🟦️.tsx"));
+    const hostRoot = join(engineRoot, "🧱️elements", "🏛️ShellHost");
+    const host = readFileSync(join(hostRoot, "🔎️command-bar", "🔸️command", "🟦️.tsx"), "utf8");
+    const commandBar = readFileSync(join(hostRoot, "🔎️command-bar", "🟦️.tsx"), "utf8");
+    expect(commandBar).toContain("useCommandState(state)");
     const shellSync = readFileSync(join(engineRoot, "🧱️elements", "🔄️ShellSync", "🟦️.tsx"), "utf8");
     const signIn = readFileSync(join(engineRoot, "🧱️elements", "🔐️HubSignIn", "🟦️.tsx"), "utf8");
     const spaces = readFileSync(join(engineRoot, "🧱️elements", "🏘️SpaceBrowser", "🟦️.tsx"), "utf8");
@@ -75,13 +78,19 @@ describe("🔗️ target-neutral Hub projection", () => {
 
   test("the browser host publishes every document status into the bounded wgpu projection", () => {
     const shell = readModuleTreeSource(join(engineRoot, "🧱️elements", "🐚️Shell", "🎯️targets", "🧊️wgpu", "🦀️.rs"));
-    const host = readModuleTreeSource(join(engineRoot, "🧱️elements", "🏛️ShellHost", "🟦️.tsx"));
+    const hostRoot = join(engineRoot, "🧱️elements", "🏛️ShellHost");
+    const eventHandler = readFileSync(join(hostRoot, "🧵️backbone-worker", "📬️document-event-messages", "🟦️.ts"), "utf8");
+    const worker = readFileSync(join(hostRoot, "🧵️backbone-worker", "🟦️.ts"), "utf8");
+    const close = readFileSync(join(hostRoot, "🗄️shell-uri-documents", "🟠️close-document", "🟦️.ts"), "utf8");
+    const documents = readFileSync(join(hostRoot, "🗄️shell-uri-documents", "🟦️.ts"), "utf8");
+    expect(worker).toContain("handleDocumentEventMessage({");
+    expect(documents).toContain("useCloseDocumentState({");
     const transport = readFileSync(join(engineRoot, "🎯️targets", "🧊️wgpu", "🚚️browser-frame-transport", "🟦️.ts"), "utf8");
     const boot = (readFileSync(join(engineRoot, "🎯️targets", "🧊️wgpu", "🚀️browser-boot", "🟦️.ts"), "utf8") + "\n" + readFileSync(join(engineRoot, "🎯️targets", "🧊️wgpu", "🌐️browser-host", "🟦️.ts"), "utf8"));
     expect(shell).toContain("pub hub_documents: BTreeMap<String, ShellHubRemoteV1>");
     expect(shell).toContain("verified_session_authority: Option<DirectorySessionAuthorityV1>");
-    expect(host).toContain("semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote)");
-    expect(host).toContain("semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, null)");
+    expect(eventHandler).toContain("semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote)");
+    expect(close).toContain("semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, null)");
     expect(transport).toContain('kind: "hub-document-status"');
     expect(transport).toContain('kind: "hub-document-close"');
     expect(boot).toContain('WGPU_HUB_PROJECTION_GLOBAL = "semioWgpuHubProjection"');

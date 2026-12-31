@@ -6,7 +6,7 @@
  * @see ../../../🧊️volume/⏱️job/🟦️.ts — `qualityOf`
  * @see ../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🎞️scenes/🟦️.ts — scenes
  */
-import { type ModelDocument, type Node, type Operation, type Quality, type Scene, type Skin, type Mesh, type Slug, scenesOf, tessellate } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { type ModelDocument, type Node, type Operation, type Quality, type Scene, type Skin, type Mesh, type Slug, type TriangleBudget, scenesOf, tessellate } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { scopedId } from "../../../🧊️volume/🪪️ids/🟦️.ts";
 
 /** 🔢️ The denominator of a scene id `s<scale>-<mode>`; `undefined` for any other id. */
@@ -48,15 +48,15 @@ export function joinScenes(source: ModelDocument, parts: readonly { readonly sce
   return { ...source, nodes: order.map((id) => nodes.get(id)!), solids: [], meshes, skins, scenes };
 }
 
-/** 🏭️ The resolved document of a procedural multi-scene model: every scene tessellated at the quality `qualityOf(scale)` of its own scale, joined by {@link joinScenes}. Progress runs over the scenes; rejects with the kernel's `CancelledError` when cancelled. */
-export async function resolveScenes(source: ModelDocument, qualityOf: (scale: number) => Quality, operation: Operation): Promise<ModelDocument> {
+/** 🏭️ The resolved document of a procedural multi-scene model: every scene tessellated at the quality `qualityOf(scale)` of its own scale and, with `budgetOf`, within the triangle budget of that scale, joined by {@link joinScenes}. Progress runs over the scenes; rejects with the kernel's `CancelledError` when cancelled. */
+export async function resolveScenes(source: ModelDocument, qualityOf: (scale: number) => Quality, operation: Operation, budgetOf?: (scale: number) => TriangleBudget): Promise<ModelDocument> {
   const scenes = scenesOf(source);
   const parts: { scene: Slug; document: ModelDocument }[] = [];
   for (const [index, scene] of scenes.entries()) {
     const scale = scaleOfScene(scene.id);
     if (scale === undefined) throw new Error(`scene ${scene.id} has no scale`);
     const share = { report: (f: number) => operation.report((index + f) / scenes.length), cancelled: () => operation.cancelled() };
-    parts.push({ scene: scene.id, document: await tessellate(source, qualityOf(scale), share, { scene: scene.id }) });
+    parts.push({ scene: scene.id, document: await tessellate(source, qualityOf(scale), share, { scene: scene.id, budget: budgetOf?.(scale) }) });
   }
   operation.report(1);
   return joinScenes(source, parts);

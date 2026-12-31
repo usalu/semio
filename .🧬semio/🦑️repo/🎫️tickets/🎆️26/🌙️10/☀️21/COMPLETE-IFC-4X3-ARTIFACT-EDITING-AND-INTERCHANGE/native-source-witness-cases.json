@@ -1,0 +1,21 @@
+{
+  "expected": {
+    "schema": "IFC4X3_ADD2",
+    "expressId": 7,
+    "globalId": "0BBBBBBBBBBBBBBBBBBBBB"
+  },
+  "invalid": [
+    {
+      "field": "schema",
+      "value": "IFC4"
+    },
+    {
+      "field": "expressId",
+      "value": 8
+    },
+    {
+      "field": "globalId",
+      "value": "1BBBBBBBBBBBBBBBBBBBBB"
+    }
+  ]
+}

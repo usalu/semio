@@ -1,6 +1,6 @@
 import { test } from "bun:test";
 import { expect } from "@playwright/test";
-import { chromium, webkit } from "playwright";
+import { chromium, webkit, type Page } from "playwright";
 import { durableBrowserDocumentRevision } from "./💾️checkpoint.ts";
 
 const address = process.env.REWRITING_RELEASE_URL;
@@ -10,6 +10,16 @@ const useWebKit = process.env.PLAYWRIGHT_RELEASE_ENGINE === "webkit";
 function launchBrowser() {
   const channel = process.env.PLAYWRIGHT_BROWSER_CHANNEL;
   return useWebKit ? webkit.launch() : chromium.launch(channel ? { channel } : {});
+}
+
+async function downloadWorkingGraph(page: Page) {
+  await page.getByRole("menuitem", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export Graph……", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Format", exact: true })).toHaveText("JSON (complete)");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Execute", exact: true }).click()]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
+  return { bytes: Buffer.concat(chunks), filename: download.suggestedFilename() };
 }
 
 smoke("an unknown Pages URL links back to a ready editor", async () => {
@@ -31,6 +41,86 @@ smoke("an unknown Pages URL links back to a ready editor", async () => {
     await browser.close();
   }
 }, 180_000);
+
+smoke("all four graph panes use the shared 2D board", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
+    for (const [tab, surface] of [["Rule: find", "lhs"], ["Rule: replace", "rhs"], ["Before", "before"], ["After", "after"]]) {
+      const board = page.locator(`[data-surface-id="trinity.rewriting.${surface}"][data-board-nodes]`);
+      if (!(await board.isVisible())) await page.getByRole("tab", { name: tab, exact: true }).click();
+      await expect(board).toBeVisible({ timeout: 120_000 });
+      await expect(board.locator("canvas")).toBeVisible();
+      await expect(board).toHaveAttribute("data-board-edges", /^\d+$/u);
+    }
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 300_000);
+
+smoke("a working graph cycle can be drawn and restored", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Graph…", exact: true }).click()]);
+    await chooser.setFiles({ name: "cycle.graphml", mimeType: "application/graphml+xml", buffer: Buffer.from(await Bun.file(new URL("./cycle.graphml", import.meta.url)).arrayBuffer()) });
+    const board = page.locator('[data-surface-id="trinity.rewriting.before"][data-board-nodes]');
+    if (!(await board.isVisible())) await page.getByRole("tab", { name: "Before", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-nodes", "3", { timeout: 120_000 });
+    await expect(board).toHaveAttribute("data-board-edges", "2", { timeout: 120_000 });
+    await expect.poll(async () => JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}"), { timeout: 120_000 }).toMatchObject({ a: [-100, 0], b: [0, 80], c: [100, 0] });
+    await expect.poll(async () => {
+      const raw = await board.getAttribute("data-board-handle-positions-json");
+      const rows = raw ? JSON.parse(raw).rows : undefined;
+      return rows?.filter((row: unknown[]) => row[0] === "r1:cout" || row[0] === "r1:ain") ?? [];
+    }, { timeout: 120_000 }).toHaveLength(2);
+    const points = await board.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const camera = JSON.parse(element.getAttribute("data-board-camera-json")!);
+      const rows = JSON.parse(element.getAttribute("data-board-handle-positions-json")!).rows as [string, number, number, string, string, boolean][];
+      return ["r1:cout", "r1:ain"].map(id => {
+        const row = rows.find(entry => entry[0] === id && entry[5]);
+        if (!row) throw new Error(`Open handle ${id} is not visible`);
+        return { x: box.left + (row[1] - camera.x) * camera.zoom + box.width / 2, y: box.top + (row[2] - camera.y) * camera.zoom + box.height / 2 };
+      });
+    });
+    await page.mouse.move(points[0]!.x, points[0]!.y);
+    await page.mouse.down();
+    await page.mouse.move(points[1]!.x, points[1]!.y, { steps: 20 });
+    await page.mouse.up();
+    await expect(board).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Undo", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-edges", "2", { timeout: 120_000 });
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Redo", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(board).toHaveAttribute("data-board-edges", "3", { timeout: 120_000 });
+    const { bytes } = await downloadWorkingGraph(page);
+    const exchange = JSON.parse(bytes.toString("utf8")) as {
+      graph: { edges: { source: { value: string }, target: { value: string }, sourcePort: string, targetPort: string }[] };
+    };
+    expect(exchange.graph.edges.map(edge => [edge.source.value, edge.sourcePort, edge.target.value, edge.targetPort].join("/")).sort()).toEqual([
+      "a/out/b/in",
+      "b/out/c/in",
+      "c/out/a/in",
+    ]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 300_000);
 
 smoke("the release edits and restores the rule and working graph", async () => {
   const browser = await launchBrowser();
@@ -74,6 +164,67 @@ smoke("the release edits and restores the rule and working graph", async () => {
       browser: browser.version(),
       locale: "en-US",
     }));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}, 300_000);
+
+smoke("catalogue drops edit only their target board", async () => {
+  const browser = await launchBrowser();
+  const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(address!, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Apply to graph", exact: true })).toBeVisible({ timeout: 120_000 });
+    await page.getByRole("tab", { name: "Catalogue", exact: true }).click();
+    const piece = page.locator('[data-tree-window-key="trinity-catalogue.nodes"]').getByRole("treeitem", { name: "Piece", exact: true });
+    await expect(piece).toBeVisible();
+    const boardFor = (id: string) => page.locator(`[data-surface-id="trinity.rewriting.${id}"][data-board-nodes]`);
+    const show = async (id: string, tab: string) => {
+      const board = boardFor(id);
+      if (!(await board.isVisible())) await page.getByRole("tab", { name: tab, exact: true }).click();
+      await expect(board).toBeVisible({ timeout: 120_000 });
+      return board;
+    };
+    const working = await show("before", "Before");
+    const workingCount = Number(await working.getAttribute("data-board-nodes"));
+    const rule = await show("lhs", "Rule: find");
+    const ruleCount = Number(await rule.getAttribute("data-board-nodes"));
+    const drop = async (id: string, tab: string, x: number, y: number) => {
+      const board = await show(id, tab);
+      const before = JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}");
+      const position = await board.evaluate((element, point) => {
+        const box = element.getBoundingClientRect();
+        const camera = JSON.parse(element.getAttribute("data-board-camera-json")!);
+        return { x: (point.x - camera.x) * camera.zoom + box.width / 2, y: (point.y - camera.y) * camera.zoom + box.height / 2 };
+      }, { x, y });
+      await piece.dragTo(board, { targetPosition: position });
+      await expect.poll(async () => {
+        const next = JSON.parse(await board.getAttribute("data-board-positions-json") ?? "{}");
+        return Object.keys(next).filter(key => !(key in before)).some(key => Math.abs(next[key][0] - x) < 1 && Math.abs(next[key][1] - y) < 1);
+      }, { timeout: 120_000 }).toBe(true);
+    };
+    const history = async (name: "Undo" | "Redo") => {
+      await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+      await page.getByRole("menuitem", { name, exact: true }).click();
+    };
+    await drop("before", "Before", 20, 20);
+    await expect(working).toHaveAttribute("data-board-nodes", String(workingCount + 1), { timeout: 120_000 });
+    await expect(await show("lhs", "Rule: find")).toHaveAttribute("data-board-nodes", String(ruleCount));
+    await history("Undo");
+    await expect(await show("before", "Before")).toHaveAttribute("data-board-nodes", String(workingCount), { timeout: 120_000 });
+    await history("Redo");
+    await expect(working).toHaveAttribute("data-board-nodes", String(workingCount + 1), { timeout: 120_000 });
+    await drop("lhs", "Rule: find", 20, 20);
+    await expect(rule).toHaveAttribute("data-board-nodes", String(ruleCount + 1), { timeout: 120_000 });
+    await expect(await show("before", "Before")).toHaveAttribute("data-board-nodes", String(workingCount + 1));
+    await history("Undo");
+    await expect(await show("lhs", "Rule: find")).toHaveAttribute("data-board-nodes", String(ruleCount), { timeout: 120_000 });
+    await expect(page.locator('[data-semio-save-state="saved"]')).toBeVisible({ timeout: 120_000 });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(await show("before", "Before")).toHaveAttribute("data-board-nodes", String(workingCount + 1), { timeout: 120_000 });
+    await expect(await show("lhs", "Rule: find")).toHaveAttribute("data-board-nodes", String(ruleCount), { timeout: 120_000 });
   } finally {
     await context.close();
     await browser.close();
@@ -243,19 +394,13 @@ smoke("the working graph survives export and import", async () => {
     const page = await context.newPage();
     await page.goto(address!, { waitUntil: "domcontentloaded" });
     await expect(page.getByText("Finished after 1 step.", { exact: true })).toBeVisible({ timeout: 120_000 });
-    await page.getByRole("menuitem", { name: "File", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Export Graph……", exact: true }).click();
-    await expect(page.getByRole("combobox", { name: "Format", exact: true })).toHaveText("JSON (complete)");
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Execute", exact: true }).click()]);
-    const chunks: Buffer[] = [];
-    for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
-    const bytes = Buffer.concat(chunks);
+    const { bytes, filename } = await downloadWorkingGraph(page);
     expect(bytes.length).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Apply to graph", exact: true }).click();
     await expect(page.getByText("Finished after 0 steps.", { exact: true })).toBeVisible({ timeout: 120_000 });
     await page.getByRole("menuitem", { name: "File", exact: true }).click();
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Graph…", exact: true }).click()]);
-    await chooser.setFiles({ name: download.suggestedFilename(), mimeType: "application/json", buffer: bytes });
+    await chooser.setFiles({ name: filename, mimeType: "application/json", buffer: bytes });
     await expect(page.getByText("2 matches", { exact: true })).toBeVisible({ timeout: 120_000 });
     await expect(page.getByText("Finished after 1 step.", { exact: true })).toBeVisible({ timeout: 120_000 });
     await page.reload({ waitUntil: "domcontentloaded" });

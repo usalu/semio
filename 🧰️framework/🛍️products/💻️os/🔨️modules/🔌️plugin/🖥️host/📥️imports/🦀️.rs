@@ -441,7 +441,12 @@ async fn wit_effect_to_kernel(effect: wit_effects::Effect) -> Result<semio_frame
     use semio_framework::kernel::Effect as K;
     use wit_effects::Effect as E;
     Ok(match effect {
-        E::SendMessage(inner) => K::SendMessage { target: wit_message_endpoint_to_kernel(inner.target).await, payload: inner.payload },
+        E::SendMessage(inner) => {
+            let target = wit_message_endpoint_to_kernel(inner.target).await;
+            if inner.origin.as_ref().is_some_and(|origin| matches!(&origin.disposition, wit_effects::BackboneEffectDisposition::Drained)) && !inner.payload.is_empty() { return Err("backbone drained fence must be empty".into()); }
+            if inner.origin.is_some() && !matches!(&target, semio_framework::kernel::MessageEndpoint::Backbone { .. }) { return Err("backbone origin requires a backbone target".into()); }
+            K::SendMessage { target, payload: inner.payload, origin: inner.origin.map(|origin| semio_framework::kernel::BackboneEffectOrigin { operation: origin.operation, admission_generation: origin.admission_generation, disposition: match origin.disposition { wit_effects::BackboneEffectDisposition::Message => semio_framework::kernel::BackboneEffectDisposition::Message, wit_effects::BackboneEffectDisposition::Drained => semio_framework::kernel::BackboneEffectDisposition::Drained } }) }
+        },
         E::PublishEvent(inner) => K::PublishEvent { topic: inner.topic, payload: inner.payload },
         E::BlobLoad(inner) => K::BlobLoad { req: semio_framework::kernel::RequestId(inner.req), hash: inner.params.hash },
         E::BlobWrite(inner) => {

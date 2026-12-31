@@ -28,7 +28,7 @@ Feature: A change of season is drawn fast without changing a picture
   @level-quick
   @mode-differential
   Scenario: The axonometric tessellation stays within 0.02 mm of the true surface on paper with few triangles
-    Given small, flat, big, round and lofted solids of the fixture turned in three ways, and a heavy plant
+    Given small, flat, big, round and lofted solids of the fixture, among them a tapering and a knotted twig, turned in three ways, and heavy plants
     When each is tessellated with the fewest segments its curvature and the scale 1:50 ask for
     Then every outline on paper is within 0.02 mm of that of a fine mesh and no solid or plant exceeds its triangle ceiling
 
@@ -55,3 +55,11 @@ Feature: A change of season is drawn fast without changing a picture
     Given a plant of the catalog with its season file
     When its stages are drawn one after the other
     Then the first drawing and every change stay within their budget of processor seconds
+
+  @id-model-budget
+  @level-quick
+  @mode-differential
+  Scenario: The 3D model of every plant in its fullest stage stays within the triangle budget
+    Given every plant of the catalog with a season file, in the stage that shows the most organs
+    When its body is meshed at 1:50 as the viewer and the exports mesh it
+    Then the model kernel accepts every solid and no plant holds more triangles than the budget of a model

@@ -1,10 +1,12 @@
 {
   "redrawn": [
+    { "command": "bimOutlinePage", "args": { "anchor": "plan:view:revision", "offset": 64 }, "windows": ["plan"], "panels": [] },
     { "command": "createEntity", "args": { "kind": "material", "name": "Brick" }, "windows": ["schedule", "family"], "panels": ["outliner", "properties", "library", "families", "classification", "diagnostics", "options", "clashes", "rules", "issues"] },
     { "command": "armWall", "windows": ["plan", "world", "section", "sheet"], "panels": [] },
     { "command": "analyseModel", "windows": ["schedule"], "panels": ["outliner", "properties", "families", "diagnostics", "clashes", "rules"] }
   ],
   "commands": [
+    {"command": "bimOutlinePage", "class": "view", "window": "plan", "args": {"anchor": "plan:view:revision", "offset": 64}},
     {"command": "setToolOption", "class": "preference", "window": "plan", "args": {"tool": "wall", "option": "location", "value": "exterior"}},
     {"command": "setView", "class": "view", "window": "world", "args": {"field": "projection", "value": "orthographic"}},
     {"command": "exportScheduleCsv", "class": "download", "window": "plan"},

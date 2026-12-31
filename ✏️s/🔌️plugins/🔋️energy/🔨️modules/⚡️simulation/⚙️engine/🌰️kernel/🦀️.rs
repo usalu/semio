@@ -55,7 +55,7 @@ use crate::precompute::{EnclosureFace, EnclosureRadiation, PrecomputedModel};
 use crate::props::{moist_air_cp_j_per_kg_k, moist_air_density};
 use crate::schedule::{ScheduleContext, ScheduleSet};
 use crate::site::{sun_direction, GroundTemperatureModel, TimestepWeather, WeatherRecord};
-use crate::solar::{beam_overlap_m2, incidence_cosine, sunlit_fraction, SkyState};
+use crate::solar::{beam_overlap_m2, incidence_cosine, SkyState};
 use crate::units::STEFAN_BOLTZMANN;
 use crate::zone_air::ZoneAirState;
 use crate::zone_hvac::{HeatSource, Heater, ZoneEquipment, ZoneEquipmentRequest};
@@ -96,15 +96,21 @@ impl SimulationKernel {
     pub fn initialize(model: &Model, pre: &PrecomputedModel, weather: &WeatherRecord) -> SimulationModel {
         let mut state = SimulationModel::default();
         state.zones.admit(model.zones.len()).expect("test zone state backing");
-        state.surfaces.admit(pre.surfaces.len()).expect("test surface state backing");
+        state.surfaces.admit(pre.surfaces.len().checked_add(pre.opaque_doors.len()).expect("surface state count")).expect("test surface state backing");
         state.windows.admit(pre.windows.len()).expect("test window state backing");
         state.solver.reserve(pre.maximum_enclosure_faces, pre.maximum_nodes).expect("test solver backing");
         state.admit_batteries(model.battery_storage.len()).expect("test battery backing");
         for zone in &model.zones {
             let _ = state.zones.insert(zone.id, ZoneState::new(weather.dry_bulb_c, weather.humidity_ratio()));
         }
-        for (id, surface) in pre.surfaces.iter() {
-            let _ = state.surfaces.insert(*id, SurfaceState { temperatures_c: vec![weather.dry_bulb_c; surface.chain.nodes()], inside_convection_w_m2k: 0.0 });
+        let (mut surfaces, mut doors) = (pre.surfaces.iter().peekable(), pre.opaque_doors.iter().peekable());
+        while surfaces.peek().is_some() || doors.peek().is_some() {
+            let surface_id = surfaces.peek().map(|(id, _)| **id); let door_id = doors.peek().map(|(id, _)| **id);
+            assert!(surface_id.is_none() || door_id.is_none() || surface_id != door_id, "door and surface identities overlap");
+            let (id, nodes) = if door_id.is_some() && (surface_id.is_none() || door_id < surface_id) {
+                let (id, door) = doors.next().expect("door exists"); (*id, door.chain.nodes())
+            } else { let (id, surface) = surfaces.next().expect("surface exists"); (*id, surface.chain.nodes()) };
+            state.surfaces.insert(id, SurfaceState { temperatures_c: vec![weather.dry_bulb_c; nodes], inside_convection_w_m2k: 0.0 }).expect("surface state backing");
         }
         for (id, _) in pre.windows.iter() {
             let _ = state.windows.insert(*id, WindowState { face_temperatures_c: [weather.dry_bulb_c; 2 * MAX_PANES], inside_convection_w_m2k: 0.0 });
@@ -137,8 +143,7 @@ impl SimulationKernel {
 #[path = "🌬️air-loop/🦀️.rs"]
 mod air_loop;
 
-#[path = "🧾️coverage/🦀️.rs"]
-pub mod coverage;
+pub use semio_s_plugin_energy_engine_kernel_coverage as coverage;
 
 #[path = "🧰️kernel-helpers/🦀️.rs"]
 mod kernel_helpers;

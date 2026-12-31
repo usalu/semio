@@ -37,7 +37,7 @@ fn find_item_sink_binding_routes_owned_output_across_threads() {
             Ok(binding) => binding,
             Err(()) => panic!("single worker binding"),
         };
-        assert!(try_push_find_item(ShellFindItem { id: "item".to_string(), label: "Item".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string() }).is_ok());
+        assert!(try_push_find_item(ShellFindItem { id: "item".to_string(), label: "Item".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string(), window_id: "window".into(), window_generation: 1, host_id: "host".into(), owner: None }).is_ok());
         drop(binding);
         items
     })
@@ -48,7 +48,7 @@ fn find_item_sink_binding_routes_owned_output_across_threads() {
 
 #[test]
 fn find_item_callback_without_render_binding_is_explicitly_rejected() {
-    let item = ShellFindItem { id: "unbound".to_string(), label: "Unbound".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string() };
+    let item = ShellFindItem { id: "unbound".to_string(), label: "Unbound".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string(), window_id: "window".into(), window_generation: 1, host_id: "host".into(), owner: None };
     let identity = item.id.as_ptr();
     let rejected = match try_push_find_item(item) {
         Ok(()) => panic!("unbound callbacks must refuse"),
@@ -61,10 +61,10 @@ fn find_item_callback_without_render_binding_is_explicitly_rejected() {
 fn find_item_max_plus_one_returns_the_exact_owned_item() {
     let mut items = ShellFindItems::default();
     for index in 0..SHELL_FIND_ITEM_CAPACITY {
-        let item = ShellFindItem { id: index.to_string(), label: "Item".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string() };
+        let item = ShellFindItem { id: index.to_string(), label: "Item".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string(), window_id: "window".into(), window_generation: 1, host_id: "host".into(), owner: None };
         assert!(items.try_push(item).is_ok());
     }
-    let rejected = ShellFindItem { id: "exact-owner".to_string(), label: "Rejected".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string() };
+    let rejected = ShellFindItem { id: "exact-owner".to_string(), label: "Rejected".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string(), window_id: "window".into(), window_generation: 1, host_id: "host".into(), owner: None };
     let identity = rejected.id.as_ptr();
     let rejected = match items.try_push(rejected) {
         Ok(()) => panic!("MAX + 1 must refuse"),
@@ -82,7 +82,7 @@ fn stale_find_generation_returns_the_exact_owned_item() {
     let mut items = ShellFindItems::default();
     let stale_generation = items.generation;
     assert!(items.begin_next_generation());
-    let rejected = ShellFindItem { id: "stale-owner".to_string(), label: "Stale".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string() };
+    let rejected = ShellFindItem { id: "stale-owner".to_string(), label: "Stale".to_string(), description: None, category: None, surface_id: "surface".to_string(), node_id: "node".to_string(), window_id: "window".into(), window_generation: 1, host_id: "host".into(), owner: None };
     let identity = rejected.id.as_ptr();
     let rejected = match items.try_push_at(stale_generation, rejected) {
         Ok(()) => panic!("stale generation must refuse"),

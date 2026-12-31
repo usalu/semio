@@ -1,12 +1,14 @@
 /** 🔭️ What the earlier proof could not verify: remaining export formats, a document round trip, saving after a reload, a blank new document,
  * a marquee click, an import without a failure notice, another theme and a second window layout. Not yet run against a candidate. */
 import replacementCase from "./raster-replacement.json" with { type: "json" };
-import { artifactLayer } from "../🔬️raster-check-driver.ts";
+import disconnectCase from "./raster-disconnect.json" with { type: "json" };
+import { artifactLayer, readDownload, stroke } from "../🔬️raster-check-driver.ts";
 import startupRestoreCase from "./raster-startup-cancel.json" with { type: "json" };
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 import { download, menu } from "./raster-archive-gate.ts";
 import { keepAndName } from "./raster-local-catalog-gate.ts";
+import { installRasterWriteRefusal } from "./raster-write-refusal-fixture.ts";
 import { currentRasterDocumentIdV1, waitForDocumentOpening } from "./raster-opening-gate.ts";
 import { offerPictureFixtureV1, patternImage, releasePictureFixturesV1 } from "./raster-pattern-fixture.ts";
 
@@ -86,6 +88,24 @@ export async function verifyReloadKeepsSaving(page: Page, gate: Follow): Promise
   assert.doesNotMatch(await notices(page), /not being saved|wird nicht gespeichert|could not be loaded/u, "Saving must stay on");
 }
 
+async function waitForNewOwner(page: Page, previous: string): Promise<string> {
+  const witness = await page.waitForFunction(currentRasterDocumentIdV1, { selector: composite, previous }, { timeout: limit });
+  const identity = await witness.jsonValue();
+  await witness.dispose();
+  assert.ok(typeof identity === "string" && identity.length > 0);
+  return identity;
+}
+
+async function restoreBackup(page: Page, archive: { name: string; bytes: Buffer }): Promise<void> {
+  assert.equal(await run(page, 'window.__h.pick("Import Document")'), "ok");
+  const delivered = await page.evaluate(([base64, filename]) => {
+    const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+    const harness = (window as Window & { __h?: { give(blob: Blob, name: string): Promise<string> } }).__h;
+    return harness?.give(new Blob([bytes], { type: "application/octet-stream" }), filename);
+  }, [archive.bytes.toString("base64"), archive.name]);
+  assert.match(delivered ?? "", /^fed /u);
+}
+
 /** 🧳️ Verifies fresh blank documents and exact predecessor recovery from the library and an archive. */
 export async function verifyNewDocument(page: Page, gate: Follow): Promise<void> {
   await gate.emptyExample(page);
@@ -111,13 +131,6 @@ export async function verifyNewDocument(page: Page, gate: Follow): Promise<void>
   const expectedPixels = (await gate.exportPixels(page)).data;
   const firstOwner = await page.evaluate(currentRasterDocumentIdV1, { selector: composite });
   assert.ok(firstOwner, "The original Raster document must have a bound identity");
-  const waitForNewOwner = async (previous: string): Promise<string> => {
-    const witness = await page.waitForFunction(currentRasterDocumentIdV1, { selector: composite, previous }, { timeout: limit });
-    const identity = await witness.jsonValue();
-    await witness.dispose();
-    assert.ok(typeof identity === "string" && identity.length > 0);
-    return identity;
-  };
   const catalogId = await keepAndName(page, replacementCase.catalogName);
   await page.evaluate("window.__h.nativeDownload = true");
   const archive = await download(page, "Export Document");
@@ -138,7 +151,7 @@ export async function verifyNewDocument(page: Page, gate: Follow): Promise<void>
   const blank = async (previous: string) => {
     const next = await healthy((async () => {
       await menu(page, "File", "New");
-      return waitForNewOwner(previous);
+      return waitForNewOwner(page, previous);
     })());
     await settled(page, replacementCase.newLayerCount);
     assert.deepEqual(await layers(page), []);
@@ -164,21 +177,136 @@ export async function verifyNewDocument(page: Page, gate: Follow): Promise<void>
   const reopened = await healthy((async () => {
     await entry.click({ timeout: limit });
     await library.waitFor({ state: "hidden", timeout: limit });
-    return waitForNewOwner(secondNew);
+    return waitForNewOwner(page, secondNew);
   })());
   await verifyPredecessor();
   console.log("Passed exact browser-library reopen with the original layer still locked");
 
   await blank(reopened);
-  assert.equal(await run(page, 'window.__h.pick("Import Document")'), "ok");
-  const delivered = await page.evaluate(([base64, filename]) => {
-    const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
-    const harness = (window as Window & { __h?: { give(blob: Blob, name: string): Promise<string> } }).__h;
-    return harness?.give(new Blob([bytes], { type: "application/octet-stream" }), filename);
-  }, [archive.bytes.toString("base64"), archive.name]);
-  assert.match(delivered ?? "", /^fed /u);
+  await restoreBackup(page, archive);
   await verifyPredecessor();
   console.log("Passed exact archive reopen with the original layer still locked");
+}
+
+/** 💾️ Proves a denied browser write keeps the drawing safe through Cancel and an actual file backup. */
+export async function verifyNewAfterStorageRefusal(page: Page, gate: Follow): Promise<void> {
+  const fixture = replacementCase.storageRefusal;
+  await gate.emptyExample(page);
+  await imported(page);
+  await keepAndName(page, fixture.initialName);
+  const oldIdentity = await page.evaluate(currentRasterDocumentIdV1, { selector: composite });
+  assert.ok(oldIdentity, "The kept drawing needs a bound owner");
+  const previous = await names(page);
+
+  await page.evaluate(installRasterWriteRefusal, fixture.database);
+  const restoreWrites = () => page.evaluate(() => Reflect.get(window, "__rasterRestoreDocumentWrites")?.());
+  const dialog = page.getByRole("alertdialog", { name: fixture.dialog, exact: true });
+  const stay = dialog.getByRole("button", { name: fixture.stay, exact: true });
+  const save = dialog.getByRole("button", { name: fixture.save, exact: true });
+  const discard = dialog.getByRole("button", { name: fixture.discard, exact: true });
+  const openNew = async () => {
+    await menu(page, "File", "New");
+    await stay.and(page.locator(":focus")).waitFor({ timeout: limit });
+    assert.equal(await discard.isVisible(), false, "Replacement requires a confirmed file backup");
+  };
+
+  let archive: { name: string; bytes: Buffer };
+  let edited: string[];
+  let pixels: Buffer;
+  try {
+    await imported(page, fixture.secondImage.width, fixture.secondImage.height);
+    edited = await names(page);
+    assert.equal(edited.length, previous.length + 1);
+    pixels = (await gate.exportPixels(page)).data;
+    await (await page.waitForFunction(() => Number(document.documentElement.dataset.rasterDeniedWrites) > 0, undefined, { timeout: limit })).dispose();
+
+    await openNew();
+    await page.keyboard.press("Shift+Tab");
+    await save.and(page.locator(":focus")).waitFor({ timeout: limit });
+    await page.keyboard.press("Tab");
+    await stay.and(page.locator(":focus")).waitFor({ timeout: limit });
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden", timeout: limit });
+    assert.equal(await page.evaluate(currentRasterDocumentIdV1, { selector: composite }), oldIdentity);
+    assert.deepEqual(await names(page), edited);
+    assert.ok((await gate.exportPixels(page)).data.equals(pixels), "Escape must preserve the unsaved drawing");
+    console.log("Passed keyboard containment and Escape after a refused document write");
+
+    await openNew();
+    await page.evaluate("window.__h.nativeDownload = true");
+    const [file] = await Promise.all([page.waitForEvent("download", { timeout: limit }), save.click({ timeout: limit })]);
+    try {
+      archive = { name: file.suggestedFilename(), bytes: await readDownload(file) };
+      assert.ok(archive.name.endsWith(replacementCase.archiveExtension) && archive.bytes.length > 0);
+    } finally { await file.delete(); }
+    await discard.waitFor({ timeout: limit });
+    assert.equal(await page.evaluate(currentRasterDocumentIdV1, { selector: composite }), oldIdentity, "File backup must wait for explicit replacement");
+    console.log("Passed native backup download before the explicit discard");
+    await restoreWrites();
+    await discard.click({ timeout: limit });
+    await waitForNewOwner(page, oldIdentity);
+    await settled(page, replacementCase.newLayerCount);
+    await waitForDocumentOpening(page, limit);
+  } finally {
+    await restoreWrites();
+    await page.evaluate("window.__h.nativeDownload = false");
+  }
+
+  await restoreBackup(page, archive);
+  await waitForLayerNames(page, edited);
+  await waitForDocumentOpening(page, limit);
+  assert.ok((await gate.exportPixels(page)).data.equals(pixels), "The recovered backup must contain the unsaved pixels");
+  console.log("Passed browser storage refusal, keyboard cancellation and exact file backup recovery");
+}
+
+/** 🌐️ Keeps an editable drawing and exact history through a real browser connection interruption. */
+export async function verifyRasterConnectionInterruption(page: Page, gate: Follow): Promise<void> {
+  const { image, document, point, commands } = disconnectCase;
+  await gate.emptyExample(page);
+  await imported(page, image.width, image.height);
+  const surface = page.locator(composite).first();
+  const original = (await layers(page)).find(layer => layer.imageKey)?.imageKey;
+  assert.ok(original, "The original picture must be editable");
+  await keepAndName(page, document);
+  const previous = (await gate.exportPixels(page)).data;
+  const connected = (online: boolean) => page.waitForFunction(expected => navigator.onLine === expected, online, { timeout: limit });
+  await (await connected(true)).dispose();
+  await page.context().setOffline(true);
+
+  let edited: Buffer;
+  let expectedLayers: string[];
+  try {
+    await (await connected(false)).dispose();
+    const painted = await stroke(page, surface, point, original);
+    assert.notEqual(painted, original, "The offline edit must publish new image content");
+    edited = (await gate.exportPixels(page)).data;
+    assert.equal(edited.length, previous.length);
+    assert.ok(!edited.equals(previous), "The offline edit must change the exported pixels");
+
+    const [undo, redo] = commands;
+    assert.ok(undo && redo);
+    await menu(page, "Edit", undo);
+    await gate.waitForImport(page, [painted]);
+    assert.ok((await gate.exportPixels(page)).data.equals(previous), "Offline Undo must restore all previous pixels");
+    await menu(page, "Edit", redo);
+    await gate.waitForImport(page, [original]);
+    assert.ok((await gate.exportPixels(page)).data.equals(edited), "Offline Redo must restore all edit pixels");
+
+    const saved = page.locator('[data-notice-code="shell.documentTransfer.document-saved"]').filter({ visible: true }).last();
+    await saved.waitFor({ state: "hidden", timeout: limit });
+    await page.keyboard.press("ControlOrMeta+S");
+    await saved.waitFor({ state: "visible", timeout: limit });
+    assert.equal(await page.evaluate(() => navigator.onLine), false, "The document must be stored before reconnecting");
+    expectedLayers = await names(page);
+  } finally { await page.context().setOffline(false); }
+
+  await (await connected(true)).dispose();
+  await page.reload({ waitUntil: "commit" });
+  await page.locator("html[data-semio-os-ready]").waitFor({ timeout: limit });
+  await waitForLayerNames(page, expectedLayers);
+  await waitForDocumentOpening(page, limit);
+  assert.ok((await gate.exportPixels(page)).data.equals(edited), "The restored document must retain every pixel edited offline");
+  console.log("Passed editing, exact Undo/Redo and local saving while disconnected, followed by exact reopen");
 }
 
 export async function verifyThemeAndLayout(page: Page): Promise<void> {

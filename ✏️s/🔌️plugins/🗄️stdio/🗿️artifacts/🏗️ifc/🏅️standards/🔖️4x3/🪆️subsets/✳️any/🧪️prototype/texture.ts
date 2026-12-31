@@ -1,9 +1,11 @@
 import type { IfcSnapshot } from "../🧬️schema/📸️snapshot/🟦️.ts";
 import { IfcGeometryGraph, type IfcExchangeDiagnostic, type IfcTriangleMesh } from "../🚪️io/geometry.ts";
-import { composeIfc4x3TextureFromGraph, type IfcDirectTexturePayload } from "../🚪️io/texture-compose.ts";
+import { composeIfc4x3TextureFromGraph, makeIfcTextureSourceComposer, type IfcDirectTexturePayload } from "../🚪️io/texture-compose.ts";
 import { discoverIfc4x3TextureMapsFromGraph } from "../🚪️io/texture-discovery.ts";
 import { ifcCheckpoint, type IfcIoControl } from "../🚪️io/step.ts";
 import type { ViewTexture } from "./render.ts";
+
+export type TexturePreviewSource = { read: () => Promise<string | undefined>; changedRecords?: ReadonlySet<bigint> };
 
 export type PreviewTextures = {
   textures: Map<IfcTriangleMesh, ViewTexture>;
@@ -17,10 +19,14 @@ async function prepareTexture(mesh: IfcTriangleMesh, payload: IfcDirectTexturePa
   const { cornerUV, positionIndices, width, height, rgba } = payload;
   if (cornerUV.length !== mesh.indices.length || positionIndices.length !== mesh.indices.length) return undefined;
   const corners: ViewTexture["corners"] = [];
+  const mayRepeat = payload.repeatS && payload.repeatT;
+  const lower = mayRepeat ? -64 : 0, upper = mayRepeat ? 64 : 1;
+  let repeatBoth = payload.repeatBoth === true;
   for (let index = 0; index < cornerUV.length; index++) {
     if (index % 1024 === 0) await ifcCheckpoint(control, "prototype-texture", index, cornerUV.length);
     const [u, v] = cornerUV[index]!;
-    if (positionIndices[index] !== mesh.indices[index] || u < 0 || u > 1 || v < 0 || v > 1) return undefined;
+    if (positionIndices[index] !== mesh.indices[index] || !Number.isFinite(u) || !Number.isFinite(v) || u < lower || u > upper || v < lower || v > upper) return undefined;
+    repeatBoth ||= u < 0 || u > 1 || v < 0 || v > 1;
     corners.push([u * width, v * height]);
   }
   const image = document.createElement("canvas");
@@ -31,11 +37,11 @@ async function prepareTexture(mesh: IfcTriangleMesh, payload: IfcDirectTexturePa
   const pixels = context.createImageData(width, height);
   pixels.data.set(rgba);
   context.putImageData(pixels, 0, 0);
-  return { image, corners };
+  return { image, corners, ...repeatBoth ? { repeatBoth: true as const } : {} };
 }
 
 /** 🎨 Resolve direct textures within the browser preview's request and pixel grants. */
-export async function prepareTextures(snapshot: IfcSnapshot, meshes: IfcTriangleMesh[], control: IfcIoControl): Promise<PreviewTextures> {
+export async function prepareTextures(snapshot: IfcSnapshot, meshes: IfcTriangleMesh[], control: IfcIoControl, source?: TexturePreviewSource): Promise<PreviewTextures> {
   const result: PreviewTextures = { textures: new Map(), refused: false, transformed: false, findings: [] };
   if (!meshes.length) return result;
   const admitted = await IfcGeometryGraph.capture(snapshot, control);
@@ -56,10 +62,12 @@ export async function prepareTextures(snapshot: IfcSnapshot, meshes: IfcTriangle
   const discovery = await discoverIfc4x3TextureMapsFromGraph(graph, [...byItem.keys()], control);
   result.findings.push(...discovery.diagnostics);
   result.refused ||= discovery.diagnostics.length > 0;
+  const maps = discovery.artifact ?? [];
+  const sourceCompose = source ? await makeIfcTextureSourceComposer(graph, maps.flatMap(row=>row.mapId===undefined?[]:[row.mapId]), source.read, control, true, source.changedRecords) : undefined;
   let remainingBytes = 32 * 1024 * 1024, remainingCorners = 1_000_000;
-  for (const { itemId, mapId } of discovery.artifact ?? []) {
+  for (const { itemId, mapId } of maps) {
     if (mapId === undefined) continue;
-    const outcome = await composeIfc4x3TextureFromGraph(graph, itemId, mapId, control);
+    const outcome = sourceCompose ? await sourceCompose(itemId,mapId,control) : await composeIfc4x3TextureFromGraph(graph, itemId, mapId, control);
     result.findings.push(...outcome.diagnostics);
     result.transformed ||= outcome.diagnostics.some(diagnostic => diagnostic.code === "texture.transform-unsupported");
     const payload = outcome.artifact;

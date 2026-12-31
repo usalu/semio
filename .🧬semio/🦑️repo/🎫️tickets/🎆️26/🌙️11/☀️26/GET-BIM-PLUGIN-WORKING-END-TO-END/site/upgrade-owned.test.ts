@@ -35,6 +35,11 @@ test("committed root pins come from pinned Git and current pins from baseline", 
  const baseline = { head: "1".repeat(40), files };
  const committed = await oldRootPinsV1(baseline, "committed", async (head: string, path: string) => { expect(head).toBe(baseline.head); return Buffer.from(path); });
  expect(committed.get("release.json").sha256).toBe(hash(Buffer.from("release.json")));
+ const transferred = { ...baseline, head: "2".repeat(40), committedHead: baseline.head };
+ const preserved = await oldRootPinsV1(transferred, "committed", async (head: string, path: string) => Buffer.from(head + ":" + path));
+ expect(preserved.get("release.json").sha256).toBe(hash(Buffer.from(baseline.head + ":release.json")));
+ await expect(oldRootPinsV1({ ...transferred, committedHead: "HEAD" }, "committed", async () => Buffer.from("x"))).rejects.toThrow();
+
  const current = await oldRootPinsV1(baseline, "current", () => { throw Error("unexpected Git read"); });
  expect(current.get("release.json").sha256).toBe(files[1].sha256);
  await expect(oldRootPinsV1({ ...baseline, head: "HEAD" }, "committed", async () => Buffer.from("x"))).rejects.toThrow();

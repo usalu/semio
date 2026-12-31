@@ -3,7 +3,7 @@ import { PendingPictureWindowV1 } from "../../../🛠️ShellHelpers/🫥️pend
 import { windowInputReadersV1 } from "../🖱️input-registers/🟦️.ts";
 import { focusedProgramKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { windowOwnedDispatchV1 } from "../../🎯️input-ledger/🟦️.ts";
-import { windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🪪️window-identity/🟦️.ts";
+import { mountedWindowDocumentV1, windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🪪️window-identity/🟦️.ts";
 import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
 import { CurrentDocumentUnsavedMarker } from "../../🚪️close-guard/🟦️.tsx";
 import { type CSSProperties, useLayoutEffect, useMemo, useState } from "../../../⚛️react-port/🟦️.ts";
@@ -43,7 +43,8 @@ const armedForGesture = (armed: string | null | undefined): boolean => !!armed &
 export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, toolRegisters, searchWindows, commandSearchItems, openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFaults, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ShellCoreAfterDockAssembly, "scope" | "focusedModeId" | "utilityRegisterCell" | "toolRegisters"> & Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFaults" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null } & { readonly searchWindows: ReadonlyMap<string, AppDefinition["windowKinds"][number]>; readonly commandSearchItems: Parameters<typeof windowSearchCommandsV1>[0] }) {
   const gestureRoot = scope.rootRef;
   const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
-  const spawnedScope = activeSpawnedEntry === undefined || activeSpawnedEntry === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: activeSpawnedEntry.pluginId, appId: activeSpawnedEntry.appId, instanceId: activeSpawnedEntry.instanceId });
+  const spawnedDocument = activeSpawnedEntry == null ? null : mountedWindowDocumentV1(openDocumentSessionsRef.current, activeSpawnedEntry);
+  const spawnedScope = spawnedDocument?.scope ?? null;
   const [descriptorCache] = useState(() => createWindowDescriptorCacheV1<ModeWindowDescriptor>());
   const paneFolds = useKeptPaneFoldsV1(scope.storage);
   const spawnedSearch = hostMode && !!activeSpawnedEntry && !!activeSpawnedApp && focusedSpawnedId !== null;
@@ -156,7 +157,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(spawnedApp, windowKind)}>
                 <WindowProgramIdContext.Provider value={windowProgramIdV1(spawned.pluginId, spawnedApp.id, spawned.instanceId)}>
                 <WindowInstanceIdContext.Provider value={windowId}>
-                  <PendingPictureWindowV1 shell={gestureRoot} owner={{ plugin: spawned.pluginId, app: spawned.appId, instance: spawned.instanceId, window: windowId }} locale={uiLocale}>
+                  <PendingPictureWindowV1 shell={gestureRoot} document={spawnedDocument?.runtimeKey} owner={{ plugin: spawned.pluginId, app: spawned.appId, instance: spawned.instanceId, window: windowId }} locale={uiLocale}>
                     <ShellFaultBoundary boundaryId={`window-${windowId}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                       {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} {...readersFor(windowId)} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFaults[windowId] ? <WindowFaultStatus fault={spawnedWindowFaults[windowId]} /> : <WindowBodySkeleton />}
                     </ShellFaultBoundary>
@@ -220,7 +221,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                 <PendingPictureWindowV1 shell={gestureRoot} owner={{ plugin: session.pluginId, app: session.app.id, instance: session.instanceId, window: kind.id }} locale={uiLocale}>
                   <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
-                    <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+                     <TreeWindowContext.Provider value={windowTreeContext(kind.id)}>
                     <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} {...readersFor(kind.id)} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
                     </TreeWindowContext.Provider>
                   </ShellFaultBoundary>
@@ -286,7 +287,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                   <PendingPictureWindowV1 shell={gestureRoot} owner={{ plugin: session.pluginId, app: session.app.id, instance: session.instanceId, window: instance.id }} locale={uiLocale}>
                     <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                       {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
-                      <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+                       <TreeWindowContext.Provider value={windowTreeContext(instance.id)}>
                         <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} {...readersFor(instance.id)} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
                       </TreeWindowContext.Provider>
                     </ShellFaultBoundary>

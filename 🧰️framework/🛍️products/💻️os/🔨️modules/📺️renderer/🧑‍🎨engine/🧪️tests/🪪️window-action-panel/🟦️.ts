@@ -1,5 +1,6 @@
 /** 🪪 Window action panel staging and the palette redirect and keybinding rule. */
 import set from "lodash/set";
+import initialActionPolicy from "./🔣️.json";
 import utilityActionPolicy from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧰️utility-action-policy/🔣️.json";
 import utilityAssignmentCases from "../../🧱️elements/🐚️Shell/🧰️utility-assignment/🧪️tests/🧫️fixtures/🔣️.json";
 import { manifestUtilitiesInitialFixture as initialWindowUtilityCases } from "@semio-tech/framework-manifest/testing/fixtures";
@@ -18,6 +19,9 @@ import { decodePackValue, encodePackValue, packUInt } from "@semio-tech/framewor
 import { performInvocation, pasteArgumentsWithIntegerCarriers } from "../../🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { buildActiveUtilityByWindowId, initialShellState, actionStageKey, actionRequiresStagedForm, resolveKeybindingIntent, WindowActionPane, type ResolvedActionArgDef, type ResolvedActionDefinition, shellReducer } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { inputActionWindowV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { useSearchItems } from "../../🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx";
+import { useWindowMenuActions } from "../../🧱️elements/🏛️ShellHost/📋️panel-hosting/menu-actions.ts";
+import { EMPTY_APP_LABELS_OVERLAY } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { windowActionPaneNode } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/🟦️.tsx";
 import {
   chordUsesCanonicalKeyTokens,
@@ -279,6 +283,56 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     cleanup();
   });
 
+  it("gates each mounted action rail by its own initial or explicitly cleared utility", () => {
+    const action = { id: "apply", label: { native: { en: "Apply", de: "Anwenden" }, reuse: { en: "Apply", de: "Anwenden" } }, iconId: "box", semantics: actionSemanticsForKind("mutation"), kind: "mutation", inPalette: true, args: [] };
+    const windowKind = { id: "canvas", actions: [action], utilities: ["modal"], initialUtilityId: initialActionPolicy.initialUtilityId } as unknown as AppWindowKindDefinition;
+    const app = { controllerId: "c", windowKinds: [windowKind], utilities: [{ id: "modal", allowsActionsWhileActive: false }] } as unknown as AppDefinition;
+    const execute = vi.fn();
+    const pane = (windowId: string, activeUtilityByWindowId: Record<string, string | null>) => windowActionPaneNode(app, windowKind, windowId, { expandedByWindowId: {}, stagedArgsByKey: {}, activeUtilityByWindowId }, execute, vi.fn(), undefined, "native", "en");
+    const cases: { register: Record<string, string | null>; allowed: string[] }[] = initialActionPolicy.cases.map(({ register, allowed }) => ({ register: Object.fromEntries(Object.entries(register)), allowed }));
+    const [initial, switched] = cases;
+    const validate = new Ajv2020().compile({ type: "object", required: ["register", "allowed"], properties: { register: { type: "object" }, allowed: { type: "array", items: { enum: ["first", "second"] }, uniqueItems: true } }, allOf: ["first", "second"].map((id) => ({ if: { properties: { register: { required: [id], properties: { [id]: { type: "null" } } } } }, then: { properties: { allowed: { contains: { const: id } } } }, else: { properties: { allowed: { not: { contains: { const: id } } } } } })) });
+    expect(cases.every((row) => validate(row))).toBe(true);
+    const { container, rerender } = renderInShell("en", createElement("div", null, pane("first", initial!.register), pane("second", initial!.register))); 
+    const rows = () => [...container.querySelectorAll('[role="treeitem"]')].filter((row) => row.querySelector('[data-slot="tree-label"]')?.textContent?.trim() === "Apply");
+    expect(rows()).toHaveLength(2);
+    fireEvent.click(rows()[0]!);
+    fireEvent.click(rows()[1]!);
+    expect(execute.mock.calls.map(([value]) => value.provenance.windowId)).toEqual(initial!.allowed);
+    rerender(createElement("div", null, pane("first", switched!.register), pane("second", switched!.register)));
+    fireEvent.click(rows()[0]!);
+    fireEvent.click(rows()[1]!);
+    expect(execute.mock.calls.map(([value]) => value.provenance.windowId)).toEqual([...initial!.allowed, ...switched!.allowed]);
+  });
+
+  it("keeps app commands and hosted window actions with matching ids independently selectable", () => {
+    const fixture = initialActionPolicy.searchScope;
+    const valid = new Ajv2020().compile({ type: "object", required: ["id", "windows", "expectedRoutes"], properties: { id: { type: "string" }, windows: { type: "array", minItems: 2, maxItems: 2, uniqueItems: true, items: { type: "string" } }, expectedRoutes: { type: "array", minItems: 3, maxItems: 3, uniqueItems: true, prefixItems: [{ const: "command" }, { const: fixture.windows[0] }, { const: fixture.windows[1] }] } } });
+    expect(valid(fixture)).toBe(true);
+    const action = { id: fixture.id, label: { native: { en: "Pane inspect", de: "Pane inspect" }, reuse: { en: "Pane inspect", de: "Pane inspect" } }, iconId: "box", semantics: actionSemanticsForKind("mutation"), kind: "mutation", inPalette: true, args: [] };
+    const kind = { id: "canvas", actions: [action] } as unknown as AppWindowKindDefinition;
+    const app = { id: "editor", controllerId: "c", windowKinds: [kind], panelTabs: [] } as unknown as AppDefinition;
+    const windows = new Map(fixture.windows.map((id) => [id, kind]));
+    const mounts = { current: new Map([...windows.keys()].map((id) => [id, Symbol(id)])) };
+    const dispatch = vi.fn();
+    const onAction = vi.fn();
+    const onCommand = vi.fn();
+    const command = { definition: { ...action, label: "App inspect", category: "general", keybindings: [] }, address: { owner: { app: { pluginId: "plugin", appId: "editor" } }, commandId: fixture.id } };
+    function SearchHarness({ activeWindowId }: { activeWindowId: string }) {
+      const windowMenu = useWindowMenuActions({ app, focusedProgram: { pluginId: "plugin", appId: "editor", instanceId: 7 }, windows, mountedWindowOwnersRef: mounts, dispatch, onAction } as unknown as Parameters<typeof useWindowMenuActions>[0]);
+      const { searchItems } = useSearchItems({ windowMenu, keysByActionId: new Map(), session: { app }, appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en", onAction, dispatch, resolvedCommands: [command], mobile: false, onCommand, hostMode: false, panel: null, spacePrograms: [], loadedPlugins: [], spawnProgram: vi.fn(), hostControllerId: "host", activeWindowId, focusedApp: app, historyUndoBlock: null, historyRedoBlock: null } as unknown as Parameters<typeof useSearchItems>[0]);
+      return createElement("div", null, ...searchItems.filter((item) => item.id.startsWith("command.") || item.id.startsWith("window-action.")).map((item) => createElement("button", { key: item.id, onClick: item.onSelect }, item.label)));
+    }
+    const { container, rerender } = renderInShell("en", createElement(SearchHarness, { activeWindowId: fixture.windows[0]! }));
+    fireEvent.click(buttonByText(container, "App inspect"));
+    fireEvent.click(buttonByText(container, "Pane inspect"));
+    expect(onCommand).toHaveBeenCalledWith(command.address);
+    expect(onAction.mock.calls.map(([value]) => value.provenance.windowId)).toEqual(fixture.expectedRoutes.slice(1, 2));
+    rerender(createElement(SearchHarness, { activeWindowId: fixture.windows[1]! }));
+    fireEvent.click(buttonByText(container, "Pane inspect"));
+    expect(onAction.mock.calls.map(([value]) => value.provenance.windowId)).toEqual(fixture.expectedRoutes.slice(1));
+  });
+
   it("stamps a rail execution with its own window id, never the focused window's (language-agnostic: provenance.windowId === the rail's window)", () => {
     const action = { id: "setSnapshotValue", label: { native: { en: "Set Value", de: "Wert setzen" }, reuse: { en: "Set Value", de: "Wert setzen" } }, iconId: "box", semantics: actionSemanticsForKind("mutation"), kind: "mutation", inPalette: true, args: [] };
     const windowKind = { id: "s.stdio.window.snapshot-details", actions: [action] } as unknown as AppWindowKindDefinition;
@@ -495,7 +549,7 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
 
   it("arms a paste shortcut for the DOM paste event text and falls back to the retained copy on timeout", async () => {
     const target = new EventTarget();
-    const seen: (string | undefined)[] = [];
+    const seen: (string | null | undefined)[] = [];
     armSystemPaste(target, (text) => seen.push(text), 20);
     const event = Object.assign(new Event("paste", { cancelable: true }), { clipboardData: { getData: (type: string) => (type === "text/plain" ? "a\tb" : "") } });
     target.dispatchEvent(event);

@@ -7,6 +7,7 @@ import gltfValidator from "gltf-validator";
 import { parseByteFileUrl } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { savedDocument } from "./🧪️browser-saved-document.ts";
 import { verifyBrepOffline } from "./🧪️browser-raw-brep-offline.ts";
+import { watchRawBrepPreview } from "./🧪️browser-brep-pending.ts";
 
 const paddingOracle = process.argv[2] === "--padding-oracle";
 if (!paddingOracle) assert.equal(process.env.SEMIO_BLOCK5D_BREP_PICKER, "1", "Set SEMIO_BLOCK5D_BREP_PICKER=1 for this mounted test");
@@ -140,6 +141,9 @@ async function verifyRecoverableOriginalRefusals(page: Page, world: Locator) {
 
 async function pickOriginal(page: Page, world: Locator, name: string, source: Buffer) {
   const before = await scene(world);
+  const finishPending = process.env.SEMIO_EXPECT_RAW_BREP_PENDING_PREVIEW === "1" && source === carrier
+    ? await watchRawBrepPreview(world, before.instances.map(row => row.id))
+    : undefined;
   const item = await command(page, world, "openImportBrep", "Import Semio BRep", true);
   await item.waitFor({ timeout: 15_000 });
   const picker = await pickFile(page, item);
@@ -152,6 +156,7 @@ async function pickOriginal(page: Page, world: Locator, name: string, source: Bu
     const meshes = JSON.parse(node.getAttribute("data-meshes-json") ?? "[]") as { id:string, url:string }[];
     return instances.some(row => !previous.includes(row.id) && meshes.some(mesh => mesh.id === row.meshId && mesh.url.startsWith("data:model/gltf-binary;base64,")));
   }, { selector, previous: before.instances.map(row => row.id) }, { timeout: 60_000 });
+  await finishPending?.();
   const after = await scene(world);
   const newRows = after.instances.filter(row => !before.instances.some(previous => previous.id === row.id));
   assert.equal(newRows.length, 1, "The original carrier must add one representation");

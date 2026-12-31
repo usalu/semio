@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Vector3 } from "three";
 import fixture from "./transverse-belt-cases.json";
-import overlap from "./transverse-overlap-cases.json";
+import overlaps from "./transverse-overlap-cases.json";
 import { generateTransverseBelt, type BeltCap } from "./transverse-belt.ts";
 import type { SphereCutVector } from "./🟦️.ts";
 
@@ -49,8 +49,9 @@ test("belt generation can be cancelled", () => {
 
 
 test("both cutter belts can sample the interior mutual-seam fixture", () => {
+  const overlap = overlaps[0]!;
   const stock = new Vector3(...overlap.subject.center as [number, number, number]);
-  const cutters = overlap.interiorSeam.map(value => ({ center: new Vector3(...value.center as [number, number, number]), radius: value.radius }));
+  const cutters = overlap.cutters.map(value => ({ center: new Vector3(...value.center as [number, number, number]), radius: value.radius }));
   const cap = (first: typeof cutters[number], second: typeof cutters[number], outside: boolean): BeltCap => {
     const delta = second.center.clone().sub(first.center), distance = delta.length(), toward = delta.divideScalar(distance);
     const axial = (distance * distance + first.radius ** 2 - second.radius ** 2) / (2 * distance), center = first.center.clone().addScaledVector(toward, axial);

@@ -160,18 +160,18 @@ export function appShortcutRowsV1(app: ShortcutManifestV1, text: (label: unknown
   const labelOf = (label: unknown): ShortcutLabelV1 => ({ en: text(label, "en"), de: text(label, "de") });
   const named = (label: unknown, id: string): ShortcutLabelV1 => (label === undefined ? { en: humanized(id), de: humanized(id) } : labelOf(label));
   const actions = [...(app.actions ?? []), ...(app.windowKinds ?? []).flatMap((window) => window.actions ?? [])];
-  const keyed = (action: "setActiveUtility" | "setActiveTool", argument: "utilityId" | "toolId", id: string, keys: string): void => {
+  const keyed = (action: "setActiveUtility" | "setActiveTool", argument: "utilityId" | "toolId", id: string, keys: string, controlId = `${action}:${argument}=${id}`): void => {
     const utility = action === "setActiveUtility";
     const label = (utility ? app.utilities : app.tools)?.find((entry) => entry.id === id)?.label;
     const contexts = utility
       ? (app.windowKinds ?? []).filter((window) => window.utilities?.includes(id)).map((window) => `window:${window.id}`)
       : (app.modes ?? []).filter((mode) => mode.tools?.includes(id)).map((mode) => `mode:${mode.id}`);
-    declareShortcutV1(rows, { controlId: `${action}:${argument}=${id}`, label: named(label, id), keys, topic: "tools", scope: "app", yields: false, contexts });
+    declareShortcutV1(rows, { controlId, label: named(label, id), keys, topic: "tools", scope: "app", yields: false, contexts });
   };
   const bound = (id: string, args: unknown, keys: string): void => {
     const record = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;
-    if (id === "setActiveUtility" && typeof record.utilityId === "string") return keyed("setActiveUtility", "utilityId", record.utilityId, keys);
-    if (id === "setActiveTool" && typeof record.toolId === "string") return keyed("setActiveTool", "toolId", record.toolId, keys);
+    if (id === "setActiveUtility" && typeof record.utilityId === "string") return keyed("setActiveUtility", "utilityId", record.utilityId, keys, keybindingControlIdV1(id, args));
+    if (id === "setActiveTool" && typeof record.toolId === "string") return keyed("setActiveTool", "toolId", record.toolId, keys, keybindingControlIdV1(id, args));
     const declared = app.commands?.find((command) => command.id === id) ?? actions.find((action) => action.id === id);
     const base = named(declared?.label, id);
     const options = Object.entries(record).flatMap(([name, value]) => {

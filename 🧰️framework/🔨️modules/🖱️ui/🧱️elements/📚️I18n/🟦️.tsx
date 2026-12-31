@@ -176,6 +176,7 @@ export type UiTranslationSchema = {
       readonly previousBranch: UiLabelValue;
       readonly nextBranch: UiLabelValue;
       readonly tabsEarlier: UiLabelValue;
+      readonly tabsAll: UiLabelValue;
       readonly tabsLater: UiLabelValue;
     };
     readonly find: {
@@ -572,6 +573,7 @@ export type UiTranslationSchema = {
     readonly map: UiMapLabels;
     readonly host: {
       readonly boardSurface: UiLabelValue;
+      readonly boardSnapshotRefused: UiLabelValue;
       readonly emptyScene: UiLabelValue;
       readonly diffProgress: UiLabelValue;
       readonly diffCancelled: UiLabelValue;
@@ -646,6 +648,7 @@ export type UiTranslationSchema = {
       readonly fileAdded: UiLabelValue;
       readonly fileFailed: UiLabelValue;
       readonly fileCancelled: UiLabelValue;
+      readonly fileCancelling: UiLabelValue;
       readonly fileRemove: UiLabelValue;
       readonly fileCancel: UiLabelValue;
       readonly documentColor: UiLabelValue;
@@ -670,6 +673,8 @@ export type UiTranslationSchema = {
       readonly rendering: UiLabelValue;
       readonly iconRenderFailed: UiLabelValue;
       readonly iconRenderCancelled: UiLabelValue;
+      readonly iconRenderApproximation: UiLabelValue;
+      readonly iconRenderNativeBoreFallback: UiLabelValue;
       readonly documentPlaceholder: UiLabelValue;
       readonly languageDocument: UiLabelValue;
       readonly sourcePage: UiLabelValue;

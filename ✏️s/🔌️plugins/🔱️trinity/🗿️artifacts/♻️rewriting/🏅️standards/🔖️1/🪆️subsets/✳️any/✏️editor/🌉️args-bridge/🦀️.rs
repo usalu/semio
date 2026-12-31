@@ -43,10 +43,10 @@ fn ids(args: Option<&DslValue>) -> Vec<String> {
     elements_of_targets(&targets)
 }
 
-/// 📷️ The node-graph host nests its pose under `viewport`; a flat `{x, y, zoom}` payload is the pose itself.
+/// 📷️ The board host nests its camera pose under `camera`.
 fn viewport(action: &str, args: Option<&DslValue>) -> Result<Viewport2d, Fault> {
     let coordinate = |value: Option<&DslValue>, fallback: f64| value.and_then(DslValue::as_f64).unwrap_or(fallback);
-    let pose = field(args, &["viewport"]).or(args).ok_or_else(|| invalid(action, "missing viewport"))?;
+    let pose = field(args, &["camera"]).ok_or_else(|| invalid(action, "missing viewport"))?;
     let viewport = Viewport2d { x: coordinate(pose.get("x"), 0.0), y: coordinate(pose.get("y"), 0.0), zoom: coordinate(pose.get("zoom"), 1.0) };
     viewport.validate().map_err(|error| invalid(action, format!("{error:?}")))?;
     Ok(viewport)
@@ -58,13 +58,17 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Trin
     let word = |key: &str| text(args, &[key]).unwrap_or_default();
     let need = |key: &str| required(action, args, &[key]);
     Ok(match action {
-        "nodeGraphEdit" => Command::NodeGraphEdit { surface_id: text(args, SURFACE).unwrap_or_default(), operations_json: required(action, args, &["operationsJson", "operations_json", "operations"])? },
-        "nodeGraphViewport" => Command::SetViewport { surface_id: text(args, SURFACE), viewport: viewport(action, args)? },
+        "applyBoardEvents" => Command::ApplyBoardEvents { surface_id: text(args, SURFACE).unwrap_or_default(), events_json: required(action, args, &["eventsJson"])? },
+        "setCamera" => Command::SetViewport { surface_id: text(args, SURFACE), viewport: viewport(action, args)? },
         "setLodMode" => Command::SetLodMode { value: required(action, args, &["value", "mode"])? },
         "resetRule" => Command::ResetRule,
         "setActiveExample" => Command::SetActiveExample { example_id: required(action, args, &["exampleId", "example_id", "value", "id"])? },
         "reorganize" => Command::Reorganize,
         "patchNodes" => Command::PatchNodes { node_ids: ids(args), field: text(args, &["field"]).unwrap_or_else(|| "name".into()), value: need("value")? },
+        "addNode" => {
+            let coordinate = |key: &str| field(args, &[key]).and_then(DslValue::as_f64).filter(|value| value.is_finite()).ok_or_else(|| invalid(action, format!("invalid {key}")));
+            Command::AddBoardNode { surface_id: required(action, args, SURFACE)?, kind: need("kind")?, x: coordinate("x")?, y: coordinate("y")? }
+        }
         "addWorkingNode" => {
             let coordinate = |key: &str| field(args, &[key]).and_then(DslValue::as_f64).ok_or_else(|| invalid(action, format!("missing numeric {key}")));
             Command::AddWorkingNode { kind: text(args, &["kind"]), name: text(args, &["name"]), x: coordinate("x")?, y: coordinate("y")? }

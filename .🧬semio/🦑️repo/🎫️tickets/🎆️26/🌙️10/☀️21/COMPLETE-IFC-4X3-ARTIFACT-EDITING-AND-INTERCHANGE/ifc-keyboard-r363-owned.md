@@ -1,0 +1,14 @@
+# R363 selected-body owned publication experiment
+
+This ticket-only virtual candidate composes the empty-base ownership handoff over exact R363 individual reveal. No ordinary application or registry files were written. It is separate from the native-label composition. The source plan is SHA-256 f84c2b467e229839974cf29262505bd86d22f723dd3e6da5bc3cd691b1a819e8 and pins R363 virtual app source 5f60816d8951c4a83e4297f72a02bf66e901ff34406b4509580a0d852682c985. The previously named bf2a2f71 pin refers to the R363 artifact rather than that app source. The composed app source is 7d828f5b6979be0af98479f3e7cf2e854c54d9a02629ba4ef9d53d5dd86e1b05; selected-owned.ts is 19438fdc192e8177bed794cbf582e260e8f55b00f901a1ff5d84f36469e85655, and owned-bucket.ts is 5ba9a1a0a004354d066549d538f57239bb5d18f57876184f23e5235aed6df82d.
+
+The owned path is restricted to bounded empty untextured base geometry with no visibility state and a present session revision. Its final synchronous source and identity recheck also checks the exact EditionSession revision, frame freshness and cancellation. Nonempty and hidden-state paths retain the R363 publication. See ifc-keyboard-r362-owned.md and ifc-keyboard-selected-owned.md for ownership scope, copy limits, alias and independent geometry proof.
+
+## Validation
+
+- Strict virtual standalone typecheck passed: run 20261231T173249424Z-29016-c9cnug. The checker reports files: 0 because the experiment does not emit a release plan; its entrypoints explicitly include the app, worker and all update map source files.
+- Actual selected-handler tests passed: run 20261231T173249409Z-29014-b6vjv1, 7 tests / 52 assertions, including nonempty hidden sibling, worker product verification, cancellation, stale edit/session revision, and mutation before promotion.
+- Isolated custom virtual browser bundle built in run 20261231T173249429Z-29015-rwf2s8, app bundle SHA-256 bd402e51971f3e7bf1c8562a178b31925e6d1d88ffd0aeeedae4b5e3dec61459. Its output directory is named r363-owned-canonical, but this is the custom browser build, not a canonical release inventory.
+- Chromium run 20261231T173329954Z-66244-lsa2u2 passed 3 tests / 37 assertions: actual per-object reveal and reload with another sibling still hidden, plus real IFC4 selected-worker geometry published into a test-forced empty initial preview and cancellation/retry. After an external old alias mutation and reprojection, the raster remains identical, the selected product remains selected, and its focus action still succeeds. The test-only forced initial preview is not a claim that the fixture naturally opens empty.
+
+This remains a narrow virtual ownership experiment, not a general ownership proof for textures, normals, large geometry, or all caches. Recompose against the final source and rerun checks before integrating with other independent overlays.

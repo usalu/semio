@@ -1,0 +1,17 @@
+{
+  "reject": [
+    "owner",
+    "product",
+    "relation",
+    "set",
+    "property",
+    "raw",
+    "type",
+    "unit",
+    "ownership",
+    "value"
+  ],
+  "allow": [
+    "revision"
+  ]
+}

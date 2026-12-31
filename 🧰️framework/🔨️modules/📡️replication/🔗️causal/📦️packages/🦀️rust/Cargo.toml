@@ -22,9 +22,10 @@ workspace = true
 path = "🦀️.rs"
 
 [features]
-history-limit = []
+history-limit = ["semio-framework-replication-causal-core/history-limit"]
 
 [dependencies]
+semio-framework-replication-causal-core = { path = "../../🧬️core/📦️packages/🦀️rust" }
 semio-framework-replication-codec = { path = "../../../⚙️codec/📦️packages/🦀️rust" }
 semio-framework-replication-edit = { path = "../../../🎮️mutation/✏️edit/📦️packages/🦀️rust" }
 semio-framework-replication-error = { path = "../../../⚠️error/📦️packages/🦀️rust" }

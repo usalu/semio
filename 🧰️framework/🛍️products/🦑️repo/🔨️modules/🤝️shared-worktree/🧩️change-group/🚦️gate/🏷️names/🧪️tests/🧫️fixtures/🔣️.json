@@ -1,0 +1,186 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "an export renamed under an importer that stays behind holds the set",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": "export const conicalCap=1;\n"
+   },
+   "expected": [
+    {
+     "path": "m/cone.ts",
+     "reason": "missing-export conicalCap <- m/analytic.ts"
+    }
+   ]
+  },
+  {
+   "name": "the importer in the same set follows the new name",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/analytic.ts": "import {sectionCone} from \"./cone.ts\";\nexport const area=sectionCone;\n"
+   },
+   "members": [
+    "m/analytic.ts",
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": "export const conicalCap=1;\n",
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "expected": []
+  },
+  {
+   "name": "a name that was already lacking holds nothing",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": "export const sectionCone=0;\n"
+   },
+   "expected": []
+  },
+  {
+   "name": "a member imports a name its target never offered",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/analytic.ts"
+   ],
+   "previous": {
+    "m/analytic.ts": "export const area=1;\n"
+   },
+   "expected": [
+    {
+     "path": "m/cone.ts",
+     "reason": "missing-export conicalCap <- m/analytic.ts"
+    }
+   ]
+  },
+  {
+   "name": "a member that had the broken import before holds nothing",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/analytic.ts"
+   ],
+   "previous": {
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\n"
+   },
+   "expected": []
+  },
+  {
+   "name": "a removed name is followed through export star",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/all.ts": "export * from \"./cone.ts\";\n",
+    "n/analytic.ts": "import {conicalCap} from \"../m/all.ts\";\n"
+   },
+   "members": [
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": "export const conicalCap=1;\n"
+   },
+   "expected": [
+    {
+     "path": "m/all.ts",
+     "reason": "missing-export conicalCap <- n/analytic.ts"
+    }
+   ]
+  },
+  {
+   "name": "a name the barrel still offers itself holds nothing",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/all.ts": "export * from \"./cone.ts\";\nexport const conicalCap=2;\n",
+    "n/analytic.ts": "import {conicalCap} from \"../m/all.ts\";\n"
+   },
+   "members": [
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": "export const conicalCap=1;\n"
+   },
+   "expected": []
+  },
+  {
+   "name": "a deleted member that is still imported holds the set",
+   "files": {
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": "export const conicalCap=1;\n"
+   },
+   "expected": [
+    {
+     "path": "m/cone.ts",
+     "reason": "missing-export conicalCap <- m/analytic.ts"
+    }
+   ]
+  },
+  {
+   "name": "a member imports a file that is nowhere",
+   "files": {
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/analytic.ts"
+   ],
+   "previous": {
+    "m/analytic.ts": null
+   },
+   "expected": [
+    {
+     "path": "m/cone.ts",
+     "reason": "missing-file <- m/analytic.ts"
+    }
+   ]
+  },
+  {
+   "name": "a new file under an importer that waits for it holds nothing",
+   "files": {
+    "m/cone.ts": "export const sectionCone=1;\n",
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": null
+   },
+   "expected": []
+  },
+  {
+   "name": "an added export breaks nobody",
+   "files": {
+    "m/cone.ts": "export const conicalCap=1;\nexport const sectionCone=1;\n",
+    "m/analytic.ts": "import {conicalCap} from \"./cone.ts\";\nexport const area=conicalCap;\n"
+   },
+   "members": [
+    "m/cone.ts"
+   ],
+   "previous": {
+    "m/cone.ts": "export const conicalCap=1;\n"
+   },
+   "expected": []
+  }
+ ]
+}

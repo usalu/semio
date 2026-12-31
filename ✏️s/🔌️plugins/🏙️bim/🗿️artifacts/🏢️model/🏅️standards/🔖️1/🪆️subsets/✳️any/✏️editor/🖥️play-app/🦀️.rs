@@ -161,7 +161,7 @@ fn scheduled(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_kit::
 
 #[allow(clippy::too_many_arguments)]
 /// 🖼️ The body `body_key` of a window or panel for one selection, reading of the inference only what that body shows.
-pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, body_key: &str, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel, elements: &[String], library: &[String], hover: &[String], preview: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, body_key: &str, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel, elements: &[String], outline_selected: &[String], library: &[String], hover: &[String], preview: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview, cursor: &semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::BimWindowTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let snapshot = doc.snapshot;
     let labels = bim_labels(view_state);
     let utility = semio_s_artifact_bim_model_kit::editor::bim::utilities::active(view_state);
@@ -170,7 +170,7 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
         prefer_panel(instance, &Demand::of(checks));
     }
     let node = if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY {
-        plan_body(instance, doc, cfg, view_state, utility, elements, hover, preview)?
+        plan_body(instance, doc, cfg, view_state, utility, elements, outline_selected, hover, preview, cursor)?
     } else if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY {
         let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::current(cfg);
         with_view_deferred(instance, doc, &scheduled(snapshot, &config), |inference, updating| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::render(snapshot, inference, &config, elements, labels, view_state.locale, updating))?
@@ -267,7 +267,7 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
 
 /// 🗺️ The plan window body: the static layer of its linework (kept by the instance for as long as the committed revision, the view, the options and the utility hold, so a pointer move, a hover or a selection never rebuilds it and never reads the model) under the overlay lane of the selection, the hover and the gesture in progress, which is all they re-encode.
 #[allow(clippy::too_many_arguments)]
-pub fn plan_body(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel, utility: &str, elements: &[String], hover: &[String], preview: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn plan_body(instance: semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel, utility: &str, elements: &[String], outline_selected: &[String], hover: &[String], preview: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview, cursor: &semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::BimWindowTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
     let snapshot = doc.snapshot;
     let labels = bim_labels(view_state);
@@ -285,7 +285,8 @@ pub fn plan_body(instance: semio_s_artifact_bim_model_inferences::standards::v1:
         }
         None => build(None),
     };
-    let body = plan::compose(&layer, &config, utility, revision, view_state.locale, elements, hover, &overlay)?;
+    let anchor = semio_s_artifact_bim_model_interaction::editor::bim::interaction::outline::outline_anchor("plan", &plan::active_view(snapshot, &config).unwrap_or_default(), doc.committed_render_operation().map(|operation| operation.canonical_base_revision));
+    let body = plan::compose(&layer, snapshot, labels, &anchor, cursor.outline_offset(&anchor), &config, utility, revision, view_state.locale, elements, outline_selected, hover, &overlay)?;
     if snapshot.option_groups.is_empty() && snapshot.worksets.is_empty() {
         return Ok(body);
     }
@@ -559,11 +560,11 @@ impl ArtifactEditor for BimModelApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(None, body_key, doc, cfg, view_state, &[], &[], &[], &Default::default())
+        render_body(None, body_key, doc, cfg, view_state, &[], &[], &[], &[], &Default::default(), &Default::default())
     }
 
     fn render_with_instance_operation_owner(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(Some(owner), body_key, doc, cfg, view_state, &[], &[], &[], &Default::default())
+        render_body(Some(owner), body_key, doc, cfg, view_state, &[], &[], &[], &[], &Default::default(), &Default::default())
     }
 
     fn render_with_request_context(
@@ -579,12 +580,19 @@ impl ArtifactEditor for BimModelApp {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
         use semio_s_artifact_bim_model_interaction::editor::bim::interaction::{BIM_ELEMENT_DOMAIN, BIM_LIBRARY_DOMAIN};
         let ghosts_before = owner.with_mut::<semio_s_artifact_bim_model_gestures::editor::bim::gestures::GestureOwner, _>(|owner| Ok(owner.ghosts_before())).unwrap_or_default();
-        let preview = semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::current(transient).shown(ghosts_before);
+        use semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::{self, BimWindowTransient};
+        let mut local = transient::current(transient);
+        let cursor = BimWindowTransient { outline_anchor: std::mem::take(&mut local.outline_anchor), outline_offset: local.outline_offset, ..Default::default() };
+        let preview = local.shown(ghosts_before);
         use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, sheet, world};
         let selected = selection_ids(interaction, BIM_ELEMENT_DOMAIN);
         let windows = [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY, sheet::BODY_KEY, schedule::BODY_KEY];
-        let elements = if windows.contains(&body_key) { semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(doc.snapshot, &selected, &cfg.snapshot.entered_group) } else { selected };
-        render_body(Some(owner), body_key, doc, cfg, view_state, &elements, &selection_ids(interaction, BIM_LIBRARY_DOMAIN), &hover_ids(interaction, BIM_ELEMENT_DOMAIN), &preview)
+        let grouped;
+        let elements = if windows.contains(&body_key) {
+            grouped = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(doc.snapshot, &selected, &cfg.snapshot.entered_group);
+            grouped.as_slice()
+        } else { selected.as_slice() };
+        render_body(Some(owner), body_key, doc, cfg, view_state, elements, &selected, &selection_ids(interaction, BIM_LIBRARY_DOMAIN), &hover_ids(interaction, BIM_ELEMENT_DOMAIN), &preview, &cursor)
 
         })();
         rendered.map(Some).map_err(Into::into)

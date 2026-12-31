@@ -41,10 +41,10 @@ export function runFrameTurn(): boolean {
     post({ kind: "frame", mediaSlots, tutorialVideo, lifecycle, frameSequence, generation: presentationGeneration, cursor: result.cursor, fullscreen: result.fullscreen, unsaved: result.unsaved, requestFrame: result.requestFrame, nextDeadlineDelayMs: result.nextDeadlineDelayMs, progress: result.progress, workerDurationMs: performance.now() - startedAt, workerExecutingMs: outcome?.executingMs ?? 0, workerStepVerdict: outcome?.verdict ?? "clock-fault", quarantined: degrade !== undefined, faultCode: degrade?.code, faultDetail: degrade?.detail });
     publishWorld3dAcceptedFrameDiagnostic(input.generation);
     if (quarantined) requestFault((quarantined as { readonly code: string; readonly detail: string }).code, (quarantined as { readonly code: string; readonly detail: string }).detail);
-    else if (assetCancellationStep === "idle") scheduleAssetPump();
+    else if (assetCancellationStep === "idle") scheduleAssetPump(fault);
     else if (assetCancellationStep === "returned" && !assetPumping) {
       assetCancellation.releaseReturned();
-      scheduleAssetPump();
+      scheduleAssetPump(fault);
     }
     return result.continueFrame;
   } catch (error) {

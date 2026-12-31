@@ -185,3 +185,99 @@ fn rows_run_top_down_and_carry_the_reorder_payload() {
     assert_eq!(json.matches(ui::TREE_ROW_NEST_MIME).count(), 1, "only the group row takes rows inside: {json}");
     assert!(json.contains("moveLayer"), "a drop dispatches moveLayer: {json}");
 }
+
+
+#[test]
+fn layers_use_the_paid_exact_projection_without_a_source_scan() {
+    use crate::thumbnail_work::{RasterThumbnailVersion, RasterThumbnailWork, session::RasterThumbnailSession};
+    use semio_framework_value::RetainedCloneGrant;
+    use semio_s_artifact_raster_raster_model::{RasterImageAsset, RasterImagePayload, retire_raster_value_cold, semio_image_from_rgba8};
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: 64 };
+    let mut pixels = vec![0; 32 * 32 * 4];
+    pixels[..4].copy_from_slice(&[235, 45, 19, 255]);
+    let image = std::sync::Arc::new(semio_image_from_rgba8(32, 32, pixels));
+    let payload = RasterImagePayload::from_shared(image.clone(), grant).result.ok().unwrap().0;
+    let version = RasterThumbnailVersion { generation: 2, canonical_revision: [3; 32] };
+    let (work, _) = RasterThumbnailWork::admit(payload, version, grant).result.ok().unwrap();
+    let mut session = RasterThumbnailSession::default();
+    assert!(session.start(9, "asset", work, grant).result.is_ok());
+    while !session.is_complete(9) { assert!(session.advance(9, 17) > 0); }
+    assert!(session.complete(9, version, image.as_ref(), grant).result.ok().unwrap().0);
+    assert!(session.commit(9, 4, [5; 32], 7, false, grant).result.is_ok());
+    let (projection, _) = session.project("asset", 4, &[5; 32], 7, image.as_ref(), grant).result.ok().unwrap().unwrap();
+    assert!(session.project("asset", 4, &[5; 32], 8, image.as_ref(), grant).result.ok().unwrap().is_none());
+    let mut child = semio_s_artifact_raster_raster_io::mint_raster_asset_child("asset", &RasterImageAsset { mime: "image/png".into(), data: Vec::new() });
+    child.set_local_owner(image.clone());
+    let mut document = RasterDocument::default();
+    document.assets.insert("asset".into(), child).unwrap();
+    let mut layer = pixel_layer("row", "row");
+    let RasterLayerNode::Pixel { image_key, .. } = &mut layer else { unreachable!() };
+    *image_key = Some("asset".into());
+    let budget = std::cell::Cell::new(1);
+    assert!(layer_thumbnail(&layer, &document, &budget, None, false).is_none());
+    assert_eq!(budget.get(), 1);
+    budget.set(0);
+    assert!(layer_thumbnail(&layer, &document, &budget, None, true).is_none());
+    let url = layer_thumbnail(&layer, &document, &budget, Some(&projection), true).unwrap();
+    assert_eq!(thumbnail::decode(&url).unwrap()[0], [235, 45, 19, 64]);
+    retire_raster_value_cold(session).unwrap();
+    retire_raster_value_cold(layer).unwrap();
+    retire_raster_value_cold(document).unwrap();
+}
+
+
+#[test]
+fn retained_uri_moves_only_into_its_matching_visible_row() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut layer = pixel_layer("row", "row");
+    let RasterLayerNode::Pixel { image_key, .. } = &mut layer else { unreachable!() };
+    *image_key = Some("asset".into());
+    let document = RasterDocument { layers: vec![layer], ..Default::default() };
+    let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let windows = TreeWindows::for_body(&view, RASTER_PLAY_BODY_LAYERS);
+    let uri = thumbnail::data_url(&[[235, 45, 19, 64]; 256]);
+    let owner = std::cell::RefCell::new(Some(UiText::try_from_str(&uri).unwrap()));
+    let retained = RetainedThumbnail { row_pointer: &document.layers[0] as *const RasterLayerNode as usize, text: &owner };
+    let node = render_with_retained_uri(&document, &RasterConfig::default(), &RasterPlayLabels::NATIVE_EN, &windows, &retained).unwrap();
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    assert!(json.contains(&uri));
+    assert!(owner.borrow().is_none());
+    let unused = std::cell::RefCell::new(Some(UiText::try_from_str(&uri).unwrap()));
+    let retained = RetainedThumbnail { row_pointer: 0, text: &unused };
+    let node = render_with_retained_uri(&document, &RasterConfig::default(), &RasterPlayLabels::NATIVE_EN, &windows, &retained).unwrap();
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    assert!(!json.contains(&uri));
+    assert!(unused.borrow().is_some());
+}
+
+#[test]
+fn candidate_is_the_first_materialized_image_row() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut document = RasterDocument { layers: vec![pixel_layer("a", "a"), pixel_layer("b", "b"), pixel_layer("c", "c")], ..Default::default() };
+    for layer in &mut document.layers {
+        let RasterLayerNode::Pixel { image_key, .. } = layer else { unreachable!() };
+        *image_key = Some("asset".into());
+    }
+    let view = ViewModel { tree_windows: vec![open(RASTER_TREE_PREFIX, 1, 1)], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let windows = TreeWindows::for_body(&view, RASTER_PLAY_BODY_LAYERS);
+    let capture = RowCandidateCapture::new();
+    let node = render_with_candidate(&document, &RasterConfig::default(), &RasterPlayLabels::NATIVE_EN, &windows, None, &capture).unwrap();
+    assert_eq!(capture.row(), &document.layers[1] as *const RasterLayerNode as usize);
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    retire_raster_value_cold(document).unwrap();
+}
+
+#[test]
+fn candidate_probe_stops_after_its_prepaid_rows() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut document = RasterDocument { layers: (0..9).map(|i| pixel_layer(&format!("row-{i}"), "row")).collect(), ..Default::default() };
+    let RasterLayerNode::Pixel { image_key, .. } = &mut document.layers[0] else { unreachable!() };
+    *image_key = Some("asset".into());
+    let view = ViewModel { tree_windows: vec![open(RASTER_TREE_PREFIX, 0, 9)], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let windows = TreeWindows::for_body(&view, RASTER_PLAY_BODY_LAYERS);
+    let capture = RowCandidateCapture::new();
+    let node = render_with_candidate(&document, &RasterConfig::default(), &RasterPlayLabels::NATIVE_EN, &windows, None, &capture).unwrap();
+    assert_eq!(capture.row(), 0);
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    retire_raster_value_cold(document).unwrap();
+}

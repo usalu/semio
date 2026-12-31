@@ -1,10 +1,11 @@
-import { chromium, type Locator, type Page } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { type Locator, type Page } from "playwright";
 import { strict as assert } from "node:assert";
 import { activeOptionLabel } from "./keyboard-select.ts";
 
 const url = process.argv[2];
 if (!url) throw new Error("Usage: keyboard-acceptance.ts <base-url>");
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "en-US" });
 const errors: string[] = [];
 page.on("pageerror", error => errors.push(error.message));
@@ -75,7 +76,7 @@ try {
   const download = page.waitForEvent("download", { timeout: 30000 });
   await page.keyboard.press(process.platform === "darwin" ? "Meta+e" : "Control+e");
   assert((await download).suggestedFilename().toLowerCase().endsWith(".png"), "Keyboard export must use PNG");
-  assert.deepEqual(errors, []);
+  assert.equal(errors.length, 0, errors.join("\n"));
   await page.context().close();
 
   const german = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "de-CH" });

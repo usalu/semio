@@ -73,7 +73,7 @@ impl CapabilityChecker for AllowAllCapabilities {
 // 🚫️async: R1/E0038 — same `dyn BackboneTransport` reasoning as `StorageBackend` above
 // (`BackboneRegistry::endpoints: Mutex<HashMap<String, Arc<dyn BackboneTransport>>>`).
 pub trait BackboneTransport: Send + Sync {
-    fn send(&self, uri: &str, payload: &[u8]) -> Result<(), std::io::Error>;
+    fn send(&self, uri: &str, payload: &[u8], origin: Option<semio_framework::kernel::BackboneEffectOrigin>) -> Result<(), std::io::Error>;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -112,12 +112,12 @@ impl BackboneRegistry {
 
     /// 📤️ `messaging.backbone:<uri>` capability-gated send — the `Effect::SendMessage` handler for
     /// a `MessageEndpoint::Backbone` target.
-    pub async fn send(&self, actor: u64, uri: &str, payload: &[u8]) -> Result<(), BackboneError> {
+    pub async fn send(&self, actor: u64, uri: &str, payload: &[u8], origin: Option<semio_framework::kernel::BackboneEffectOrigin>) -> Result<(), BackboneError> {
         if !self.capabilities.is_granted(actor, &format!("messaging.backbone:{uri}")) {
             return Err(BackboneError::CapabilityDenied { uri: uri.to_string() });
         }
         let transport = self.endpoints.lock().expect("BackboneRegistry endpoints mutex poisoned").get(uri).cloned().ok_or_else(|| BackboneError::NoSuchEndpoint { uri: uri.to_string() })?;
-        transport.send(uri, payload).map_err(|error| BackboneError::Transport(error.to_string()))
+        transport.send(uri, payload, origin).map_err(|error| BackboneError::Transport(error.to_string()))
     }
 
     /// 📥️ Fans a store-sync delta for `uri` out to every actor subscribed to `backbone.delta.<uri>`

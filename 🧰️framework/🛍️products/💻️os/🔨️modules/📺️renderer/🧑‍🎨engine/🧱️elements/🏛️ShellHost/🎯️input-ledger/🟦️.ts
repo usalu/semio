@@ -22,7 +22,7 @@ import type { ResolvedPluginViewState } from "@semio-tech/framework";
 // #endregion 🧲️Header
 
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
-import { backgroundWorkOvertakenV1 } from "../🏁️operation-settle/🟦️.ts";
+import { backgroundWorkOvertakenV1 } from "../🏁️operation-settle/background-fault.ts";
 
 //#region 🪪️Provenance
 /** 🪪️ Who issued an input. `user` is a CONTROL press (a button, a menu row, a keybinding, a picker) — the
@@ -60,6 +60,8 @@ export type ShellInputActionV1 = Readonly<{
   targetProgram?: Readonly<{ pluginId: string; appId: string; instanceId: number; spawnedId: string | null }>;
   /** 🪟️ The issuing shortcut’s window and mount, captured before deferred dispatch. */
   shortcutWindow?: Readonly<{ id: string | null; mount: symbol | null }>;
+  /** 🎯️ The exact mounted row that issued a keyboard focus request. */
+  shortcutRow?: HTMLElement;
   /** 🪪️ `inputSeq` is re-minted by `issue`, so a caller stamping a follow-up names only what it knows. */
   provenance?: Omit<InputProvenanceV1, "inputSeq"> & Partial<Pick<InputProvenanceV1, "inputSeq">>;
 }>;
@@ -424,6 +426,7 @@ export type VersionedWriteV1<T> =
 
 export type VersionedRegisterCellV1<T> = {
   readonly read: () => VersionedRegisterV1<T>;
+  readonly retire: (value: T) => void;
   readonly subscribe: (notify: () => void) => () => void;
   /** ✍️ Compare-and-set. `expectedGeneration === null` is the UNCONDITIONAL write reserved for the shell's own
    * authoritative paths (a session switch, a tool activation clearing every window's utility); every
@@ -436,6 +439,10 @@ export function createVersionedRegisterV1<T>(initial: T, equals: (a: T, b: T) =>
   let register: VersionedRegisterV1<T> = { value: initial, generation: 0 };
   return {
     read: () => register,
+    retire(value) {
+      register = { value, generation: register.generation + 1 };
+      for (const notify of listeners) notify();
+    },
     subscribe(notify) {
       listeners.add(notify);
       return () => { listeners.delete(notify); };
@@ -452,6 +459,11 @@ export function createVersionedRegisterV1<T>(initial: T, equals: (a: T, b: T) =>
       return { kind: "applied", register, changed };
     },
   };
+}
+
+/** 🧰️ Invalidates retired window utilities and their previously observed generations. */
+export function retireWindowUtilityRegistersV1(cells: ReadonlyMap<string, VersionedRegisterCellV1<string | null>>, retired: (windowId: string) => boolean): void {
+  for (const [windowId, cell] of cells) if (retired(windowId)) cell.retire(null);
 }
 
 /** 🧭️ Holds each live application instance's active tool and its generation. */
@@ -471,6 +483,10 @@ export function createToolRegistersV1() {
       const cell: VersionedRegisterCellV1<string | null> = {
         read: register.read,
         subscribe: register.subscribe,
+        retire(value) {
+          register.retire(value);
+          if (cells.get(app) === cell) for (const listener of listeners) listener(app);
+        },
         write(value, expected) {
           const result = register.write(value, expected);
           if (result.kind === "applied" && result.changed && cells.get(app) === cell) {

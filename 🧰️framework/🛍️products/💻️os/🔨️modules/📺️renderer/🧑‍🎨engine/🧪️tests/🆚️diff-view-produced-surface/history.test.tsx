@@ -6,7 +6,14 @@ import rows from "./history.json";
 afterEach(cleanup);
 
 function Button({ scope, action }: { scope: string; action: string }) {
-  const record: Parameters<typeof useHistoryShortcutV1>[0] = { bindings: [{ trigger: "activate", action: { scope, name: action, version: 1 }, args: null, capability: null }] };
+  const record: Parameters<typeof useHistoryShortcutV1>[0] = {
+    id: 1, key: "history-action", component: { type: "button", icon: "", label: action },
+    layout: { kind: "leaf", width: "hug", height: "hug" },
+    style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" },
+    activity: "idle", disabled: false, transition: null,
+    accessibility: { label: null, description: null, live: "off", shortcut: null, hidden: false },
+    bindings: [{ trigger: "activate", action: { scope, name: action, version: 1 }, args: null, capability: null }], menu: null, children: [],
+  };
   const keys = useHistoryShortcutV1(record);
   return <button data-verb={historyActionVerbV1(record, "drawing")} aria-keyshortcuts={keys === undefined ? "authored" : keys ?? undefined} />;
 }

@@ -1,0 +1,5 @@
+rgba|7|1,2,4,6|0|4|valid
+mask|7|1,2,4,6|0|1|valid
+rgba|8|1,2,4,6|0|4|wrong-layer
+rgba|7|1,2,4,6|1|4|wrong-offset
+rgba|7|1,2,4,7|0|4|wrong-rectangle

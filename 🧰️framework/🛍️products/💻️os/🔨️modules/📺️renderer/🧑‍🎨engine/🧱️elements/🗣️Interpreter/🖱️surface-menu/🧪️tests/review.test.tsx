@@ -14,10 +14,10 @@ it.each(fixture.kinds)("routes %s to its own surface and controller", async kind
  const request = vi.fn(async () => [{ id:"open", action:"open", label:"Open" }]);
  const action = vi.fn();
  const wrapper = ({children}:{children:ReactNode}) => createElement(WindowInstanceIdContext.Provider,{value:fixture.window},children);
- const node = { surfaceId:fixture.surface, controllerId:fixture.controller };
+ const node = { surfaceId:fixture.surface, controllerId:fixture.controller, [kind]: {} };
  const {result} = renderHook(() => useReviewMenu(kind as "diffView" | "eventFeed" | "graphTimeline", {node,onAction:action,requestContextMenu:request} as never),{wrapper});
- const event={defaultPrevented:false,preventDefault:vi.fn(),stopPropagation:vi.fn(),clientX:12,clientY:34};
- act(() => result.current.open(event as never,kind === "eventFeed" ? fixture.entry : undefined));
+ const event={currentTarget:document.body.appendChild(document.createElement("div")),defaultPrevented:false,preventDefault:vi.fn(),stopPropagation:vi.fn(),clientX:12,clientY:34};
+ act(() => result.current.trigger(kind === "eventFeed" ? fixture.entry : undefined).onContextMenu!(event as never));
  await waitFor(() => expect(result.current.controller.open).toBe(true));
  expect(request).toHaveBeenCalledWith(expect.objectContaining({menu:{id:kind,args:null},surface:expect.objectContaining({surfaceId:fixture.surface,kind}),windowInstanceId:fixture.window,point:{x:12,y:34}}));
  if(kind === "eventFeed") expect(request.mock.calls[0]![0].surface.hits).toEqual([{domain:"entry",id:fixture.entry}]);
@@ -29,9 +29,9 @@ it.each(fixture.kinds)("routes %s to its own surface and controller", async kind
 it("does not show an old menu after the surface changes", async () => {
  let finish!: (value: readonly never[]) => void;
  const request = () => new Promise<readonly never[]>(resolve => { finish = resolve; });
- const node = { surfaceId: "old", controllerId: "controller" };
+ const node = { surfaceId: "old", controllerId: "controller", diffView: {} };
  const { result, rerender } = renderHook(({ surface }) => useReviewMenu("diffView", { node: { ...node, surfaceId: surface }, onAction: () => {}, requestContextMenu: request } as never), { initialProps: { surface: "old" } });
- act(() => result.current.open({ defaultPrevented: false, preventDefault() {}, stopPropagation() {}, clientX: 1, clientY: 2 } as never));
+ act(() => result.current.trigger().onContextMenu!({ currentTarget: document.body.appendChild(document.createElement("div")), defaultPrevented: false, preventDefault() {}, stopPropagation() {}, clientX: 1, clientY: 2 } as never));
  rerender({ surface: "new" });
  await act(async () => { finish([{ id: "old", label: "Old" }] as never); await Promise.resolve(); });
  expect(result.current.controller.open).toBe(false);
@@ -41,8 +41,8 @@ it("does not show an old menu after the surface changes", async () => {
 it("does not dispatch a menu action after the surface changes", async () => {
  const action = vi.fn();
  const request = async () => [{ id: "old", action: "open", label: "Open" }];
- const { result, rerender } = renderHook(({ surface }) => useReviewMenu("diffView", { node: { surfaceId: surface, controllerId: "controller" }, onAction: action, requestContextMenu: request } as never), { initialProps: { surface: "old" } });
- act(() => result.current.open({ defaultPrevented: false, preventDefault() {}, stopPropagation() {}, clientX: 1, clientY: 2 } as never));
+ const { result, rerender } = renderHook(({ surface }) => useReviewMenu("diffView", { node: { surfaceId: surface, controllerId: "controller", diffView: {} }, onAction: action, requestContextMenu: request } as never), { initialProps: { surface: "old" } });
+ act(() => result.current.trigger().onContextMenu!({ currentTarget: document.body.appendChild(document.createElement("div")), defaultPrevented: false, preventDefault() {}, stopPropagation() {}, clientX: 1, clientY: 2 } as never));
  await waitFor(() => expect(result.current.controller.open).toBe(true));
  const item = result.current.controller.items[0]!;
  rerender({ surface: "new" });

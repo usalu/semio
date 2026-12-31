@@ -68,7 +68,7 @@ async fn no_render_or_pointer_path_after_a_commit_reads_the_whole_model() {
     }
     BimModelApp::window_engagements(&doc, &cfg, &plan_window);
     let again = committed(&before, &history, &owner, 9).await;
-    render_body(Some(&owner), properties::BODY_KEY, &again, &cfg, &plan_window, &selected, &[], &[], &Default::default()).expect("the properties of the selection render");
+    render_body(Some(&owner), properties::BODY_KEY, &again, &cfg, &plan_window, &selected, &selected, &[], &[], &Default::default(), &Default::default()).expect("the properties of the selection render");
     lean("an edit with a selected wall");
     let table = Demand::default().with(ModelNode::Schedule(listed.to_string()));
     let edited = committed(&after, &history, &owner, 10).await;

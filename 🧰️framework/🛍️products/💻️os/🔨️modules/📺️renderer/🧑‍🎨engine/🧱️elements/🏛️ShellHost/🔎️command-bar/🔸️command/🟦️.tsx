@@ -95,7 +95,7 @@ export function useCommandState(state: ReturnType<typeof useScopeState>) {
       const target = resolveSyncTargetSession();
       if (session === null || session === undefined || target === null) return;
       const owns = "mode" in address.owner ? ownsMode : ownsProgram;
-      if (!owns(target) || commandOwnerPluginId(address.owner) !== target.pluginId) return;
+      if (!focusedProgram || !owns(target) || commandOwnerPluginId(address.owner) !== target.pluginId) return;
       const definition = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition;
       if (!definition) return;
       if (target.app.role === "viewer" && definition.kind === "mutation") {
@@ -116,7 +116,7 @@ export function useCommandState(state: ReturnType<typeof useScopeState>) {
       const receipt = direct && root ? beginDirectCommandReceiptV1(root, commandAddressKey(address), target.instanceId) : undefined;
       const current = () => scope.rootRef.current === root && owns(target);
       void onActionStable(
-        { controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} },
+        { controllerId: target.app.controllerId, action: commandId, targetProgram: focusedProgram, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} },
         commandId === SET_ACTIVE_EXAMPLE_ACTION_ID
           ? { taskTitle: resolveManifestLabel(definition.label ?? commandId, uiTerminology, uiLocale), started: () => {} }
           : undefined,
@@ -125,7 +125,7 @@ export function useCommandState(state: ReturnType<typeof useScopeState>) {
         () => receipt?.settle("failed", current),
       );
     },
-    [ownsProgram, ownsMode, resolveSyncTargetSession, documentTransferRef, directBrowserActorForSession, commitUiPreference, dockLayoutStore, dockUiStateStore, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, uiLocale, uiTerminology, onActionStable],
+    [focusedProgram, ownsProgram, ownsMode, resolveSyncTargetSession, documentTransferRef, directBrowserActorForSession, commitUiPreference, dockLayoutStore, dockUiStateStore, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, uiLocale, uiTerminology, onActionStable],
   );
 
   useEffect(() => storageLimitV1.bindExport((format) => {

@@ -90,6 +90,9 @@ pub mod examples {
 pub mod editor {
     #[path = "."]
     pub mod puzzle2d {
+        #[cfg(test)]
+        #[path = "../../../../🧪️recorded-kinds/🦀️.rs"]
+        pub mod recorded_kind_tests;
         pub use semio_s_artifact_puzzle_2d_v1::editor::puzzle2d::*;
         pub use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot;
         pub use semio_s_artifact_puzzle_2d_text_inverse::editor::puzzle2d::recorder;

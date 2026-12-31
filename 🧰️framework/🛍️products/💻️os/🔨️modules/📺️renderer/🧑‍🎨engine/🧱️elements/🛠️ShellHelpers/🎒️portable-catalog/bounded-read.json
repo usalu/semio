@@ -1,5 +1,6 @@
 {
   "meshBytes": 327680,
   "maximumReadBytes": 65536,
-  "corruptByteFromEndOfMesh": 1
+  "corruptByteFromEndOfMesh": 1,
+  "meshChunkHeaderOffset": 65532
 }

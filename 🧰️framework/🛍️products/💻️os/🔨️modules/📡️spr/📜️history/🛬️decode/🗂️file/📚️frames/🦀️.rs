@@ -4,7 +4,7 @@ use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,History
 use semio_framework_value::{ValueError, ValueRefusalKind, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 #[derive(Debug,PartialEq,Eq)]
-pub struct RetainedHistorySourceFrame{start:usize,end:usize,payload:(usize,usize),kind:u8,flags:u8,raw_bytes:Option<u64>}
+pub struct RetainedHistorySourceFrame{source:OriginalWireSourceIdentity,control_identity:(semio_framework_value::retained_clone::NativeAllocationIdentity,Option<u64>),start:usize,end:usize,payload:(usize,usize),kind:u8,flags:u8,raw_bytes:Option<u64>}
 impl RetainedHistorySourceFrame{
  pub fn original_range(&self)->(usize,usize){(self.start,self.end)}
  pub fn payload_range(&self)->(usize,usize){self.payload}
@@ -45,7 +45,7 @@ impl RetainedHistorySourceFrames{
       }
       return Ok(RetainedHistorySourceFramesStep::Progress);
   }
-  let start=self.position;let mut position=start;let length=usize::try_from(scalar(source,&mut position,self.range.1)?).map_err(|_|fault("original verified frame extent exceeds platform"))?;if length<2||length>self.limits.frame_body_bytes as usize{return Err(fault("original verified frame body exceeds declared policy"))}let payload_end=position.checked_add(length).ok_or_else(||fault("original verified frame body overflows"))?;let end=payload_end.checked_add(8).filter(|end|*end<=self.range.1).ok_or_else(||fault("original verified frame escaped committed source"))?;let kind=source.byte_at(position).ok_or_else(||fault("original verified frame kind is absent"))?;let flags=source.byte_at(position+1).ok_or_else(||fault("original verified frame flags are absent"))?;position+=2;let raw_bytes=if flags&1!=0{Some(scalar(source,&mut position,payload_end)?)}else{None};if position>payload_end{return Err(fault("original verified frame payload range is invalid"))}if self.records>=self.limits.records as usize{return Err(fault("original verified frame count exceeds declared policy"))}self.pending=Some(RetainedHistorySourceFrame{start,end,payload:(position,payload_end),kind,flags,raw_bytes});self.records+=1;self.publish(g,RetainedCloneProgress{copied_items:1,..Default::default()})?;Ok(RetainedHistorySourceFramesStep::Frame)
+  let start=self.position;let mut position=start;let length=usize::try_from(scalar(source,&mut position,self.range.1)?).map_err(|_|fault("original verified frame extent exceeds platform"))?;if length<2||length>self.limits.frame_body_bytes as usize{return Err(fault("original verified frame body exceeds declared policy"))}let payload_end=position.checked_add(length).ok_or_else(||fault("original verified frame body overflows"))?;let end=payload_end.checked_add(8).filter(|end|*end<=self.range.1).ok_or_else(||fault("original verified frame escaped committed source"))?;let kind=source.byte_at(position).ok_or_else(||fault("original verified frame kind is absent"))?;let flags=source.byte_at(position+1).ok_or_else(||fault("original verified frame flags are absent"))?;position+=2;let raw_bytes=if flags&1!=0{Some(scalar(source,&mut position,payload_end)?)}else{None};if position>payload_end{return Err(fault("original verified frame payload range is invalid"))}if self.records>=self.limits.records as usize{return Err(fault("original verified frame count exceeds declared policy"))}self.pending=Some(RetainedHistorySourceFrame{source:self.source,control_identity:self.control_identity,start,end,payload:(position,payload_end),kind,flags,raw_bytes});self.records+=1;self.publish(g,RetainedCloneProgress{copied_items:1,..Default::default()})?;Ok(RetainedHistorySourceFramesStep::Frame)
  }
  /// 🧾️ Verifies the paid source range in original page slices and leaves a rejected byte outside the accepted cursor.
  fn verify_range<S: RetainedWireByteSource + ?Sized>(&mut self, source: &S, copy_bytes: usize) -> Result<(), ValueError> {
@@ -85,3 +85,44 @@ impl RetainedHistorySourceFrames{
  pub fn terminal_is_empty(&self)->bool{self.closed&&self.verifier.is_none()&&self.pending.is_none()&&self.receipt.is_none()}
 }
 impl Drop for RetainedHistorySourceFrames{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original History frames abandoned receiving metadata")}}
+
+/// 🧾️ Reads only the checkpoint wrapper of one verified, uncompressed atomic History frame.
+/// The returned range still requires full semantic group and projection validation.
+pub struct RetainedAtomicHistoryFrame{source:OriginalWireSourceIdentity,control_identity:(semio_framework_value::retained_clone::NativeAllocationIdentity,Option<u64>),range:(usize,usize),header:[u8;9],position:usize,cancelled:bool}
+impl RetainedAtomicHistoryFrame{
+ /// 🔐️ Accepts only a frame issued by the committed-span verifier for this source and owner.
+ pub fn admit<S:RetainedWireByteSource+?Sized>(frame:&RetainedHistorySourceFrame,source:&S,control:&dyn NativeDecodeCloseControl,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+  if frame.source.authority.is_none()||frame.source!=source.original_source_identity()||frame.control_identity!=(control.ledger_identity(),control.retirement_recipient_identity())||frame.kind!=0x47||frame.flags!=protocol::wire::FRAME_FLAG_CRITICAL||frame.payload.1-frame.payload.0<10||frame.payload.1-frame.payload.0>2_097_161{return Err(fault("atomic History frame binding or extent"))}
+  let copied=std::mem::size_of::<Self>();let g=effect.grant();if g.maximum_items==0||g.maximum_copy_bytes<copied||g.maximum_depth==0||!effect.performed(1)?{return Ok(None)}
+  Ok(Some((Self{source:frame.source,control_identity:frame.control_identity,range:frame.payload,header:[0;9],position:0,cancelled:false},RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()})))
+ }
+ /// 🪙️ Advances one paid byte; the source and receiving owner must remain unchanged.
+ pub fn step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,control:&mut NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<(bool,RetainedCloneProgress),ValueError>{
+  if self.source!=source.original_source_identity()||self.control_identity!=(control.ledger_identity(),control.retirement_recipient_identity()){return Err(fault("atomic History frame source or owner changed"))}
+  if self.cancelled{return Err(fault("atomic History frame was cancelled"))}if self.position==9{return Ok((true,Default::default()))}let g=effect.grant();let copied=1+std::mem::size_of::<usize>()+std::mem::size_of::<bool>();if g.maximum_items==0||g.maximum_copy_bytes<copied||g.maximum_depth==0{return Ok((false,Default::default()))}control.checkpoint()?;let work=if self.position==8{12}else{1};if !effect.performed(work)?{return Ok((false,Default::default()))}
+  self.header[self.position]=source.byte_at(self.range.0+self.position).ok_or_else(||fault("atomic History frame header truncated").with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))?;self.position+=1;
+  if self.position==9{let extent=u32::from_le_bytes(self.header[5..9].try_into().unwrap())as usize;if self.header[..4]!=[0x80,0,0x47,2]||self.header[4]!=1||extent==0||extent>2_097_152||extent.checked_add(9)!=Some(self.range.1-self.range.0){self.cancelled=true;return Err(fault("atomic History checkpoint framing").with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))}}
+  Ok((self.position==9,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))
+ }
+ /// 🧭️ Gives the prepared body only after its complete framing passed; it is not a group receipt.
+ pub fn body_range(&self)->Option<(usize,usize)>{(self.position==9&&!self.cancelled).then_some((self.range.0+9,self.range.1))}
+ /// 🔗️ Reborrows the verified body without detaching it from the original source or reader.
+ pub fn body<'a,S:RetainedWireByteSource+?Sized>(&'a self,source:&'a S,control:&dyn NativeDecodeCloseControl)->Result<Option<AtomicHistoryBody<'a,S>>,ValueError>{
+  if self.source!=source.original_source_identity()||self.control_identity!=(control.ledger_identity(),control.retirement_recipient_identity()){return Err(fault("atomic History body source or owner changed"))}
+  let Some((start,end))=self.body_range() else{return Ok(None)};let range_start=self.source.range_start.checked_add(start).ok_or_else(||fault("atomic History source range overflows"))?;Ok(Some(AtomicHistoryBody{source,start,end,identity:OriginalWireSourceIdentity{range_start,extent:end-start,..self.source},reader:self}))
+ }
+ /// 🛑️ Cancels this fixed-size, allocation-free reader.
+ pub fn cancel(&mut self){self.cancelled=true}
+}
+
+/// 🪟️ A borrowed prepared-group source; it does not certify semantic validity.
+pub struct AtomicHistoryBody<'a,S:RetainedWireByteSource+?Sized>{source:&'a S,start:usize,end:usize,identity:OriginalWireSourceIdentity,reader:&'a RetainedAtomicHistoryFrame}
+impl<S:RetainedWireByteSource+?Sized> RetainedWireByteSource for AtomicHistoryBody<'_,S>{
+ fn original_source_identity(&self)->OriginalWireSourceIdentity{self.identity}
+ fn byte_at(&self,index:usize)->Option<u8>{if self.reader.cancelled||index>=self.end-self.start{return None}self.source.byte_at(self.start+index)}
+ fn contiguous(&self,start:usize,length:usize)->Option<&[u8]>{if self.reader.cancelled||start.checked_add(length)?>self.end-self.start{return None}self.source.contiguous(self.start+start,length)}
+}
+
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod atomic_frame_tests;

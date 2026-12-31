@@ -30,6 +30,10 @@ function packedCarrierRoot(bodyKey: string, children: readonly number[]): UiNode
 export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest, dependencies: PluginRuntimeDependencies, source: PluginRuntimeSource): Promise<void> {
   const { describe, expect, it, vi } = vitest;
   const { applyUiPatchToRetained, decodePackValue, performContextMenu, retainedSurfaceId, retainedSurfaceToBuiltNode, retainedUiRefreshResponse, sectionValueFromBuiltNode, SemioFaultError, uiRefreshBodyKeys, uiRefreshSectionTargets, uiRefreshSurfaceEvents } = dependencies;
+  const surfaceViews = (...input: Parameters<typeof uiRefreshSurfaceEvents>) => uiRefreshSurfaceEvents(...input).map(event => {
+    if (event.kind !== "surface-visible") throw new Error(`Unexpected surface event ${event.kind}`);
+    return event.payload;
+  });
   describe("shared context-menu ViewModel", () => {
     it("sends the same current locale and terminology to two mounted surfaces while preserving each window", async () => {
       const contextMenu = vi.fn(async () => []);
@@ -59,22 +63,22 @@ export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest
         panels: [{ key: "details", bodyKey: "details-body" }],
         tools: {},
       };
-      const [window, panel, section] = uiRefreshSurfaceEvents(7, request).map((event: { payload: { viewState: Uint8Array } }) => decodePackValue(event.payload.viewState));
+      const [window, panel, section] = surfaceViews(7, request).map(event => decodePackValue(event.viewState));
       const uint = (value: bigint) => ({ kind: "uint", value });
       const requestedPage = { ...page, offset: uint(2n), rows: uint(1n) };
       expect(window).toMatchObject({ windowId: "first", treeWindows: [requestedPage, { bodyKey: "canvas-body", nodeKey: support, offset: uint(1n), rows: uint(0n) }] });
       expect(panel).toMatchObject({ treeWindows: [requestedPage] });
       expect(section).toMatchObject({ treeWindows: [requestedPage] });
       const saturated = [...Array.from({ length: 127 }, (_, index) => ({ bodyKey: "other-body", nodeKey: `row-${index}`, offset: 0, rows: 1 })), page];
-      const [event] = uiRefreshSurfaceEvents(7, { ...request, viewState: { ...request.viewState, treeWindows: saturated } });
-      const { treeWindows } = decodePackValue(event.payload.viewState) as { treeWindows: unknown[] };
+      const [event] = surfaceViews(7, { ...request, viewState: { ...request.viewState, treeWindows: saturated } });
+      const { treeWindows } = decodePackValue(event.viewState) as { treeWindows: unknown[] };
       expect(treeWindows).toHaveLength(128);
       expect(treeWindows.at(-2)).toMatchObject(requestedPage);
       expect(treeWindows.at(-1)).toMatchObject({ bodyKey: "canvas-body", nodeKey: support, offset: uint(1n), rows: uint(0n) });
     });
 
     it("binds two instances of one body to distinct surfaces and mints no synthetic window alias", () => {
-      const events = uiRefreshSurfaceEvents(7, {
+      const events = surfaceViews(7, {
         viewState: {
           locale: "de",
           terminology: "reuse",
@@ -91,12 +95,12 @@ export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest
         ],
         panels: [{ key: "details", bodyKey: "details-body" }, { key: "host-panel" }],
       });
-      expect(events.map((event: { payload: { surface: { surface: string }; bodyKey: string } }) => [event.payload.surface.surface, event.payload.bodyKey])).toEqual([
+      expect(events.map(event => [event.surface.surface, event.bodyKey])).toEqual([
         ["first", "canvas-body"],
         ["second", "canvas-body"],
         ["details", "details-body"],
       ]);
-      const views = events.map((event: { payload: { viewState: Uint8Array } }) => decodePackValue(event.payload.viewState));
+      const views = events.map(event => decodePackValue(event.viewState));
       expect(views).toMatchObject([
         { locale: "de", terminology: "reuse", windowId: "first", activeWindowKindId: "canvas", activeUtilityId: "inspect" },
         { locale: "de", terminology: "reuse", windowId: "second", activeWindowKindId: "canvas", activeUtilityId: "measure" },
@@ -120,10 +124,10 @@ export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest
       const request = { viewState, windows: [], panels: [], engagements: {}, measures: { hash: "abc" }, tools: {}, catalogue: {} };
       expect(uiRefreshSectionTargets(request).map((section: { key: string; bodyKey: string }) => [section.key, section.bodyKey]))
         .toEqual(reserved.sections.map((section: { key: string; bodyKey: string }) => [section.key, section.bodyKey]));
-      const events = uiRefreshSurfaceEvents(9, request);
-      expect(events.map((event: { payload: { surface: { surface: string }; bodyKey: string } }) => [event.payload.surface.surface, event.payload.bodyKey]))
+      const events = surfaceViews(9, request);
+      expect(events.map(event => [event.surface.surface, event.bodyKey]))
         .toEqual(reserved.sections.map((section: { bodyKey: string }) => [section.bodyKey, section.bodyKey]));
-      for (const event of events) expect(decodePackValue((event as { payload: { viewState: Uint8Array } }).payload.viewState)).toMatchObject(viewState);
+      for (const event of events) expect(decodePackValue(event.viewState)).toMatchObject(viewState);
       expect(uiRefreshSectionTargets({ viewState })).toEqual([]);
       expect(uiRefreshBodyKeys(request)).toEqual([]);
     });

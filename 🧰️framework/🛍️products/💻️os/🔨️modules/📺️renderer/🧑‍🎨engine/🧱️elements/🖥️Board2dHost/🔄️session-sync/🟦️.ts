@@ -28,8 +28,7 @@ export function applyBoard2dHighlightedIds(session: Board2dWasmSession | null, s
 export function applySnapshotToSession(session: Board2dWasmSession, scene: Board2dScene, liveCamera?: BoardCamera): boolean {
   const parsed = session.loadBoardSnapshotJson(scene.snapshotJson);
   if (!parsed) {
-    console.error(`[board-2d] engine refused the snapshot (${scene.snapshotJson.length} chars) — nothing is painted until a snapshot parses`);
-    (globalThis as { __semioBoard2dRefusedSnapshot?: string }).__semioBoard2dRefusedSnapshot = scene.snapshotJson;
+    return false;
   }
   if (session.setSelectionIdsJsonSilent) session.setSelectionIdsJsonSilent(scene.selectionJson);
   else session.setSelectionIdsJson(scene.selectionJson);

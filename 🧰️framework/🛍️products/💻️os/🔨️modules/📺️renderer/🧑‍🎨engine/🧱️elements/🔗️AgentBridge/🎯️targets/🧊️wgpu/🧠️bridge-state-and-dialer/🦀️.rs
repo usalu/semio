@@ -205,11 +205,14 @@ fn selection_owner(value: &serde_json::Value, key: &str) -> Option<String> {
     value.get(key).and_then(serde_json::Value::as_str).filter(|id| !id.is_empty() && id.len() <= 256).map(str::to_owned)
 }
 
-/// 🎚️ Which open session a mode switch moves: the primary one (`Some(None)`), a spawned one (`Some(Some(instance))`), or none.
-pub fn agent_mode_target<'a>(primary: Option<u32>, spawned: impl IntoIterator<Item = u32>, instance_id: u32, declared_modes: impl IntoIterator<Item = &'a str>, mode_id: &str) -> Option<Option<u32>> {
+/// 🎚️ Resolves a declared mode to the exact program instance and reports whether it is spawned.
+pub fn agent_mode_target<'a>(primary: Option<(&str, u32)>, spawned: impl IntoIterator<Item = (&'a str, u32)>, owner: (&str, u32), declared_modes: impl IntoIterator<Item = &'a str>, mode_id: &str) -> Option<bool> {
     if !declared_modes.into_iter().any(|declared| declared == mode_id) { return None; }
-    if primary == Some(instance_id) { return Some(None); }
-    spawned.into_iter().find(|instance| *instance == instance_id).map(Some)
+    match (primary == Some(owner), spawned.into_iter().any(|candidate| candidate == owner)) {
+        (true, false) => Some(false),
+        (false, true) => Some(true),
+        _ => None,
+    }
 }
 
 /// 🧺️ What the dispatch of one agent call has answered so far.
@@ -734,12 +737,22 @@ mod preview_tests {
         let shell = &fixture["modes"];
         let number = |value: &serde_json::Value| value.as_u64().unwrap() as u32;
         for case in shell["cases"].as_array().unwrap() {
-            let spawned = shell["spawned"].as_array().unwrap().iter().map(number);
+            let spawned = shell["spawned"].as_array().unwrap().iter().map(|instance| ("editor", number(instance)));
             let declared = shell["declared"].as_array().unwrap().iter().filter_map(serde_json::Value::as_str);
-            let target = agent_mode_target(Some(number(&shell["primary"])), spawned, number(&case["instance"]), declared, case["mode"].as_str().unwrap());
-            let expected = match case["target"].as_str() { Some("primary") => Some(None), Some("spawned") => Some(Some(number(&case["instance"]))), _ => None };
+            let target = agent_mode_target(Some(("editor", number(&shell["primary"]))), spawned, ("editor", number(&case["instance"])), declared, case["mode"].as_str().unwrap());
+            let expected = match case["target"].as_str() { Some("primary") => Some(false), Some("spawned") => Some(true), _ => None };
             assert_eq!(target, expected, "{}", case["name"]);
         }
+    }
+
+    /// 📮️ Agent mode changes distinguish plugins that allocate the same numeric instance.
+    #[test]
+    fn mode_switch_matches_program_and_instance() {
+        let primary = Some(("primary", 7));
+        let spawned = [("hosted", 7)];
+        assert_eq!(agent_mode_target(primary, spawned, ("hosted", 7), ["edit", "review"], "review"), Some(true));
+        assert_eq!(agent_mode_target(primary, spawned, ("retired", 7), ["edit", "review"], "review"), None);
+        assert_eq!(agent_mode_target(primary, [("primary", 7)], ("primary", 7), ["edit"], "edit"), None);
     }
 
     #[test]

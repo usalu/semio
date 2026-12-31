@@ -16,6 +16,7 @@ import { type WindowMeasure } from "@semio-tech/framework";
 import { WorldOrbitProjectionSwitchPane, world3dProjectionPaneElementId } from "../../🧱️elements/🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { buildUiRefreshRequest, dispatchOsCommand, classifyWindowLayoutChange, buildNoteShellCommandAction, isShellOwnedCommandId, TUTORIAL_RECORDING_EXCLUDED_ACTION_IDS, resolveFrameworkLayoutSeed, retitleWindowLayoutNode, windowMeasureTreeContainsId, FrameworkOsShell, TutorialRecorder, synthesizeLocalizedLabel, resolveManifestLabel } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { encodeWorldProjectionTemplateId } from "@semio-tech/infinite-world-r3f";
+import { EMPTY_APP_LABELS_OVERLAY } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { rendererExport } from "../🧰️engine-contract-helpers/🟦️.ts";
 
 describe("per-window element ids", () => {
@@ -64,7 +65,9 @@ describe("per-window element ids", () => {
     const paneId = world3dProjectionPaneElementId("puzzle3d-main-top");
     const body = document.getElementById(paneId)?.querySelector('[data-slot="pane-body"]') as HTMLElement | null;
     const switchRoot = document.querySelector("[data-world-projection-kind-switch]") as HTMLElement | null;
-    expect(body?.className).toContain("p-tiny");
+    expect(body).not.toBeNull();
+    expect(switchRoot?.closest('[data-slot="pane-body"]')).toBe(body);
+    expect(body?.classList.contains("p-tiny")).toBe(false);
     expect(body?.hasAttribute("data-window-frame-content")).toBe(true);
     expect(switchRoot?.getAttribute("data-level")).toBeNull();
     expect(switchRoot?.className.includes("rounded-md")).toBe(false);
@@ -223,13 +226,13 @@ describe("resolveFrameworkLayoutSeed — multi-pane default layouts", () => {
       children: [{ kind: "window" as const, windowKindId: "main", title: "Main Window" }],
     };
 
-    const retitledDeNative = retitleWindowLayoutNode(layout, windowKinds, [], "native", "de", {});
+    const retitledDeNative = retitleWindowLayoutNode(layout, windowKinds, [], "native", "de", {}, EMPTY_APP_LABELS_OVERLAY);
     expect(retitledDeNative).toEqual({
       kind: "stack",
       children: [{ kind: "window", windowKindId: "main", title: "Hauptfenster" }],
     });
 
-    const retitledDeReuse = retitleWindowLayoutNode(layout, windowKinds, [], "reuse", "de", {});
+    const retitledDeReuse = retitleWindowLayoutNode(layout, windowKinds, [], "reuse", "de", {}, EMPTY_APP_LABELS_OVERLAY);
     expect(retitledDeReuse).toEqual({
       kind: "stack",
       children: [{ kind: "window", windowKindId: "main", title: "Hauptkomponente" }],
@@ -252,7 +255,7 @@ describe("resolveFrameworkLayoutSeed — multi-pane default layouts", () => {
       children: [{ kind: "window" as const, windowKindId: "puzzle3d-main", instanceId: "puzzle3d-main-top", title: "Top" }],
     };
 
-    const retitled = retitleWindowLayoutNode(layout, windowKinds, extraInstances, "reuse", "de", {});
+    const retitled = retitleWindowLayoutNode(layout, windowKinds, extraInstances, "reuse", "de", {}, EMPTY_APP_LABELS_OVERLAY);
     expect(retitled).toEqual({
       kind: "stack",
       children: [{ kind: "window", windowKindId: "puzzle3d-main", instanceId: "puzzle3d-main-top", title: "Top" }],

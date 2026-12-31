@@ -59,3 +59,11 @@ Run `20261230T062702436Z-18572-4j0vv9` passed six tests / fifteen assertions: th
 The owner candidate initially let a throwing live-owner fence escape synchronously (red behavioral run `20261230T062807270Z-21831-ugipra`); it now treats that as retirement and suppresses output. Combined worker-owner and fixed-read suites passed 11 tests / 28 assertions in `20261230T062820218Z-23019-e6z73r`; a subsequent equivalent local variable change preserves the guard while supporting type narrowing and has not been separately typechecked.
 
 The final candidate after local variable narrowing passed the combined 11 tests / 28 assertions in `20261230T062932257Z-26248-x7nx7s`. The existing fresh open-plan operation is embedded inside `requestDocumentSocketAuthority`, which also handles socket-grant exchange, lease adoption and possible child retirement; it is not an established read-only selection port. The live mounted-state, session, activation, selection and frontier capture therefore remain the essential unimplemented owner adapter.
+
+## Worker mailbox lifecycle
+
+The light worker-owner and mailbox tests reproduced three lifecycle defects: completed or cancelled sequences could be read again, a read without a response could hold its slot indefinitely, and a closing output port could trigger a second send and an unhandled rejection. Red run `20261231T194108458Z-29072-qv60i0`.
+
+The ticket-local worker adapter now maintains a monotonically increasing sequence for one mailbox instance, verifies its owner before advancing that sequence, and retires each slot at its deadline. Exact cancellation, deadline and retirement release the slot and abort the read; any later result is suppressed. A closing output port causes the single attempted publication to end. The five related suites passed 24 cases and 88 assertions in `20261231T194140449Z-35651-hbl7xw`. They include exact binary checkpoint ownership, bounded reads, the worker dispatch, closed wire, and private actor/lease/frontier correlation.
+
+The live two-session acceptance still requires the installed matching native component pair and authenticated actor-bound mounts. Their most recent bounded observation is recorded in [the native two-session recheck](native-two-session-live-recheck.md).

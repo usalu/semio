@@ -13,7 +13,7 @@ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork,
 pub const REWRITING_DOCUMENT_TOOL_IDS: &[&str] = &["resetRule", "setActiveExample", "reorganize", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "exportGraph", "importGraphRequest"];
 
 /// 🪆️ The verbs that edit the working graph child; proving the child takes several steps, so they run resumably.
-pub const REWRITING_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchNodes", "nodeGraphEdit", "addWorkingNode", "applyRewrite"];
+pub const REWRITING_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchNodes", "applyBoardEvents", "addNode", "addWorkingNode", "applyRewrite"];
 
 /// 📣️ What a working-graph edit reports while its child is proven.
 const CHILD_EDIT_PREVIEW: &[u8] = r#"{"en":"Confirming the graph edit","de":"Graphänderung wird bestätigt"}"#.as_bytes();
@@ -84,11 +84,12 @@ pub fn reduce(
     let rules = &selection(interaction, RULE_DOMAIN);
     let graph = &selection(interaction, GRAPH_DOMAIN);
     Ok(match command {
-        Command::NodeGraphEdit { surface_id, operations_json } => commands::node_graph_edit::node_graph_edit(state, children()?, surface_id, operations_json, authoring_seed)?,
+        Command::ApplyBoardEvents { surface_id, events_json } => commands::apply_board_events::apply_board_events(state, children()?, surface_id, events_json, authoring_seed)?,
         Command::ResetRule => commands::reset_rule::reset_rule(state),
         Command::SetActiveExample { example_id } => commands::set_active_example::set_active_example(example_id)?,
         Command::PatchNodes { node_ids, field, value } => commands::patch_nodes::patch_nodes(state, children()?, node_ids, graph, field, value)?,
         Command::Reorganize => commands::reorganize::reorganize(state),
+        Command::AddBoardNode { surface_id, kind, x, y } => commands::apply_board_events::add_board_node(state, children()?, surface_id, kind, *x, *y)?,
         Command::AddWorkingNode { kind, name, x, y } => commands::add_working_node_command::add_working_node_command(state, children()?, kind.as_deref(), name.as_deref(), *x, *y)?,
         Command::RuleFromSelection { ids } => commands::rule_edits::rule_from_selection(state, children()?, ids, graph)?,
         Command::EditExpression { .. } | Command::TextEdit { .. } | Command::TextSelect { .. } | Command::RevertExpression | Command::SelectMatch { .. } | Command::ScrubStep { .. } | Command::CancelPreview | Command::RestartPreview | Command::SetParameter { commit: false, .. } => {
@@ -270,7 +271,7 @@ const fn lanes(tool: &'static str, lanes: &'static [semio_plugin::ArtifactToolPu
 
 const RULE: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact];
 const CHILD: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Child];
-const BOTH: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Child];
+const BOARD: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Child, semio_plugin::ArtifactToolPublicationLane::Interaction];
 const HOST: &[semio_plugin::ArtifactToolPublicationLane] = &[semio_plugin::ArtifactToolPublicationLane::HostOnly];
 
 impl semio_plugin::ArtifactOwnedToolJobFactory for RewritingDocumentJobFactory {
@@ -349,7 +350,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for RewritingChildEditJobFactory 
     type Owner = EditorApp<TrinityRewritingPlayApp>;
     const TOOL_IDS: &'static [&'static str] = REWRITING_CHILD_EDIT_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = REWRITE_RULE_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[lanes("patchNodes", CHILD), lanes("nodeGraphEdit", BOTH), lanes("addWorkingNode", CHILD), lanes("applyRewrite", CHILD)];
+    const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[lanes("patchNodes", CHILD), lanes("applyBoardEvents", BOARD), lanes("addNode", BOARD), lanes("addWorkingNode", CHILD), lanes("applyRewrite", CHILD)];
 }
 
 /// 📥️ The retained factory of `importGraph`.

@@ -1,0 +1,36 @@
+{
+  "nodes": [
+    {
+      "id": "a",
+      "x": 3.0,
+      "y": 7.0
+    },
+    {
+      "id": "b",
+      "x": 11.0,
+      "y": 13.0
+    },
+    {
+      "id": "c",
+      "x": 17.0,
+      "y": 19.0
+    }
+  ],
+  "edges": [
+    {
+      "id": "ab",
+      "source": "a@out",
+      "target": "b@in"
+    },
+    {
+      "id": "bc",
+      "source": "b@out",
+      "target": "c@in"
+    },
+    {
+      "id": "ca",
+      "source": "c@out",
+      "target": "a@in"
+    }
+  ]
+}

@@ -35,7 +35,7 @@ it("transfers both staged handles to the single captured registry publication", 
   expect(port.capture).toHaveBeenCalledExactlyOnceWith(prepared, predecessors);
   batch.publish();
   expect(publish).toHaveBeenCalledTimes(1);
-  expect(() => batch.publish()).toThrow("stage-unavailable");
+  expect(() => batch.publish()).toThrow("plugin-replacement.not-staged");
   await Promise.all(stages.map(stage => stage.dispose()));
   for (const module of prepared) {
     expect(module.handle.dispose).not.toHaveBeenCalled();

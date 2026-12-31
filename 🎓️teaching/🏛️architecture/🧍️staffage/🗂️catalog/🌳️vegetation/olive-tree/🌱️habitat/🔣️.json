@@ -33,14 +33,14 @@
         "de": "Tiefgründiger oder steiniger, durchlässiger, oft kalkhaltiger Boden; keine Staunässe."
       },
       "ph": [
-        6.0,
+        5.3,
         8.5
       ],
       "elevationM": [
         0,
         1200
       ],
-      "spacingM": 7.0,
+      "spacingM": 7,
       "notes": {
         "en": "Wants a hot, dry summer and a mild winter; in Central Europe only in a tub or at a sheltered south wall.",
         "de": "Braucht heiße, trockene Sommer und milde Winter; in Mitteleuropa nur im Kübel oder an einer geschützten Südwand."
@@ -807,24 +807,23 @@
         "reference": "pfaf-olea"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.california",
       "regions.cape",
       "regions.south-australia",
       "regions.chile-argentina",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC",
+      "climate.precipitationMm"
     ],
     "references": [
       {
@@ -839,7 +838,7 @@
       },
       {
         "id": "ncsu-toolbox-size",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Olea europaea (sizes and site). Hardiness: USDA zones 8a to 10b.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Olea europaea (sizes and site). Hardiness: USDA zones 8a to 10b. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/olea-europaea/"
       },
       {
@@ -861,6 +860,11 @@
         "id": "wp-olive-ch",
         "citation": "Wikipedia, Olive production in Switzerland",
         "url": "https://en.wikipedia.org/wiki/Olive_production_in_Switzerland"
+      },
+      {
+        "id": "fao-ecocrop-1553",
+        "citation": "FAO Ecocrop data sheet: Olea europaea. Read: soil pH (absolute range), highest altitude.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1553"
       }
     ]
   }

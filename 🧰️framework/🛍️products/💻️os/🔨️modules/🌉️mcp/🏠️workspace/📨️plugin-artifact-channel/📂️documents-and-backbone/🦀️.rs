@@ -143,7 +143,7 @@ impl PluginArtifactChannel {
         loop {
             let (receipt, admitted) = self.with_native_turn_scoped_disposition(instance, std::slice::from_ref(&event), scope, |channel, turn| {
                 let mut receipts = turn.effects.iter().filter_map(|effect| match effect {
-                    semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: target }, payload } if target.0 == instance_name => Some(payload),
+                    semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: target }, payload , .. } if target.0 == instance_name => Some(payload),
                     _ => None,
                 });
                 let receipt = receipts.next();

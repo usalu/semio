@@ -260,6 +260,11 @@ export function surfaceOf<S extends VolumeSolid>(solids: readonly S[], shape: Pi
   return own.length > 0 || shape.filled ? own : (filed(solids).onBone.get(shape.bone) ?? []);
 }
 
+/** 🗃️ Ids grouped by the material of their solid, in the order each material first comes; ids without a solid are left out. */
+export function materialGroups(ids: readonly Slug[], materialOf: (id: Slug) => Slug | undefined): readonly (readonly Slug[])[] {
+  return [...grouped(ids.filter((id) => materialOf(id) !== undefined), materialOf).values()];
+}
+
 /** 🎨️ The drawing of one viewpoint of a seasoned scale; the authored array itself when nothing in it changes. */
 export function seasonShapes<S extends VolumeSolid>(context: DrawingContext<S>, shapes: readonly Shape[], viewpoint: PlanarViewpoint): readonly Shape[] {
   const { body, painting, tissues, looks, authored, frames, quality } = context;
@@ -269,10 +274,6 @@ export function seasonShapes<S extends VolumeSolid>(context: DrawingContext<S>, 
     if (found === undefined) wholes.set(tissue, (found = authored.every((solid) => !tissue.materials.includes(solid.material) || body.tissueOf.get(solid.id) === tissue)));
     return found;
   };
-  if (!body.changed) {
-    const worn = shapes.map((shape) => (shape.kind === "body" ? solidPainted(context, shape) : painted(context, shape, shape.role === "ground" ? undefined : tissueOfShape(tissues, shape, painting.materialOf(shape), whole))));
-    return worn.some((shape, i) => shape !== shapes[i]) ? worn : shapes;
-  }
   const reshaped = new Set<Slug>();
   for (const tissue of tissues) {
     const look = looks.get(tissue.id)!;
@@ -290,6 +291,16 @@ export function seasonShapes<S extends VolumeSolid>(context: DrawingContext<S>, 
     for (const entry of farthest) stack.add(layerOf(scene(), entry));
     return stack.order.map((index) => farthest[index]!);
   };
+  if (!body.changed) {
+    const worn = shapes.flatMap((shape) => {
+      if (shape.kind !== "body") return [painted(context, shape, shape.role === "ground" ? undefined : tissueOfShape(tissues, shape, painting.materialOf(shape), whole))];
+      const groups = fallbackFor(context, shape, undefined) === undefined ? [] : materialGroups(shape.of, (id) => body.solids.get(id)?.material);
+      if (groups.length < 2) return [solidPainted(context, shape)];
+      const split = groups.map((of, i): Ranked => ({ shape: { ...shape, ...painting.paintOf(body.solids.get(of[0]!)!), of, id: slugOf(shape.id, [i + 1]) }, depth: nearest(of), of }));
+      return covering(split).map((entry) => entry.shape);
+    });
+    return worn.length !== shapes.length || worn.some((shape, i) => shape !== shapes[i]) ? worn : shapes;
+  }
   const massesInDepth = (entries: readonly Ranked[]): readonly Ranked[] => {
     const masses = byZ(entries.filter((entry) => entry.shape.filled && entry.shape.role !== "ground" && entry.of.length === 1 && context.leafy.has((solidById.get(entry.of[0]!) ?? body.solids.get(entry.of[0]!)!).material)));
     if (masses.length < 2) return entries;

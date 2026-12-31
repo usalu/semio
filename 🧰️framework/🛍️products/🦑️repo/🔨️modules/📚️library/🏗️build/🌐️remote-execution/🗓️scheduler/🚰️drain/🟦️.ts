@@ -33,6 +33,18 @@ export const schedulerOpenedClassV1=(klass:string|undefined,origin:string):strin
 /** 🚪️ The class and the machine a row opens, `undefined` for every other row. */
 export const schedulerOpeningOfMarkV1=(mark:string):Readonly<{klass:string;origin:string}>|undefined=>{for(const klass of SCHEDULER_DRAIN_POLICY_V1.classes){const start=`${SCHEDULER_DRAIN_POLICY_V1.openPrefix}${klass}.`;if(mark.startsWith(start)&&mark.length>start.length)return {klass,origin:mark.slice(start.length)};}return undefined;};
 
+/** 🤲️ How a mark is lent open for a short time (`Lend` of the schema). */
+export const SCHEDULER_DRAIN_LEND_V1=schema.definitions.Lend.const;
+
+/** 🤲️ The name of the row that lends the mark of a machine open (`lend.g1-m17`). */
+export const schedulerLendMarkV1=(origin:string):string=>SCHEDULER_DRAIN_LEND_V1.prefix+origin;
+
+/** 🤲️ The machine whose mark a row lends open, `undefined` for every other row. */
+export const schedulerLendOfMarkV1=(mark:string):string|undefined=>mark.startsWith(SCHEDULER_DRAIN_LEND_V1.prefix)&&mark.length>SCHEDULER_DRAIN_LEND_V1.prefix.length?mark.slice(SCHEDULER_DRAIN_LEND_V1.prefix.length):undefined;
+
+/** 🤲️ Until when the mark of `origin` is lent open (`openUntilMs`), `undefined` when it holds: without a mark, without a row, with a row older than the mark or longer than a lend may be. */
+export const schedulerLentUntilV1=(marks:ReadonlyMap<string,SchedulerDrainV1>,origin:string):number|undefined=>{const mark=marks.get(origin),lend=marks.get(schedulerLendMarkV1(origin));return mark===undefined||lend===undefined||lend.setAtMs<mark.setAtMs||lend.untilMs-lend.setAtMs>SCHEDULER_DRAIN_LEND_V1.maximumSeconds*1000?undefined:Math.min(lend.untilMs,mark.untilMs);};
+
 /** 📁️ Where the marks of a checkout lie: beside the state of its scheduler sidecar. */
 export const schedulerDrainPathV1=(root:string):string=>join(machinePathV1(root,".cache","f","sidecars"),SCHEDULER_DRAIN_POLICY_V1.file);
 

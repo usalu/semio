@@ -12,7 +12,7 @@
     },
     "climate": {
       "hardinessC": -34.4,
-      "chillDays": 15,
+      "chillDays": 30,
       "coldestMonthC": 14,
       "warmthK": 900,
       "warmestMonthC": [
@@ -419,9 +419,8 @@
         "reference": "t-online-herbststauden"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
-      "climate.chillDays",
       "climate.warmthK",
       "climate.precipitationMm",
       "climate.limitC",
@@ -430,10 +429,10 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.cultivated-europe",
-      "regions.cultivated-north-america",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -470,6 +469,11 @@
         "id": "pfaf-hosta-sieboldiana",
         "citation": "Plants For A Future: Hosta sieboldiana. Hardiness: USDA zones 4 to 8.",
         "url": "https://pfaf.org/user/Plant.aspx?LatinName=Hosta+sieboldiana"
+      },
+      {
+        "id": "plantdelights-dormancy",
+        "citation": "Plant Delights Nursery, Hostas for warm climates. Read: most hostas need 30 days below 43 °F (6 °C).",
+        "url": "https://www.plantdelights.com/blogs/articles/hostas-for-warm-climates"
       }
     ]
   }

@@ -17,7 +17,7 @@
  */
 import { Blob as NodeBlob } from "node:buffer";
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
-import { createElement, type ReactNode } from "react";
+import { createElement, type ComponentProps, type ReactNode } from "react";
 import { Group, Mesh, PerspectiveCamera, Scene, Vector2, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🖱️pointer-gestures.json" with { type: "json" };
@@ -26,6 +26,9 @@ import { createMemoryStoragePort } from "@semio-tech/framework";
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import pointerOwners from "../🧫️fixtures/🪪️scene-pointer-owner/🔣️.json" with { type: "json" };
 import cataloguePlacement from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🗂️catalogue-placement.json" with { type: "json" };
+import orbitSelection from "./orbit-selection.json" with { type: "json" };
+import interruptions from "./selection-interruptions.json" with { type: "json" };
+import focusOwnership from "./focus-ownership.json" with { type: "json" };
 import hoverTargets from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🎯️hover-targets.json";
 import { interactionMergeModesFixture as mergeModes } from "@semio-tech/framework-interaction/testing/fixtures";
 import type { MergeMode } from "@semio-tech/framework-interaction";
@@ -72,6 +75,21 @@ const seams: { resetCamera: (() => void) | null; onPointerMissed: ((event: Mouse
 let canvasRenders = 0;
 let pictureView: WorldPictureView | null = null;
 const downloads = vi.hoisted(() => ({ picture: vi.fn() }));
+type InstanceLayer = typeof import("../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx")["WorldInstancesLayer"];
+type InstanceLayerProps = ComponentProps<InstanceLayer>;
+const faceGesture = vi.hoisted(() => ({ start: null as InstanceLayerProps["onFaceDragStart"] | null }));
+
+vi.mock("../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx")>();
+  return {
+    ...actual,
+    WorldInstancesLayer: (props: InstanceLayerProps) => {
+      faceGesture.start = props.onFaceDragStart;
+      return createElement(actual.WorldInstancesLayer, props);
+    },
+  };
+});
+
 
 vi.mock("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async (original) => ({
   ...(await original<object>()),
@@ -726,6 +744,185 @@ export function testWorld3dInteraction(): void {
       expect(cameras.length).toBe(spec.expect.dispatches);
       expect(cameras[0]!.args.windowId).toBe(fixture.scene.windowInstanceId);
       expect(cameras[0]!.args.camera).toEqual(spec.expect.camera);
+    });
+
+    it.each(orbitSelection)("keeps preview selection stable after $id", ({ pointerType, lane, moves, outside, selects }) => {
+      const scene = {...fixture.scene, interactionJson: JSON.stringify({activeUtility: pointerType === "touch" ? "select" : null})};
+      const {dispatched, host, meshes} = mountHost(undefined, scene);
+      const press = {...fixturePointerProjection()(fixture.scene.instances[0]!.position), pointerType, isPrimary: true};
+      const left = {...press, buttons: 1};
+      fireEvent.pointerDown(host, left);
+      for (const [index, [dx, dy]] of moves.entries()) {
+        fireEvent.pointerMove(outside && index === 0 ? window : host, {
+          ...left, clientX: press.clientX + dx!, clientY: press.clientY + dy!,
+        });
+      }
+      const [releaseX, releaseY] = moves.at(-1) ?? [0, 0];
+      const release = { ...press, clientX: press.clientX + releaseX!, clientY: press.clientY + releaseY! };
+      fireEvent.pointerUp(host, {...release, buttons: 0});
+      if (lane === "mesh") fireEvent.click(meshes[0]!, release);
+      else act(() => seams.onPointerMissed?.(new MouseEvent("click", release)));
+      expect(only(dispatched, "interactionSelect")).toHaveLength(selects);
+
+      fireEvent.pointerDown(host, left);
+      fireEvent.pointerUp(host, {...press, buttons: 0});
+      fireEvent.click(meshes[0]!, press);
+      expect(only(dispatched, "interactionSelect")).toHaveLength(selects + 1);
+    });
+
+    it.each(interruptions.touch)("routes a touch $id to exactly its chosen action", async ({held, picks, elapsedMs}) => {
+      vi.useFakeTimers();
+      try {
+        const {dispatched, host, meshes} = mountHost();
+        const point = {...fixturePointerProjection()(fixture.scene.instances[0]!.position), pointerType: "touch", isPrimary: true};
+        fireEvent.pointerDown(host, {...point, buttons: 1});
+        await act(async () => { await vi.advanceTimersByTimeAsync(elapsedMs); });
+        expect(interruptions.heldAnnouncements.some(label => host.textContent?.includes(label))).toBe(held);
+        fireEvent.pointerUp(host, {...point, buttons: 0});
+        fireEvent.click(meshes[0]!, point);
+        expect(only(dispatched, "interactionSelect")).toHaveLength(picks);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it.each(interruptions.finishes)("commits the face only on release: $id", ({id, faceEdits}) => {
+      const {dispatched, host} = mountHost();
+      const start = {...fixturePointerProjection()(interruptions.face.point), pointerType: "touch", isPrimary: true};
+      const edge = {...start, clientX: start.clientX + interruptions.face.offset};
+      fireEvent.pointerDown(host, {...start, buttons: 1});
+      expect(faceGesture.start).toBeTypeOf("function");
+      act(() => faceGesture.start?.({
+        objectId: fixture.scene.instances[0]!.id,
+        faceId: 0,
+        point: vector3(interruptions.face.point),
+        normal: vector3(interruptions.face.normal),
+      }));
+      if (id === "pinch") {
+        const second = {...edge, pointerId: 2, isPrimary: false};
+        fireEvent.pointerDown(host, {...second, buttons: 1});
+        fireEvent.pointerUp(host, {...second, buttons: 0});
+      }
+      if (id === "lost capture" || id === "another pointer lost capture") {
+        act(() => { host.dispatchEvent(new PointerEvent("lostpointercapture", {...edge, bubbles: true, pointerId: id === "lost capture" ? start.pointerId : 12})); });
+      }
+      if (id === "another pointer canceled") fireEvent.pointerCancel(host, {...edge, pointerId: 12, buttons: 0});
+      if (id === "cancel") fireEvent.pointerCancel(host, {...edge, buttons: 0});
+      else fireEvent.pointerUp(host, {...edge, buttons: 0});
+      expect(only(dispatched, "worldFaceDragEnd")).toHaveLength(faceEdits);
+      fireEvent.pointerDown(host, {...start, buttons: 1});
+      fireEvent.pointerUp(host, {...edge, buttons: 0});
+      expect(only(dispatched, "worldFaceDragEnd")).toHaveLength(faceEdits);
+    });
+
+    it.each(interruptions.capture)("settles selection only for $id", ({pointerId, lostId, handoff, picks}) => {
+      const {dispatched, host, meshes} = mountHost();
+      const press = {...fixturePointerProjection()(fixture.scene.instances[0]!.position), pointerId, pointerType: "touch", isPrimary: true};
+      fireEvent.pointerDown(host, {...press, buttons: 1});
+      if (handoff) Object.defineProperty(host, "hasPointerCapture", {configurable: true, value: () => true});
+      act(() => {
+        (handoff ? meshes[0]! : host).dispatchEvent(new PointerEvent("lostpointercapture", {
+          ...press, bubbles: true, pointerId: lostId, buttons: 1,
+        }));
+      });
+      if (handoff) Reflect.deleteProperty(host, "hasPointerCapture");
+      fireEvent.pointerUp(host, {...press, buttons: 0});
+      fireEvent.click(meshes[0]!, press);
+      expect(only(dispatched, "interactionSelect")).toHaveLength(picks);
+      fireEvent.pointerDown(host, {...press, buttons: 1});
+      fireEvent.pointerUp(host, {...press, buttons: 0});
+      fireEvent.click(meshes[0]!, press);
+      expect(only(dispatched, "interactionSelect")).toHaveLength(picks + 1);
+    });
+
+    it.each(focusOwnership.controls)("lets the $id own focus, input and shortcuts", ({tag, role, decorated, picks}) => {
+      const first = fixture.scene.instances[0]!;
+      const scene = {...fixture.scene, selectionJson: JSON.stringify({ids: [first.id]})};
+      const {dispatched, host} = mountHost(undefined, scene);
+      const control = document.createElement(tag);
+      if (role) control.setAttribute("role", role);
+      if (decorated) control.append(document.createElement("canvas"));
+      control.tabIndex = 0;
+      host.append(control);
+      control.focus();
+      const press = {...fixturePointerProjection()(first.position), pointerType: "mouse", isPrimary: true};
+      fireEvent.pointerDown(control, {...press, buttons: 1});
+      expect(document.activeElement).toBe(control);
+      fireEvent.pointerUp(control, {...press, buttons: 0});
+      expect(only(dispatched, "interactionSelect")).toHaveLength(picks);
+      expect(fireEvent.keyDown(control, {key: "ArrowRight"})).toBe(true);
+      expect(fireEvent.keyDown(control, {key: "F10", shiftKey: true})).toBe(true);
+      expect(only(dispatched, "translateSelection")).toHaveLength(0);
+
+      fireEvent.pointerDown(host, {...press, buttons: 1});
+      expect(document.activeElement).toBe(host);
+      fireEvent.pointerUp(host, {...press, buttons: 0});
+      expect(only(dispatched, "interactionSelect")).toHaveLength(picks + 1);
+    });
+
+    it("retires model hover once when the pointer reaches a viewport control", async () => {
+      const {dispatched, host, meshes} = mountHost();
+      const mesh = meshes[0]!;
+      const first = document.createElement("button");
+      const second = document.createElement("button");
+      host.append(first, second);
+      const hovers = () => only(dispatched, "interactionHover").map(event => JSON.parse(String(event.args.targets)));
+      await act(async () => { fireEvent.pointerMove(mesh); });
+      expect(hovers()).toHaveLength(1);
+      expect(hovers()[0]).not.toEqual([]);
+      const path = [mesh, first, second, mesh];
+      for (const [index, {clears}] of focusOwnership.hoverTransitions.entries()) {
+        const previous = hovers().length;
+        await act(async () => { path[index + 1]!.dispatchEvent(new PointerEvent("pointerover", {bubbles: true, relatedTarget: path[index]})); });
+        expect(hovers().slice(previous)).toEqual(clears === 1 ? [[]] : []);
+      }
+      await act(async () => { fireEvent.pointerMove(mesh); });
+      expect(hovers().at(-1)).toEqual(hovers()[0]);
+    });
+
+    it.each(focusOwnership.doubleClickTargets)("routes double-click selection from a $target", async ({target, picks}) => {
+      const scene = {...fixture.scene, domainGranularityId: "object", instances: fixture.scene.instances.map(instance => ({...instance, interactionGranularity: "object"}))};
+      const {dispatched, host, meshes} = mountHost(undefined, scene);
+      const button = document.createElement("button");
+      host.append(button);
+      await act(async () => { fireEvent.pointerMove(meshes[0]!); });
+      const recipient = target === "control" ? button : host;
+      act(() => { recipient.dispatchEvent(new MouseEvent("dblclick", {bubbles: true})); });
+      const selected = only(dispatched, "interactionSelect");
+      expect(selected).toHaveLength(picks);
+      if (picks) expect(JSON.parse(String(selected[0]!.args.targets))).toEqual([{granularity: "member", id: fixture.scene.instances[0]!.interactionId}]);
+    });
+
+    it.each(focusOwnership.entries)("routes focus away from an $id only when the dock owner changes", ({surfaceOwner, entryOwner, focus, panel}) => {
+      const {host} = mountHost();
+      const local = host.parentElement!;
+      local.setAttribute("data-slot", "window");
+      local.id = focusOwnership.windowId;
+      host.setAttribute("data-window-instance-id", focusOwnership.windowId);
+      const sibling = document.createElement("section");
+      sibling.setAttribute("data-slot", "window");
+      sibling.id = focusOwnership.windowId;
+      document.body.append(sibling);
+      const entry = document.createElement("input");
+      entry.setAttribute("data-text-edit", "");
+      const owner = surfaceOwner === entryOwner ? local : sibling;
+      const panelElement = panel ? document.createElement("section") : null;
+      if (panelElement) {
+        panelElement.setAttribute("data-slot", "panel");
+        owner.append(panelElement);
+      }
+      (panelElement ?? owner).append(entry);
+      try {
+        entry.focus();
+        const point = {...fixturePointerProjection()(fixture.scene.instances[0]!.position), pointerType: "mouse", isPrimary: true};
+        fireEvent.pointerDown(host, {...point, buttons: 1});
+        expect(document.activeElement).toBe(focus === "entry" ? entry : host);
+        fireEvent.pointerUp(host, {...point, buttons: 0});
+      } finally {
+        entry.remove();
+        panelElement?.remove();
+        sibling.remove();
+      }
     });
 
     it("keeps secondary context gestures out of primary marquee selection", () => {

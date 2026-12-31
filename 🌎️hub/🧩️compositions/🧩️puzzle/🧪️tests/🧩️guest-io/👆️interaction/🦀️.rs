@@ -90,7 +90,7 @@ fn exchange(actor:&mut Actor,law:&serde_json::Value,identity:&mut EntityIdentity
    match progress.expect("actual command acknowledgement"){CommandBatchProgress::Complete=>completed=true,CommandBatchProgress::Faulted=>panic!("actual Puzzle command ingress faulted: {:?}",result.command_ingress),_=>{}}Ok(())
   });
   for effect in &result.effects{
-   let Effect::SendMessage{target:MessageEndpoint::Shell{instance:addressed},payload}=effect else{continue};
+   let Effect::SendMessage{target:MessageEndpoint::Shell{instance:addressed},payload , .. }=effect else{continue};
    if addressed.0!=instance.to_string(){continue}
    let Ok(frame)=ready(protocol::decode_app_frame(payload))else{continue};
    if let protocol::AppFrame::Error{in_reply_to,fault,..}=&frame{assert_ne!(*in_reply_to,Some(seq),"actual app rejected command: {fault:?}");}

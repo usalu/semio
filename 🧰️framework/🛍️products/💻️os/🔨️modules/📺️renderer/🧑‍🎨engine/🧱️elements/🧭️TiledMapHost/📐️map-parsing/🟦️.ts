@@ -301,7 +301,7 @@ export function mapFeatureHoverActionArgs(id: string | null | undefined) {
   return { domainId: MAP_INTERACTION_DOMAIN, channel: MAP_HOVER_CHANNEL, targets: JSON.stringify(targets) };
 }
 
-/** 🕹️ The one granularity the session highlights: the first declared pickable layer with selected ids, else the hovered feature's granularity, else the first pickable one. */
+/** 🕹️ Resolves the active granularity and its hover from the selected layers. */
 export function resolveMapInteractionSync(selectionJson: string, hoverJson: string, layers: readonly MapOverlayLayerInfo[]): { granularity: string; selectedIdsJson: string; hoveredId?: string } {
   const selection = parseMapLayerIds(selectionJson);
   const hover = parseMapHoveredFeature(hoverJson);
@@ -312,9 +312,9 @@ export function resolveMapInteractionSync(selectionJson: string, hoverJson: stri
   return { granularity, selectedIdsJson: JSON.stringify(selectedIds), ...(hover?.kind === granularity ? { hoveredId: hover.id } : {}) };
 }
 
-export function syncMapInteraction(session: MapWasmSession, selectionJson: string, hoverJson: string, layers: readonly MapOverlayLayerInfo[]): void {
-  const interaction = resolveMapInteractionSync(selectionJson, hoverJson, layers);
-  session.syncInteraction(interaction.granularity, interaction.selectedIdsJson, interaction.hoveredId);
+/** 🕹️ Sends the complete layer selection to the map session. */
+export function syncMapInteraction(session: MapWasmSession, selectionJson: string, hoverJson: string): void {
+  session.syncInteraction(selectionJson, hoverJson);
 }
 
 export function getTiledMapCameraLimits(session?: MapWasmSession): { min: number; max: number } {

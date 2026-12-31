@@ -1,0 +1,12 @@
+[
+  {
+    "name": "moderate translation preserves sphere certification",
+    "translationX": 3,
+    "certified": true
+  },
+  {
+    "name": "unsafe coordinate precision preserves wire without sphere certification",
+    "translationX": 1000000000,
+    "certified": false
+  }
+]

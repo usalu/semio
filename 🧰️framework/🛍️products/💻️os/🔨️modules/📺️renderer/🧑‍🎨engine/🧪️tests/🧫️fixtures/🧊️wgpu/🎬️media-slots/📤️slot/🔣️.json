@@ -17,10 +17,34 @@
           "document-7",
           "playback:out",
           "7",
-          "3"
+          "3",
+          0
         ]
       ],
-      "token": "2aeee904b09634293d24b0d0889889d69d54869625f6936f68e8219d2dbc40ea"
+      "token": "0eacc2e171a1e992fa7ad4209cb3a0ba6957c3b4cef72f13248e4f703bc2592a"
+    },
+    {
+      "name": "selected-variant",
+      "identity": [
+        "media.video.viewer",
+        "1",
+        "media-slot🎬",
+        "media",
+        "video.viewer",
+        17,
+        "document-7",
+        [
+          "artifact-media-export",
+          "video.viewer",
+          17,
+          "document-7",
+          "playback:out",
+          "7",
+          "3",
+          65538
+        ]
+      ],
+      "token": "3e10a2a185bdb2cfc3f7b91b33bfd4e4e2aeed89cf73ab1469730ba45a29db0d"
     },
     {
       "name": "wide-id-unicode-null",

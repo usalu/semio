@@ -266,14 +266,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let render_operation=self.tools.live_render_operation(&self.mounted_policy, &self.stores);
         let Some(grant)=semio_plugin_decl_views::MountedSnapshotReadPreparation::grant(self.mounted_policy.preparation,cx)else{return Ok(None)};
         let (_, snapshot, _, _) = self.history.cache.as_ref().ok_or_else(|| plugin_sdk_fault("pending poll cache unavailable"))?;
-        let preparation = A::mounted_job_prepare_snapshot_read(render_operation, snapshot.as_ref(), &self.stores.window_config_store, &self.stores.window_transient_store, view, grant);
-        let ready = preparation.record(grant, cx)?;
+        let before = cx.retained_progress();
+        let ready = cx.with_retained_loan(grant, |cx| A::mounted_job_prepare_snapshot_read_with_owner(&self.tools.instance_operation_owner, render_operation, snapshot.as_ref(), &self.stores.window_config_store, &self.stores.window_transient_store, view, self.child_composition.document_incarnation, grant, cx))?;
+        let prepared = cx.retained_progress() != before;
         let refresh_pending = A::mounted_ui_refresh_pending(render_operation.app_instance_id);
         if !admit_mounted_refresh(refresh_pending, &mut self.tools.typed_ui_outbox, || { A::take_mounted_ui_refresh(render_operation.app_instance_id); }) || refresh_pending { return Ok(None); }
         let owner = &self.tools.instance_operation_owner;
         let panel = A::mounted_ui_refresh_panel(owner, render_operation.app_instance_id);
         if !admit_mounted_panel_refresh(panel, cx.is_cancelled(), &mut self.tools.typed_ui_outbox, |panel| { A::take_mounted_ui_refresh_panel(owner, render_operation.app_instance_id, panel); }) || panel.is_some() { return Ok(None); }
-        if !ready && preparation.progress != Default::default() { return Ok(None); }
+        if !ready && prepared { return Ok(None); }
         if !ready && mounted_preparation_retry(A::mounted_job_preparation_retry_demand(render_operation, snapshot.as_ref()), grant, self.mounted_policy.preparation)? { return Ok(None); }
         if !ready { drop(self.ingest.poll_snapshot_read.take()); }
         let snapshot_read = if !ready { None } else if let Some(held) = self.ingest.poll_snapshot_read.take() { Some(held.into_read()) } else {
@@ -282,7 +283,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         };
         let effects={
             let(_,snapshot,config,_)=self.history.cache.as_ref().ok_or_else(||plugin_sdk_fault("pending poll cache unavailable"))?;
-            let doc=semio_plugin_decl_views::ArtifactPendingView::new(snapshot.as_ref(),&self.child_composition.child_content_root,render_operation,&self.stores.store.envelope().id,snapshot_read,self.tool_runs.poll_view_for(view.and_then(|view|view.window_id.as_deref())),self.tool_machines.provisional_generation(),&self.tools.instance_operation_owner).with_peer_overlay(A::peer_overlay_fingerprint(&semio_plugin_decl_views::PresencePeersView::new(self.stores.presence_store.peers_root().as_ref())));
+            let incarnation=snapshot_read.as_ref().and_then(|read|read.try_get()).filter(|source|std::ptr::eq(*source,snapshot.as_ref())).map(|_|self.child_composition.document_incarnation);
+            let doc=semio_plugin_decl_views::ArtifactPendingView::new(snapshot.as_ref(),&self.child_composition.child_content_root,render_operation,&self.stores.store.envelope().id,snapshot_read,self.tool_runs.poll_view_for(view.and_then(|view|view.window_id.as_deref())),self.tool_machines.provisional_generation(),&self.tools.instance_operation_owner).with_committed_incarnation(incarnation).with_peer_overlay(A::peer_overlay_fingerprint(&semio_plugin_decl_views::PresencePeersView::new(self.stores.presence_store.peers_root().as_ref())));
             let cfg=ConfigView{snapshot:config.as_ref(),window:None};
             let effects=A::pending_effects(&self.tools.instance_operation_owner,&doc,&cfg,view).await;
             (effects,doc.take_snapshot_read().ok())

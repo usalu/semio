@@ -50,3 +50,11 @@ Feature: Assets and the manifest are validated semantically
     Given the arms of the vectors
     When numpy solves the chain with its rest placement and maps the rest drawing to the pose
     Then the tilt and the lean equal the validator's
+
+  @id-large-drawing
+  @level-quick
+  @mode-differential
+  Scenario: A drawing of millions of points is measured like a small one
+    Given a plan outline of two million points
+    When its extent is measured
+    Then it is the extent numpy measures

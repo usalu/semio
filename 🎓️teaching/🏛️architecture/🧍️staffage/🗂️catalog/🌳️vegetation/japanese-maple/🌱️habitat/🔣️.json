@@ -33,7 +33,7 @@
         "de": "Humoser, durchlässiger, leicht saurer Boden"
       },
       "ph": [
-        5,
+        3.7,
         6.8
       ],
       "elevationM": [
@@ -806,7 +806,7 @@
         "reference": "nc-acer-palmatum"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -815,7 +815,6 @@
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
       "site.elevationM",
       "site.spacingM",
       "site.notes",
@@ -825,7 +824,9 @@
       "regions.new-zealand",
       "regions.southeast-australia",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -857,6 +858,11 @@
         "id": "wiki-palmatum",
         "citation": "Wikipedia, Acer palmatum",
         "url": "https://en.wikipedia.org/wiki/Acer_palmatum"
+      },
+      {
+        "id": "vt-japanese-maple",
+        "citation": "Virginia Cooperative Extension 2901-1049: Japanese maple (pH 3.7 to 6.8).",
+        "url": "http://pubs.ext.vt.edu/2901/2901-1049/2901-1049.html"
       }
     ]
   }

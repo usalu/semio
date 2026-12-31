@@ -4316,12 +4316,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Adds a PNG, JPEG, GIF, BMP, TIFF or WebP file as an editable layer. Photos are turned upright; of an animated GIF only the first frame is imported. A raster document exported as JSON adds its layers with their pixels.",
-                  "de": "Fügt eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei als bearbeitbare Ebene hinzu. Fotos werden aufrecht gedreht; von einem animierten GIF wird nur das erste Bild importiert. Ein als JSON exportiertes Rasterdokument fügt seine Ebenen mit ihren Pixeln hinzu."
+                  "en": "Adds a PNG, JPEG, GIF, BMP, TIFF or WebP file as an editable layer. Supported SVG shapes and gradients are rasterized on import. Supported RGB8 PSD and PSB files import as one flattened image without the original layers or colour profile. Photos are turned upright. Only the first frame of an animated GIF is imported. A raster document exported as JSON adds its layers with their pixels.",
+                  "de": "Fügt eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei als bearbeitbare Ebene hinzu. Unterstützte SVG-Formen und Farbverläufe werden beim Import gerastert. Unterstützte RGB8-PSD- und PSB-Dateien werden als zusammengesetztes Bild ohne ursprüngliche Ebenen und Farbprofil importiert. Fotos werden aufrecht gedreht. Von animierten GIFs wird nur das erste Bild importiert. Ein als JSON exportiertes Rasterdokument fügt seine Ebenen mit ihren Pixeln hinzu."
                 },
                 "reuse": {
-                  "en": "Adds a PNG, JPEG, GIF, BMP, TIFF or WebP file as an editable layer. Photos are turned upright; of an animated GIF only the first frame is imported. A raster document exported as JSON adds its layers with their pixels.",
-                  "de": "Fügt eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei als bearbeitbare Ebene hinzu. Fotos werden aufrecht gedreht; von einem animierten GIF wird nur das erste Bild importiert. Ein als JSON exportiertes Rasterdokument fügt seine Ebenen mit ihren Pixeln hinzu."
+                  "en": "Adds a PNG, JPEG, GIF, BMP, TIFF or WebP file as an editable layer. Supported SVG shapes and gradients are rasterized on import. Supported RGB8 PSD and PSB files import as one flattened image without the original layers or colour profile. Photos are turned upright. Only the first frame of an animated GIF is imported. A raster document exported as JSON adds its layers with their pixels.",
+                  "de": "Fügt eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei als bearbeitbare Ebene hinzu. Unterstützte SVG-Formen und Farbverläufe werden beim Import gerastert. Unterstützte RGB8-PSD- und PSB-Dateien werden als zusammengesetztes Bild ohne ursprüngliche Ebenen und Farbprofil importiert. Fotos werden aufrecht gedreht. Von animierten GIFs wird nur das erste Bild importiert. Ein als JSON exportiertes Rasterdokument fügt seine Ebenen mit ihren Pixeln hinzu."
                 }
               }
             }
@@ -4584,6 +4584,32 @@
                       }
                     },
                     {
+                      "value": "image/vnd.adobe.photoshop",
+                      "label": {
+                        "native": {
+                          "en": "image/vnd.adobe.photoshop",
+                          "de": "image/vnd.adobe.photoshop"
+                        },
+                        "reuse": {
+                          "en": "image/vnd.adobe.photoshop",
+                          "de": "image/vnd.adobe.photoshop"
+                        }
+                      }
+                    },
+                    {
+                      "value": "application/json",
+                      "label": {
+                        "native": {
+                          "en": "application/json",
+                          "de": "application/json"
+                        },
+                        "reuse": {
+                          "en": "application/json",
+                          "de": "application/json"
+                        }
+                      }
+                    },
+                    {
                       "value": ".png",
                       "label": {
                         "native": {
@@ -4701,19 +4727,6 @@
                       }
                     },
                     {
-                      "value": "application/json",
-                      "label": {
-                        "native": {
-                          "en": "application/json",
-                          "de": "application/json"
-                        },
-                        "reuse": {
-                          "en": "application/json",
-                          "de": "application/json"
-                        }
-                      }
-                    },
-                    {
                       "value": ".json",
                       "label": {
                         "native": {
@@ -4723,6 +4736,32 @@
                         "reuse": {
                           "en": ".json",
                           "de": ".json"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".psd",
+                      "label": {
+                        "native": {
+                          "en": ".psd",
+                          "de": ".psd"
+                        },
+                        "reuse": {
+                          "en": ".psd",
+                          "de": ".psd"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".psb",
+                      "label": {
+                        "native": {
+                          "en": ".psb",
+                          "de": ".psb"
+                        },
+                        "reuse": {
+                          "en": ".psb",
+                          "de": ".psb"
                         }
                       }
                     }

@@ -15,30 +15,10 @@ pub fn rotate(point: [f64; 3], north_axis_deg: f64) -> [f64; 3] {
 /// extent in equal bays, this one (`position`) centred in its bay, `sill_m` above the host's lowest
 /// point, `area_m2 / height_m` wide. Vertices wind counter-clockwise seen from outside.
 pub fn place_window(host: &[[f64; 3]], normal: [f64; 3], count: usize, position: usize, area_m2: f64, height_m: f64, sill_m: f64) -> Vec<[f64; 3]> {
-    let height = height_m.max(1e-3);
-    let width = area_m2 / height;
-    let horizontal = if normal[2].abs() > 0.99 {
-        [1.0, 0.0, 0.0]
-    } else {
-        let h = [-normal[1], normal[0], 0.0];
-        let length = (h[0] * h[0] + h[1] * h[1]).sqrt();
-        [h[0] / length, h[1] / length, 0.0]
-    };
-    let upward = [normal[1] * horizontal[2] - normal[2] * horizontal[1], normal[2] * horizontal[0] - normal[0] * horizontal[2], normal[0] * horizontal[1] - normal[1] * horizontal[0]];
-    let origin = host[0];
-    let coordinate = |point: [f64; 3], axis: [f64; 3]| dot([point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]], axis);
-    let (mut u_min, mut u_max, mut v_min) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY);
-    for vertex in host {
-        u_min = u_min.min(coordinate(*vertex, horizontal));
-        u_max = u_max.max(coordinate(*vertex, horizontal));
-        v_min = v_min.min(coordinate(*vertex, upward));
-    }
-    let bay = (u_max - u_min) / count.max(1) as f64;
-    let centre = u_min + (position as f64 + 0.5) * bay;
-    let point = |u: f64, v: f64| [origin[0] + horizontal[0] * u + upward[0] * v, origin[1] + horizontal[1] * u + upward[1] * v, origin[2] + horizontal[2] * u + upward[2] * v];
-    let (u0, u1) = (centre - 0.5 * width, centre + 0.5 * width);
-    let (v0, v1) = (v_min + sill_m, v_min + sill_m + height);
-    vec![point(u0, v0), point(u1, v0), point(u1, v1), point(u0, v1)]
+    let Some(&origin) = host.first() else { return Vec::new() };
+    let mut frame = geometry::ApertureBayFrame::new(origin, normal);
+    for vertex in host { frame.include(*vertex); }
+    frame.rectangle(count, position, area_m2, height_m, sill_m).to_vec()
 }
 
 /// 🔶️ THE aperture polygon — the single source of truth every placement of a window goes through
@@ -81,9 +61,14 @@ pub fn model_fenestration_polygon(model: &Model, window: &model::Fenestration) -
     let Some(host) = model.surfaces.iter().find(|surface| surface.id == window.surface_id) else {
         return Vec::new();
     };
-    let siblings: Vec<&model::Fenestration> = model.fenestrations.iter().filter(|other| other.surface_id == window.surface_id).collect();
-    let index = siblings.iter().position(|other| other.id == window.id).unwrap_or(0);
-    fenestration_polygon_in_bay(host, window, index, siblings.len().max(1))
+    let mut count = 0;
+    let mut index = 0;
+    for sibling in model.fenestrations.iter().filter(|other| other.surface_id == window.surface_id) {
+        if sibling.id == window.id { index = count; }
+        count += 1;
+    }
+    count += model.doors.iter().filter(|door| door.surface_id == window.surface_id).count();
+    fenestration_polygon_in_bay(host, window, index, count.max(1))
 }
 
 /// 🔲️ Approximate view factors and gray-body exchange factors of an enclosure.

@@ -87,6 +87,16 @@ it.each(["remount", "replacement", "viewer"])("discards a stale staged entry aft
   expect(view.onAction).not.toHaveBeenCalled();
 });
 
+it.each(["remount", "replacement"])("discards a stale direct entry after %s", reason => {
+  const view = mount("viewport");
+  const item = view.click("viewport.2")[0];
+  if (reason === "remount") view.mountedWindowOwnersRef.current.set("viewport.2", Symbol());
+  view.rerender({ activeWindowId: "tree", instanceId: reason === "replacement" ? 2 : 1, role: app.role });
+  item.onSelect();
+  expect(view.dispatch).not.toHaveBeenCalled();
+  expect(view.onAction).not.toHaveBeenCalled();
+});
+
 it("binds a scene fallback to the enclosing window before focus moves", () => {
   const view = mount("tree");
   const fallback = renderHook(useShellContextMenuFallback, {

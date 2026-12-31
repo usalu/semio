@@ -1,0 +1,8 @@
+# WAV export cancellation
+
+Cancel releases the controls even while the browser is finishing or waiting to start an offline render. The shared renderer remains serialized and skips queued work that was canceled. Canceled output stays out of the completed-response cache and does not download. A fresh export can proceed after the renderer settles.
+
+- Two unit checks failed before the change and passed afterward. They cover cancellation while queued and during a render that the test holds open. All 88 app and schema tests passed in 26 files, receipt 20261231T172959733Z-48236-bmhavg.
+- Chromium, WebKit and Firefox passed the full interaction and accessibility harnesses with a held native render. The controls returned to idle before the hold was released, the canceled file stayed absent, and the next export downloaded a valid stereo WAV. Receipts 20261231T172930276Z-46720-xpau9x, 20261231T172930277Z-46722-3a15jn and 20261231T172930276Z-46721-1z8h1q.
+- A service-worker update observation timed out once. The harness now gives the deliberately broken and valid editions distinct script bytes, restores the old edition during reload and observes terminal states from installation onward. Offline room edits, analysis workers and safe updates passed in Chromium, WebKit and Firefox. Receipts 20261231T173317839Z-58630-hiayf3 and 20261231T173403450Z-60823-i60il8.
+- The deployment folder matched the tested candidate across all 18 assets. Bundled JavaScript totals 174,345 bytes and the fingerprint is `0c4de7011faf7a80cc131e63ca4fec16cadb01a0976d55b90204f92fbe624e8b`. Receipt 20261231T173009201Z-48708-miivgc.

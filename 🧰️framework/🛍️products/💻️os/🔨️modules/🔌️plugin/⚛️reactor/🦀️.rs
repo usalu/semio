@@ -51,7 +51,7 @@ pub const SURFACE_RENDER_FAULT_CODE: &str = "ui.surface-render";
 pub fn shell_fault_effect(instance: u32, fault: &semio_framework::Fault) -> Effect {
     let fault = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(fault));
     let frame = protocol::AppFrame::Error { in_reply_to: None, fault, report: Vec::new() };
-    Effect::SendMessage { target: MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance.to_string()) }, payload: ::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&frame)) }
+    Effect::SendMessage { target: MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance.to_string()) }, payload: ::semio_framework_async::poll::resolve_ready(protocol::encode_app_frame(&frame)) , origin: None }
 }
 
 //#endregion 📬️ShellFaultFrame

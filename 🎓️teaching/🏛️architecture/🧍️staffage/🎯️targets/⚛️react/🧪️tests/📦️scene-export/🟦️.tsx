@@ -1,3 +1,4 @@
+/// <reference path="../../../../🧪️tests/🧰️support/gltf-validator.d.ts" />
 import { describe, expect, it, vi } from "vitest";
 import { AnimationMixer, Mesh, SkinnedMesh, Vector3, type Material, type MeshStandardMaterial } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";

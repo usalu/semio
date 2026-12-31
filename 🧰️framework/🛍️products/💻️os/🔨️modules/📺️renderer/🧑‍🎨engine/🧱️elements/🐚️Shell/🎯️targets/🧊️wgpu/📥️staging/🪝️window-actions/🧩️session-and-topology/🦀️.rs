@@ -147,15 +147,23 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         self.as_session().sync_dock();
         let view_state = semio_renderer_wgpu_shell_session::LiveViewState(self.as_session().live_view_state(&session));
         let live_windows = self.dock.dock.window_instances();
+        let mut previous_spawned_session = self.docs.spawned_session.clone();
+        if live_windows.iter().any(|(id, _)| previous_spawned_session.as_ref().is_some_and(|previous| previous.view_state.window_instances.iter().any(|window| window.id == *id))) {
+            return Err("shell: hosted and primary window IDs collide".to_string());
+        }
         latency.set_work_items(live_windows.len());
         let measure_windows: Vec<String> = live_windows.iter().map(|(window_id, _)| window_id.clone()).collect();
+        let primary_window_ids = measure_windows.clone();
         let mut refresh_effects = Vec::new();
         let mut faults: Vec<(String, String, semio_renderer_wgpu_program_bridge::ProgramFault)> = Vec::new();
         let mut rendered = 0usize;
         let mut visited: Vec<String> = Vec::new();
         {
             let program = self.plugins.plugins.iter().find(|p| p.plugin_id == session.plugin_id).cloned().ok_or("session program missing")?;
-            let retained: Vec<String> = live_windows.iter().map(|(window_id, _)| window_id.clone()).collect();
+            let mut retained: Vec<String> = live_windows.iter().map(|(window_id, _)| window_id.clone()).collect();
+            if let Some(previous) = previous_spawned_session.as_ref() {
+                retained.extend(previous.view_state.window_instances.iter().map(|window| window.id.clone()));
+            }
             self.docs.retire_documents_outside(&retained, true, &mut self.chrome)?;
             for (window_id, window_kind_id) in live_windows {
                 let kind = session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id).ok_or_else(|| format!("window kind '{}' is absent from the app", window_kind_id))?;
@@ -167,6 +175,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 }
                 let authored = kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
                 let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_window_instance(&window_id).ok_or_else(|| format!("window '{}' is absent from the live view", window_id))?);
+                self.dock.tree_windows.project_window_viewport(&mut window_view, &kind.body_key, &window_id);
                 #[cfg(not(target_arch = "wasm32"))]
                 semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind, authored);
                 let previous = self.docs.replace_window_body(window_id.clone(), None);
@@ -209,71 +218,245 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         }
         let panel_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_panel());
         let panel_leaves: Vec<(String, String)> = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().filter_map(|tab| tab.body_key.as_deref().map(|body_key| (tab.id().to_string(), body_key.to_string()))).collect();
-        let previous_spawned_session = self.docs.spawned_session.clone();
-        if let Some(document) = self.docs.replace_spawned_body(None) {
-            if let Err(document) = self.docs.retain_document_for_close(document) {
-                let _ = self.docs.replace_spawned_body(Some(document));
-                return Err("shell: spawned document retirement registry refused the exact prior owner".to_string());
-            }
+        let panel = if self.plugins.space_mode { panel_state_from_view(&session.view_state)? } else { None };
+        let target = panel.and_then(|panel| {
+            let active = panel.active_spawned_id?;
+            let spawned = panel.spawned_apps.into_iter().find(|app| app.id == active)?;
+            let plugin = self.plugins.plugins.iter().find(|program| program.plugin_id == spawned.plugin_id)?.clone();
+            let app = plugin.manifest.apps.iter().find(|app| app.id == spawned.app_id)?.clone();
+            Some((spawned, plugin, app))
+        });
+        if primary_window_ids.iter().any(|id| target.as_ref().is_some_and(|(spawned, _, app)| spawned.id == *id && self.dock.hosted_workspace.as_ref().is_none_or(|workspace| workspace.owner != (spawned.plugin_id.clone(), spawned.instance_id, app.id.clone()) || workspace.dock.window_kind_id(&spawned.id).is_some()))) {
+            return Err("shell: hosted and primary window IDs collide".to_string());
         }
-        let _ = self.docs.replace_spawned_session(None);
-        if self.plugins.space_mode {
-            if let Some(panel) = panel_state_from_view(&session.view_state)? {
-                if let Some(spawned) = panel.active_spawned_id.as_ref().and_then(|id| panel.spawned_apps.iter().find(|app| &app.id == id)) {
-                    if let Some(spawn_plugin) = self.plugins.plugins.iter().find(|p| p.plugin_id == spawned.plugin_id).cloned() {
-                        let spawned_app = spawn_plugin.manifest.apps.iter().find(|app| app.id == spawned.app_id).cloned();
-                        if let Some(app) = spawned_app {
-                            if let Err(error) = self.as_session().refresh_app_document_identity(&spawn_plugin, spawned.instance_id).await {
-                                faults.push((spawned.id.clone(), "document-identity".into(), error.into()));
-                            }
-                            let body_key = app.window_kinds.first().body_key.clone();
-                            let fresh_view = ViewModel {
-                                active_mode_id: Some(app.default_mode_id.clone()),
-                                active_window_kind_id: Some(app.window_kinds.first().id.clone()),
-                                active_utility_id: None,
-                                panel_json: None,
-                                extension_input_json: None,
-                                session_identity: self.directory.session_identity_view(),
-                                locale: self.prefs.active_locale(),
-                                terminology: self.prefs.active_terminology(),
-                                window_id: Some(spawned.id.clone()),
-                                focused_window_id: Some(spawned.id.clone()),
-                                window_instances: vec![semio_framework::ViewWindowInstance { id: spawned.id.clone(), window_kind_id: app.window_kinds.first().id.clone() }],
-                                active_tool_id: None,
-                                active_utility_by_window_id: Default::default(),
-                                tool_run_trace_cursor_by_window_id: Default::default(),
-                                tree_windows: Vec::new(),
-                                tree_viewport_rows: None,
-                            };
-                            let prior = previous_spawned_session.as_ref();
-                            let continuing = prior.filter(|owner| {
-                                owner.plugin_id == spawned.plugin_id && owner.instance_id == spawned.instance_id && owner.app.id == app.id
-                                    && owner.view_state.window_instances.len() == 1 && owner.view_state.window_instances[0].id == spawned.id
-                                    && owner.view_state.window_instances[0].window_kind_id == app.window_kinds.first().id
-                            });
-                            let mut view_state = continuing.map(|owner| owner.view_state.clone()).unwrap_or(fresh_view);
-                            view_state.locale = self.prefs.active_locale();
-                            view_state.terminology = self.prefs.active_terminology();
-                            view_state.session_identity = self.directory.session_identity_view();
-                            if continuing.is_some() {
-                                self.windows.project_window_utilities(&mut view_state);
-                            } else {
-                                let initial = WindowState::initial_utility(&spawned.id, app.window_kinds.first());
-                                view_state.active_utility_id = initial.clone();
-                                view_state.active_utility_by_window_id.insert(spawned.id.clone(), initial);
-                            }
-                            visited.push(spawned.id.clone());
-                            match spawn_plugin.render(spawned.instance_id, &spawned.id, &body_key, &view_state).await {
-                                Ok(document) => {
-                                    let _ = self.docs.replace_spawned_body(Some(document));
-                                    let _ = self.docs.replace_spawned_session(Some(ActiveSession { plugin_id: spawned.plugin_id.clone(), instance_id: spawned.instance_id, app, view_state }));
-                                }
-                                Err(error) => faults.push((spawned.id.clone(), body_key.clone(), error.into())),
-                            }
+        let mut committed_cohort = false;
+        if let Some((spawned, plugin, app)) = target.as_ref() {
+            let owner = (spawned.plugin_id.clone(), spawned.instance_id, app.id.clone());
+            let staged = self.dock.hosted_workspace.as_ref().filter(|workspace| workspace.owner == owner).and_then(|workspace| workspace.pending.clone().map(|candidate| (candidate, workspace.pending_mode.clone())));
+            if let Some((candidate, mode)) = staged {
+                let Some(prior) = previous_spawned_session.as_ref().filter(|prior| prior.plugin_id == spawned.plugin_id && prior.instance_id == spawned.instance_id && prior.app.id == app.id) else {
+                    if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.pending = None; workspace.pending_mode = None; workspace.pending_authored_ids = None; }
+                    return Err("hosted window owner retired".into());
+                };
+                let roster = candidate.window_instances();
+                let mut unique = std::collections::BTreeSet::new();
+                if roster.is_empty() || roster.iter().any(|(id, kind)| !unique.insert(id.clone()) || primary_window_ids.contains(id) || !app.window_kinds.iter().any(|entry| entry.id == *kind) || prior.view_state.window_instances.iter().any(|window| window.id == *id && window.window_kind_id != *kind)) {
+                    if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.pending = None; workspace.pending_mode = None; workspace.pending_authored_ids = None; }
+                    return Err("shell: hosted window candidate has invalid ownership".into());
+                }
+                let old: Vec<String> = prior.view_state.window_instances.iter().map(|window| window.id.clone()).collect();
+                let added: Vec<_> = roster.iter().filter(|(id, _)| !old.contains(id)).cloned().collect();
+                if added.iter().any(|(id, _)| self.docs.window_ui.contains_key(id)) {
+                    if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.pending = None; workspace.pending_mode = None; workspace.pending_authored_ids = None; }
+                    return Err("shell: hosted window ID is already retained".into());
+                }
+                let removed: Vec<String> = old.iter().filter(|id| !unique.contains(*id)).cloned().collect();
+                let mut next = prior.clone();
+                self.windows.project_window_utilities(&mut next.view_state);
+                next.view_state.locale = self.prefs.active_locale();
+                next.view_state.terminology = self.prefs.active_terminology();
+                next.view_state.session_identity = self.directory.session_identity_view();
+                let mode_transition = mode.is_some();
+                if let Some(mode) = mode { next.view_state.active_mode_id = Some(mode); }
+                next.view_state.window_instances = roster.iter().map(|(id, kind)| semio_framework::ViewWindowInstance { id: id.clone(), window_kind_id: kind.clone() }).collect();
+                next.view_state.active_utility_by_window_id.retain(|id, _| unique.contains(id));
+                for (id, kind_id) in &added {
+                    let kind = app.window_kinds.iter().find(|kind| kind.id == *kind_id).ok_or("hosted window kind retired")?;
+                    next.view_state.active_utility_by_window_id.insert(id.clone(), WindowState::initial_utility(id, kind));
+                }
+                let focus = candidate.active_window_id.clone().filter(|id| unique.contains(id)).or_else(|| roster.first().map(|(id, _)| id.clone())).ok_or("hosted layout has no focus")?;
+                next.view_state.window_id = Some(focus.clone());
+                next.view_state.focused_window_id = Some(focus.clone());
+                next.view_state.active_window_kind_id = roster.iter().find(|(id, _)| id == &focus).map(|(_, kind)| kind.clone());
+                next.view_state.active_utility_id = next.view_state.active_utility_by_window_id.get(&focus).cloned().flatten();
+                next.view_state.tree_windows = self.dock.tree_windows.view_state_fields_for(|id| next.view_state.window_instances.iter().any(|entry| entry.id == id), |_| false);
+                let to_render = if mode_transition { &roster } else { &added };
+                let mut admitted = Vec::new();
+                for (id, kind_id) in to_render {
+                    let kind = app.window_kinds.iter().find(|kind| kind.id == *kind_id).ok_or("hosted window kind retired")?;
+                    let Some(mut window_view) = next.view_state.for_window_instance(id) else {
+                        drop(admitted);
+                        if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.pending = None; workspace.pending_mode = None; workspace.pending_authored_ids = None; }
+                        return Err("hosted window view retired".into());
+                    };
+                    self.dock.tree_windows.project_window_viewport(&mut window_view, &kind.body_key, id);
+                    match plugin.render(spawned.instance_id, id, &kind.body_key, &window_view).await {
+                        Ok(document) => admitted.push((id.clone(), document)),
+                        Err(_) => {
+                            drop(admitted);
+                            self.docs.drain_retained_document_arenas();
+                            if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.pending = None; workspace.pending_mode = None; workspace.pending_authored_ids = None; }
+                            return Err("shell: hosted window body failed to render".into());
                         }
                     }
                 }
+                for (id, document) in admitted {
+                    if let Some(previous) = self.docs.replace_window_body(id.clone(), Some(document)) {
+                        if let Err(previous) = self.docs.retain_document_for_close(previous) { drop(previous); }
+                        self.docs.drain_retained_document_arenas();
+                    }
+                    visited.push(id);
+                }
+                committed_cohort = mode_transition;
+                let _ = self.docs.replace_spawned_session(Some(next.clone()));
+                previous_spawned_session = Some(next);
+                if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.dock = candidate; workspace.pending = None; workspace.pending_mode = None; if let Some(authored) = workspace.pending_authored_ids.take() { workspace.authored_ids = authored; } workspace.revision += 1; }
+                self.windows.active_window_id = Some(focus);
+                let mut retirement_pending = false;
+                for id in removed {
+                    self.docs.revoke_native_window_scope(&id);
+                    self.chrome.chrome_build.agent.retire_window_reads(&id);
+                    self.as_session().retire_window_controls(&id);
+                    if semio_renderer_wgpu_ui_engine::retained_ui_engine::request_ui_document_close(&id) {
+                        if let Some(document) = self.docs.replace_window_body(id.clone(), None) {
+                            if let Err(document) = self.docs.retain_document_for_close(document) {
+                                let _ = self.docs.replace_window_body(id, Some(document));
+                                retirement_pending = true;
+                            }
+                        }
+                    } else { retirement_pending = true; }
+                }
+                if retirement_pending { self.windows.owe_window_topology_refresh(&mut self.settle); }
             }
+        }
+        let preserve_hosted_peers = previous_spawned_session.as_ref().zip(target.as_ref()).is_some_and(|(previous, (spawned, _, app))| {
+            previous.plugin_id == spawned.plugin_id && previous.instance_id == spawned.instance_id && previous.app.id == app.id
+                && (previous.view_state.focused_window_id.as_deref() == Some(spawned.id.as_str()) || previous.view_state.window_instances.iter().any(|window| window.id == spawned.id) || self.dock.hosted_workspace.as_ref().is_some_and(|workspace| workspace.owner == (spawned.plugin_id.clone(), spawned.instance_id, app.id.clone()) && workspace.base_window_id == spawned.id))
+        });
+        if let Some(previous) = previous_spawned_session.as_ref().filter(|_| !committed_cohort) {
+            let continuing_window = target.as_ref().and_then(|(spawned, _, _)| preserve_hosted_peers.then(|| previous.view_state.window_instances.iter().find(|window| window.id == spawned.id).or_else(|| previous.view_state.window_instances.first()).map(|window| window.id.as_str())).flatten());
+            for window in &previous.view_state.window_instances {
+                if continuing_window.is_some_and(|id| id != window.id) { continue; }
+                if let Some(document) = self.docs.replace_window_body(window.id.clone(), None) {
+                    if let Err(document) = self.docs.retain_document_for_close(document) {
+                        let _ = self.docs.replace_window_body(window.id.clone(), Some(document));
+                        return Err("shell: spawned document retirement registry refused the exact prior owner".to_string());
+                    }
+                }
+            }
+        }
+        let mut next_spawned_session = None;
+        if committed_cohort {
+            next_spawned_session = previous_spawned_session.clone();
+        } else if let Some((spawned, plugin, app)) = target {
+            let prior = previous_spawned_session.as_ref().filter(|owner| {
+                owner.plugin_id == spawned.plugin_id && owner.instance_id == spawned.instance_id && owner.app.id == app.id
+            });
+            let retry_base = prior.is_some_and(|owner| owner.view_state.focused_window_id.as_deref() == Some(spawned.id.as_str())) || self.dock.hosted_workspace.as_ref().is_some_and(|workspace| workspace.base_window_id == spawned.id && workspace.dock.window_kind_id(&spawned.id).is_some());
+            let selected = prior.filter(|_| preserve_hosted_peers).and_then(|owner| owner.view_state.window_instances.iter().find(|window| window.id == spawned.id).or_else(|| (!retry_base).then(|| owner.view_state.window_instances.first()).flatten()));
+            let render_id = selected.map(|window| window.id.clone()).unwrap_or_else(|| spawned.id.clone());
+            let kind = match selected {
+                Some(window) => app.window_kinds.iter().find(|kind| kind.id == window.window_kind_id).ok_or("hosted window kind retired")?,
+                None => app.window_kinds.first(),
+            };
+            let continuing = prior.filter(|owner| {
+                owner.view_state.window_instances.iter().any(|window| window.id == render_id && window.window_kind_id == kind.id)
+            });
+            match (prior, continuing) {
+                (None, _) => { let _ = self.docs.replace_spawned_session(None); }
+                (Some(owner), None) => {
+                    for window in &owner.view_state.window_instances {
+                        if !preserve_hosted_peers || window.id == render_id { self.docs.revoke_native_window_scope(&window.id); }
+                    }
+                }
+                _ => {}
+            }
+            if let Err(error) = self.as_session().refresh_app_document_identity(&plugin, spawned.instance_id).await {
+                faults.push((render_id.clone(), "document-identity".into(), error.into()));
+            }
+            let mut view_state = continuing.map(|owner| owner.view_state.clone()).unwrap_or_else(|| {
+                let initial = WindowState::initial_utility(&render_id, kind);
+                ViewModel {
+                    active_mode_id: prior.and_then(|owner| owner.view_state.active_mode_id.clone()).or_else(|| Some(app.default_mode_id.clone())),
+                    active_window_kind_id: Some(kind.id.clone()),
+                    active_utility_id: initial.clone(),
+                    session_identity: self.directory.session_identity_view(),
+                    locale: self.prefs.active_locale(),
+                    terminology: self.prefs.active_terminology(),
+                    window_id: Some(render_id.clone()),
+                    focused_window_id: Some(render_id.clone()),
+                    window_instances: vec![semio_framework::ViewWindowInstance { id: render_id.clone(), window_kind_id: kind.id.clone() }],
+                    active_tool_id: prior.and_then(|owner| owner.view_state.active_tool_id.clone()),
+                    active_utility_by_window_id: [(render_id.clone(), initial)].into(),
+                    ..ViewModel::new(self.prefs.active_locale(), self.prefs.active_terminology())
+                }
+            });
+            if continuing.is_none() && preserve_hosted_peers {
+                if let Some(owner) = prior {
+                    for window in &owner.view_state.window_instances {
+                        if window.id != render_id { view_state.window_instances.push(window.clone()); }
+                    }
+                    for (window, utility) in &owner.view_state.active_utility_by_window_id {
+                        if window != &render_id { view_state.active_utility_by_window_id.insert(window.clone(), utility.clone()); }
+                    }
+                }
+            }
+            view_state.locale = self.prefs.active_locale();
+            view_state.terminology = self.prefs.active_terminology();
+            view_state.session_identity = self.directory.session_identity_view();
+            if continuing.is_some() {
+                self.windows.project_window_utilities(&mut view_state);
+            }
+            visited.push(render_id.clone());
+            view_state.tree_windows = self.dock.tree_windows.view_state_fields_for(|id| view_state.window_instances.iter().any(|entry| entry.id == id), |_| false);
+            let mut window_view = view_state.for_window_instance(&render_id).ok_or("hosted window view retired")?;
+            self.dock.tree_windows.project_window_viewport(&mut window_view, &kind.body_key, &render_id);
+            match plugin.render(spawned.instance_id, &render_id, &kind.body_key, &window_view).await {
+                Ok(document) => {
+                    let _ = self.docs.replace_window_body(render_id.clone(), Some(document));
+                    if let Some(workspace) = self.dock.hosted_workspace.as_ref().filter(|workspace| workspace.owner == (spawned.plugin_id.clone(), spawned.instance_id, app.id.clone())) {
+                        for (id, kind_id) in workspace.dock.window_instances() {
+                            if !view_state.window_instances.iter().any(|window| window.id == id) {
+                                if let Some(kind) = app.window_kinds.iter().find(|kind| kind.id == kind_id) {
+                                    let initial = WindowState::initial_utility(&id, kind);
+                                    view_state.active_utility_by_window_id.insert(id.clone(), initial);
+                                    view_state.window_instances.push(semio_framework::ViewWindowInstance { id, window_kind_id: kind_id });
+                                }
+                            }
+                        }
+                    }
+                    let siblings = view_state.window_instances.clone();
+                    for window in siblings.into_iter().filter(|window| window.id != render_id) {
+                        let Some(kind) = app.window_kinds.iter().find(|kind| kind.id == window.window_kind_id) else { continue };
+                        if visited.contains(&window.id) || !scope.wants_window_body(&kind.body_key) { continue; }
+                        let prior_body = self.docs.replace_window_body(window.id.clone(), None);
+                        self.docs.retire_one_surface_document(prior_body)?;
+                        let mut sibling_view = view_state.for_window_instance(&window.id).ok_or("hosted window view retired")?;
+                        self.dock.tree_windows.project_window_viewport(&mut sibling_view, &kind.body_key, &window.id);
+                        visited.push(window.id.clone());
+                        match plugin.render(spawned.instance_id, &window.id, &kind.body_key, &sibling_view).await {
+                            Ok(document) => { let _ = self.docs.replace_window_body(window.id.clone(), Some(document)); }
+                            Err(error) => {
+                                faults.push((window.id.clone(), kind.body_key.clone(), error.into()));
+                                view_state.window_instances.retain(|entry| entry.id != window.id);
+                                view_state.active_utility_by_window_id.remove(&window.id);
+                                if self.windows.active_window_id.as_deref() == Some(window.id.as_str()) {
+                                    self.windows.active_window_id = Some(render_id.clone());
+                                    view_state.window_id = Some(render_id.clone());
+                                    view_state.focused_window_id = Some(render_id.clone());
+                                    if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.dock.sync_active_window(&render_id); }
+                                }
+                            }
+                        }
+                    }
+                    next_spawned_session = Some(ActiveSession { plugin_id: spawned.plugin_id, instance_id: spawned.instance_id, app, view_state });
+                }
+                Err(error) => {
+                    faults.push((render_id.clone(), kind.body_key.clone(), error.into()));
+                    if prior.is_some() {
+                        view_state.window_instances.retain(|window| window.id != render_id);
+                        view_state.active_utility_by_window_id.remove(&render_id);
+                        view_state.window_id = None;
+                        view_state.active_window_kind_id = None;
+                        view_state.active_utility_id = None;
+                        next_spawned_session = Some(ActiveSession { plugin_id: spawned.plugin_id, instance_id: spawned.instance_id, app, view_state });
+                    }
+                }
+            }
+        }
+        let _ = self.docs.replace_spawned_session(next_spawned_session);
+        if self.dock.hosted_workspace.as_ref().is_some_and(|workspace| self.docs.spawned_session.as_ref().is_none_or(|session| workspace.owner != (session.plugin_id.clone(), session.instance_id, session.app.id.clone()))) {
+            self.dock.hosted_workspace = None;
         }
         if let Some(previous) = previous_spawned_session.as_ref() {
             for window in &previous.view_state.window_instances {
@@ -283,6 +466,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 });
                 if !survives {
                     self.chrome.chrome_build.agent.retire_window_reads(&window.id);
+                    self.docs.revoke_native_window_scope(&window.id);
                     self.as_session().retire_window_controls(&window.id);
                 }
             }
@@ -393,9 +577,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 self.settle.owe_refresh(scope);
             }
         }
-        visited.extend(measure_windows.iter().map(|window_id| window_actions_surface_id(window_id)));
-        visited.extend(measure_windows.iter().map(|window_id| window_search_surface_id(window_id)));
-        self.refresh_window_action_panes(&measure_windows, &mut faults)?;
+        let action_windows = self.dock.mounted_window_ids(&self.docs, &self.plugins);
+        visited.extend(action_windows.iter().map(|window_id| window_actions_surface_id(window_id)));
+        visited.extend(action_windows.iter().map(|window_id| window_search_surface_id(window_id)));
+        self.refresh_window_action_panes(&action_windows, &mut faults)?;
         if scope.wants_section(UiDirtySection::Measures) {
             visited.push(semio_framework::UiRefreshSection::Measures.body_key().to_string());
             visited.extend(measure_windows.iter().map(|window_id| window_measures_surface_id(window_id)));

@@ -14,7 +14,7 @@ fn exchange(runtime: &PluginRuntime<SqliteApps>, state: std::pin::Pin<&ReactorTu
         let event = Event::FolderArchiveLoad(FolderArchiveLoadEvent { instance: request.key.instance, request: request.encode().expect("bounded folder request") });
         let turn = native_host_turn(runtime, state, Some(event), host);
         for effect in turn.effects {
-            if let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } = effect {
+            if let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload  , .. } = effect {
                 if instance.0 == request.key.instance.to_string() && Reply::is_wire(&payload) {
                     let reply = Reply::decode(request, &payload).expect("exact folder reply");
                     if reply != Reply::Pending { return reply; }

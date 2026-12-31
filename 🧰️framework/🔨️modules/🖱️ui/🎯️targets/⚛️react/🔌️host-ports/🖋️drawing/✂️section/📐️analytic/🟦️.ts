@@ -1,9 +1,12 @@
 import * as THREE from "three";
 import { isIconInstancedMesh, isIconMesh } from "../../../🧊️scene-objects/🟦️.ts";
 import type { SectionBody, SectionPoint, SectionSegment, SectionTriangle } from "../../../✂️section-cut/🟦️.ts";
+import type { DrawingModel } from "../../🧊️model/🟦️.ts";
+import { generatedSphereCap } from "../🌐️sphere/cavities.ts";
+import { boreSection, isCertifiedBoxBore } from "../🪈️cylinder/bore-section.ts";
 import type { View } from "../../🔭️view/🟦️.ts";
 import { sectionCylinder } from "../🪈️cylinder/🟦️.ts";
-import { sectionSphere } from "../🌐️sphere/🟦️.ts";
+import { sphericalCap } from "../🌐️sphere/🟦️.ts";
 import { sectionTorus } from "../🍩️torus/🟦️.ts";
 import { sectionCone } from "../🔺️cone/🟦️.ts";
 
@@ -33,7 +36,7 @@ async function corroborates(view: View, body: SectionBody, exact: readonly Secti
 }
 
 /** 🧩️ Refines section bodies that belong to one certified authored solid. */
-export async function analyticSectionBodies(view: View): Promise<ReadonlyMap<number, SectionBody>> {
+export async function analyticSectionBodies(view: View, whole: DrawingModel = view.model): Promise<ReadonlyMap<number, SectionBody>> {
   const result = new Map<number, SectionBody>();
   if (!view.section || !view.model.section) return result;
   const breps = view.breps ?? [];
@@ -44,7 +47,7 @@ export async function analyticSectionBodies(view: View): Promise<ReadonlyMap<num
   for (const brep of breps) {
     await view.slices.tick();
     const { cylinder, sphere, torus, cone } = brep.payload;
-    if ((!cylinder && !sphere && !torus && !cone) || sourceCounts.get(brep.source) !== 1) continue;
+    if ((!cylinder && !sphere && !torus && !cone && !brep.sphereCavities && !brep.boxBore) || sourceCounts.get(brep.source) !== 1) continue;
     const belongs = (object: THREE.Object3D) => {
       for (let node: THREE.Object3D | null = object; node; node = node.parent) if (node === brep.source) return true;
       return false;
@@ -58,11 +61,11 @@ export async function analyticSectionBodies(view: View): Promise<ReadonlyMap<num
     if (!slots.size) continue;
     const owners: number[] = [];
     let mixed = false;
-    for (const [index, body] of view.model.bodies.entries()) {
+    for (const [index, body] of whole.bodies.entries()) {
       let owned = false, foreign = false;
       for (const face of body.faces) {
         if (view.slices.due()) await view.slices.pause();
-        if (slots.has(view.model.slots[face]!)) owned = true;
+        if (slots.has(whole.slots[face]!)) owned = true;
         else foreign = true;
       }
       if (owned) { owners.push(index); mixed ||= foreign; }
@@ -71,9 +74,19 @@ export async function analyticSectionBodies(view: View): Promise<ReadonlyMap<num
     const section = view.model.section.bodies.find((entry) => entry.body === owners[0]);
     if (!section || section.open.length) continue;
     const matrix = new THREE.Matrix4().fromArray(brep.matrixWorld());
+    if (brep.boxBore && isCertifiedBoxBore(brep.boxBore)) {
+      const refined = await boreSection(view, projection, section, brep.boxBore, matrix);
+      if (refined) result.set(section.body, refined);
+      continue;
+    }
+    if (brep.sphereCavities) {
+      const refined = await generatedSphereCap(view, projection, section, brep.sphereCavities);
+      if (refined) result.set(section.body, refined);
+      continue;
+    }
     if (sphere || torus || cone) {
       let refined: SectionBody | undefined;
-      if (sphere) refined = await sectionSphere(view, projection, section, sphere, matrix);
+      if (sphere) refined = await sphericalCap(view, projection, brep, section);
       else if (torus) refined = await sectionTorus(view, projection, section, torus, matrix);
       else if (cone) refined = await sectionCone(view, projection, section, cone, matrix);
       if (refined && (torus || await corroborates(view, section, refined.loops[0] ?? []))) result.set(section.body, refined);

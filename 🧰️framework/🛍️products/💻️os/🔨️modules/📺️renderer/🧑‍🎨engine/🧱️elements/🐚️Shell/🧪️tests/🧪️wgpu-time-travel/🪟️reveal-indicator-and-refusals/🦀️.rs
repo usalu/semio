@@ -401,9 +401,8 @@ fn spawned_callback_cannot_load_the_focused_document() {
 
 #[test]
 fn surface_actions_require_one_live_mounted_owner_with_the_matching_controller() {
-    let mut shell = publication_shell();
-    let primary = shell.docs.session.as_mut().unwrap();
-    primary.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "primary".into(), window_kind_id: "main".into() }];
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    let primary = shell.docs.session.as_ref().unwrap();
     let mut spawned = primary.clone();
     spawned.instance_id += 1;
     spawned.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "spawned-pane".into(), window_kind_id: "main".into() }];
@@ -412,14 +411,13 @@ fn surface_actions_require_one_live_mounted_owner_with_the_matching_controller()
     let spawned_owner = (spawned.plugin_id.clone(), spawned.instance_id);
     shell.docs.spawned_session = Some(spawned);
     shell.plugins.space_mode = true;
-    assert_eq!(shell.docs.mounted_window_action_owner("primary", &controller, &shell.plugins), Some(primary_owner));
-    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", &controller, &shell.plugins), Some(spawned_owner));
-    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", "wrong", &shell.plugins), None);
-    shell.docs.session.as_mut().unwrap().view_state.window_instances[0].id = "spawned-pane".into();
-    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", &controller, &shell.plugins), None);
-    shell.docs.session.as_mut().unwrap().view_state.window_instances.clear();
+    assert_eq!(shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, "pane-top", &controller), Some(primary_owner));
+    assert_eq!(shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, "spawned-pane", &controller), Some(spawned_owner));
+    assert_eq!(shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, "spawned-pane", "wrong"), None);
+    shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances[0].id = "pane-top".into();
+    assert_eq!(shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, "pane-top", &controller), None);
     shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances.clear();
-    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", &controller, &shell.plugins), None);
+    assert_eq!(shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, "spawned-pane", &controller), None);
     semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
 }
 

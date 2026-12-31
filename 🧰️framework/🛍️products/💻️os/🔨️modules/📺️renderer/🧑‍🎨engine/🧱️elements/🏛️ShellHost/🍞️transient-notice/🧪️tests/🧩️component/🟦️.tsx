@@ -17,7 +17,7 @@ describe("transient notice", () => {
       expect(notice.querySelector("[data-shared-border-scroll]")?.getAttribute("data-shared-border-scroll")).toBe(surfaceRows.notice.axis);
       expect(view.getByRole("button").hasAttribute("data-shared-border-cell")).toBe(true);
       expect(notice.className).toContain(surfaceRows.notice.anchor);
-      expect(notice.className).toContain("max-w-[min(90vw,40rem)]");
+      expect((notice as HTMLElement).style.maxWidth).toBe("min(90%, 40rem)");
       fireEvent.click(view.getByRole("button", { name: "Schließen: Die Änderung wurde abgelehnt." }));
       expect(close).toHaveBeenCalledTimes(1);
     });

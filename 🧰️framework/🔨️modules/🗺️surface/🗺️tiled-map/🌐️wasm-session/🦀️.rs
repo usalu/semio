@@ -284,14 +284,10 @@ impl MapSession {
         self.state.borrow().host.feature_screen_json(kind, id)
     }
 
-    /// 🕹️ Replaces the deleted `setSelectionJson`/`setHoverJson` — `granularity` is the domain's active
-    /// granularity (an overlay layer granularity the policy declares), `selectedIdsJson`/`hoveredId` the caller's resolved
-    /// `DomainSelection.ids`/`DomainHover.ids.first()`, read from `InteractionState` at render time.
+    /// 🕹️ Applies the complete selected-layer and hover scene payloads.
     #[wasm_bindgen(js_name = syncInteraction)]
-    pub fn sync_interaction_wasm(&mut self, granularity: &str, selected_ids_json: &str, hovered_id: Option<String>) -> Result<(), JsValue> {
-        let ids: Vec<String> = if selected_ids_json.trim().is_empty() { Vec::new() } else { serde_json::from_str(selected_ids_json).map_err(|e| JsValue::from_str(&e.to_string()))? };
-        self.mutate().host.sync_interaction(granularity, &ids, hovered_id.as_deref());
-        Ok(())
+    pub fn sync_interaction_wasm(&mut self, selection_json: &str, hover_json: &str) {
+        self.mutate().host.sync_interaction_json(selection_json, hover_json);
     }
 
     #[wasm_bindgen(js_name = cameraJson)]

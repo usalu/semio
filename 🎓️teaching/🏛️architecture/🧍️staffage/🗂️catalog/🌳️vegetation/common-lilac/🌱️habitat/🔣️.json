@@ -12,7 +12,7 @@
     },
     "climate": {
       "hardinessC": -40,
-      "chillDays": 60,
+      "chillDays": 20,
       "coldestMonthC": 14,
       "warmthK": 1000,
       "warmestMonthC": [
@@ -599,13 +599,18 @@
     "steady": "full-leaf",
     "references": [
       {
+        "id": "pacific-horticulture-lilac",
+        "citation": "Pacific Horticulture: Lilacs for warm climates. The Descanso hybrids of common lilac leaf out without winter chill and grow in southern California; no chill figure is given, so chillDays (20) is an estimate.",
+        "url": "https://pacifichorticulture.org/articles/lilacs-for-warm-climates"
+      },
+      {
         "id": "wikipedia-gemeiner-flieder",
         "citation": "Wikipedia (de): Gemeiner Flieder.",
         "url": "https://de.wikipedia.org/wiki/Gemeiner_Flieder"
       },
       {
         "id": "ncsu-syringa-vulgaris",
-        "citation": "North Carolina State University Extension, Plant Toolbox: Syringa vulgaris. Hardiness: USDA zones 3a to 7a.",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Syringa vulgaris. Hardiness: USDA zones 3a to 7a. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/syringa-vulgaris/"
       },
       {
@@ -652,7 +657,7 @@
         "reference": "wikipedia-gemeiner-flieder"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -663,7 +668,6 @@
       "site.soil",
       "site.ph",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.europe-naturalised",
       "regions.east-north-america-cultivated",
@@ -672,7 +676,8 @@
       "regions.new-zealand-cultivated",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ]
   }
 }

@@ -50,6 +50,14 @@ fn export_size_args() -> Vec<ActionArgDef> {
     ]
 }
 
+/// 🥞️ The layered Photoshop representation behind the normal file chooser.
+pub const RASTER_PSD_CODEC: semio_plugin::NaturalFileCodec = semio_plugin::NaturalFileCodec {
+    format_kind: "s.stdio.psd@1",
+    extension: ".psd",
+    media_type: "image/vnd.adobe.photoshop",
+    binary: true,
+};
+
 //#region 🔖️Io
 /// 🔌️ Relocated verbatim from `⚙️engine` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES,
 /// rule 4: anything returning `AppIo` or referencing an app type lives in `🎛️apps/<app>/`). This app's
@@ -60,7 +68,15 @@ pub fn raster_io() -> semio_framework::AppIo {
     semio_framework::AppIo {
         artifact_schema: RASTER_DOCUMENT_SCHEMA.into(),
         artifact_media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Raster },
-        ports: vec![raster_image_in_port(), raster_image_out_port()],
+        ports: vec![raster_image_in_port(), raster_image_out_port(), semio_framework::MediaPortSpec {
+            id: semio_plugin::NATURAL_FILE_PORT.into(),
+            label: LocalizedLabel::native("Photoshop document", "Photoshop-Dokument"),
+            direction: semio_framework::MediaPortDirection::Out,
+            media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Raster },
+            kind_id: Some(RASTER_PSD_CODEC.format_kind.into()),
+            required: false,
+            multiplicity: semio_framework::PortMultiplicity::Many,
+        }],
         export_formats: Vec::new(),
         import_formats: Vec::new(),
         artifact: semio_framework::ArtifactPresentation { id: "2d.raster".into(), name: "2D Raster".into(), dimension: "2d".into(), component_kind: "raster".into() },
@@ -174,7 +190,9 @@ pub fn create_raster_app() -> AppDefinition {
             .action_describe("exportJpeg", LocalizedLabel::native("Downloads the visible image as a JPEG. Quality 1 to 100, 90 if left empty. Transparent pixels are filled with the background colour, white if left empty. Optionally scaled by a percentage or to a width or height; the aspect ratio is kept.", "Lädt das sichtbare Bild als JPEG herunter. Qualität 1 bis 100, ohne Angabe 90. Transparente Pixel werden mit der Hintergrundfarbe gefüllt, ohne Angabe weiß. Wahlweise um einen Prozentwert oder auf eine Breite oder Höhe skaliert; das Seitenverhältnis bleibt erhalten."))
             .action_interactive_job("exportJpeg", InteractiveJobClassification::Migrated);
     let builder = crate::commands::export_formats::EXPORT_FORMAT_COMMANDS.iter().fold(builder, |builder, (id, name, text)| {
-        builder.shell_command(*id, LocalizedLabel::native(name[0], name[1]), "transfer").command_args(*id, export_size_args()).action_describe(*id, LocalizedLabel::native(text[0], text[1])).action_interactive_job(*id, InteractiveJobClassification::Migrated)
+        let builder = builder.shell_command(*id, LocalizedLabel::native(name[0], name[1]), "transfer");
+        let builder = if *id == "exportPsd" { builder } else { builder.command_args(*id, export_size_args()) };
+        builder.action_describe(*id, LocalizedLabel::native(text[0], text[1])).action_interactive_job(*id, InteractiveJobClassification::Migrated)
     });
     let builder = semio_s_artifact_raster_raster_editor_stroke::RASTER_STROKE_COMMANDS.iter().fold(builder, |builder, (id, name, text)| {
         builder.command(raster_internal_command(id, LocalizedLabel::native(name[0], name[1]), "document", ActionKind::Mutation)).action_describe(*id, LocalizedLabel::native(text[0], text[1])).action_interactive_job(*id, InteractiveJobClassification::Migrated)
@@ -464,7 +482,13 @@ pub fn create_raster_app() -> AppDefinition {
     let builder = crate::modes::edit::RASTER_TOOL_DEFINITIONS.iter().fold(builder, |builder, (id, name, icon, keys)| {
         builder.tool(semio_plugin::ToolDefinition { id: (*id).into(), label: LocalizedLabel::native(name[0], name[1]), icon_id: (*icon).into(), keys: Some((*keys).into()), run: None })
     });
-    semio_s_artifact_raster_raster_editor_commands_2::RASTER_LAYER_COMMAND_DESCRIPTIONS.iter().fold(builder, |builder, (id, text)| builder.action_describe(*id, LocalizedLabel::native(text[0], text[1]))).build_definition()
+    let mut definition = semio_s_artifact_raster_raster_editor_commands_2::RASTER_LAYER_COMMAND_DESCRIPTIONS.iter().fold(builder, |builder, (id, text)| builder.action_describe(*id, LocalizedLabel::native(text[0], text[1]))).build_definition();
+    semio_plugin::declare_natural_open_extensions(&mut definition, RASTER_PSD_CODEC, &[".psb"]);
+    definition.commands.push(semio_framework::media_file_export_command_definition(
+        semio_framework::EXPORT_MEDIA_FILE_ACTION_ID, LocalizedLabel::native("Export Photoshop File", "Photoshop-Datei exportieren"),
+        semio_plugin::NATURAL_FILE_PORT, "image.psd", RASTER_PSD_CODEC.media_type, RASTER_PSD_CODEC.format_kind,
+    ).with_in_palette(false));
+    definition
 }
 //#endregion 🔖️Manifest
 

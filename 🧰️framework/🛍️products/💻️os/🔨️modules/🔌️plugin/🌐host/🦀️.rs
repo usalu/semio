@@ -318,7 +318,7 @@ impl Host {
     }
 
     pub async fn send_message(&self, target: semio_framework::kernel::MessageEndpoint, payload: Vec<u8>) {
-        self.emit(Effect::SendMessage { target, payload }).await;
+        self.emit(Effect::SendMessage { target, payload , origin: None }).await;
     }
 
     pub async fn publish_event(&self, topic: impl Into<String>, payload: Vec<u8>) {

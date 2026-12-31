@@ -198,6 +198,56 @@ fn add_node_emits_one_create_node() {
     assert!(matches!(rows.as_slice(), [Puzzle2dMutation::CreateNode(row)] if row.node.x == 5.0 && row.node.y == 6.0), "{rows:?}");
 }
 
+fn place_kind(source: Value, id: &str) -> Value {
+    let snapshot = snapshot_of(source);
+    let emit = emit_for(&snapshot, "addNode", json!({ "kind": id, "x": 5.0, "y": 6.0 }), &[]);
+    assert_undo_restores(&snapshot, &emit.artifact_mutations);
+    let [Puzzle2dMutation::CreateNode(row)] = emit.artifact_mutations.as_slice() else { panic!("one placement row") };
+    semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&row.node))
+}
+
+#[test]
+fn an_inferred_kind_places_its_observed_outline_and_handle_templates() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut source = board();
+    let nodes = source.get_mut("nodes").unwrap().as_array_mut().unwrap();
+    let node = nodes[0].as_object_mut().unwrap();
+    for field in ["shape", "width", "height", "iconKind"] {
+        node.insert(field.into(), fixture["blockPresentation"][field].clone());
+    }
+    for (field, value) in [("radius", 0.625), ("angle", 0.5)] {
+        node.get_mut("handles").unwrap().as_array_mut().unwrap()[0].as_object_mut().unwrap().insert(field.into(), json!(value));
+    }
+    let source_node = nodes[0].clone();
+    let placed = place_kind(source, "k");
+    for field in ["shape", "width", "height", "iconKind"] {
+        assert_eq!(placed[field], source_node[field], "{field}");
+    }
+    for field in ["handleKind", "angle", "radius"] {
+        assert_eq!(placed["handles"][0][field], source_node["handles"][0][field], "{field}");
+    }
+    assert_eq!(placed["handles"].as_array().unwrap().len(), 2);
+    assert_eq!(placed["handles"][1]["radius"], source_node["handles"][1]["radius"]);
+    assert_ne!(placed["handles"][0]["id"], source_node["handles"][0]["id"]);
+}
+
+#[test]
+fn a_manifest_kind_places_its_declared_handle_templates() {
+    let manifest = semio_framework_pack_json::parse(include_str!("../../../📚️examples/🏗️nakagin-capsule-tower/🖼️assets/🛂️manifest.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let kind = manifest["nodeKinds"].as_array().unwrap().iter().find(|row| row["id"].as_str() == Some("Bridge")).unwrap();
+    let mut source = board();
+    source.get_mut("meta").unwrap().as_object_mut().unwrap().insert("manifestId".into(), manifest["id"].clone());
+    let placed = place_kind(source, "Bridge");
+    let actual = placed["handles"].as_array().unwrap();
+    let expected = kind["presentation"]["handles"].as_array().unwrap();
+    assert_eq!(actual.len(), expected.len());
+    for (placed, authored) in actual.iter().zip(expected) {
+        for field in ["handleKind", "angle", "radius"] {
+            assert_eq!(placed[field], authored[field], "{field}");
+        }
+    }
+}
+
 #[test]
 fn delete_selection_emits_the_kind_each_selected_entity_owns() {
     let rows = rows_of("deleteSelection", json!({}), &["b", "d:v0", "r1"]);

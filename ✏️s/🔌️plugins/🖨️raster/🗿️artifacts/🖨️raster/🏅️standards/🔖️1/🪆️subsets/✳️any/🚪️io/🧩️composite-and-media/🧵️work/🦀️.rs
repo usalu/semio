@@ -37,6 +37,12 @@ impl RasterCompositeWork{
     /// 🫥️ Whether the planned stack holds no visible pixel layer; false until planning finished.
     pub fn is_empty_stack(&self)->bool{self.job().is_some_and(RasterStackJob::is_empty_stack)}
     pub fn output_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==6&&self.output.is_some()}
+    /// 🖼️ Borrows the completed RGBA frame while this work retains its original output owner.
+    pub fn framed_pixels(&self) -> Option<(u32, u32, &[u8])> {
+        if !self.output_ready() { return None; }
+        let image = &self.output.as_ref()?.image;
+        Some((image.width, image.height, &image.pixels))
+    }
     pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.failed||!(1..=32768).contains(&body){return Err(refusal("raster.composite-work-inactive"))}match self.phase{0=>if self.preparing.as_ref().unwrap().output_ready(){Ok(RetirementDemand{depth:1,..Default::default()})}else{self.preparing.as_ref().unwrap().demands(body)},2=>self.preparing.as_ref().unwrap().close_demands(body),3=>Ok(self.job.as_ref().unwrap().next_work_demand()),5=>self.retired.as_ref().unwrap().owner.selected_demand(body),_=>Ok(RetirementDemand{depth:1,..Default::default()})}}
     pub fn advance(&mut self,document:&RasterSnapshot,body:usize,effect:&mut RetainedAllocationEffect<'_>)
         -> RetainedWorkOutcome<RetainedCloneStep,OriginalRetirementFailure>

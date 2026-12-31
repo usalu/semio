@@ -69,9 +69,11 @@ export async function inspectCadBrowserModuleV1(directory: string, receipt: unkn
   return { files, cores: checked.files.filter(row => row.path.startsWith(base + ".core") && row.path.endsWith(".wasm")) };
 }
 
-async function adopt(workspace: string, id: string, cut: string, cutDigest: string, lock: string, instance: string) {
-  const model = await verifyCadPublishedModelV1(workspace, id, cut, cutDigest, lock, undefined, true);
-  if (!model.evidence || !model.recheckHead) throw Error("Verified model observations required");
+/** 🎟️ Binds managed release browser bytes to one verified immutable CAD model. */
+export async function verifyCadPublishedBrowserV1(workspace: string, id: string, cut: string, cutDigest: string, lock: string, exportedModel?: string) {
+  const model = await verifyCadPublishedModelV1(workspace, id, cut, cutDigest, lock, undefined, true, exportedModel);
+  const { evidence, recheckHead } = model;
+  if (!evidence || !recheckHead) throw Error("Verified model observations required");
   const component = components[id as keyof typeof components];
   const base = component.package.replaceAll("-", "_");
   const identity = { owner: componentModuleOwnerV1(component.owner + "/📦️packages/🦀️rust"), plugin: id, package: component.package,
@@ -93,12 +95,22 @@ async function adopt(workspace: string, id: string, cut: string, cutDigest: stri
       if (!file) throw Error(`Missing browser evidence: ${name}`);
       return readArtifactBytesV1(file, limit);
     };
-    verifyOrdinaryBrowserBindingV1({ ...model.evidence!, pluginId: id, rawComponentSha256: model.sha256, base },
-      { receipt: await read(names.receipt), sources: await read(names.sources), descriptor: await read(names.descriptor), pack: await read(names.descriptorPack) },
+    verifyOrdinaryBrowserBindingV1({ ...evidence, pluginId: id, rawComponentSha256: model.sha256, base },
+      { root: directory, receipt: await read(names.receipt), sources: await read(names.sources), descriptor: await read(names.descriptor), pack: await read(names.descriptorPack) },
       JSON.parse(decoder.decode(await read("🧾️transpile.json"))), cores);
-    return files;
+    return { files, cores };
   };
-  const files = await check(source, true);
+  const recheck = async () => {
+    recheckHead();
+    if (!receiptBytes.equals(await readArtifactBytesV1(receiptPath, limit))) throw Error("Browser receipt changed during verification");
+  };
+  const observed = await check(source, true);
+  await recheck();
+  return { ...observed, model, component, publishedRoot, check, recheck };
+}
+
+async function adopt(workspace: string, id: string, cut: string, cutDigest: string, lock: string, instance: string) {
+  const { files, model, component, publishedRoot, check, recheck } = await verifyCadPublishedBrowserV1(workspace, id, cut, cutDigest, lock);
   const privateRoot = resolve(instance);
   requireDirectory(privateRoot);
   if (privateRoot === workspace || within(model.snapshot, privateRoot) || within(publishedRoot, privateRoot)) throw Error("Isolated private instance required");
@@ -113,14 +125,13 @@ async function adopt(workspace: string, id: string, cut: string, cutDigest: stri
   try {
     if (lstatSync(destination, { throwIfNoEntry: false })) {
       await check(destination, false);
-      model.recheckHead();
+      await recheck();
     } else {
       mkdirSync(scratch);
       try {
         await copyRoster(files, scratch);
         await check(scratch, false);
-        model.recheckHead();
-        if (!receiptBytes.equals(await readArtifactBytesV1(receiptPath, limit))) throw Error("Browser receipt changed during adoption");
+        await recheck();
         if (lstatSync(destination, { throwIfNoEntry: false })) throw Error("Private destination appeared during adoption");
         renameSync(scratch, destination);
       } finally { rmSync(scratch, { recursive: true, force: true }); }

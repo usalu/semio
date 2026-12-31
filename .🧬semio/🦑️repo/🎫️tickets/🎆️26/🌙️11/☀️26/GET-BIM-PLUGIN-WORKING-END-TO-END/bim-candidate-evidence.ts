@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { constants,type BigIntStats } from "node:fs";
-import { lstat,mkdir,open,realpath } from "node:fs/promises";
+import { lstat,mkdtemp,open,realpath } from "node:fs/promises";
 import { basename,dirname,isAbsolute,join,relative,resolve,sep } from "node:path";
 import { createInterface } from "node:readline";
 import { collectBimCandidateArtifactsV1 } from "./bim-candidate-artifacts.ts";
@@ -12,10 +12,11 @@ const digest=/^[a-f0-9]{64}$/u;
 const sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
 const phases=["browser","speed","upgrade"] as const;
 type Phase=typeof phases[number];
+const proofName=(phase:Phase)=>"pages-"+phase+"-proof.json";
 type Pointer=Readonly<{path:string;pin:string}>;
 type Identity=Readonly<{buildPin:string;candidatePin:string;suitePin:string}>;
-type Request=Identity&Readonly<{root:string;signal:AbortSignal}>;
-type Marker=Identity&Pointer&Readonly<{phase:Phase}>;
+type Request=Identity&Readonly<{root:string;baselinePin:string;signal:AbortSignal}>;
+type Marker=Identity&Pointer&Readonly<{phase:Phase;baselinePin?:string}>;
 type Ports<Visual>=Readonly<{
   read(path:string):Promise<Buffer|undefined>;
   publish(path:string,receipt:Marker):Promise<void>;
@@ -28,17 +29,26 @@ const contained=(root:string,path:string)=>{
 };
 const decode=(bytes:Buffer)=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 
-/** 🧾 Keeps each acceptance checkpoint bound to one build, candidate and authored suite. */
-export function bimEvidenceCheckpointPathsV1({root,buildPin,candidatePin,suitePin}:Identity&{root:string}){
-  assert.ok(isAbsolute(root)&&resolve(root)===root&&[buildPin,candidatePin,suitePin].every(pin=>digest.test(pin)),"Expected exact BIM evidence identity");
-  const key=sha(Buffer.from(JSON.stringify([buildPin,candidatePin,suitePin]))).slice(0,24);
-  return {browser:join(root,"bim-browser-"+key+".json"),speed:join(root,"bim-speed-"+key+".json"),upgrade:join(root,"bim-upgrade-"+key+".json")};
+/** 🧾 Keeps acceptance bound to its candidate and upgrade evidence to its Pages baseline. */
+export function bimEvidenceCheckpointPathsV1({root,buildPin,candidatePin,suitePin,baselinePin}:Omit<Request,"signal">){
+  assert.ok(isAbsolute(root)&&resolve(root)===root&&[buildPin,candidatePin,suitePin,baselinePin].every(pin=>digest.test(pin)),"Expected exact BIM evidence identity");
+  const pins=[buildPin,candidatePin,suitePin];
+  const key=sha(Buffer.from(JSON.stringify(pins))).slice(0,24);
+  const upgradeKey=sha(Buffer.from(JSON.stringify([...pins,baselinePin]))).slice(0,24);
+  return {browser:join(root,"bim-browser-"+key+".json"),speed:join(root,"bim-speed-"+key+".json"),upgrade:join(root,"bim-upgrade-"+upgradeKey+".json"),
+    review:join(root,"bim-pending-review-"+upgradeKey+".json")};
+}
+
+/** 🗂️ Allocates an owned upgrade proof folder and keeps browser work directly under generated. */
+export async function createBimUpgradeProofLocationV1(root:string){
+  const folder=await mkdtemp(join(root,"q-"));
+  return {work:root,proof:join(folder,proofName("upgrade"))};
 }
 
 /** 📋 Resumes browser, speed and upgrade evidence and returns the pending visual checklist. */
 export async function runBimCandidateEvidenceV1<Visual>(request:Request,ports:Ports<Visual>){
   const paths=bimEvidenceCheckpointPathsV1(request);
-  const {root,buildPin,candidatePin,suitePin,signal}=request,identity={buildPin,candidatePin,suitePin};
+  const {root,buildPin,candidatePin,suitePin,baselinePin,signal}=request,identity={buildPin,candidatePin,suitePin};
   signal.throwIfAborted();
   const snapshots=await Promise.all(phases.map(phase=>ports.read(paths[phase])));
   const missing=snapshots.indexOf(undefined);
@@ -48,12 +58,13 @@ export async function runBimCandidateEvidenceV1<Visual>(request:Request,ports:Po
   for(const [index,phase] of phases.entries()){
     signal.throwIfAborted();
     const snapshot=snapshots[index],record:Marker|undefined=snapshot===undefined?undefined:decode(snapshot);
+    const baseline=phase==="upgrade"?baselinePin:undefined;
     if(snapshot!==undefined)assert.ok(record&&typeof record==="object"&&typeof record.path==="string"&&typeof record.pin==="string"&&
-      record.phase===phase&&record.buildPin===buildPin&&record.candidatePin===candidatePin&&record.suitePin===suitePin&&
+      record.phase===phase&&record.buildPin===buildPin&&record.candidatePin===candidatePin&&record.suitePin===suitePin&&record.baselinePin===baseline&&
       digest.test(record.pin),"BIM evidence checkpoint identifies a different release");
     const path=record?.path??await ports.produce(phase,pointers.get("browser"));
     assert.ok(typeof path==="string"&&isAbsolute(path)&&resolve(path)===path&&contained(root,dirname(path))&&
-      basename(path)==="pages-"+phase+"-proof.json","Expected an owned "+phase+" proof");
+      basename(path)===proofName(phase),"Expected an owned "+phase+" proof");
     signal.throwIfAborted();
     const bytes=await ports.read(path);
     assert.ok(bytes,"BIM "+phase+" producer did not publish its proof");
@@ -62,7 +73,7 @@ export async function runBimCandidateEvidenceV1<Visual>(request:Request,ports:Po
     const validated=await ports.verify(phase,pointer,bytes);
     if(phase==="browser")visual=validated;
     signal.throwIfAborted();
-    if(!record)await ports.publish(paths[phase],{...identity,...pointer,phase});
+    if(!record)await ports.publish(paths[phase],{...identity,...pointer,phase,...(baseline?{baselinePin:baseline}:{})});
     pointers.set(phase,pointer);
   }
   assert.ok(visual!==undefined,"The BIM browser proof lacks its verified visual checklist");
@@ -145,26 +156,26 @@ async function main(args:string[]){
     const archived=await readBimReleaseEvidenceFileV1(join(committed,"release.json"),signal);
     assert.ok(archived&&sha(archived)===historical.cohorts[0]?.oldReleaseSha256,"Committed Pages cohort differs from its reviewed descriptor");
     const expected={candidateSha256:candidatePin,releaseSha256,sourceCut,componentSha256,provenanceSha256,suiteSha256:suite.digest};
-    const result=await runBimCandidateEvidenceV1({root,buildPin:build.pin,candidatePin,suitePin:suite.digest,signal},{
+    const request={root,buildPin:build.pin,candidatePin,suitePin:suite.digest,baselinePin:historical.baselinePin,signal};
+    const result=await runBimCandidateEvidenceV1(request,{
       read:path=>readBimReleaseEvidenceFileV1(path,signal),
       async publish(path,receipt){await publishBimCandidateReceiptV1(path,receipt,signal);},
       async produce(phase,browser){
         if(phase==="browser"){
           const folder=await runChild("bim-acceptance-runner.mjs",artifacts.browserArgs,signal,true);
           assert.ok(folder,"Full browser acceptance returned no evidence folder");
-          return join(folder,"pages-browser-proof.json");
+          return join(folder,proofName(phase));
         }
         assert.ok(browser,"Expected the verified full browser proof");
-        const out=join(root,"bim-"+phase+"-"+randomBytes(8).toString("hex"));
-        const proof=join(out,"pages-"+phase+"-proof.json");
         if(phase==="speed"){
+          const out=join(root,"bim-speed-"+randomBytes(8).toString("hex"));
           await runChild("bim-speed-run.ts",["--candidate",candidate,"--browser-proof",browser.path,"--browser-proof-pin",browser.pin,
             "--out",out,"--source-origin",sourceOrigin,"--guarded-build",build.path,"--guarded-build-sha256",build.pin],signal);
-        }else{
-          await mkdir(out);
-          await runChild("site/upgrade-proof-run.mjs",[committed,historical.checkout,candidate,join(out,"cohorts"),proof,
-            historical.baseline,historical.baselinePin,candidatePin,browser.path,browser.pin,sourceOrigin,build.path,build.pin],signal);
+          return join(out,proofName(phase));
         }
+        const {work,proof}=await createBimUpgradeProofLocationV1(root);
+        await runChild("site/upgrade-proof-run.mjs",[committed,historical.checkout,candidate,work,proof,
+          historical.baseline,historical.baselinePin,candidatePin,browser.path,browser.pin,sourceOrigin,build.path,build.pin],signal);
         return proof;
       },
       async verify(phase,source,bytes){
@@ -180,8 +191,7 @@ async function main(args:string[]){
     const review={schema:"semio.bim.pages-pending-review/v1",candidate,candidatePin,build,sourcePin,mountedDxf,
       baseline:historical.baseline,baselinePin:historical.baselinePin,checkout:historical.checkout,
       browser:result.browser,speed:result.speed,upgrade:result.upgrade};
-    const key=sha(Buffer.from(JSON.stringify([build.pin,candidatePin,suite.digest]))).slice(0,24);
-    const reviewPath=join(root,"bim-pending-review-"+key+".json");
+    const {review:reviewPath}=bimEvidenceCheckpointPathsV1(request);
     const previous=await readBimReleaseEvidenceFileV1(reviewPath,signal);
     const expectedReview=Buffer.from(JSON.stringify(review,null,2)+"\n");
     if(previous)assert.deepEqual(previous,expectedReview,"The pending visual review has different evidence");

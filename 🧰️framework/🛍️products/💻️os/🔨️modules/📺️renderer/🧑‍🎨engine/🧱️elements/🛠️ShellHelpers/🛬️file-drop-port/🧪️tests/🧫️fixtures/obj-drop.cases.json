@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "name": "selected nested material graph",
+      "files": [
+        "folder/mesh.obj",
+        "folder/materials/surface.mtl",
+        "folder/materials/diffuse.png"
+      ],
+      "log": [
+        {
+          "import": [
+            "folder/mesh.obj",
+            "folder/materials/surface.mtl",
+            "folder/materials/diffuse.png"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "companion ahead of primary",
+      "files": [
+        "surface.mtl",
+        "model.obj",
+        "texture.jpg"
+      ],
+      "log": [
+        {
+          "import": [
+            "model.obj",
+            "surface.mtl",
+            "texture.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unclaimed folder file is reported",
+      "files": [
+        "folder/mesh.obj",
+        "folder/surface.mtl",
+        "folder/notes.txt"
+      ],
+      "log": [
+        {
+          "import": [
+            "folder/mesh.obj",
+            "folder/surface.mtl"
+          ]
+        },
+        {
+          "report": {
+            "documents": 0,
+            "files": 1
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Ajv from "ajv";
 import fixture from "./🧫️fixtures/🖼️canvas.json";
 import { Mode } from "@semio-tech/ui-react";
+import { createWindowMountRegistryV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/mount.ts";
 import { useCanvas } from "../../🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx";
 import { panelJsonFromState, parsePanelState } from "../../🧱️elements/🛠️ShellHelpers/📌️panel/🟦️.ts";
 import type { ReactNode } from "react";
@@ -41,12 +42,14 @@ function setup(count = 1) {
     return true;
   });
   const noteShellCommand = vi.fn(async () => { trace.push("note"); });
+  const mountedWindowOwnersRef = createWindowMountRegistryV1();
+  mountedWindowOwnersRef.reconcile(new Set(kinds.map(kind => "guest::" + kind.id)));
   const options = {
     hostMode: true, notFoundPath: null, primaryPluginId: "host", pluginSupervisorById: {}, error: null, sessionFault: null,
     session: sessionRef.current, sessionRef, initialExampleReady: true, uiTerminology: {}, hostAppId: "host", panel, uiLocale: "en",
     appLabelsOverlay: { modeLabels: {}, windowKindLabels: {} }, openSpaceIdRef: { current: null }, loadedPlugins: [{ handle: { pluginId: "stdio", destroyApp }, manifest: { apps: [{ id: "txt", windowKinds: kinds, defaultLayout: {} }] } }],
     effectiveModeLayout: layout, effectiveModeLayoutRef: { current: layout }, modeWindows: [], activeWindowId: "guest::w0",
-    localCatalog: { documents: [] }, shellStateRef: { current: { sync: { syncStatusByDocumentId: {} } } }, currentDocumentRuntimeKey: null, openKeptFile: vi.fn(async () => {}),
+    localCatalog: { documents: [] }, shellState: { sync: { syncStatusByDocumentId: {} } }, mountedWindowOwnersRef, currentDocumentRuntimeKey: null, openKeptFile: vi.fn(async () => {}),
     admitProgramRetirementRef: { current: admit }, requestCloseDocument, openDocumentSessionsRef: { current: new Map([["doc", { session: { pluginId: "stdio", app: { id: "txt" }, instanceId: 7 } }]]) },
     updateSpacePanelFrom, noteShellCommand, world3dWindowViewRegistry: { retireOwner: vi.fn(), retireWindow: vi.fn() },
     writeUtilityRegister: vi.fn(), dispatch: vi.fn(), extraWindowInstancesRef: { current: [] },

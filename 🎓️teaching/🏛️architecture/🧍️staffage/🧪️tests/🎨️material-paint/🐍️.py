@@ -86,6 +86,21 @@ def fills(ctx):
     return Outcome(out)
 
 
+def width_tone(ctx):
+    widths, fill = DATA["widths"], {m["id"]: m for m in DATA["materials"]}
+    out = []
+    for theme in ("light", "dark"):
+        rows = []
+        for b in widths["boxes"]:
+            shape = box(b["x"] * K, b["y"] * K, (b["x"] + b["w"]) * K, (b["y"] + b["h"]) * K)
+            pens = 2 * shape.area / shape.length / widths["penMm"]
+            share = max(0.0, (pens - widths["narrowPens"]) / (widths["inkedPens"] - widths["narrowPens"]))
+            tinted = mix(themed(theme, fill[b["material"]]["colour"]), INK[theme], widths["narrowInk"])
+            rows.append({"id": b["id"], "colour": INK[theme] if share >= 1 else mix(tinted, INK[theme], float(share)), "widthMm": widths["penMm"]})
+        out.append(rows)
+    return Outcome(out)
+
+
 def axonometric_seam(ctx):
     a = DATA["axonometric"]
     azimuth, elevation = np.radians(45.0), np.arctan(1 / np.sqrt(2))
@@ -112,4 +127,4 @@ def validation(ctx):
 
 
 def adapter() -> Adapter:
-    return Adapter("python").oracle("palette", palette).oracle("surfaces", surfaces).oracle("fills", fills).oracle("axonometric-seam", axonometric_seam).oracle("validation", validation)
+    return Adapter("python").oracle("palette", palette).oracle("surfaces", surfaces).oracle("fills", fills).oracle("width-tone", width_tone).oracle("axonometric-seam", axonometric_seam).oracle("validation", validation)

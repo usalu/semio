@@ -393,6 +393,16 @@
     "ifc4-column-decimal-browser.test.ts",
     "ifc4-preview-length-browser.test.ts",
     "ifc4-rail-inch-independent.test.ts",
-    "ifc4-rail-inch-browser.test.ts"
+    "ifc4-rail-inch-browser.test.ts",
+    "ifc4-rail-foot-independent.test.ts",
+    "ifc4-rail-depth-stale-property-browser.test.ts",
+    "ifc4-column-qto-independent.test.ts",
+    "ifc4-column-qto-browser.test.ts",
+    "ifc4-column-qto-mixed-text-browser.test.ts",
+    "ifc4-column-qto-successive-worker.test.ts",
+    "ifc-measure-keyboard-browser.test.ts",
+    "ifc4-inch-measurement-browser.test.ts",
+    "ifc-depth-isolation-guidance-browser.test.ts",
+    "ifc-depth-hidden-guidance-browser.test.ts"
   ]
 }

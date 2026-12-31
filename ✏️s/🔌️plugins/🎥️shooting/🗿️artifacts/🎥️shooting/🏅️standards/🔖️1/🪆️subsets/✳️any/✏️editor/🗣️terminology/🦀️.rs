@@ -76,6 +76,7 @@ semio_ui_locale::app_labels! {
         shot_source_selection: native_en "Choose models for this shot", native_de "Modelle für diese Aufnahme wählen", reuse_en "Choose models for this shot", reuse_de "Modelle für diese Aufnahme wählen";
         shot_source_include: native_en "Include in drawing", native_de "In Zeichnung aufnehmen", reuse_en "Include in drawing", reuse_de "In Zeichnung aufnehmen";
         shot_source_order: native_en "Drawing order", native_de "Zeichnungsreihenfolge", reuse_en "Drawing order", reuse_de "Zeichnungsreihenfolge";
+        shot_source_reset_opacity: native_en "Reset face opacity", native_de "Flächendeckkraft zurücksetzen", reuse_en "Reset face opacity", reuse_de "Flächendeckkraft zurücksetzen";
         shot_source_role: native_en "Contribution", native_de "Funktion", reuse_en "Contribution", reuse_de "Funktion";
         shot_source_subject: native_en "Model", native_de "Modell", reuse_en "Model", reuse_de "Modell";
         shot_source_cutter: native_en "Cutter", native_de "Schneidkörper", reuse_en "Cutter", reuse_de "Schneidkörper";
@@ -176,6 +177,12 @@ semio_ui_locale::app_labels! {
         view_perspective: native_en "Perspective", native_de "Perspektive", reuse_en "Perspective", reuse_de "Perspektive";
         use_current_view: native_en "Use current view", native_de "Aktuelle Ansicht übernehmen", reuse_en "Use current view", reuse_de "Aktuelle Ansicht übernehmen";
         view_through_shot: native_en "View through shot", native_de "Durch Aufnahme blicken", reuse_en "View through shot", reuse_de "Durch Aufnahme blicken";
+        asset_position_x: native_en "Position X", native_de "Position X", reuse_en "Position X", reuse_de "Position X";
+        asset_position_y: native_en "Position Y", native_de "Position Y", reuse_en "Position Y", reuse_de "Position Y";
+        asset_position_z: native_en "Position Z", native_de "Position Z", reuse_en "Position Z", reuse_de "Position Z";
+        asset_scale_x: native_en "Scale X", native_de "Skalierung X", reuse_en "Scale X", reuse_de "Skalierung X";
+        asset_scale_y: native_en "Scale Y", native_de "Skalierung Y", reuse_en "Scale Y", reuse_de "Skalierung Y";
+        asset_scale_z: native_en "Scale Z", native_de "Skalierung Z", reuse_en "Scale Z", reuse_de "Skalierung Z";
         asset_name: native_en "Asset name", native_de "Objektname", reuse_en "Asset name", reuse_de "Objektname";
         replace_model: native_en "Replace model…", native_de "Modell ersetzen …", reuse_en "Replace model…", reuse_de "Modell ersetzen …";
         model_unsupported: native_en "\"{name}\" is not a model this app reads. Use GLB, glTF, OBJ, STL or PLY.", native_de "„{name}“ ist kein Modell, das diese App liest. Verwenden Sie GLB, glTF, OBJ, STL oder PLY.", reuse_en "\"{name}\" is not a model this app reads. Use GLB, glTF, OBJ, STL or PLY.", reuse_de "„{name}“ ist kein Modell, das diese App liest. Verwenden Sie GLB, glTF, OBJ, STL oder PLY.";

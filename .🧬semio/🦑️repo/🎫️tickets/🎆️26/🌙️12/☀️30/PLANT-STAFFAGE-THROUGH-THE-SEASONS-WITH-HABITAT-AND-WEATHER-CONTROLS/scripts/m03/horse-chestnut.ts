@@ -15,7 +15,7 @@ import { strewn } from "../r4/crown.ts";
 import { withStyles } from "../f01/lib.ts";
 import { meshes, woodOf } from "../r8/asset.ts";
 import { dealtTo } from "../r8/crown.ts";
-import { candle, flowering, OWN } from "../r9b/chestnut.ts";
+import { candle, dealt } from "../r9b/chestnut.ts";
 import { paced } from "../r9b/course.ts";
 import { faceSites } from "../f03/lib.ts";
 import { readTubes, spindles, swatchTable } from "./lib.ts";
@@ -47,7 +47,7 @@ const fallen = { material: "chestnut-litter", tone: 0.5 };
 const snowy = { material: "chestnut-snow", tone: 0.96 };
 
 const ending = (s: Scale): Site[] => tips(plant, twigs[s]);
-const candles = (s: 50 | 100) => meshes(plant, { ...white, prefix: "spire" }, flowering(plant, own[s], s).slice(OWN[s]).map((site) => candle(site, s)));
+const candles = (s: 50 | 100) => meshes(plant, { ...white, prefix: "spire" }, dealt(plant, own[s], s).later.map((site) => candle(site, s)));
 const candleSites = (s: Scale, count: number): Site[] => take(ending(s), count, "chance", { least: 0.3, seed: "candle" });
 const pairs = (s: Scale, everyM: number): Site[] => nodes(plant, twigs[s], { everyM, phyllotaxis: "opposite", angleDeg: 50, lastM: 0.7, from: 0.3, to: 0.9 }).filter((site) => site.key.endsWith(".0"));
 const youngHand = outline({ kind: "palmate", lengthM: 0.66, widthM: 0.66, lobes: 7, depth: 0.9, stalk: 0.22 });

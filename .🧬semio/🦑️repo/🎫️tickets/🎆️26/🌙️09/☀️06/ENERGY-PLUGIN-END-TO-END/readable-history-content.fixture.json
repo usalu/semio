@@ -2,5 +2,85 @@
   "case": "operation-binary-contains-id-like-text",
   "text": "edit-095baeb893b7bf53#65536",
   "forwardOperations": 1,
-  "expectedBeyond": false
+  "expectedBeyond": false,
+  "bounds": [
+    {
+      "forward": 65536,
+      "inverse": 0,
+      "refused": false
+    },
+    {
+      "forward": 65537,
+      "inverse": 0,
+      "refused": true
+    },
+    {
+      "forward": 1,
+      "inverse": 65536,
+      "refused": false
+    },
+    {
+      "forward": 1,
+      "inverse": 65537,
+      "refused": true
+    }
+  ],
+  "memberCases": [
+    {
+      "lane": "member pack text",
+      "refused": false
+    },
+    {
+      "lane": "member operation text",
+      "refused": false
+    },
+    {
+      "lane": "second member over limit",
+      "refused": true
+    },
+    {
+      "lane": "unrecognized member fallback",
+      "refused": true
+    }
+  ],
+  "compressedCases": [
+    {
+      "lane": "readable stored-block edit",
+      "refused": false
+    },
+    {
+      "lane": "compressed oversized edit",
+      "refused": true
+    },
+    {
+      "lane": "compressed declared-size mismatch",
+      "refused": true
+    },
+    {
+      "lane": "compressed oversized member",
+      "refused": true
+    },
+    {
+      "lane": "compressed frame checksum mismatch",
+      "refused": true
+    }
+  ],
+  "dictionaryCases": [
+    {
+      "lane": "dictionary text",
+      "refused": false
+    },
+    {
+      "lane": "truncated dictionary",
+      "refused": true
+    },
+    {
+      "lane": "wrong dictionary base",
+      "refused": true
+    },
+    {
+      "lane": "oversized edit after dictionary",
+      "refused": true
+    }
+  ]
 }

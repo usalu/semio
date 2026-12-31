@@ -238,7 +238,10 @@ export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell,
   );
   const expandedCommandIdRef = useRef(expandedCommandId);
   expandedCommandIdRef.current = expandedCommandId;
-  useEffect(() => (expandedCommandId ? revealCommandFormV1(document) : undefined), [expandedCommandId]);
+  useEffect(() => {
+    const root = scope.rootRef.current;
+    return expandedCommandId && root ? revealCommandFormV1(root, expandedCommandId) : undefined;
+  }, [expandedCommandId, scope.rootRef]);
   const commandStagedArgsByCommandIdRef = useRef(commandStagedArgsByCommandId);
   commandStagedArgsByCommandIdRef.current = commandStagedArgsByCommandId;
   const pendingDocumentOpeningPublicationRef = useRef<Readonly<{ receipt: DocumentOpeningReceiptV1; plugin: PluginWasmHandle; session: ActiveSession }> | null>(null);

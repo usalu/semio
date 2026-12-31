@@ -1,0 +1,41 @@
+{
+ "log": "   Compiling base v0.1.0 (/s/f/w/0/t/base)\n{\"reason\":\"compiler-artifact\",\"package_id\":\"path+file:///s/f/w/0/t/base#base@0.1.0\"}\nerror[E0308]: mismatched types\n --> a/p/../part.rs:4:5\n  |\nerror: cannot find macro `x` in this scope\n  --> /s/.cache/f/w/0/t/w/b/src/lib.rs:2:1\n\nerror: could not compile `alpha` (lib) due to 1 previous error\nerror: could not compile `beta` (lib) due to 1 previous error\n",
+ "exitCode": 101,
+ "workspace": "w",
+ "crates": [
+  {
+   "name": "alpha",
+   "roots": [
+    "w/a/p",
+    "w/a"
+   ]
+  },
+  {
+   "name": "beta",
+   "roots": [
+    "w/b"
+   ]
+  }
+ ],
+ "row": {
+  "kind": "cargo",
+  "exitCode": 101,
+  "errors": {
+   "alpha": {
+    "code": "E0308",
+    "message": "mismatched types",
+    "file": "a/part.rs",
+    "line": 4
+   },
+   "beta": {
+    "message": "cannot find macro `x` in this scope",
+    "file": "b/src/lib.rs",
+    "line": 2
+   }
+  },
+  "built": [
+   "base"
+  ]
+ }
+}
+

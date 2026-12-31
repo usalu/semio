@@ -161,7 +161,7 @@ fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &confi
     let mut records = records(drawing, utility, labels);
     let mut lit = drawing.map(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&drawing.lines, selection, Medium::Screen)).unwrap_or_default();
     if !selection.is_empty() {
-        lit.extend(unlined_lines(snapshot, inference, config).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&lines, selection, Medium::Screen)).unwrap_or_default());
+        lit.extend(unlined_lines(snapshot, inference, config, selection).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&lines, selection, Medium::Screen)).unwrap_or_default());
     }
     let lane = |marks: &[DslValue]| (!marks.is_empty()).then(|| semio_framework_pack_json::to_json_string(&marks.to_vec()));
     let mut over = lane(&[lit.as_slice(), overlay].concat());
@@ -180,10 +180,10 @@ fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &confi
 }
 
 /// 🫥️ The openings and rooms the window can pick although the drawing has no shape of them, as linework to highlight.
-fn unlined_lines(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig) -> Option<semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework> {
+fn unlined_lines(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, elements: &[String]) -> Option<semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework> {
     let view = active_view(snapshot, config)?;
     let drawing = &inference.view_linework.get(&view)?.lines;
-    let unlined = pick::unlined(snapshot, inference, &view, drawing);
+    let unlined = pick::unlined_for(snapshot, inference, &view, drawing, elements);
     let visible = lets_show(snapshot, config);
     let regions = unlined.holes.into_iter().map(|hole| hole.region).chain(unlined.rooms).filter(|region| visible(&region.element)).collect();
     Some(semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework { storey: String::new(), cut_height: 0.0, cut_elevation: drawing.cut_elevation, regions, polylines: Vec::new(), texts: Vec::new(), bounds: drawing.bounds })
@@ -225,7 +225,7 @@ pub fn hover_records(snapshot: &ModelSnapshot, inference: &ModelInference, confi
     let visible = lets_show(snapshot, config);
     let hover: Vec<String> = hover.iter().filter(|id| visible(id)).cloned().collect();
     let mut marks = semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&drawing.lines, selection, &hover, Medium::Screen);
-    marks.extend(unlined_lines(snapshot, inference, config).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&lines, selection, &hover, Medium::Screen)).unwrap_or_default());
+    marks.extend(unlined_lines(snapshot, inference, config, &hover).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&lines, selection, &hover, Medium::Screen)).unwrap_or_default());
     marks
 }
 //#endregion 🔖️Render

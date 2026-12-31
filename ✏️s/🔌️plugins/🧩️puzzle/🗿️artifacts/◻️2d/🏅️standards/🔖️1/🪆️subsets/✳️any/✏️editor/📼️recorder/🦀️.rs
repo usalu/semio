@@ -11,6 +11,7 @@ use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::kind_cata
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::new_node_id;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::patched_field_value;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::puzzle2d_next_node_label;
+use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::{puzzle2d_node_kind_definition, puzzle2d_node_kind_field};
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::puzzle2d_placed_handles;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::set_member;
 use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::unique_edge_id;
@@ -155,16 +156,21 @@ impl Puzzle2dRecorder {
     /// ➕️ Records a node of `kind` at the position `args` names, labelled with the next free name of its kind.
     pub fn add_node(&mut self, kind: Option<&str>, args: Option<&Value>) -> Option<String> {
         let node_kind = kind.unwrap_or("node");
-        let label = puzzle2d_next_node_label(board_snapshot_nodes(self.value()), self.value(), node_kind);
-        let id = unique_node_id(self.value(), new_node_id("node"));
-        let kind = kind_catalog_entries(self.value(), "nodes").and_then(|rows| {
-            rows.iter().find(|row| row.get("id").and_then(Value::as_str) == Some(node_kind))
-        });
-        let presentation = kind.and_then(|row| row.get("presentation"));
-        let field = |key| args.and_then(|value| value.get(key)).or_else(|| presentation.and_then(|value| value.get(key)));
+        let snapshot = self.value();
+        let template = puzzle2d_node_kind_definition(snapshot, node_kind);
+        if kind.is_some() && template.is_none()
+            && ["handles", "wires", "edges"].iter().any(|slice| {
+                kind_catalog_entries(snapshot, slice).is_some_and(|rows| rows.iter().any(|row| row.get("id").and_then(Value::as_str) == Some(node_kind)))
+            })
+        {
+            return None;
+        }
+        let label = puzzle2d_next_node_label(board_snapshot_nodes(snapshot), snapshot, node_kind);
+        let id = unique_node_id(snapshot, new_node_id("node"));
+        let field = |key| args.and_then(|value| value.get(key)).or_else(|| template.as_deref().and_then(|row| puzzle2d_node_kind_field(row, key)));
         let number = |key, fallback| field(key).and_then(Value::as_f64).unwrap_or(fallback);
         let shape = field("shape").and_then(Value::as_str).unwrap_or("circle");
-        let handles: Vec<Value> = kind.and_then(|row| row.get("handles")).and_then(Value::as_array).into_iter().flatten().enumerate().map(|(index, template)| {
+        let handles: Vec<Value> = template.as_deref().and_then(|row| puzzle2d_node_kind_field(row, "handles")).and_then(Value::as_array).into_iter().flatten().enumerate().map(|(index, template)| {
             let mut handle = json!({ "id": format!("{id}:v{index}"), "angle": template.get("angle").and_then(Value::as_f64).unwrap_or(0.0) });
             for key in ["handleKind", "radius"] {
                 if let Some(value) = template.get(key) {

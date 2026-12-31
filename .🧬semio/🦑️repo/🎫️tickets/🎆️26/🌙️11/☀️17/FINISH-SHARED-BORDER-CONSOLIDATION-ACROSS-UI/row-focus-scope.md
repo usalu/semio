@@ -1,0 +1,5 @@
+# Scoped row-control keyboard focus
+
+F2 previously resolved a stable row key across document, so another editor or shell with the same key could win. Keyboard capture now records the actual row and its active dock window; shell-panel rows remain windowless. Dispatch verifies the captured window mount, confines lookup to that shell and active dock body, and refuses detached or moved row origins without falling through to a duplicate. Explicit windowless actions remain shell-scoped.
+
+Language-agnostic scope vectors exercise duplicate rows, window selection, retired and remounted owners, closed/inactive windows and global focus. A mounted React Mode test uses the real dock DOM with duplicate row keys; jsdom provides the independent focus model. The focused Bun/jsdom suite passed 28 tests and 56 assertions; the ticket-local TypeScript helper checked six changed sources with zero diagnostics. The test invokes the row handler with captured ownership; it does not boot the complete OS shell or dispatch through a real browser keyboard listener.

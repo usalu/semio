@@ -1,3 +1,4 @@
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 // #region 🧲️Header
 /** 📁️ The device's remembered folder bindings — `os.config.local-folders`, an event-sourced, persisted local-only config
  * facet kept in this shell's own storage (never shared, never in a URL) — and the accessible offer to reconnect one. When a
@@ -132,7 +133,7 @@ export function localFolderBootRestoresV1(dataDir: string | undefined, bindings:
 /** ⛔️ Why a static site must not autosave to a folder: its documents belong to the browser library, and a folder there is a store nobody lists. `null` where autosave may run. */
 export function folderAutosaveRefusalV1(staticSite: boolean, browserLibrary: boolean, locale: string): string | null {
   if (!staticSite || browserLibrary) return null;
-  return locale.startsWith("de") ? "Diese Seite wurde ohne Dokumentbibliothek gebaut und kann nicht speichern. Exportiere das Dokument, um es zu behalten." : "This page was built without the document library and cannot save. Export the document to keep it.";
+  return localizedLabelTextV1({ en: "This page was built without the document library and cannot save. Export the document to keep it.", de: "Diese Seite wurde ohne Dokumentbibliothek gebaut und kann nicht speichern. Exportiere das Dokument, um es zu behalten." }, locale);
 }
 
 /** 🚦️ Whether a program's identity may be read, which is what attaches its stored copy: not while its boot example still loads. @see ./🧪️tests/💾️autosave/autosave.test.ts */

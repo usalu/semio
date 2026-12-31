@@ -1,6 +1,8 @@
 {
   "group": "gaps-views",
   "checks": [
+    "plan-outline-keyboard",
+    "section-outline-keyboard",
     "sheet-displayed-ceiling-plan",
     "outliner-open-view",
     "beam-curtain-handles",
@@ -10,6 +12,8 @@
     "argument-pickers",
     "section-pick",
     "sheet-pick-hint",
+    "plan-outline-keyboard-de",
+    "section-outline-keyboard-de",
     "snap-toggles-de",
     "sheet-pick-hint-de"
   ],

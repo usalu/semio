@@ -1,0 +1,5 @@
+# Primary pane utility audit
+
+No additional utility-register ownership defect was reproduced in this pass. Primary panes keep separate registers and generations; utility actions validate the mounted pane and declared utility; controls carry pane mount identities; retirement clears the utility, generation and request revision, and later admission seeds a new register. Dock painting derives the utility bar for each pane rather than using the focused pane as a shared register.
+
+The eight-event portable trace covers two panes, a cleared selection, focus changes, independent selection, retirement and re-admission. It runs the extracted production admission and activation methods and compares every register and generation snapshot with SQLite. The retirement step models the two utility-map removals from the native retirement function; it is not an end-to-end dock or renderer test. Native integration tests for these paths remain in the coordinated build queue. See primary-pane-utility-trace.json and primary-pane-utility-trace.py.

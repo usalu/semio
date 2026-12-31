@@ -63,6 +63,7 @@ async fn sample_log() -> HistoryLog {
                     origin: protocol::mutation::MutationOrigin::Contributed { plugin_id: "flow".to_string(), mutation_id: protocol::ids::SchemaId("widget.doc#recolor".to_string()), payload_hash: protocol::ids::PayloadHash([3u8; 32]) },
                     messages: Vec::new(),
                     transaction: Some(protocol::mutation::TransactionRef { id: "tx-0123456789abcdef".to_string(), tool: "s.puzzle.2d#select".to_string() }),
+                    references: None,
                 }].into()), lane: None,
             },
         ].into_iter().collect(),

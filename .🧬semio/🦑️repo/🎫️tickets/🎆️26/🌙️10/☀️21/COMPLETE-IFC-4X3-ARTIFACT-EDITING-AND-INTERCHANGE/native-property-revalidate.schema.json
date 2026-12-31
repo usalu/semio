@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "product",
+    "relation",
+    "set",
+    "property",
+    "raw",
+    "type",
+    "unitHash",
+    "ownershipHash",
+    "revision",
+    "eligible"
+  ],
+  "properties": {
+    "product": {
+      "$ref": "#/definitions/id"
+    },
+    "relation": {
+      "$ref": "#/definitions/id"
+    },
+    "set": {
+      "$ref": "#/definitions/id"
+    },
+    "property": {
+      "$ref": "#/definitions/id"
+    },
+    "raw": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "unitHash": {
+      "$ref": "#/definitions/hash"
+    },
+    "ownershipHash": {
+      "$ref": "#/definitions/hash"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "eligible": {
+      "const": true
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

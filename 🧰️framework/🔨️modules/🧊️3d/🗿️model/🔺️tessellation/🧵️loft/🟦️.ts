@@ -1,6 +1,7 @@
 /** 🧵️ Loft through superelliptic sections `|x/rx|^n + |y/ry|^n = 1` with smooth normals from the surface grid and flat fan caps.
  * A section with `rotation` lies in the x, y plane of that rotation (absolute); a section without `rotation` lies perpendicular to the path tangent at its `at` (central difference of the neighbouring sections, one-sided at the ends),
  * its x axis being the node X axis projected perpendicular to the tangent (fallback Z) and y = tangent x x, the frame of {@link revolveFrame} that also orients `lateralScale`.
+ * A loft of round sections (`rx = ry`, exponent 2, no `rotation`) is the same body however its rings are turned: only its first frame comes from that projection and every further one is the previous frame parallel-transported onto the new tangent, so no ring turns against its neighbour and a bent tube keeps its full section.
  * Orientation: the rows advance along the path in section order and every ring runs counter-clockwise about the local tangent, whatever the order of the sections, the bends of the path and the handedness of a section `rotation` (a rotation whose z axis opposes the tangent mirrors only the ring parameterisation), so the triangles are always counter-clockwise seen from outside and the signed volume of a closed loft is positive; an end cap faces away along the end tangent. Caps off give an open tube whose normals still face outward.
  * @see ../🌀️revolved/🟦️.ts */
 import type { LoftSolid, Operation, Quality } from "../../🧬️schema/🟦️.ts";
@@ -13,6 +14,16 @@ import * as portable from "../../🧮️math/🎯️portable/🟦️.ts";
 
 const signedPower = (x: number, e: number): number => Math.sign(x) * portable.pow(Math.abs(x), e);
 
+/** 🪈️ Whether a loft is a round tube: every section a circle that states no `rotation`, so how its rings are turned does not change its surface. */
+export const roundLoft = (sections: LoftSolid["sections"]): boolean => sections.every((s) => s.rotation === undefined && (s.exponent ?? 2) === 2 && Math.abs(s.rx - s.ry) <= 1e-9 * s.rx);
+
+/** 🎒️ The unit vector `x`, perpendicular to the unit tangent `from`, carried by the smallest rotation that takes `from` onto the unit tangent `to`; kept perpendicular where the path turns right back. */
+function transported(x: V3, from: V3, to: V3): V3 {
+  const axis = cross(from, to), cosine = dot(from, to);
+  const turned = cosine > -1 + 1e-9 ? add(add(mul(x, cosine), cross(axis, x)), mul(axis, dot(axis, x) / (1 + cosine))) : x;
+  return normalize(sub(turned, mul(to, dot(turned, to))), revolveFrame(to).e1);
+}
+
 /** 🧭️ The frames of the loft sections: `tangents[i]` is the path direction at section i (central difference of the neighbours, one-sided at the ends, the overall travel or +Z when the path stands still), `frames[i]` the right-handed section frame (x, y in the section plane, z their cross product) and `turn[i]` the sign (+1 or -1) by which the ring angle must be multiplied so that every ring runs counter-clockwise about its own tangent, whatever the handedness of the section's `rotation` and the direction of the path. */
 export function loftFrames(sections: LoftSolid["sections"]): { tangents: V3[]; frames: { x: V3; y: V3; z: V3 }[]; turn: number[] } {
   const travel = sub(sections[sections.length - 1]!.at, sections[0]!.at);
@@ -20,7 +31,14 @@ export function loftFrames(sections: LoftSolid["sections"]): { tangents: V3[]; f
     const d = sub(sections[Math.min(sections.length - 1, i + 1)]!.at, sections[Math.max(0, i - 1)]!.at);
     return length(d) > 1e-12 ? normalize(d) : length(travel) > 1e-12 ? normalize(travel) : [0, 0, 1];
   });
+  const carried = roundLoft(sections);
+  let across = revolveFrame(tangents[0]!).e1;
   const frames = sections.map((s, i) => {
+    if (carried) {
+      const t = tangents[i]!;
+      if (i > 0) across = transported(across, tangents[i - 1]!, t);
+      return { x: across, y: cross(t, across), z: t };
+    }
     if (!s.rotation) {
       const { a, e1, e2 } = revolveFrame(tangents[i]!);
       return { x: e1, y: e2, z: a };

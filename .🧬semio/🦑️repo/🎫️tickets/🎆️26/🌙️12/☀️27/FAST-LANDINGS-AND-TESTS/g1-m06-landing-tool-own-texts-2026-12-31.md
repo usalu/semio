@@ -1,0 +1,38 @@
+# g1-m06 below 🚉️land, read from the machine itself on 31 December, 16:29 to 16:51: 413 files, 36 own texts no journal ever carried. Secured in ~/.local/share/semio/own-texts-secured/g1-m06/<sum>.
+
+- SECURED f80f1b0d other than live | 🔣️.json
+- SECURED e18bcd05 other than live | ⌨️command/🟦️.ts
+- SECURED b7c9e157 other than live | 📖️texts/🔣️.json
+- SECURED 6398b228 other than live | 🛎️claims/🟦️.ts
+- SECURED 2d2e41e8 other than live | 🧊️image/🔣️.json
+- SECURED ad669e96 other than live | 🧊️image/🟦️.ts
+- SECURED 7387bd34 other than live | 🧬️native/🟦️.ts
+- SECURED f0794f0d other than live | 🧭️flow/🟦️.ts
+- SECURED e3067545 other than live | 🩺️live-gaps/🟦️.ts
+- SECURED ba663489 other than live | 🎭️stage-run/🎰️pool/🟦️.ts
+- SECURED 19c64bfe other than live | 🎭️stage-run/📖️texts/🔣️.json
+- SECURED c54b6723 other than live | 🎭️stage-run/🔒️lock/🟦️.ts
+- SECURED bb06fcad NEW FILE | 🎭️stage-run/🧪️tests/mirror-transition.fixture.json
+- SECURED d5f56335 NEW FILE | 🎭️stage-run/🧪️tests/mirror-transition.test.ts
+- SECURED 421a422d other than live | 🎭️stage-run/🧬️schema/🔣️.json
+- SECURED c1668afb other than live | 🔬️gates/🦀️workspace/🟦️.ts
+- SECURED 2efff156 NEW FILE | 🛎️claims/🧪️tests/hold-discovery.fixture.json
+- SECURED e9fdb5b6 NEW FILE | 🛎️claims/🧪️tests/hold-discovery.test.ts
+- SECURED eca65682 NEW FILE | 🛎️claims/🧪️tests/🔣️warning-deadline.json
+- SECURED f18f4774 other than live | 🛎️claims/🧪️tests/🟦️.ts
+- SECURED 0c38becb other than live | 🧊️image/🧪️tests/🟦️.ts
+- SECURED b327064b other than live | 🧊️image/🧬️schema/🔣️.json
+- SECURED 3854d7de other than live | 🧪️tests/🗂️workspace-check/🟦️.ts
+- SECURED 14f49c5a NEW FILE | 🧪️tests/🧬️native/manifest-cache.fixture.json
+- SECURED 39a58969 NEW FILE | 🧪️tests/🧬️native/manifest-cache.test.ts
+- SECURED 0aba64a3 NEW FILE | 🧪️tests/🧬️native/startup.fixture.json
+- SECURED ac5d8dc3 NEW FILE | 🧪️tests/🧬️native/startup.test.ts
+- SECURED 435077d5 other than live | 🧪️tests/🧬️native/🟦️.ts
+- SECURED a3ede6f6 other than live | 🧪️tests/🩺️live-gaps/🐍️.py
+- SECURED 7f7f52f8 other than live | 🧪️tests/🩺️live-gaps/🔣️.json
+- SECURED b5a073f6 other than live | 🧪️tests/🩺️live-gaps/🟦️.ts
+- SECURED 68ae0667 other than live | 🧬️native/📖️texts/🔣️.json
+- SECURED ceaf1800 NEW FILE | 🎭️stage-run/🎰️pool/🧪️tests/holder-publication.json
+- SECURED f9481810 NEW FILE | 🎭️stage-run/🎰️pool/🧪️tests/holder-publication.test.ts
+- SECURED d6243649 NEW FILE | 🎭️stage-run/🔒️lock/🧪️tests/heartbeat.fixture.json
+- SECURED 6f6f7f9d NEW FILE | 🎭️stage-run/🔒️lock/🧪️tests/heartbeat.test.ts

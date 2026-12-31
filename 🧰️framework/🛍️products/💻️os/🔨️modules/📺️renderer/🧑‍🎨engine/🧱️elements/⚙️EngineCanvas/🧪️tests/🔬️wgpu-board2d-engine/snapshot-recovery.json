@@ -1,0 +1,45 @@
+{
+  "valid": {
+    "schema": "board.ports.directed.v1",
+    "nodes": [
+      {
+        "id": "first",
+        "x": 1,
+        "y": 2,
+        "shape": "circle",
+        "radius": 10,
+        "handles": []
+      }
+    ],
+    "edges": []
+  },
+  "invalid": {
+    "schema": "board.ports.directed.v1",
+    "nodes": [
+      {
+        "id": "bad",
+        "x": 1,
+        "y": 2,
+        "shape": "rectangle",
+        "width": 0,
+        "height": 10,
+        "handles": []
+      }
+    ],
+    "edges": []
+  },
+  "corrected": {
+    "schema": "board.ports.directed.v1",
+    "nodes": [
+      {
+        "id": "next",
+        "x": 3,
+        "y": 4,
+        "shape": "circle",
+        "radius": 10,
+        "handles": []
+      }
+    ],
+    "edges": []
+  }
+}

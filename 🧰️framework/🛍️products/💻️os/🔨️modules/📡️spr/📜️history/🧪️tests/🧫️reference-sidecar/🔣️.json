@@ -1,0 +1,30 @@
+{
+  "status": "implemented; validation pending",
+  "editPresenceBit": 2,
+  "alignment": "one sidecar immediately after each forward-operation metadata record when edit bit 2 is set; bit 4 must also be set",
+  "length": "unsigned varint: zero = absent, otherwise UTF-8 byte length plus one",
+  "cases": [
+    {
+      "name": "absent",
+      "references": null,
+      "bytes": "00"
+    },
+    {
+      "name": "present-empty",
+      "references": "",
+      "bytes": "01"
+    },
+    {
+      "name": "one-byte-tree",
+      "references": "0000000000000000000000000000000000000000000000000000000000000000:1b",
+      "bytes": "44303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303a3162"
+    }
+  ],
+  "reject": [
+    "noncanonical or overflowing varint",
+    "truncated body",
+    "invalid UTF-8",
+    "length exceeding reference bound",
+    "extra or missing per-operation sidecar"
+  ]
+}

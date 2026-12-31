@@ -1,0 +1,3 @@
+case,short_start,wrong_advance,step,cancel_pending,visible
+cancel,0,0,1,1,0
+complete,0,0,1,0,1

@@ -1,3 +1,4 @@
+import { pagesWindowSurface } from "./site/window-surface.mjs";
 import { describe, expect, it } from "bun:test";
 import vectors from "./bim-visible-frame-vectors.json";
 import fixture from "./bim-speed-fixture.vectors.json";
@@ -120,7 +121,7 @@ describe("bim editor speed", () => {
       MessageChannel: class { port1 = { onmessage: () => {}, close() {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()), close() {} }; },
       performance: { now: () => frame * 10 }, setTimeout: (callback: () => void, delay: number) => delay === 300 ? (queueMicrotask(callback), 0) : setTimeout(callback, delay),
     };
-    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
+    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue}, ${pagesWindowSurface})`)(...Object.values(stubs));
     const probe = stubs.globalThis.__bimSpeed;
     probe.arm("pointerup", ["sheet"], 40, false);
     release!({ timeStamp: 0 });
@@ -141,16 +142,22 @@ describe("bim editor speed", () => {
       MessageChannel: class { port1 = { onmessage: () => {}, close() {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()), close() {} }; },
       performance: { now: () => now },
     };
-    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
+    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue}, ${pagesWindowSurface})`)(...Object.values(stubs));
     expect(await stubs.globalThis.__bimSpeed.firstComplete("plan", false, opening.timeout)).toBe(opening.expected);
   });
   for (const vector of lifecycle.cases) it(`cleans up browser witnesses: ${vector.name}`, async () => {
-    let now = 0, pixel = 0, ports = 0, disconnects = 0, id = 0;
+    let now = 0, pixel = 0, ports = 0, disconnects = 0, id = 0, displayedSchedule = false;
     const events = new Map<string, (event: { timeStamp: number }) => void>();
     const timers = new Map<number, () => void>();
     const frames = new Map<number, () => void>();
     let mutate: (() => void) | undefined;
-    const surface = { getAttribute: () => "", querySelectorAll: () => [{ width: 1, height: 1 }] };
+    const world = "world" in vector && vector.world;
+    const canvas = { width: 1, height: 1, dataset: { worldGeometryVertices: "12", get worldGeometryRevision() { return "current" in vector && vector.current && pixel ? "2" : "1"; } } };
+    const surface = {
+      getAttribute: (name:string) => world && name === "data-world-geometry-revision" ? (pixel ? "2" : "1") : world && name === "data-meshes-json" ? (pixel && "empty" in vector && vector.empty ? "[]" : "[1]") : null,
+      querySelectorAll: (selector:string) => selector === "table thead th" ? [{ textContent: displayedSchedule ? "Quantity" : "Name" }] : [canvas],
+      querySelector: (selector:string) => selector === "canvas[data-world-geometry-drawn]" ? (world ? canvas : null) : selector === "progress" || displayedSchedule ? null : {},
+    };
     const context = { clearRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8Array([0, 0, 0, 255, pixel, 0, 0, 255]) }) };
     const stubs = {
       PerformanceObserver: class { observe() {} }, HTMLCanvasElement: class { getContext() {} },
@@ -173,11 +180,11 @@ describe("bim editor speed", () => {
       },
       performance: { now: () => now },
     };
-    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
+    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue}, ${pagesWindowSurface})`)(...Object.values(stubs));
     const probe = stubs.globalThis.__bimSpeed;
     const type = vector.kind === "preview" ? "pointermove" : "pointerup";
-    if (vector.kind === "schedule") probe.watchDom("sheet", vector.deadline);
-    else probe.arm(type, ["sheet"], vector.deadline, false);
+    if (vector.kind === "schedule") probe.watchSchedule("sheet", vector.deadline);
+    else probe.arm(type, ["sheet"], vector.deadline, world);
     if (vector.event !== null) {
       now = vector.event;
       const receive = events.get(type)!;
@@ -187,7 +194,7 @@ describe("bim editor speed", () => {
     }
     if (vector.frame !== null) {
       if ("mark" in vector && vector.mark) probe.marks.push({ name: "patch.install", start: now, duration: 1, surfaceId: vector.mark.surface, instanceId: vector.mark.instance });
-      if (vector.kind === "schedule") { mutate!(); await Promise.resolve(); }
+      if (vector.kind === "schedule") { displayedSchedule = !("result" in vector && vector.result === false); mutate!(); await Promise.resolve(); }
       now = vector.frame;
       pixel = 1;
       for (const render of [...frames.values()]) render();
@@ -229,10 +236,14 @@ describe("bim editor speed", () => {
     expect(picked).toEqual(vector.pick);
     expect(armed).toBe(vector.before);
   });
-  it("measures both opening frames from the same commit without accepting stale pixels", async () => {
+  it("measures both opening frames after the same commit and current World draw", async () => {
     let frame = 0, current = "plan";
-    const canvas = { width: 1, height: 1 };
-    const surface = { querySelectorAll: () => [canvas], querySelector: () => null, getAttribute: () => "[1]" };
+    const canvas = { width: 1, height: 1, dataset: { get worldGeometryRevision() { return frame >= 3 ? "2" : "1"; }, worldGeometryVertices: "72" } };
+    const surface = {
+      querySelectorAll: () => [canvas],
+      querySelector: (selector:string) => selector === "canvas[data-world-geometry-drawn]" ? canvas : null,
+      getAttribute: (name:string) => name === "data-world-geometry-revision" ? "2" : name === "data-meshes-json" ? "[1]" : null,
+    };
     const context = {
       clearRect() {}, drawImage() {},
       getImageData: () => ({ data: new Uint8Array([0, 0, 0, 255, frame >= (current === "plan" ? 3 : 1) ? 2 : 1, 0, 0, 255]) }),
@@ -250,15 +261,15 @@ describe("bim editor speed", () => {
       MessageChannel: class { port1 = { onmessage: () => {}, close() {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()), close() {} }; },
       performance: { now: () => frame * 10 },
     };
-    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
-    expect(await stubs.globalThis.__bimSpeed.firstFrames([["plan", false], ["world", true]], 0, 40, 2)).toEqual([30, 20]);
+    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue}, ${pagesWindowSurface})`)(...Object.values(stubs));
+    expect(await stubs.globalThis.__bimSpeed.firstFrames([["plan", false], ["world", true]], 0, 40, 2)).toEqual([30, 30]);
   });
   it("ships a self-contained probe into the page", () => {
     const listened: string[] = [];
     const stubs = { PerformanceObserver: class { observe() { listened.push("measure"); } }, HTMLCanvasElement: class { getContext() {} }, document: { createElement: () => ({}) }, globalThis: { Worker: class {} } as Record<string, unknown> };
-    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, true, ${readDue})`)(...Object.values(stubs));
+    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, true, ${readDue}, ${pagesWindowSurface})`)(...Object.values(stubs));
     expect(listened).toEqual(["measure"]);
-    expect(Object.keys(stubs.globalThis.__bimSpeed as object)).toEqual(expect.arrayContaining(["read", "firstComplete", "arm", "watchDom", "frames"]));
+    expect(Object.keys(stubs.globalThis.__bimSpeed as object)).toEqual(expect.arrayContaining(["read", "firstComplete", "arm", "watchSchedule", "frames"]));
   });
 });
 

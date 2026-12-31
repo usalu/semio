@@ -175,3 +175,31 @@ Whoever takes up the idea of the first two starts again from live.
 - Worth taking: `runAgent` stops its children, the relay, the timers and the address watch in a `finally`; it reacts to a drain also while it looks for the scheduler and before a worker starts.
 - Not to take: its drain timer (live has one, with both languages) and the older imports; it lacks live's holds after a refused cache.
 - `startupDigest` as a parameter needs the caller in `🛰️sidecar/🟦️.ts` too.
+
+## A carried job says what the cache did (word of the coordinating session, 14:40; written 14:51)
+
+- Stage `a-carried-job-says-what-the-cache-did-stage`, f2a4623f…, 6 files, after lean-builds' `a-carried-job-takes-its-lane-with-it-stage` (same worker file, their text is its base).
+- It reads the rows the unit cache writes per compiler call of the job's own lane, from the job's start on: "unit cache: 0 crates restored, 2 compiled, 2 kept / …", with the reasons why something was not kept or not offered to other machines. With no row for any crate: "unit cache: OFF. It answered for none of the N crates …".
+- The line stands in `cargo.log`, in the error stream and in the tail of the answer; when the cache was off also in the output tail.
+- Not run: tests, types. Check stage: `cache-line-on-the-lane-CHECK-ONLY-stage`. No test yet of the worker's `finish` with it; the first real job shows it.
+
+## The same sandbox for carried jobs (word of the coordinating session, 14:40)
+
+- Today `checkoutRun` starts carried jobs directly, not through `sandbox.wrap` (`👷️worker/🟦️.ts`). Files and network stand open.
+- To write as a stage of its own, behind the openings: the fence of `a-stage-test-on-a-worker-is-fenced` widened to `operation` runs of Cargo: writable the job's folder, its lane, the unit store, the capacity ledger; the network only to the hub's cache and scheduler. First find out what a carried build really touches.
+
+## Why an open machine gets few units (measured 31 December, 15:13:10 to 15:18)
+
+- g1-m10 is open and idle since 15:13:06. The only machine that builds Rust in that time is g1-m02.
+- g1-m02 compiled 135 units itself and gave 8 away. 126 stayed with the reason `local-slot` ("a local place is free"), 1 for incomplete inputs, 1 fell back. (`why-not-lent.ts`; window ends a little after the reading.)
+- Corrected 15:22: most likely the rule for small units, on purpose (`🚀️offload/⏳️unit-wait/🔣️.json`, `small.belowMilliseconds` 2000): a unit under 2 s stays at home, because the way alone costs about 6 s (measured 27 to 30 December). That path answers `local-slot` without naming the state of the fleet, and all 126 came without it. The durations of the 126 were not measured. To look at: whether the way can be made shorter than 6 s.
+
+## State at 15:54 (openings, carried jobs)
+
+- Open: g1-m10 (15:13:06) and g1-m18 (15:23:50) without mark, three watchers each; g1-m07 lent since 15:50:50 (`lend-for-units.py`). g1-m16 waits for its own work to end, then proof and lend by itself.
+- Tried on g1-m07, 15:40:56 to 15:44:56: a lend with no watcher ends by itself after its four minutes.
+- g1-m10, in this order: glTF twice, lane repair (mended), check of change-sets, its release build, play's tiny source with LTO off twice, play's stdio-media, dashboard's one crate, dashboard's twelve.
+- g1-m18: renderer, then nine hub apps (live-is-whole), then the six Rust stages of change-sets.
+- Carried tests still run without the sandbox (`checkoutRun` starts directly). change-sets holds back the sync tests for that reason. Fence for carried jobs: first thing after the openings.
+- To write: the test in `grant-record` that waits a fixed 160 ms for the `.stats` file should wait for the file.
+- To find: why `stop-transfer.test.ts` line 76 is red on live; why a plain `cargo check` of a cdylib is predicted at 6,144 MB (told lean-builds).

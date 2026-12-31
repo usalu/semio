@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
@@ -10,6 +10,7 @@ import Ajv from "ajv";
 import artifactReferenceSchema from "../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔣️.json" with { type: "json" };
 import ioSchema from "../../../../../../🔨️modules/🚪️io/🧬️schema/🔣️.json" with { type: "json" };
 import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+import { parseCatalogBuildContributionV1 } from "../../../🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts";
 import axe from "axe-core";
 import { computeAccessibleName } from "dom-accessibility-api";
 import { JSDOM } from "jsdom";
@@ -133,6 +134,28 @@ test("the booted variant stays within the built plugin", () => {
     else assert.equal(select(), row.variant, row.id);
   }
 });
+
+test("a retained site source is staged under its issued scratch and matches its artifact roster", () => studio(async ({ build, data, destination }) => {
+  const files = Object.keys(fixture.build).sort(), owner = "fixture:site", scratch = join(dirname(build), "scratch");
+  await mkdir(scratch);
+  await writeFile(join(build, ".semio-artifact.json"), JSON.stringify({ version: 1, owner, files }));
+  let observed = "";
+  const request = { buildOutput: build, siteRoot: data, site, destination, sourceFiles: files, sourceArtifactOwner: owner, stagingRoot: scratch,
+    pack: async (folder: string, signal?: AbortSignal) => { observed = dirname(folder); return listBuildOutputV1(folder, signal); } };
+  await publishSiteV1(request);
+  assert.equal(observed, await realpath(scratch));
+  assert.deepEqual(await readdir(scratch), []);
+  const markup = await readFile(join(destination, "index.html"), "utf8");
+  const dom = new JSDOM(markup);
+  const urls = [...dom.window.document.querySelectorAll("[href], [src]")].flatMap(element => [element.getAttribute("href"), element.getAttribute("src")].filter((value): value is string => value !== null));
+  assert.deepEqual(references(markup).sort(), urls.sort());
+  dom.window.close();
+  await assert.rejects(publishSiteV1({ ...request, sourceFiles: files.slice(1) }), /roster/i);
+  await assert.rejects(publishSiteV1({ ...request, sourceArtifactOwner: "other:owner" }), /owner/i);
+  await assert.rejects(publishSiteV1({ ...request, stagingRoot: "relative-scratch" }), /absolute/i);
+  await assert.rejects(publishSiteV1({ ...request, stagingRoot: dirname(build) }), /separate/i);
+  await assert.rejects(publishSiteV1({ ...request, sourceFiles: undefined }), /complete/i);
+}));
 
 test("a publication writes the site, keeps foreign files and removes only its own", () => studio(async ({ build, data, destination }) => {
   const publish = (declaration = site, extra: { dryRun?: boolean; signal?: AbortSignal } = {}) => publishSiteV1({ buildOutput: build, siteRoot: data, site: declaration, destination, ...extra });
@@ -514,12 +537,23 @@ test("the first download counts what an editor loads, compressed, and one engine
 test("the build-site target publishes a covering distribution of one contribution's playgrounds", async () => {
   const workspace = join(import.meta.dir, "../../../../../../..");
   const { cacheInternals } = await import("../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs");
-  const row = (variant: string, engines: string[] = []) => ({ variant, cratePath: "owners/component", pluginId: "neutral", devContribution: "owners/dev.json", engines });
+  const buildCatalog = parseCatalogBuildContributionV1({ version: 1, projectRoot: "owners", project: "@fixture/catalog", generateTarget: "generate", inputs: [], publication: { version: 1, ownerRoot: "owners/catalog", outputRoot: "owners/catalog/out", contributions: [{ ownerRoot: "owners", packageRoots: ["owners/component"] }] } });
+  const row = (variant: string, engines: string[] = []) => ({ variant, cratePath: "owners/component", pluginId: "neutral", devContribution: "owners/dev.json", engines, buildCatalog });
   const targets = cacheInternals.pluginSiteTargetsForCrate("owners/component", [row("alpha"), row("beta-2d", ["engine"])], "staging", workspace);
-  assert.deepEqual(targets["build-site"].dependsOn, ["@semio-tech/framework-os-dev:build-beta-2d-react"]);
-  assert.equal(targets["build-site"].metadata?.semio?.sourceInputObservation, "freshness");
-  assert.match(targets["build-site"].options.command, /🌐️site\/📜️script\.ts" publish --build "\.cache\/b\/p\/m\/vite\/release\/[0-9a-f]{16}\/out" --contribution "owners\/dev\.json" --variants alpha,beta-2d$/u);
-  assert.match(targets["build-site"].configurations.prototype.command, /vite\/prototype\//u);
+  const target = targets["build-site"];
+  assert.ok(target);
+  assert.deepEqual(target.dependsOn, ["@semio-tech/framework-os-dev:build-beta-2d-react"]);
+  const metadata = target.metadata?.semio;
+  assert.ok(metadata && typeof metadata === "object" && "sourceInputObservation" in metadata);
+  assert.equal(metadata.sourceInputObservation, "freshness");
+  const command = target.options?.command;
+  assert.ok(typeof command === "string");
+  assert.match(command, /🌐️site\/📜️script\.ts" publish --build "\.cache\/b\/p\/m\/vite\/release\/[0-9a-f]{16}\/out" --contribution "owners\/dev\.json" --variants alpha,beta-2d$/u);
+  const configurations = target.configurations;
+  assert.ok(configurations && typeof configurations === "object" && "prototype" in configurations);
+  const prototype = configurations.prototype;
+  assert.ok(prototype && typeof prototype === "object" && "command" in prototype && typeof prototype.command === "string");
+  assert.match(prototype.command, /vite\/prototype\//u);
   assert.equal(cacheInternals.pluginSiteTargetsForCrate("owners/component", [row("alpha", ["one"]), row("beta-2d", ["two"])], "staging", workspace)["build-site"], undefined);
 }, 60000);
 
@@ -603,7 +637,7 @@ test("a browser descriptor over its decoded text bound cannot be published", () 
 }));
 
 test("a publication ships the files its plugins declare and refuses other bytes", () => studio(async ({ build, data, destination }) => {
-  const name = "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/a/🔤️outline.ttf", assets = join(data, "workspace"), body = "font bytes";
+  const name = "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/a.ttf", assets = join(data, "workspace"), body = "font bytes";
   const sha256 = execFileSync("openssl", ["dgst", "-sha256", "-r"], { input: body }).toString().split(" ")[0]!;
   const declare = (digest: string) => tree(build, { "🔌️plugin-modules/a/🔣️.json": JSON.stringify({ assets: [{ name, sizeBytes: body.length, sha256: digest }, { name: "example body", sizeBytes: 1, sha256: digest }] }) });
   const publish = () => publishSiteV1({ buildOutput: build, siteRoot: data, site, destination, assetRoot: assets });

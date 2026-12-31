@@ -31,6 +31,7 @@
       ]
     }
   ],
+  "retirement": { "registered": ["other", "parent", "child"], "parents": { "other": null, "parent": null, "child": "parent" }, "active": "child", "after": "parent" },
   "pages": [
     { "target": "one", "main": "main", "frame": "one" },
     { "target": "two", "main": "main", "frame": "two" },

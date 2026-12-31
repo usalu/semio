@@ -53,6 +53,19 @@ test("created entities take the first unused numbered id", () => {
   }
 });
 
+test("localized vectors match Intl decimal formatting", () => {
+  const decimal = new Intl.NumberFormat("de-DE", { useGrouping: false, maximumFractionDigits: 8 });
+  for (const row of law.vectors) {
+    const semicolon = row.text.includes(";");
+    const pieces = semicolon ? row.text.split(";") : row.text.includes(",") ? row.text.split(",") : row.text.trim().split(/\s+/u);
+    const syntax = /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/u;
+    const values = pieces.map(piece => piece.trim()).map(piece => syntax.test(piece) && (semicolon || !piece.includes(",")) ? Number(piece.replace(",", ".")) : NaN);
+    const actual = values.length === 3 && values.every(Number.isFinite) && (row.field !== "direction" || values.some(value => value !== 0)) ? values : null;
+    expect(actual, row.text).toEqual(row.expected);
+    if (row.expected !== null && semicolon && row.text.includes(",")) expect(row.text.split(";").map(value => value.trim())).toEqual(row.expected.map(value => decimal.format(value)));
+  }
+});
+
 test("patch refusals follow the field rules", () => {
   const code = (row: (typeof law.patch)[number]) => {
     const known = row.entity === "grip" ? law.document.grips : law.document.gripKinds;

@@ -10,14 +10,14 @@ import fixture from "../🧫️fixtures/👕️peer-presence/🔣️.json" with 
 import { clearArtifactPresenceRosterV1, clearLocalPresenceWindowViewV1, collectLocalPresenceWindowViewsV1, publishArtifactPresenceRosterV1, publishLocalPresenceActorV1 } from "../../../👕️canvas-presence/🟦️.ts";
 import { LocalDocumentOwnerContext, LocalDocumentOwnerRegistryV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 
-vi.mock("@semio-tech/canvas-react-renderer", async (importOriginal) => {
+vi.mock("@semio-tech/framework/canvas/react-renderer", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const React = await import("react");
   return {
     ...actual,
-    WasmCanvas: ({ className, sessionFactory }: { readonly className?: string; readonly sessionFactory: () => { setSize(width: number, height: number, ratio: number): void; dispose?(): void } }) => {
+    WasmCanvas: ({ className, sessionFactory, onResize }: { readonly className?: string; readonly sessionFactory: () => { setSize(width: number, height: number, ratio: number): void; dispose?(): void }; readonly onResize: (viewport: { width: number; height: number; ratio: number }) => void }) => {
       const session = React.useMemo(sessionFactory, [sessionFactory]);
-      React.useEffect(() => () => session.dispose?.(), [session]);
+      React.useEffect(() => { onResize({ width: observedSize[0]!, height: observedSize[1]!, ratio: 1 }); return () => session.dispose?.(); }, [session, onResize]);
       return createElement("canvas", { className, "data-testid": "canvas-input" });
     },
   };

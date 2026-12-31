@@ -29,10 +29,15 @@ async fn render_exposes_localized_accessible_formatting_toggles_only_for_runs() 
         styles: Vec::new(),
     });
     let address = docx_top_level_text_targets(&document, 0).unwrap().remove(0).address;
-    for (locale, labels) in [(Locale::En, ["Bold (inherited)", "Italic (direct on)", "Underline (inherited)"]), (Locale::De, ["Fett (geerbt)", "Kursiv (direkt an)", "Unterstrichen (geerbt)"])] {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🎨️formatting-layout.json")).unwrap();
+    for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let labels = fixture[language].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>();
         let rendered = render_windowed(&document, &TreeWindows::unhosted(), locale, semio_plugin::UiPublicationRevision::default()).expect("render formatting controls");
         let run = rendered.children.get(0).expect("run item");
         let toolbar = descendant(run, "run-formatting").expect("formatting toolbar");
+        let ui::LayoutSpec::Stack(layout) = &toolbar.layout else { panic!("formatting toolbar is a stack") };
+        assert_eq!(layout.wrap, fixture["wrap"].as_bool().unwrap());
+        assert_eq!(layout.gap, ui::SpaceToken::None);
         assert_eq!(toolbar.children.len(), 3);
         for (((control, label), expected_on), expected_next) in toolbar.children.iter().zip(labels).zip([false, true, false]).zip([(true, true, false), (false, false, false), (false, true, true)]) {
             let semio_plugin::Component::Toggle(props) = &control.component else { panic!("formatting control is a toggle") };

@@ -76,10 +76,8 @@ export function useSearchItems({ windowMenu, keysByActionId, session, appLabelsO
         },
       });
     }
-    const commandIds = new Set(resolvedCommands.map(({ definition }) => definition.id));
     for (const [windowId, definitions] of windowMenu.actions) {
       for (const definition of definitions) {
-        if (commandIds.has(definition.id)) continue;
         const argCarrying = actionRequiresStagedForm(definition);
         const label = resolveAppLabel(appLabelsOverlay, "action", definition.id, resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale));
         const category = definition.category ?? "actions";
@@ -145,6 +143,6 @@ export function useSearchItems({ windowMenu, keysByActionId, session, appLabelsO
     if (item.id.startsWith("window-action.") || item.id === "studio.undo" || item.id === "studio.redo") return true;
     const command = item.commandId === undefined ? undefined : resolvedCommands.find(({ definition }) => definition.id === item.commandId);
     return command !== undefined && !isOsCommandAddress(command.address) && !Object.hasOwn(DOCUMENT_SWITCH_CONTRACT_V1.keptChoices, command.definition.id);
-  }, uiLocale === "de" ? "de" : "en"), [commandSearchItems, activeWindowId, loading, resolvedCommands, uiLocale]);
+  }, uiLocale), [commandSearchItems, activeWindowId, loading, resolvedCommands, uiLocale]);
   return { searchItems, commandSearchItems };
 }

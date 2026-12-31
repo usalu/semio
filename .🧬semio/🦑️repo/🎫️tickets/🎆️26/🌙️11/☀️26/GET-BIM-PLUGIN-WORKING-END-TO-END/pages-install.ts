@@ -32,7 +32,7 @@ const {
 } = await import(moduleUrl("🚚️distribution/🌐️static-site/📤️installation/🟦️.ts"));
 
 type Entry = Readonly<{ path: string; bytes: number; sha256: string; executable?: boolean }>;
-type Baseline = Readonly<{ schema: string; root: string; head: string; indexSha256: string; currentTrees: string[]; committedTrees: string[]; files: Entry[] }>;
+type Baseline = Readonly<{ schema: string; root: string; head: string; committedHead?: string; indexSha256: string; currentTrees: string[]; committedTrees: string[]; files: Entry[] }>;
 type PinnedReceipt = Readonly<{ path: string; sha256: string }>;
 type Acceptance = PinnedReceipt & Readonly<{ build: PinnedReceipt }>;
 const preserved = new Set([".git", "CNAME", "README.md", ".nojekyll"]);
@@ -134,6 +134,15 @@ async function checkCheckout(root: string, baseline: Baseline, known: ReadonlyMa
   if (root !== baseline.root) throw new Error("Pages checkout differs from reviewed root");
   await checkGit(root, baseline, signal);
   await checkInventory(root, known, signal);
+}
+
+/** 🧭 Verifies the pinned Git identity and the complete reviewed Pages worktree. */
+export async function verifyBimPagesCheckoutV1(baseline: Baseline, signal?: AbortSignal): Promise<void> {
+  const root = resolve(baseline.root);
+  if (await realpath(root) !== root) throw new Error("Expected the physical Pages checkout");
+  await requireIdleBimPagesCheckoutV1(root);
+  await checkCheckout(root, baseline, inventory(baseline.files), signal);
+  await checkGit(root, baseline, signal);
 }
 
 /** 🔏️ Seals the immutable Pages layout with the normal transactional publication receipt. */
@@ -263,10 +272,10 @@ export async function installBimPages(candidatePath: string, destinationPath: st
   const baselineBytes = await readFile(baselinePath);
   if (createHash("sha256").update(baselineBytes).digest("hex") !== baselinePin) throw new Error("Baseline digest differs from its pin");
   const baseline: Baseline = JSON.parse(baselineBytes.toString("utf8"));
-  if (baseline.schema !== "bim-pages-checkout/v1" || !/^[a-f0-9]{40}$/u.test(baseline.head) || !sha256Pattern.test(baseline.indexSha256) || !Array.isArray(baseline.files) || !Array.isArray(baseline.currentTrees) || !Array.isArray(baseline.committedTrees)) throw new Error("Unexpected reviewed Pages inventory");
+  if (baseline.schema !== "bim-pages-checkout/v1" || !/^[a-f0-9]{40}$/u.test(baseline.head) || (baseline.committedHead !== undefined && !/^[a-f0-9]{40}$/u.test(baseline.committedHead)) || !sha256Pattern.test(baseline.indexSha256) || !Array.isArray(baseline.files) || !Array.isArray(baseline.currentTrees) || !Array.isArray(baseline.committedTrees)) throw new Error("Unexpected reviewed Pages inventory");
   const known = inventory(baseline.files);
   for (const entry of known.values()) if (typeof entry.executable !== "boolean") throw new Error("Missing executable bit " + entry.path);
-  if (!known.has("index.html") || !known.has("release.json") || !["CNAME", "README.md", ".nojekyll"].every(path => known.has(path)) || known.has(SITE_MANIFEST) || known.has(".git")) throw new Error("Invalid reviewed Pages inventory");
+  if (!known.has("index.html") || !known.has("release.json") || !["CNAME", "README.md", ".nojekyll"].every(path => known.has(path)) || known.has(".git")) throw new Error("Invalid reviewed Pages inventory");
   if ((await readFile(join(destination, "CNAME"), "utf8")).trim() !== "bim.semio-tech.com" || known.get(".nojekyll")!.bytes !== 0) throw new Error("Unexpected Pages metadata");
   const cohortTrees = [baseline.currentTrees, baseline.committedTrees];
   const canonicalTree = (tree: string) => tree.normalize("NFC").toLowerCase();

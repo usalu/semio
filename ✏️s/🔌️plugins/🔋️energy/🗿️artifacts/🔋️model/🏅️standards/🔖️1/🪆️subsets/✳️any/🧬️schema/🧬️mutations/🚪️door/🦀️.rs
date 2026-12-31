@@ -10,6 +10,7 @@ extern crate semio_s_artifact_energy_model_diff_patch as diff_patch;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 
+use semio_s_artifact_energy_model_native_mutations::retained;
 use crate::diff::ReferenceEnergyModelDiff as EnergyModelDiff;
 use crate::snapshot::reference::EnergyModelSnapshot;
 
@@ -25,6 +26,10 @@ pub mod create_door {
     #[path = "🛎️create/↩️inverse/🦀️.rs"]
     pub mod inverse;
 }
+
+#[path = "🗝️delete/🛂️restore/🦀️.rs"]
+mod restore_guard;
+pub use restore_guard::DoorRestoreGeometryGuard;
 
 #[path = "."]
 pub mod delete_door {

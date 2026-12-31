@@ -3,15 +3,13 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}.
  */
 
-import { nodeGraphActions } from "@semio-tech/framework";
 import type { ContextMenuItem } from "@semio-tech/ui-react";
 import { useEffect, useState } from "../../⚛️react-port/🟦️.ts";
 import type { GraphCamera, GraphRect } from "../🎥️camera/🟦️.ts";
 import { parseDagMinimapWidgetOccluder, parseDagSelectionUnionBoundsScreen } from "../🖼️dag-overlays/🟦️.tsx";
-import { flowJsonText, nodeGraphEditRows } from "../🧰️graph-core/🟦️.ts";
-import { tidyFollowRows } from "../🗒️annotations/🧹️tidy/🟦️.ts";
-import { parseAnnotations } from "../🗒️annotations/🟦️.ts";
+import { flowJsonText } from "../🧰️graph-core/🟦️.ts";
 import { observeFlowTask, readFlowTask } from "../🔄️flow-session-sync/🟦️.ts";
+import { tidyFlowSelection } from "../🧹️flow-tidy/🟦️.ts";
 import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
 
 export const NODE_GRAPH_TIDY_KEYS = "Shift+L";
@@ -39,18 +37,6 @@ export function graphObscuringRects(container: HTMLElement, selection: GraphRect
   }
   const rects = [...found].map((element) => element.getBoundingClientRect()).map((rect) => [rect.left - origin.left, rect.top - origin.top, rect.right - origin.left, rect.bottom - origin.top]);
   return minimap ? [...rects, [minimap.x, minimap.y, minimap.x + minimap.width, minimap.y + minimap.height]] : rects;
-}
-
-/** 🌳️ Lays out the selected nodes among themselves and sends what moved as one edit. */
-export function tidyFlowSelection(core: Pick<FlowCoreAfterFlowPickAndSpotlight, "sessionRef" | "dispatch" | "renderFlow" | "paintOverlays" | "scene">): void {
-  const session = core.sessionRef.current;
-  if (!session) return;
-  observeFlowTask(session, "reorganizeSelection", session.reorganizeSelection(), (value) => {
-    const operations = nodeGraphEditRows(flowJsonText(value));
-    if (operations.length > 0) core.dispatch(nodeGraphActions.edit, { operations: [...operations, ...tidyFollowRows(core.scene?.nodes ?? [], parseAnnotations(core.scene?.capabilitiesJson), operations, String(operations.find((row) => row.operation === "move")?.gestureId ?? "tidy"))] });
-    core.renderFlow();
-    core.paintOverlays();
-  });
 }
 
 /** 🌐️ Keeps the session's language and motion current, moves the view when floating controls cover a new selection, and offers the selection layout to the context menu. */

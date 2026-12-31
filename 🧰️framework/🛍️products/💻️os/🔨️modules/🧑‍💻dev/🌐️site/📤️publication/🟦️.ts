@@ -16,6 +16,7 @@ import { DescriptorTextLimitError, PLUGIN_DESCRIPTOR_TEXT_POLICY, readDescriptor
 import { PACKAGE_ASSET_ROUTE, packageAssetUrl, readPackageAssetDeclarations } from "../../../../../../🔨️modules/🎠️kernel/📦️package-assets/🟦️.ts";
 import { assertStaticSiteInstallationPathsV1, assertStaticSitePathsV1, canonicalStaticSiteTargetV1, installPreparedStaticSiteV1, prepareStaticSiteInstallationV1, recoverStaticSite, withStaticSitePublicationLockV1 } from "../../🚚️distribution/🌐️static-site/📤️installation/🟦️.ts";
 import { packStaticSite as packLocalStaticSite } from "../../🚚️distribution/🌐️static-site/📦️pack/🟦️.ts";
+import { admitStaticSiteArtifactSourceV1 } from "../../🚚️distribution/🌐️static-site/📦️pack/📥️source/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { renderEditorPageV1, renderStartPageV1, SITE_ICON_PATH, sitePicturePath, type PlaygroundSiteV1 } from "../📄️pages/🟦️.ts";
 
@@ -126,18 +127,25 @@ export async function firstDownloadBytesV1(folder: string, files: readonly SiteF
 }
 
 /** 🪞️ Stages independent files beside the build, cloning their blocks where the filesystem supports it. */
-async function stageBuild(buildOutput: string, signal?: AbortSignal): Promise<string> {
+async function stageBuild(buildOutput: string, signal?: AbortSignal, retained?: Readonly<{files: readonly string[]; owner: string; stagingRoot: string}>): Promise<string> {
+  if (retained && !isAbsolute(retained.stagingRoot)) throw new Error("Absolute staging root required");
+  const stagingRoot = retained ? await realpath(retained.stagingRoot) : dirname(buildOutput);
+  if (retained && (contains(buildOutput, stagingRoot) || contains(stagingRoot, buildOutput))) throw new Error("Build output and staging root must be separate");
+  const artifact = retained ? await admitStaticSiteArtifactSourceV1(buildOutput, retained.owner, signal ?? new AbortController().signal) : undefined;
+  if (artifact && JSON.stringify([...artifact.paths].sort()) !== JSON.stringify([...retained!.files].sort())) throw new Error("Retained artifact roster differs");
   const files = (await listBuildOutputV1(buildOutput, signal)).filter(file => file.path !== ".semio-artifact.json");
   assertStaticSitePathsV1(buildOutput, files.map(file => file.path));
   if (!files.some((file) => file.path === "index.html")) throw new Error(`No finished build in ${buildOutput}`);
-  const stage = await mkdtemp(join(dirname(buildOutput), ".semio-site-"));
+  const stage = await mkdtemp(join(stagingRoot, ".semio-site-"));
   try {
     assertStaticSitePathsV1(stage, files.map(file => file.path));
     for (const { path } of files) {
       signal?.throwIfAborted();
       await mkdir(dirname(join(stage, path)), { recursive: true });
       await copyFile(join(buildOutput, path), join(stage, path), constants.COPYFILE_FICLONE);
+      if (artifact) artifact.verify(path, (await fingerprint(join(stage, path), signal)).sha256);
     }
+    await artifact?.recheck();
   } catch (error) {
     await rm(stage, { recursive: true, force: true });
     throw error;
@@ -289,7 +297,7 @@ export async function validateSiteDeclarationV1(request: Readonly<{ site: Playgr
   }
 }
 
-type SiteRequestV1 = Readonly<{ buildOutput: string; siteRoot: string; site: PlaygroundSiteV1; destination: string; assetRoot?: string; deployedRelease?: string; dryRun?: boolean; pack?: SitePackingV1; limits?: SiteLimitsV1; signal?: AbortSignal; packingProgress?: (path: string, completed: number, total: number) => void; progress?: (path: string, completed: number, total: number) => void }>;
+type SiteRequestV1 = Readonly<{ buildOutput: string; siteRoot: string; site: PlaygroundSiteV1; destination: string; sourceFiles?: readonly string[]; sourceArtifactOwner?: string; stagingRoot?: string; assetRoot?: string; deployedRelease?: string; dryRun?: boolean; pack?: SitePackingV1; limits?: SiteLimitsV1; signal?: AbortSignal; packingProgress?: (path: string, completed: number, total: number) => void; progress?: (path: string, completed: number, total: number) => void }>;
 
 export async function publishSiteV1(request: SiteRequestV1): Promise<SitePublicationReportV1> {
   const { site, signal } = request;
@@ -297,7 +305,10 @@ export async function publishSiteV1(request: SiteRequestV1): Promise<SitePublica
   assertSiteDeclarationV1(site, Boolean(request.pack));
   const [buildOutput, destination] = await Promise.all([realpath(request.buildOutput), canonicalStaticSiteTargetV1(request.destination)]);
   if (contains(buildOutput, destination) || contains(destination, buildOutput)) throw new Error("The destination and the build output must not contain each other");
-  const stage = await stageBuild(buildOutput, signal);
+  const { sourceFiles, sourceArtifactOwner, stagingRoot } = request;
+  const supplied = [sourceFiles, sourceArtifactOwner, stagingRoot].filter(value => value !== undefined).length;
+  if (supplied !== 0 && supplied !== 3) throw new Error("Complete retained artifact scope required");
+  const stage = await stageBuild(buildOutput, signal, supplied ? { files: sourceFiles!, owner: sourceArtifactOwner!, stagingRoot: stagingRoot! } : undefined);
   let packedStage: string | undefined;
   try {
     if (request.assetRoot !== undefined) await stagePackageAssets(stage, request.assetRoot, signal);

@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Parser from "web-tree-sitter";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
 import { rustFindTopLevel, rustTokenPairs, rustTokens } from "@semio-tech/compiler-syntax-rust-ts";
 
@@ -24,21 +24,29 @@ const source = readModuleTreeSource(resolve(here, "../../🧱️elements/🐚️
 
 type Fields = ReadonlyMap<string, readonly string[]>;
 
-async function treeSitterStructs(text: string, names: ReadonlySet<string>): Promise<Fields> {
+async function treeSitterAnalysis(text: string, names: ReadonlySet<string>): Promise<{ fields: Fields; offenders: string[] }> {
   await Parser.init({ locateFile: () => resolve(dirname(fileURLToPath(import.meta.resolve("web-tree-sitter"))), "tree-sitter.wasm") });
   const parser = new Parser();
   parser.setLanguage(await Parser.Language.load(resolve(dirname(fileURLToPath(import.meta.resolve("tree-sitter-wasms/package.json"))), "out/tree-sitter-rust.wasm")));
-  const tree = parser.parse(text), out = new Map<string, readonly string[]>();
-  const visit = (node: Parser.SyntaxNode): void => {
+  const tree = parser.parse(text), fields = new Map<string, readonly string[]>(), offenders: string[] = [];
+  const legacy = new Set(fixture.components.flatMap(component => component.fields)), composer = new Set(fixture.composerFields.map(row => row.field));
+  const visit = (node: Parser.SyntaxNode, inState: boolean): void => {
+    const state = node.type === "impl_item" ? node.childForFieldName("type")?.text === "ShellState" && node.childForFieldName("trait") === null : inState;
     if (node.type === "struct_item") {
       const name = node.childForFieldName("name")?.text ?? "";
       const body = node.childForFieldName("body");
-      if (names.has(name) && body?.type === "field_declaration_list") out.set(name, body.namedChildren.filter(child => child.type === "field_declaration").map(child => child.childForFieldName("name")!.text));
+      if (names.has(name) && body?.type === "field_declaration_list") fields.set(name, body.namedChildren.filter(child => child.type === "field_declaration").map(child => child.childForFieldName("name")!.text));
     }
-    for (const child of node.children) visit(child);
+    if (state && node.type === "field_expression" && node.childForFieldName("value")?.text === "self") {
+      const field = node.childForFieldName("field")?.text ?? "";
+      if (legacy.has(field) && !composer.has(field)) offenders.push(field);
+    }
+    for (const child of node.children) visit(child, state);
   };
-  visit(tree.rootNode);
-  return out;
+  visit(tree.rootNode, false);
+  tree.delete();
+  parser.delete();
+  return { fields, offenders };
 }
 
 function tokenizerStructs(text: string, names: ReadonlySet<string>): Fields {
@@ -60,36 +68,27 @@ function tokenizerStructs(text: string, names: ReadonlySet<string>): Fields {
 
 describe("🧬️ ShellState is fifteen components and a composer", () => {
   const names = new Set([...fixture.components.map(component => component.struct), "ShellState"]);
-  it("the composer has exactly the fifteen component fields, in table order, in both readers", async () => {
+  let analysis: Awaited<ReturnType<typeof treeSitterAnalysis>>, ours: Fields;
+  beforeAll(async () => {
+    analysis = await treeSitterAnalysis(source, names);
+    ours = tokenizerStructs(source, names);
+  }, 30_000);
+  it("the composer has exactly the fifteen component fields, in table order, in both readers", () => {
     const expected = fixture.composerFields.map(row => row.field);
-    expect((await treeSitterStructs(source, names)).get("ShellState")).toEqual(expected);
-    expect(tokenizerStructs(source, names).get("ShellState")).toEqual(expected);
+    expect(analysis.fields.get("ShellState")).toEqual(expected);
+    expect(ours.get("ShellState")).toEqual(expected);
   });
-  it("every component struct carries exactly its fields of the table, and all 326 fields appear once", async () => {
-    const sitter = await treeSitterStructs(source, names), ours = tokenizerStructs(source, names), seen = new Map<string, number>();
+  it("every component struct carries exactly its fields of the table, and all 357 fields appear once", () => {
+    const seen = new Map<string, number>();
     for (const component of fixture.components) {
-      expect(sitter.get(component.struct), component.struct).toEqual(component.fields);
+      expect(analysis.fields.get(component.struct), component.struct).toEqual(component.fields);
       expect(ours.get(component.struct), component.struct).toEqual(component.fields);
       for (const field of component.fields) seen.set(field, (seen.get(field) ?? 0) + 1);
     }
-    expect(seen.size).toBe(326);
+    expect(seen.size).toBe(357);
     expect([...seen.values()].every(count => count === 1)).toBe(true);
   });
-  it("no inherent `impl ShellState` member reaches a former field directly", async () => {
-    const legacy = new Set(fixture.components.flatMap(component => component.fields)), composer = new Set(fixture.composerFields.map(row => row.field));
-    await Parser.init({ locateFile: () => resolve(dirname(fileURLToPath(import.meta.resolve("web-tree-sitter"))), "tree-sitter.wasm") });
-    const parser = new Parser();
-    parser.setLanguage(await Parser.Language.load(resolve(dirname(fileURLToPath(import.meta.resolve("tree-sitter-wasms/package.json"))), "out/tree-sitter-rust.wasm")));
-    const offenders: string[] = [];
-    const visit = (node: Parser.SyntaxNode, inState: boolean): void => {
-      const state = node.type === "impl_item" ? node.childForFieldName("type")?.text === "ShellState" && node.childForFieldName("trait") === null : inState;
-      if (state && node.type === "field_expression" && node.childForFieldName("value")?.text === "self") {
-        const field = node.childForFieldName("field")?.text ?? "";
-        if (legacy.has(field) && !composer.has(field)) offenders.push(field);
-      }
-      for (const child of node.children) visit(child, state);
-    };
-    visit(parser.parse(source).rootNode, false);
-    expect(offenders).toEqual([]);
+  it("no inherent `impl ShellState` member reaches a former field directly", () => {
+    expect(analysis.offenders).toEqual([]);
   });
 });

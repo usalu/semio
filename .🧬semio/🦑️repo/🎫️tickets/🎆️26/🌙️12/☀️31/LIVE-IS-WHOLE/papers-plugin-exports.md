@@ -1,0 +1,7 @@
+- **What it mends:** the plugin SDK (`semio-plugin`) does not pass on two names that plugins use, so by reading these plugins do not compile on live.
+  - `OriginalHostConfigurationMutation`, twice (once in the prelude): asked for by plugins since 30 December.
+  - `scene_surface_within_credits`: remodel's editor calls it since g1-m01's set of 31 December, 08:37. Found and mended by change-sets, joined here because it is the same file.
+- **What it changes:** one file, three names more in export lists. Nothing is taken away.
+- **Proven:** `semio-plugin` compiled with exactly this text on g1-m18, 31 December, in the renderer's run (15:58 to 16:13); the file in the compiled folder is byte for byte that of the stage. The run as a whole ended with exit 1 at another crate, `semio-renderer-wgpu-shell-surfaces`.
+- **Not run:** the plugins that use the names (sequence, vcs and others are in the next job, remodel's editor in a later one), wasm32-wasip2, tests.
+- **Cost:** the crate has many dependents; they all compile anew once.

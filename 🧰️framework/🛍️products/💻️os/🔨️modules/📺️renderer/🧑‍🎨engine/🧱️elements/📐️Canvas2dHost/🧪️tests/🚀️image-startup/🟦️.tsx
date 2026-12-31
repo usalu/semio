@@ -14,7 +14,12 @@ it("mounts the real canvas pointer path before an image finishes decoding", asyn
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: fixture.width, bottom: fixture.height, width: fixture.width, height: fixture.height, toJSON: () => ({}) } as DOMRect);
   const context = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as never);
-  const capture = vi.fn(); Object.defineProperty(HTMLCanvasElement.prototype, "setPointerCapture", { configurable: true, value: capture });
+  const captured = new Set<number>();
+  const capture = vi.fn((id: number) => captured.add(id));
+  const release = vi.fn((id: number) => captured.delete(id));
+  const methods = { setPointerCapture: capture, hasPointerCapture: (id: number) => captured.has(id), releasePointerCapture: release };
+  const previous = Object.fromEntries(Object.keys(methods).map(key => [key, Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, key)]));
+  for (const [key, value] of Object.entries(methods)) Object.defineProperty(HTMLCanvasElement.prototype, key, { configurable: true, value });
   const actions: string[] = [];
   const session = new JsonLayersCanvasSession(() => JSON.stringify([{ kind: "image", dataUrl: fixture.image }]), { x: 0, y: 0, zoom: 1 }, () => {}, action => { actions.push(action); });
   const paint = vi.spyOn(session, "renderFrame").mockImplementation(() => {});
@@ -33,8 +38,11 @@ it("mounts the real canvas pointer path before an image finishes decoding", asyn
     finish(); await vi.waitFor(() => expect(paint.mock.calls.length).toBeGreaterThanOrEqual(2));
   } finally {
     finish(); await act(async () => root.unmount()); container.remove();
-    bounds.mockRestore(); context.mockRestore(); delete (HTMLCanvasElement.prototype as any).setPointerCapture; vi.unstubAllGlobals();
+    bounds.mockRestore(); context.mockRestore();
+    for (const [key, descriptor] of Object.entries(previous)) descriptor ? Object.defineProperty(HTMLCanvasElement.prototype, key, descriptor) : Reflect.deleteProperty(HTMLCanvasElement.prototype, key);
+    vi.unstubAllGlobals();
   }
+  expect(release).toHaveBeenCalledWith(1);
 });
 
 it("starts viewport images before offscreen prefetch using painted bounds", async () => {

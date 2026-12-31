@@ -5,12 +5,28 @@ message EnergyModelDiff {
   optional EnergyModelPatch model = 1;
   optional EnergyLinkSlotDelta referenced_model = 2;
   optional EnergyLinkSlotDelta weather_link = 3;
+  optional EnergyPortableWeatherDelta portable_weather = 4;
 }
 
 // 🔗️ A link slot delta; an absent field means the slot did not change at all.
 message EnergyLinkSlotDelta {
   string kind = 1;
   bytes link = 2;
+}
+
+message EnergyPortableWeatherDelta {
+  string kind = 1;
+  optional bytes capture = 2;
+}
+
+message EnergyVertex3 {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+}
+
+message EnergyVertexRing {
+  repeated EnergyVertex3 vertices = 1;
 }
 
 // 🎯️ A change of an optional field: `cleared`, or `assigned` with its value.
@@ -76,7 +92,7 @@ message EnergySurfacePatch {
   optional string name = 2;
   optional uint32 zone_id = 3;
   optional string class = 4;
-  repeated repeated double vertices_m = 5;
+  optional EnergyVertexRing vertices_m = 5;
   optional uint32 construction_id = 6;
   optional bytes outside_boundary_condition = 7;
   optional bool sun_exposed = 8;
@@ -88,6 +104,23 @@ message EnergySurfaceRows {
   repeated EnergyRowCut removed = 1;
   repeated EnergyRowPut inserted = 2;
   repeated EnergySurfacePatch modified = 3;
+}
+
+message EnergyDoorPatch {
+  uint32 id = 1;
+  optional string name = 2;
+  optional uint32 surface_id = 3;
+  optional uint32 construction_id = 4;
+  optional double area_m2 = 5;
+  optional double height_m = 6;
+  optional double sill_height_m = 7;
+  optional EnergyVertexRing vertices_m = 8;
+}
+
+message EnergyDoorRows {
+  repeated EnergyRowCut removed = 1;
+  repeated EnergyRowPut inserted = 2;
+  repeated EnergyDoorPatch modified = 3;
 }
 
 message EnergyFenestrationPatch {
@@ -107,7 +140,7 @@ message EnergyFenestrationPatch {
   optional double fin_depth_m = 14;
   optional double fin_offset_m = 15;
   optional EnergyOptionChange glazing_construction_id = 16;
-  repeated repeated double vertices_m = 17;
+  optional EnergyVertexRing vertices_m = 17;
 }
 
 message EnergyFenestrationRows {
@@ -389,7 +422,7 @@ message EnergyMechanicalVentilationRows {
 message EnergyShadingSurfacePatch {
   uint32 id = 1;
   optional string name = 2;
-  repeated repeated double vertices_m = 3;
+  optional EnergyVertexRing vertices_m = 3;
   optional EnergyOptionChange transmittance_schedule_id = 4;
 }
 
@@ -692,6 +725,10 @@ message EnergyScheduleSetPatch {
   optional EnergyTimeSeriesScheduleRows time_series = 5;
 }
 
+message EnergyAirSystemDesigns {
+  repeated bytes rows = 1;
+}
+
 message EnergyModelPatch {
   optional string name = 1;
   optional string version = 2;
@@ -737,4 +774,6 @@ message EnergyModelPatch {
   optional EnergyGroundTemperaturePatch ground_temperature = 42;
   optional EnergyRunPeriodPatch run_period = 43;
   optional EnergyScheduleSetPatch schedules = 44;
+  optional EnergyDoorRows doors = 45;
+  optional EnergyAirSystemDesigns air_system_designs = 46;
 }

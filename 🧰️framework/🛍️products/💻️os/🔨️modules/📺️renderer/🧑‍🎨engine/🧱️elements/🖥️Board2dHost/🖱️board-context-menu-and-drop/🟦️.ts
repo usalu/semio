@@ -34,6 +34,7 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
         const rect = host.getBoundingClientRect();
         const sx = x - rect.left;
         const sy = y - rect.top;
+        const world = boardScreenToWorld(session.cameraJson(), { w: rect.width, h: rect.height }, { x: sx, y: sy });
         let targets: CanvasPickTarget[] = [];
         try {
           targets = JSON.parse(pickTargetsAtScreenJson(sx, sy)) as CanvasPickTarget[];
@@ -59,7 +60,7 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
         const menu = await openMenu(
           requestContextMenu,
           {
-            menu: { id: "board2d", args: null },
+            menu: { id: "board2d", args: world },
             surface: {
               surfaceId: node.surfaceId,
               kind: "board2d",

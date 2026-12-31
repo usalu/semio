@@ -5,8 +5,6 @@
 
 import { sunPositionFromAzimuthElevation, type GumballConfig, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
 import { parseViewport3dProjectionFramePolicy, type ContextMenuItemSpec, type MergeMode, type Viewport3dProjectionFramePolicy, type World3dTone } from "@semio-tech/framework";
-import type { World3dWorkingPlane } from "../📐️working-plane/🟦️.ts";
-import type { World3dToolPickRequest } from "../🎯️tool-pick/🟦️.ts";
 // #region 🔌️Adapters
 import {
   computeWorldProjectionPose,
@@ -22,6 +20,9 @@ import {
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
+export type World3dWorkingPlane = { readonly origin: readonly [number, number, number]; readonly xAxis: readonly [number, number, number]; readonly yAxis: readonly [number, number, number] };
+export type World3dToolPickRequest = { readonly accept: readonly string[]; readonly picked?: readonly string[] };
+
 /** 🔢️ A vertex float buffer: an authored number array, or the typed array a base64 `{ "f32" }` body decodes into. */
 export type WorldFloatBuffer = readonly number[] | Float32Array;
 /** 🔢️ An index or joint buffer: an authored number array, or the typed array a base64 `{ "u32" }` body decodes into. */
@@ -744,6 +745,11 @@ export function world3dAutoFitKey(
   const [minimum, maximum] = autoFitBounds;
   const round = (value: number) => Math.round(value * 1e3) / 1e3;
   return `${revision}:${sceneCameraAttachJson}:${minimum.map(round).join(",")}:${maximum.map(round).join(",")}`;
+}
+
+/** 🎥️ A fit belongs to the actual camera that received it. */
+export function world3dAutoFitRigKey(key: string, camera: { readonly uuid: string }): string {
+  return JSON.stringify([key, camera.uuid]);
 }
 
 /** 📷️ Frames the orbit camera on a live world AABB while keeping the current look direction.

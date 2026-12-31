@@ -205,12 +205,11 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
       send: message => {
         if (!current() || backboneWorkerRef.current !== worker) return;
         if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
-        const kind = entry.scope === undefined || !entry.persistence.writable ? decodeBackboneMessage(message).kind : undefined;
-        if (entry.scope === undefined && (kind === "mutations" || kind === "retract")) {
+        if (entry.scope === undefined) {
           (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message, guestUnwrittenMutationIdsV1(message));
         }
         worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message } }) });
-        void entry.persistence.published(kind === "mutations" || kind === "retract" || kind === "member").catch(error => failDocumentBackbone(runtimeKey, entry, error));
+        void entry.persistence.published(entry.scope === undefined || !entry.persistence.writable).catch(error => failDocumentBackbone(runtimeKey, entry, error));
       },
       merge: (conflicts, report) => { if (current()) applyRemoteMergeRef.current(conflicts, report); },
       prepared: port => {

@@ -39,7 +39,7 @@ import { parseChangeAssetExtensionDataMutation, type ChangeAssetExtensionDataMut
 import { parseChangeAssetExtraDataMutation, type ChangeAssetExtraDataMutation } from "./🪪️asset/🧾️change-extras/🟦️.ts";
 import { parseChangeAssetVersionMutation, type ChangeAssetVersionMutation } from "./🪪️asset/🔖️version/🟦️.ts";
 import { parseChangeDocumentExtensionDataMutation, type ChangeDocumentExtensionDataMutation } from "./📃️document/🧩️change-extensions/🟦️.ts";
-import { parseChangeOmittedOpaqueGlbChunksMutation, type ChangeOmittedOpaqueGlbChunksMutation } from "./📃️document/🧩️omitted-glb/🟦️.ts";
+import { parseChangeOmittedOpaqueGlbChunksMutation, type ChangeOmittedOpaqueGlbChunksMutation } from "./📃️document/🗜️omitted-glb/🟦️.ts";
 import { parseChangeDocumentExtraDataMutation, type ChangeDocumentExtraDataMutation } from "./📃️document/📝️change-extras/🟦️.ts";
 import { parseChangeMaterialAlphaModeMutation, type ChangeMaterialAlphaModeMutation } from "./💎️material/🌫️change-alpha/🟦️.ts";
 import { parseChangeMaterialDoubleSidedMutation, type ChangeMaterialDoubleSidedMutation } from "./💎️material/🪞️change-sides/🟦️.ts";

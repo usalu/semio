@@ -17,6 +17,9 @@ use std::collections::{HashMap, HashSet};
 /// 📦️ Largest part geometry one import accepts, in bytes of the normalised GLB.
 pub const MAXIMUM_PART_BYTES: usize = 8 * 1024 * 1024;
 
+#[path = "🖌️obj-file-set.rs"]
+pub mod obj_file_set;
+
 #[path = "🗂️delivery/🦀️.rs"]
 pub mod delivery;
 
@@ -349,7 +352,7 @@ pub fn export_assembly(pieces: &[Piece<'_>], format: AssemblyFormat) -> Result<E
 fn scene_file(placed: &[(String, usize, &Piece<'_>)], geometries: &[Geometry], palette: Palette, format: AssemblyFormat) -> Result<Vec<u8>, String> {
     let meshes = geometries.iter().enumerate().map(|(index, source)| SemioMesh { id: format!("mesh-{index}"), primitives: source.primitives.iter().enumerate().map(|(number, primitive)| SemioPrimitive { id: format!("mesh-{index}-{number}"), ..primitive.clone() }).collect() }).collect();
     let snapshot = SemioMeshSnapshot { meshes, materials: palette.materials, textures: palette.textures, ..SemioMeshSnapshot::default() };
-    let mut gltf = semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&snapshot)).map_err(|error| error.to_string())?;
+    let mut gltf = if format == AssemblyFormat::Glb { SemioMeshToGltf::serialize_with_embedded_images(&snapshot, usize::MAX) } else { semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&snapshot)) }.map_err(|error| error.to_string())?;
     gltf.document.nodes = placed
         .iter()
         .map(|(name, mesh, piece)| {
@@ -432,7 +435,7 @@ pub fn import_mesh_part(bytes: &[u8], format: AssemblyFormat) -> Result<String, 
             *primitive = transformed(primitive, &Z_UP_TO_Y_UP);
         }
     }
-    let gltf = semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&mesh)).map_err(|error| error.to_string())?;
+    let gltf = SemioMeshToGltf::serialize_with_embedded_images(&mesh, MAXIMUM_PART_BYTES).map_err(|error| error.to_string())?;
     let glb = encode_glb(&gltf)?;
     if glb.len() > MAXIMUM_PART_BYTES {
         return Err(format!("the normalized part has {} bytes, at most {MAXIMUM_PART_BYTES} are allowed", glb.len()));

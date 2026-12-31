@@ -1,0 +1,13 @@
+[
+  {
+    "occupied": [],
+    "expected": "guest-a::b-1"
+  },
+  {
+    "occupied": [
+      "guest-a::b-1",
+      "primary-b"
+    ],
+    "expected": "guest-a::b-2"
+  }
+]

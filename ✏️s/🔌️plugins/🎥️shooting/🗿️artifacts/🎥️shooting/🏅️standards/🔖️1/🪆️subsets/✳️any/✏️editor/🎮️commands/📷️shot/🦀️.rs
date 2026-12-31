@@ -1,6 +1,6 @@
 //! 📷️ Shooting play app commands — shot labeling and field patches, adding, duplicating, deleting and reordering shots, and drawing styles.
 
-use crate::editor::shooting::ui_helpers_and_io::{rounded_text, sheet_of, sheet_pixels, target_shots, CUSTOM_SHEET, SHOT_ROW_PREFIX};
+use crate::editor::shooting::ui_helpers_and_io::{sheet_of, sheet_pixels, target_shots, CUSTOM_SHEET, SHOT_ROW_PREFIX};
 use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
 use crate::editor::shooting::ui_helpers_and_io::ShootingDispatchCtx;
 use crate::mutations::change_shot_format::ChangeShotFormat;
@@ -516,7 +516,7 @@ pub mod patch_shots {
                 result.artifact_mutations.push(mutation);
             } else {
                 let fallback = crate::shooting_resolve_shot_camera(doc.snapshot, shot, &cfg.snapshot.camera);
-                if camera_number(&fallback, field).is_some_and(|stored| rounded_text(stored) == payload.value) {
+                if camera_number(&fallback, field).is_some_and(|stored| payload.value.parse::<f64>().ok() == Some(stored)) {
                     continue;
                 }
                 let mut camera = fallback.clone();

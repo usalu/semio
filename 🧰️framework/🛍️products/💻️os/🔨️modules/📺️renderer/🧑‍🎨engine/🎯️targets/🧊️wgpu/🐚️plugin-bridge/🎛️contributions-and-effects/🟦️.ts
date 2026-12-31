@@ -130,9 +130,13 @@ export function jsonEffects(effects: readonly Effect[]): unknown[] {
  * (`🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs` `route_document_backbone_effects`), so the bridge hands them over
  * instead of dropping them. Any other effect answers `null`. */
 export function wgpuBackboneMessageEffect(effect: WireVariant): Effect | null {
-  const value = effect.val as { readonly target?: WireVariant; readonly payload?: unknown } | undefined;
+  const value = effect.val as { readonly target?: WireVariant; readonly payload?: unknown; readonly origin?: { readonly operation: bigint; readonly admissionGeneration: bigint; readonly disposition: "message" | "drained" } | null } | undefined;
   if (effect.tag !== "send-message" || value?.target?.tag !== "backbone" || typeof value.target.val !== "string") return null;
-  return { sendMessage: { target: { backbone: { uri: value.target.val } }, payload: base64StandardEncode(coerceWireBytes(value.payload)) } };
+  if (value.origin != null && (typeof value.origin.operation !== "bigint" || typeof value.origin.admissionGeneration !== "bigint" || value.origin.operation < 0n || value.origin.operation > 0xffffffffffffffffn || value.origin.admissionGeneration < 0n || value.origin.admissionGeneration > 0xffffffffffffffffn || (value.origin.disposition !== "message" && value.origin.disposition !== "drained"))) throw new Error("invalid backbone effect origin");
+  const origin = value.origin == null ? null : { operation: value.origin.operation.toString(), admissionGeneration: value.origin.admissionGeneration.toString(), disposition: value.origin.disposition };
+  const payload = coerceWireBytes(value.payload);
+  if (origin?.disposition === "drained" && payload.length !== 0) throw new Error("invalid backbone drained fence");
+  return { sendMessage: { target: { backbone: { uri: value.target.val } }, payload: base64StandardEncode(payload), origin } };
 }
 
 /** 🔀️ The ONE wire→host effect projection of this bridge: document-backbone messages cross as

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { csvParse } from "d3-dsv";
+import { decodeDescriptorPairBytesV1 } from "@semio-tech/plugin-registry/catalog-verification/descriptor-pair";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { mcpServerEntries } from "@semio-tech/framework-os-mcp";
@@ -93,8 +96,37 @@ function waitFor<T>(socket: WebSocket, event: string, callback: (event: Event) =
   });
 }
 
+const descriptorRoot = new URL("../../../../../../../🌎️hub/🧩️compositions/🔊️acoustic/🧩️component/", import.meta.url);
+
+/** 🛂️ Checks the persisted exchange routes in the canonical component description before starting a Hub. */
+export async function verifyAcousticArtifactDescriptor() {
+  const [json, pack] = await Promise.all([
+    readFile(new URL("🔣️.json", descriptorRoot)),
+    readFile(new URL("🛂️.descriptor.semio", descriptorRoot)),
+  ]);
+  const { record } = decodeDescriptorPairBytesV1(json, pack);
+  assert.equal(record.packageId, "semio:acoustic");
+  const contributions = record.contributions as { ioEntries?: readonly {
+    from: { artifactKind: string; standard: string; subset: string };
+    into: { artifactKind: string; standard: string; subset: string };
+    fidelity: string;
+  }[] } | undefined;
+  assert.ok(Array.isArray(contributions?.ioEntries), "The Acoustic descriptor must publish its artifact routes.");
+  const name = ({ artifactKind, standard, subset }: { artifactKind: string; standard: string; subset: string }) =>
+    artifactKind + "@" + standard + "/" + subset;
+  const routes = new Set(contributions.ioEntries.map(({ from, into, fidelity }) => [name(from), name(into), fidelity].join(" → ")));
+  const room = kindId + "@1/*";
+  const mesh = "s.stdio.stl@ascii/*";
+  for (const [from, into] of [
+    [mesh, room], [room, mesh], [room, "s.stdio.csv@rfc4180/*"], [room, "s.stdio.wav@riff-pcm/*"],
+  ]) {
+    assert.ok(routes.has([from, into, "Lossy"].join(" → ")), "Missing Acoustic artifact conversion from " + from + " to " + into);
+  }
+}
+
 /** 🔊️ Checks trusted publication, native default-room genesis and open grants for two authors in an owned local Hub. */
 export async function verifyAcousticHubCreation(original: ScriptInvocation) {
+  await verifyAcousticArtifactDescriptor();
   const request = createIssuedResourceControlV1(original, "acoustic:hub-creation", 240_000);
   return withPublishedLocalHubHostV1(original, request, (host, context) =>
     withMaterializedTrustedCatalogBundleV1(host, context.control, trustedBootstrapSelectPackages("acoustic"), async (_receipt, phaseControl) => {
@@ -220,6 +252,72 @@ export async function verifyAcousticHubCreation(original: ScriptInvocation) {
                 await client.notify("notifications/initialized", {});
                 const opened = await client.call("artifact_open", { artifactId: documentId });
                 assert.notEqual(opened.isError, true, "The author opened the document through MCP.");
+                if (actionIndex === editorActions.length - 1) {
+                  const exported = await client.call("artifact_export", { artifactId: documentId, format: "artifact:native" });
+                  assert.notEqual(exported.isError, true, "The native scene port exports the edited room.");
+                  assert.equal(mcpJsonPathV1(exported.structuredContent, ["format"]), "artifact:native");
+                  const content = mcpJsonPathV1(exported.structuredContent, ["untrusted", "content", "contentBase64"]);
+                  assert.equal(typeof content, "string", "The export returns portable scene bytes.");
+                  const bytes = Buffer.from(String(content), "base64");
+                  assert.equal(bytes.length, mcpJsonPathV1(exported.structuredContent, ["contentBytes"]));
+                  const scene = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+                  assert.deepEqual([scene.room.width, scene.room.depth, scene.room.height], [9, 7, 3.4]);
+                  assert.equal(scene.room.temperature, 30);
+                  assert.ok(scene.receivers.some((receiver: { id: string }) => receiver.id === "probe-listener"));
+                  const report = await client.call("artifact_export", { artifactId: documentId, format: "analysis:out" });
+                  assert.notEqual(report.isError, true, "The analysis media port exports the edited room as CSV.");
+                  assert.equal(mcpJsonPathV1(report.structuredContent, ["format"]), "analysis:out");
+                  const reportBase64 = mcpJsonPathV1(report.structuredContent, ["untrusted", "content", "contentBase64"]);
+                  assert.equal(typeof reportBase64, "string", "The analysis export returns portable CSV bytes.");
+                  const reportBytes = Buffer.from(String(reportBase64), "base64");
+                  assert.equal(reportBytes.length, mcpJsonPathV1(report.structuredContent, ["contentBytes"]));
+                  const rows = csvParse(new TextDecoder("utf-8", { fatal: true }).decode(reportBytes));
+                  assert.equal(rows.length, 14, "One source, two listeners and seven rows per pair.");
+                  for (const listener of ["receiver-1", "probe-listener"]) {
+                    const pair = rows.filter((row) => row.source_id === "source-1" && row.listener_id === listener);
+                    assert.deepEqual(pair.map((row) => row.frequency_hz), ["broadband", "125", "250", "500", "1000", "2000", "4000"]);
+                    assert.ok(Number(pair[4].sabine_rt60_s) > 0);
+                  }
+                  assert.ok(Math.abs(Number(rows[0].distance_m) - Math.sqrt(17)) < 1e-10, "The report reflects the saved source and listener positions.");
+                  const playback = await client.call("artifact_export", { artifactId: documentId, format: "playback:out" });
+                  assert.notEqual(playback.isError, true, "The playback port exports the edited room as a stereo impulse.");
+                  assert.equal(mcpJsonPathV1(playback.structuredContent, ["format"]), "playback:out");
+                  const waveBase64 = mcpJsonPathV1(playback.structuredContent, ["untrusted", "content", "contentBase64"]);
+                  assert.equal(typeof waveBase64, "string", "The playback export returns portable WAV bytes.");
+                  const wave = Buffer.from(String(waveBase64), "base64");
+                  assert.equal(wave.length, mcpJsonPathV1(playback.structuredContent, ["contentBytes"]));
+                  assert.equal(wave.toString("ascii", 0, 4), "RIFF");
+                  assert.equal(wave.toString("ascii", 8, 16), "WAVEfmt ");
+                  assert.equal(wave.readUInt16LE(20), 1, "The preview is integer PCM.");
+                  assert.equal(wave.readUInt16LE(22), 2, "Headphone playback has two independent channels.");
+                  assert.equal(wave.readUInt32LE(24), 24_000);
+                  assert.equal(wave.readUInt16LE(34), 16);
+                  assert.equal(wave.toString("ascii", 36, 40), "data");
+                  assert.equal(wave.readUInt32LE(40), 24_000 * 2 * 4, "Two seconds of stereo PCM.");
+                  assert.equal(wave.length, 44 + wave.readUInt32LE(40));
+                  let earlyDifference = 0, tailEnergy = 0;
+                  for (let frame = 0; frame < 24_000 * 2; frame++) {
+                    const left = wave.readInt16LE(44 + 4 * frame), right = wave.readInt16LE(46 + 4 * frame);
+                    if (frame < 240) earlyDifference += Math.abs(left - right);
+                    if (frame >= 2_400) tailEnergy += left * left + right * right;
+                  }
+                  assert.ok(earlyDifference > 0, "The saved off-axis source reaches the two ears differently.");
+                  assert.ok(tailEnergy > 0, "The saved room produces a late response.");
+                  const geometry = await client.call("artifact_export", { artifactId: documentId, format: "geometry:out" });
+                  assert.notEqual(geometry.isError, true, "The geometry media port exports the edited room as STL.");
+                  assert.equal(mcpJsonPathV1(geometry.structuredContent, ["format"]), "geometry:out");
+                  const geometryBase64 = mcpJsonPathV1(geometry.structuredContent, ["untrusted", "content", "contentBase64"]);
+                  assert.equal(typeof geometryBase64, "string", "The geometry export returns portable STL bytes.");
+                  const geometryBytes = Buffer.from(String(geometryBase64), "base64");
+                  assert.equal(geometryBytes.length, mcpJsonPathV1(geometry.structuredContent, ["contentBytes"]));
+                  const stl = new TextDecoder("utf-8", { fatal: true }).decode(geometryBytes);
+                  assert.ok(stl.startsWith("solid semio-acoustic-room-metres-z-up\n"));
+                  assert.ok(stl.endsWith("endsolid semio-acoustic-room-metres-z-up\n"));
+                  const vertices = Array.from(stl.matchAll(/^\s*vertex\s+(\S+)\s+(\S+)\s+(\S+)\s*$/gm), (match) => match.slice(1).map(Number));
+                  assert.equal(vertices.length, 36, "Twelve closed room-envelope triangles.");
+                  assert.deepEqual([0, 1, 2].map((axis) => Math.min(...vertices.map((vertex) => vertex[axis]))), [0, 0, 0]);
+                  assert.deepEqual([0, 1, 2].map((axis) => Math.max(...vertices.map((vertex) => vertex[axis]))), [9, 7, 3.4]);
+                }
                 const capabilities = await client.call("capabilities_search", { query, kind: ["mutation"] });
                 const capabilityId = mcpJsonArrayV1(mcpJsonPathV1(capabilities.structuredContent, ["results"]))
                   .map((entry) => String(mcpJsonPathV1(entry, ["capabilityId"]) ?? mcpJsonPathV1(entry, ["id"]) ?? ""))

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SEMIO_obj_source extension v1",
+  "type": "object",
+  "required": [
+    "version",
+    "files"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "files": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/file"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "const": "obj"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "const": "mtl"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "file": {
+      "type": "object",
+      "required": [
+        "role",
+        "path",
+        "byteLength",
+        "sha256",
+        "bufferView"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "obj-companions.schema.json#/$defs/file/properties/role"
+        },
+        "path": {
+          "$ref": "obj-companions.schema.json#/$defs/path"
+        },
+        "byteLength": {
+          "$ref": "obj-companions.schema.json#/$defs/file/properties/byteLength"
+        },
+        "sha256": {
+          "$ref": "obj-companions.schema.json#/$defs/file/properties/sha256"
+        },
+        "bufferView": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "mediaType": {
+          "$ref": "obj-companions.schema.json#/$defs/file/properties/mediaType"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "texture"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "mediaType"
+            ],
+            "properties": {
+              "mediaType": {}
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "mediaType"
+              ],
+              "properties": {
+                "mediaType": {}
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

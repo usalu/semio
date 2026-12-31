@@ -13,14 +13,14 @@ test("archive operation u64 remains exact in command, status and host admission"
     const operation = BigInt(id);
     const oracle = protobuf.Writer.create().uint64(id).finish();
     for (const kind of ["PollDocumentArchiveLoad", "CancelDocumentArchiveLoad", "AcknowledgeDocumentArchiveLoad"] as const) {
-      const command = { [kind]: { seq: 2, operation } } as const;
+      const command = kind === "PollDocumentArchiveLoad" ? { PollDocumentArchiveLoad: { seq: 2, operation } } : kind === "CancelDocumentArchiveLoad" ? { CancelDocumentArchiveLoad: { seq: 2, operation } } : { AcknowledgeDocumentArchiveLoad: { seq: 2, operation } };
       const bytes = encodeAppCommand(command);
-      expect(bytes.slice(2)).toEqual(oracle);
+      expect([...bytes.slice(2)]).toEqual([...oracle]);
       expect(decodeAppCommand(bytes)).toEqual(command);
     }
     const frame = { DocumentArchiveLoad: { in_reply_to: 2, status: { operation, state: "ready" as const, completed: 0, total: 0, ahead: 0, fault: [] } } };
     const bytes = encodeAppFrame(frame);
-    expect(bytes.slice(2, 2 + oracle.length)).toEqual(oracle);
+    expect([...bytes.slice(2, 2 + oracle.length)]).toEqual([...oracle]);
     expect(decodeAppFrame(bytes)).toEqual(frame);
     const host = DocumentArchiveLoadHost.admitted(operation);
     expect(host.step(() => 2)).toEqual({ kind: "send", seq: 2, command: { PollDocumentArchiveLoad: { seq: 2, operation } } });

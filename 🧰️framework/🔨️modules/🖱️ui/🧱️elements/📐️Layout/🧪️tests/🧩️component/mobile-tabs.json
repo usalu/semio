@@ -9,6 +9,10 @@
   "initial": ["command", "transfer"],
   "memory": { "command": "view" },
   "remembered": ["command", "view"],
+  "foreignSheetFocus": [
+    { "placement": "sibling", "focusRetained": true, "closed": false },
+    { "placement": "nested", "focusRetained": true, "closed": false }
+  ],
   "pageFocus": [
     { "prior": "shell.panel.page.mobile.1.3", "depth": 1, "start": 3, "after": "shell.panel.tab.mobile.transfer" },
     { "prior": "shell.panel.page.mobile.0.3", "depth": 1, "start": 3, "after": "shell.panel.page.mobile.0.3" },

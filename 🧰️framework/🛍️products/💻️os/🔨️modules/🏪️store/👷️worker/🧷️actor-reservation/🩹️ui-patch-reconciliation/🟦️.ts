@@ -75,7 +75,7 @@ export class ReservationUiPatches {
     assertCurrent: () => void,
     publication: BrowserActorActionPublication | null = null,
     receiveReply?: (payload: Uint8Array) => boolean,
-    observeIngress?: (ingress:unknown)=>void,
+    observeIngress?: (ingress:unknown)=>boolean | void,
     receiveRespond?: (effect: BrowserActorChildValue) => boolean,
   ): Promise<Readonly<{ moreWork: boolean; mutations: number }>> {
     const lifetime = this.session.lifetime;
@@ -88,7 +88,11 @@ export class ReservationUiPatches {
     let patchCount = 0;
     try {
       for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
-        observeIngress?.(browserActorTurnResult(value).commandIngress);
+        const turnResult = browserActorTurnResult(value);
+        if (observeIngress?.(turnResult.commandIngress)) {
+          if (!Array.isArray(turnResult.effects) || turnResult.effects.length !== 0 || !Array.isArray(turnResult.uiPatches) || turnResult.uiPatches.length !== 0) throw new Error("signed-original-media.preview-with-effects");
+          return { moreWork: false, mutations };
+        }
         const routed = await this.hub.effects.routeTurnEffects(value, publication ?? "ordinary", receiveReply, {child,assertCurrent}, receiveRespond);
         mutations += routed.mutations;
         jobs.push(...routed.jobs);
@@ -171,7 +175,7 @@ export class ReservationUiPatches {
     assertCurrent: () => void,
     publication: BrowserActorActionPublication | null = null,
     receiveReply?: (payload: Uint8Array) => boolean,
-    observeIngress?: (ingress:unknown)=>void,
+    observeIngress?: (ingress:unknown)=>boolean | void,
   ): Promise<number> {
     let value: BrowserActorChildValue | null = initial,
       mutations = 0;

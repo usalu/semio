@@ -1,3 +1,4 @@
+/// <reference path="./gltf-validator.d.ts" />
 /** 🧊️ Shared helpers of the 3D model tests: the sample figure, the catalog assets that already have a volume, GLB and FBX loading through three.js (tests only), the world extent of a loaded scene in staffage axes and the extent of the 2D shapes of an evaluated state.
  *
  * Third-party libraries here are test oracles only (three, gltf-validator); the production code depends on none of them.

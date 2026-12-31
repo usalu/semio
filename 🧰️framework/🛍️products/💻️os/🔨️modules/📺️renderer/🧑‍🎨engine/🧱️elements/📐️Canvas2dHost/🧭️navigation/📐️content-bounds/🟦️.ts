@@ -69,7 +69,7 @@ export function canvasContentBoundsV1(layers: readonly CanvasLayerRecord[], ids?
       project(0, height);
       project(width, height);
     }
-    if (layer.segments?.length) includePathExtremaV1(layer.segments, layer.transform, include);
+    if (layer.segments?.length) includePathExtremaV1(layer.segments, [a, b, c, d, e, f], include);
   }
   return bounds;
 }

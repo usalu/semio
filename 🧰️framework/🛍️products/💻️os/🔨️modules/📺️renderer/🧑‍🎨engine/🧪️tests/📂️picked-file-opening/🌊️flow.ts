@@ -108,14 +108,21 @@ describe("durable picked-file commit", () => {
     expect(h.outcomes).toEqual([]);
     expect(h.slot()).toBe(true);
     if (row.commit === "adopted-cancelled") { adopted(); h.abort.abort(new Error("cancelled")); await Promise.resolve(); expect(h.outcomes).toEqual([]); settle(true); }
-    else if (row.commit === "cancelled") h.abort.abort(new Error("cancelled"));
+    else if (row.commit === "cancelled") {
+      h.abort.abort(new Error("cancelled"));
+      expect(commitSignal?.aborted).toBe(true);
+      await Promise.resolve();
+      expect(h.outcomes).toEqual([]);
+      expect(h.log).not.toContain("destroy:7");
+      expect(h.slot()).toBe(true);
+      settle(true);
+    }
     else settle(row.commit === "accepted");
     await pending;
     expect(commitSignal?.aborted).toBe(row.commit === "cancelled");
     expect(h.outcomes).toEqual([{ kind: row.outcome, name: "a.png" }]);
     expect(h.log.includes("destroy:7")).toBe(row.destroy);
     expect(h.slot()).toBe(false);
-    if (row.commit === "cancelled" || row.commit === "adopted-cancelled") { settle(true); await Promise.resolve(); expect(h.outcomes).toEqual([{ kind: row.outcome, name: "a.png" }]); }
   });
   it("keeps an adopted instance and offers retry when its writer cannot attach", async () => {
     let notice = 0, retry = () => {}, attempts = 0;

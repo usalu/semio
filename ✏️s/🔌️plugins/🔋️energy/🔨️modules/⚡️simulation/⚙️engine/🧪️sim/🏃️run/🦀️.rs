@@ -12,7 +12,7 @@ impl EnergyJobAuthority {
         if context.operation() != self.operation.operation || context.generation() != self.operation.generation {
             return Self::fault();
         }
-        if context.is_cancelled() {
+        if self.closing || context.is_cancelled() {
             return EnergyRun::Cancelled;
         }
         if context.should_yield() {
@@ -43,6 +43,10 @@ impl EnergyJobAuthority {
     fn run_stage(&mut self, context: &mut StepContext<'_>) -> EnergyRun {
         match self.stage {
             EnergyJobStage::Validate => {
+                if let Some(door) = self.model.doors.first() {
+                    self.validation.refuse(crate::model::ModelRule::DoorThermalUnsupported, door.id.0);
+                    return self.begin_fault();
+                }
                 if self.input_identity.digest().is_none() { return match self.step_input_identity(context) { Ok(_) => EnergyRun::Yield, Err(_) => self.begin_fault() }; }
                 let complete = self.step_validation();
                 if self.validation.fatal_code != 0 {
@@ -64,7 +68,10 @@ impl EnergyJobAuthority {
                     self.initialize_cursor = 0;
                     self.set_stage(context, EnergyJobStage::InitializeZones);
                 } else {
-                    builder.step(&self.model);
+                    if let Err(refusal) = builder.step_with_geometry(&self.model, &self.validation.surface_areas, &self.validation.window_areas) {
+                        self.validation.refuse(refusal.rule, refusal.entity);
+                        return self.begin_fault();
+                    }
                     if builder.backing_rejected() {
                         { return self.begin_fault(); }
                     }
@@ -345,7 +352,13 @@ impl EnergyJobAuthority {
             }
         }
         let turn=self.timestep_work.as_mut().expect("warmup timestep work exists").step_funded(&self.model,&self.config,pre,self.state.as_mut().expect("state initialized before warmup"),context.retained_grant());
-        if context.consume_retained(turn.progress).is_err()||turn.fault.is_some(){return self.begin_fault();}
+        if context.consume_retained(turn.progress).is_err(){return self.begin_fault();}
+        if let Some(fault)=turn.fault {
+            if let crate::kernel::TimestepFault::Solar { entity, .. } = fault {
+                self.validation.refuse(crate::model::ModelRule::SolarGeometry, entity);
+            }
+            return self.begin_fault();
+        }
         if !self.timestep_work.as_ref().is_some_and(TimestepWork::is_complete) {
             return EnergyRun::Yield;
         }
@@ -500,7 +513,13 @@ impl EnergyJobAuthority {
             }
         }
         let turn=self.timestep_work.as_mut().expect("run timestep work exists").step_funded(&self.model,&self.config,pre,self.state.as_mut().expect("state initialized before run"),context.retained_grant());
-        if context.consume_retained(turn.progress).is_err()||turn.fault.is_some(){return self.begin_fault();}
+        if context.consume_retained(turn.progress).is_err(){return self.begin_fault();}
+        if let Some(fault)=turn.fault {
+            if let crate::kernel::TimestepFault::Solar { entity, .. } = fault {
+                self.validation.refuse(crate::model::ModelRule::SolarGeometry, entity);
+            }
+            return self.begin_fault();
+        }
         if !self.timestep_work.as_ref().is_some_and(TimestepWork::is_complete) {
             return EnergyRun::Yield;
         }

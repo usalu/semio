@@ -9,7 +9,7 @@
     "library closes before editing",
     "prior BEM zone appears",
     "prior BEM revision is saved",
-    "first BEM revision reopens",
+    "first BEM revision reopens with the exact zone name",
     "the first revision is actually proven",
     "later BEM revision is saved",
     "the retained previous checkpoint is exactly the first BEM revision",

@@ -10,7 +10,6 @@ import { type ActionDescriptor, type BuiltNode } from "@semio-tech/framework";
 import { syncShellLabelLocale } from "../../../🏷️labels/🟦️.tsx";
 import { scheduleTimeTravelFocusV1, timeTravelBandControlsV1, timeTravelFocusElementV1, timeTravelFocusIsHeldV1, timeTravelTransitionV1 } from "../../🟦️.tsx";
 import { TREE_ROW_TONE_CLASSES } from "../../../../🗣️Interpreter/🌳️tree-walk/🟦️.ts";
-import { readModuleTreeSource } from "@semio-tech/framework/compiler/syntax/module-tree";
 import { EditorKeys, GENERATION, LOCALES, Transition, ariaFindings, band, bind, button, byIdSuffix, cases, computeAccessibleName, controlButton, controller, corpus, corpusLabel, draftArgs, draftBody, editingSession, framework, historyTab, mountBand, mountHistoryBody, nextFrames, node, readJson, section, shellHelpers, treeItem } from "../🧰️history-test-support/🟦️.tsx";
 
 //#region ⏪️DraftEditor
@@ -78,9 +77,12 @@ describe("🧭️ a session change reveals the History panel and moves focus whe
     expect([first.id.startsWith(`panel:${keys.panel}/`), first.id.endsWith(`/${keys.inputs[0]!.control}`), timeTravelFocusIsHeldV1(first)]).toEqual([true, true, false]);
     expect(keys.inputs.map((row) => byIdSuffix(withInputs.container, row.control)?.closest(`[id$="/${row.row}"]`) != null)).toEqual(keys.inputs.map(() => true));
     withInputs.unmount();
-    const withoutInputs = mountHistoryBody(editor(false), () => undefined);
+    const accepted: ActionDescriptor[] = [];
+    const withoutInputs = mountHistoryBody(editor(false), (action) => accepted.push(action));
     const accept = timeTravelFocusElementV1(withoutInputs.container, "editor");
-    expect([accept?.tagName, accept?.getAttribute("role"), accept?.closest("[id]")?.id.endsWith(`/${keys.accept.row}`)]).toEqual(["DIV", "treeitem", true]);
+    expect([accept?.tagName, accept?.getAttribute("role"), accept?.closest("[id]")?.id.endsWith(`/${keys.accept.row}`), computeAccessibleName(accept!)]).toEqual(["BUTTON", null, true, "Accept"]);
+    accept!.click();
+    expect(accepted.map(({ action }) => action)).toEqual(["historyEditAccept"]);
     withoutInputs.unmount();
   });
 
@@ -165,8 +167,8 @@ describe("♿️ the draft editor is named, operable by keyboard alone and says 
     const text = view.container.textContent ?? "";
     expect(["Main line", "Current", "Variant", "Edited history"].every((line) => text.includes(line))).toBe(true);
     const variant = byIdSuffix(view.container, "framework.history.alternative.alt-1")!;
-    const switches = [...variant.querySelectorAll<HTMLButtonElement>("button")].filter((element) => computeAccessibleName(element) === "Switch");
-    expect([switches.length, byIdSuffix(view.container, "framework.history.alternative.trunk")!.querySelectorAll("button").length > 0 && [...byIdSuffix(view.container, "framework.history.alternative.trunk")!.querySelectorAll("button")].some((element) => computeAccessibleName(element) === "Switch")]).toEqual([1, false]);
+    const switches = [...variant.querySelectorAll<HTMLButtonElement>("button")].filter((element) => computeAccessibleName(element) === "Switch: Variant");
+    expect([switches.length, byIdSuffix(view.container, "framework.history.alternative.trunk")!.querySelectorAll("button").length > 0 && [...byIdSuffix(view.container, "framework.history.alternative.trunk")!.querySelectorAll("button")].some((element) => computeAccessibleName(element).startsWith("Switch:"))]).toEqual([1, false]);
     await act(async () => {
       await userEvent.setup().click(switches[0]!);
     });
@@ -219,8 +221,9 @@ describe("♿️ the draft editor is named, operable by keyboard alone and says 
   });
 
   it("mounts the shell's bottom bands in the layout's subfooter row — in flow, never an absolute overlay over the footer or a panel", () => {
-    const host = readModuleTreeSource(join(shellHelpers, "..", "🏛️ShellHost", "🟦️.tsx"));
-    const slot = host.slice(host.indexOf("subfooter={"), host.indexOf("panels={Object.fromEntries"));
+    const host = readFileSync(join(shellHelpers, "..", "🏛️ShellHost", "🟦️.tsx"), "utf8");
+    const slot = host.slice(host.indexOf("subfooter={"), host.indexOf("panels={", host.indexOf("subfooter={")));
+    expect(slot.length).toBeGreaterThan(0);
     expect([host.split("subfooter={").length - 1, slot.includes("<TimeTravelBand "), slot.includes("<HistoryReprojectionStatus "), slot.includes("<LocalFolderReconnectBand"), slot.includes("data-semio-checkin-band"), /\babsolute\b|\bfixed\b/u.test(slot)], "every bottom band sits in the one subfooter slot, none positioned out of flow").toEqual([1, true, true, true, true, false]);
     expect(host.slice(0, host.indexOf("subfooter={")).includes("<TimeTravelBand "), "no second mount of the band outside the slot").toBe(false);
     expect(/focusedTimeTravel !== null \|\| focusedReprojection !== null \|\|/u.test(slot), "a replay with no session open still shows its status").toBe(true);

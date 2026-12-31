@@ -15,6 +15,7 @@ type DoorAnswer = { readonly name: string; readonly verb: "read" | "write"; read
 const engine = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 const corpus = readJson(join(engine, "🧪️tests/🧫️fixtures", "🧫️wgpu-backbone-folder-door", "🔣️.json")) as { readonly requests: readonly DoorRequest[]; readonly answers: readonly DoorAnswer[] };
+const cancellation = readJson(join(engine, "🧪️tests/🧫️fixtures", "🧫️wgpu-backbone-folder-door", "cancellation.json")) as { readonly cases: readonly { readonly phase: string; readonly reason: string; readonly fetches: number }[] };
 const archive = new Uint8Array([1, 2, 3]);
 
 const base64Bytes = (value: string): Uint8Array => Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
@@ -61,7 +62,8 @@ describe("wgpu backbone folder door", () => {
 
   it("cancels the live folder fetch when the requesting worker retires the read", async () => {
     const controller = new AbortController();
-    const reason = new Error("linked artifact request retired");
+    const vector = cancellation.cases.find((entry) => entry.phase === "during")!;
+    const reason = new Error(vector.reason);
     let fetchSignal: AbortSignal | undefined;
     let finishFetch: (() => void) | undefined;
     const fetchImpl = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
@@ -73,7 +75,7 @@ describe("wgpu backbone folder door", () => {
     try {
       const row = corpus.requests.find((request) => request.fetch.method === "GET")!;
       const pending = createWgpuPageHostIo()(JSON.stringify(row.json), null, controller.signal);
-      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(fetchImpl).toHaveBeenCalledTimes(vector.fetches);
       controller.abort(reason);
       finishFetch?.();
       expect(JSON.parse(await pending)).toEqual({ error: reason.message });
@@ -82,4 +84,19 @@ describe("wgpu backbone folder door", () => {
       vi.unstubAllGlobals();
     }
   });
+  it("refuses an already retired folder read without starting a fetch", async () => {
+    const controller = new AbortController();
+    const vector = cancellation.cases.find((entry) => entry.phase === "before")!;
+    controller.abort(new Error(vector.reason));
+    const fetchImpl = vi.fn();
+    vi.stubGlobal("fetch", fetchImpl);
+    try {
+      const row = corpus.requests.find((request) => request.fetch.method === "GET")!;
+      expect(JSON.parse(await createWgpuPageHostIo()(JSON.stringify(row.json), null, controller.signal))).toEqual({ error: vector.reason });
+      expect(fetchImpl).toHaveBeenCalledTimes(vector.fetches);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });

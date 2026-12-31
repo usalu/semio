@@ -92,7 +92,7 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
    use crate::wit_events::OriginalMediaControl;
    let control=match &event.control{
     OriginalMediaControl::Begin(begin)=>serde_json::json!({"tag":"begin","val":{"name":begin.name,"mediaType":begin.media_type}}),
-    OriginalMediaControl::Complete=>serde_json::json!({"tag":"complete"}),
+    OriginalMediaControl::Complete(complete)=>serde_json::json!({"tag":"complete","val":{"preview":complete.preview}}),
     OriginalMediaControl::Cancel=>serde_json::json!({"tag":"cancel"}),
     OriginalMediaControl::CustodyPage=>serde_json::json!({"tag":"custody-page"}),
     OriginalMediaControl::CustodyAck(origin)=>serde_json::json!({"tag":"custody-ack","val":{"activationGeneration":origin.activation_generation,"actionSequence":origin.action_sequence}}),
@@ -137,7 +137,7 @@ mod input_tests{
   for case in law["cases"].as_array().unwrap(){
    let control=match case["tag"].as_str().unwrap(){
     "begin"=>OriginalMediaControl::Begin(OriginalMediaBegin{name:case["val"]["name"].as_str().unwrap().to_owned(),media_type:case["val"]["mediaType"].as_str().unwrap().to_owned()}),
-    "complete"=>OriginalMediaControl::Complete,
+    "complete"=>OriginalMediaControl::Complete(crate::wit_events::OriginalMediaComplete{preview:case["val"]["preview"].as_bool().unwrap()}),
     "cancel"=>OriginalMediaControl::Cancel,
     "custody-page"=>OriginalMediaControl::CustodyPage,
     "custody-ack"=>OriginalMediaControl::CustodyAck(crate::wit_events::PickerCustodyIdentity{activation_generation:case["val"]["activationGeneration"].as_u64().unwrap(),action_sequence:case["val"]["actionSequence"].as_u64().unwrap()}),

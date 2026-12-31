@@ -1,7 +1,7 @@
 /** 🧲️ A catalogue row lands on the graph it is released over.
  * @see ../🟦️.ts */
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createElement } from "react";
 import { render, fireEvent } from "@testing-library/react";
@@ -11,6 +11,14 @@ import { useGraphPaletteDrop } from "../🟦️.ts";
 import cases from "./catalogue-owners.json" with { type: "json" };
 
 const hitTest = document.elementFromPoint;
+const originalPointerEvent = globalThis.PointerEvent;
+beforeAll(() => {
+  if (!globalThis.PointerEvent) globalThis.PointerEvent = class extends MouseEvent {
+    readonly pointerId: number;
+    constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerId = init.pointerId ?? 0; }
+  } as unknown as typeof PointerEvent;
+});
+afterAll(() => { globalThis.PointerEvent = originalPointerEvent; });
 afterEach(() => { document.elementFromPoint = hitTest; });
 
 const release = (over: Element | null, x: number, y: number): void => {

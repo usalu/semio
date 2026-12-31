@@ -3,12 +3,13 @@ import {expect, test} from "bun:test";
 import {createActor, createMachine} from "xstate";
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {acceptCandidate,centralAirEvidence,CENTRAL_AIR_CHECKS,deferredWeatherEvidence,gbxmlRootEvidence,matchesReleaseAcceptance,nativeJsonEvidence,releaseAcceptance,portableWeatherEvidence,PORTABLE_WEATHER_CHECKS,storedVersionCopyEvidence,ventilationPreviewEvidence} from "./accept-on.ts";
+import {accessibilityEvidence,acceptCandidate,centralAirEvidence,CENTRAL_AIR_CHECKS,deferredWeatherEvidence,energyPlusOpeningEvidence,gbxmlRootEvidence,matchesReleaseAcceptance,nativeJsonEvidence,releaseAcceptance,portableWeatherEvidence,PORTABLE_WEATHER_CHECKS,storedVersionCopyEvidence,ventilationPreviewEvidence} from "./accept-on.ts";
 import cases from "./accept-on.json";
 import ventilationPreviewLaw from "./ventilation-preview-evidence.json";
 import ventilationEditHistoryLaw from "./ventilation-edit-history-evidence.json";
 import storedVersionCopyLaw from "./stored-version-copy-evidence.json";
 import gbxmlRootLaw from "./gbxml-root-route-evidence.json";
+import energyPlusOpeningLaw from "./energyplus-opening-evidence.json";
 import nativeJsonLaw from "./native-json-route-evidence.json";
 import chartTouchLaw from "./chart-touch-evidence.json";
 import {ventilationDesignDocument} from "../acceptance/scenarios/79c-ventilation-preview.ts";
@@ -16,6 +17,8 @@ import {ANY} from "../acceptance/model.ts";
 import evidenceCases from "./central-air-evidence.json";
 import reportSchema from "./central-air-report.schema.json";
 import Ajv from "ajv";
+import accessibility from "../acceptance/accessibility-viewports.json";
+import accessibilityCases from "./accessibility-evidence.json";
 
 test.each(cases)("respects the exit status of the release gates %#", async row => {
   const calls: string[] = [];
@@ -30,7 +33,8 @@ test.each(cases)("respects the exit status of the release gates %#", async row =
       timings: {on: {pass: "matrix", fail: "ended"}},
       matrix: {on: {pass: "accessibility", fail: "ended"}},
       accessibility: {on: {pass: "mobileCamera", fail: "ended"}},
-      mobileCamera: {on: {pass: "fileDrop", fail: "ended"}},
+      mobileCamera: {on: {pass: "windowShade", fail: "ended"}},
+      windowShade: {on: {pass: "fileDrop", fail: "ended"}},
       fileDrop: {on: {pass: "offline", fail: "ended"}},
       offline: {on: {pass: "resume", fail: "ended"}},
       resume: {on: {pass: "ended", fail: "ended"}},
@@ -47,7 +51,7 @@ test.each(cases)("respects the exit status of the release gates %#", async row =
   try {
     const result = await acceptCandidate(row.focused, row.skipFirst, {
       first: gate("first"), suite: gate("suite"), deferredWeather: gate("deferredWeather"), portableWeather: gate("portableWeather"), centralAir: gate("centralAir"), timings: gate("timings"), matrix: gate("matrix"), accessibility: gate("accessibility"),
-      mobileCamera: gate("mobileCamera"), fileDrop: gate("fileDrop"), offline: gate("offline"), resume: gate("resume"),
+      mobileCamera: gate("mobileCamera"), windowShade: gate("windowShade"), fileDrop: gate("fileDrop"), offline: gate("offline"), resume: gate("resume"),
     });
     expect(result).toBe(row.exit);
     expect(calls).toEqual(row.calls);
@@ -84,6 +88,17 @@ test("staging refuses older browser evidence receipts", () => {
     expect(matchesReleaseAcceptance({...expected, version: 10}, expected)).toBe(false);
     expect(matchesReleaseAcceptance({...expected, version: 15}, expected)).toBe(false);
     expect(matchesReleaseAcceptance({...expected, version: 16}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 17}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 18}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 19}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 20}, expected)).toBe(false);
+  expect(matchesReleaseAcceptance({...expected, version: 21}, expected)).toBe(false);
+  expect(matchesReleaseAcceptance({...expected, version: 22}, expected)).toBe(false);
+  expect(matchesReleaseAcceptance({...expected, version: 23}, expected)).toBe(false);
+  expect(matchesReleaseAcceptance({...expected, version: 24}, expected)).toBe(false);
+  expect(matchesReleaseAcceptance({...expected, version: 25}, expected)).toBe(false);
+  expect(matchesReleaseAcceptance({...expected, version: 26}, expected)).toBe(false);
+  expect(matchesReleaseAcceptance({...expected, version: 28}, expected)).toBe(false);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 
@@ -147,7 +162,7 @@ test("release requires the actual stored-version copy browser checks", () => {
   expect(storedVersionCopyEvidence({...report, missing: 1})).toBe(false);
 });
 
-test("the release requires qualified and UTF-16 gbXML, both foreign roots and localized malformed-file refusals", () => {
+test("the release requires qualified and UTF-16 gbXML, typed receipts, door preview and round trip, and localized refusals", () => {
   const {scenario, checks: required} = gbxmlRootLaw;
   const checks = required.map(id => ({scenario, id, result: "pass", ok: true}));
   const report = {failed: 0, missing: 0, checks};
@@ -160,6 +175,16 @@ test("the release requires qualified and UTF-16 gbXML, both foreign roots and lo
       check.id === id ? {...check, result: "fail", ok: false} : check)})).toBe(false);
   }
   expect(gbxmlRootEvidence({...report, failed: 1})).toBe(false);
+});
+
+test("the release requires all bilingual EnergyPlus door omission observations", () => {
+  const {scenario, checks: required} = energyPlusOpeningLaw;
+  const checks = required.map(id => ({scenario, id, result: "pass", ok: true}));
+  const report = {failed: 0, missing: 0, checks};
+  expect(energyPlusOpeningEvidence(report)).toBe(true);
+  for (const id of required) {
+    expect(energyPlusOpeningEvidence({...report, checks: checks.filter(check => check.id !== id)})).toBe(false);
+  }
 });
 
 test("the release requires native Energy JSON to open the authored model", () => {
@@ -230,4 +255,37 @@ test("the ventilation chooser receives the canonical Energy snapshot", async () 
   expect(document.model.mechanical_ventilations[0]).toMatchObject({
     id: 64, fan_delta_pressure_pa: 300, fan_total_efficiency: 0.6,
   });
+});
+
+test.each(accessibilityCases)("validates accessibility evidence for $id", ({change, accepted}) => {
+  const report = accessibility.languages.flatMap(({language}) => accessibility.views.map(view => ({
+    language,
+    view,
+    violations: [] as string[],
+    previewFocus: view === "editor" ? Object.fromEntries(accessibility.previewFocusChecks.map(key => [key, true])) : undefined,
+  })));
+  const last = report.at(-1)!;
+  if (change === "missing") report.pop();
+  if (change === "duplicate") report.push(last);
+  if (change === "violation") last.violations.push("button-name");
+  if (change === "probeMissing") report.find(row => row.language === "de" && row.view === "editor")!.previewFocus = undefined;
+  if (accessibility.previewFocusChecks.includes(change)) report[0]!.previewFocus![change] = false;
+
+  using db = new Database(":memory:");
+  db.exec("CREATE TABLE expected (language TEXT, view TEXT); CREATE TABLE report (language TEXT, view TEXT, violations INTEGER, complete INTEGER)");
+  const expected = db.query("INSERT INTO expected VALUES (?, ?)");
+  const observed = db.query("INSERT INTO report VALUES (?, ?, ?, ?)");
+  for (const {language} of accessibility.languages) for (const view of accessibility.views) expected.run(language, view);
+  for (const row of report) {
+    const complete = row.view !== "editor" || accessibility.previewFocusChecks.every(key => row.previewFocus?.[key] === true);
+    observed.run(row.language, row.view, row.violations.length, +complete);
+  }
+  const decision = db.query(`SELECT
+    (SELECT COUNT(*) FROM expected) = (SELECT COUNT(*) FROM report)
+    AND NOT EXISTS (
+      SELECT e.language, e.view FROM expected e LEFT JOIN report r ON r.language = e.language AND r.view = e.view AND r.violations = 0 AND r.complete = 1
+      GROUP BY e.language, e.view HAVING COUNT(r.language) <> 1
+    ) AS accepted`).get();
+  expect(decision).toEqual({accepted: +accepted});
+  expect(accessibilityEvidence(report)).toBe(accepted);
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """📡️ receivers-have.py <stage>: before a landing, asks every receiving machine whether it has what the changed files of the stage newly ask for: a file they load for the first time, or one from which they take a name (or a JSON file they load) that their text on live did not take, also when that file lies outside the stage. Types are left out, they are gone when a program runs. Asked anew each time (`who-has.py --ask`), never from an older reading. Exit 0: all have it, or nothing new is asked for; 1: a machine lacks something, it is named; 2: a machine could not be read, or a new file of the stage is asked for that is not on live yet (then the stage needs two landings). NOT seen: names through `import * as`, a changed meaning under an old name, a key asked of a table that was loaded before, Rust. | --test"""
-import json,os,re,subprocess,sys
+import hashlib,json,os,re,subprocess,sys,tempfile,time
 S=os.path.expanduser("~/.local/share/semio/");L=os.path.expanduser("~/Documents/semio/");W=os.path.dirname(os.path.abspath(__file__))+"/../EVERY-WORKER-READY-AND-SELF-HEALING/who-has.py"
 ALL="m02,m03,m06,m07,m08,m10,m11,m14,m15,m16,m17,m18,m20,m21,m22"
 TAKES=re.compile(r"""\b(?:import|export)\b\s*(type\b(?!\s*,|\s*from)\s*)?([^;"']*?)\s*\bfrom\s*["'](\.[^"']+)["']|\bimport\s*\(?\s*["'](\.[^"']+)["']|new URL\(\s*["'](\.[^"']+)["']\s*,\s*import\.meta\.url""")
@@ -25,11 +25,59 @@ def news(path,old,new):
     for g,t in((a,old),(b,new)):
         for to,n in lazy(path,t).items():g.setdefault(to,set()).update(n)
     return {to:sorted(b[to]-a.get(to,set())) for to in b if to not in a or b[to]-a[to]}
+SEEN=os.path.expanduser("~/.local/share/semio/receivers-seen.json");HAS,LACKS=1800,300
+def due(held,now):
+    """⏳️ The machines to ask now: one that had these very texts counts for half an hour, one that lacked something is asked again after five minutes, so the hub is not flooded with mesh calls while a slow machine catches up (worker-readiness, 31 December, 19:18)."""
+    return [m for m in ALL.split(",") if m not in held or now-held[m][1]>=(HAS if held[m][0].startswith("ok") else LACKS)]
+def answers(paths,now=None,ask=None):
+    """🧾️ One line per machine for exactly these files with their texts on live, from the last look where it still counts, else asked: the published records first, then the machines one after the other."""
+    now=now or time.time();key=hashlib.sha256("\n".join(p+" "+hashlib.sha256(open(L+p,"rb").read()).hexdigest() for p in paths if os.path.isfile(L+p)).encode()).hexdigest()[:24]
+    try:book=json.load(open(SEEN,encoding="utf8"))
+    except (OSError,ValueError):book={}
+    held=book.get(key,{});late=due(held,now)
+    def row(m,flags):
+        out=(ask or (lambda a:subprocess.run([sys.executable,"-I",W,*a],cwd=L,capture_output=True,text=True).stdout))([*flags,"--only",m,*paths]);return {x[1]:x[0] for x in re.findall(r"^((?:ok|NOT|\S+) +(m\d\d) .*)$",out,re.M)}
+    if late:
+        got=row(",".join(late),[])
+        for m in late:
+            l=got.get(m,"")
+            if not l.startswith("ok"):l=row(m,["--ask"]).get(m,"")
+            if l:held[m]=[l,now]
+            else:held.pop(m,None)
+        book={k:v for k,v in book.items() if any(now-t<HAS for _,t in v.values())};book[key]=held;part=f"{SEEN}.{os.getpid()}";json.dump(book,open(part,"w",encoding="utf8"),ensure_ascii=False);os.replace(part,SEEN)
+    return [held[m][0]+("" if m in late else f" | last look {time.strftime('%T',time.localtime(held[m][1]))}") for m in ALL.split(",") if m in held]
+def reads(m,paths):
+    """📖️ The sums of these files on one machine, read there; nothing when it does not answer."""
+    try:r=subprocess.run(["repo","fleet","mesh","call","g1-"+m,"read","--input=-","--json","--language=en"],input=json.dumps({"paths":paths},ensure_ascii=False).encode(),capture_output=True,timeout=60,cwd=L).stdout.decode();return {x["path"]:x.get("sha256") for x in json.JSONDecoder().raw_decode(r[r.find("{"):])[0]["result"]["rows"]}
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):return {}
+def twin(line,paths,ask=reads):
+    """👯️ A machine that lacks nothing and only holds another text passes when each of its texts is live's own or live's without the one empty line at its end (`newest-again.py` put it there, the same program); anything else stays as it was."""
+    m=re.match(r"NOT +(m\d\d) ",line)
+    if not m or "OTHER TEXT" not in line or "MISSING" in line:return line
+    got=ask(m[1],paths)
+    for p in paths:
+        b=open(L+p,"rb").read();same={hashlib.sha256(b).hexdigest()}|({hashlib.sha256(b[:-1]).hexdigest()} if b.endswith(b"\n\n") else set())
+        if got.get(p) not in same:return line
+    return f"ok  {m[1]} read {time.strftime('%T')} | has: all, some without the last empty line, the same program"
 def test():
     old='import {a,b as c} from "./x.ts";import t from "./t.json";import type {T} from "./k.ts"'
     assert news("d/f.ts",old,old)=={};assert news("d/f.ts",old,old.replace("a,","a,n,"))=={"d/x.ts":["n"]};assert news("d/f.ts",old,old+';import "../y.ts";const z=await import("./z.ts")')=={"y.ts":[],"d/z.ts":[]}
     assert news("d/f.ts",old,old+';import type {U} from "./u.ts";import {type V} from "./x.ts"')=={},"types are gone at run time";assert news("d/f.ts",old,'import {a} from "./x.ts"')=={};assert news("d/f.ts","",'export {q} from "./q.ts"')=={"d/q.ts":["q"]};assert news("d/f.ts",old,old+';import{q}from"./q.ts";import z,{w as v}from"../w.ts";export*from"./e.ts"')=={"d/q.ts":["q"],"w.ts":["w"],"d/e.ts":[]},"without spaces";assert news("d/f.ts",old,old+';import type{U}from"./u.ts"')=={};assert news("d/f.ts",old,old+';import type from "./t.ts"')=={"d/t.ts":[]}
     assert news("d/f.ts",old,old+';function f(){const{q,w:v}=await import("./l.ts")};(await import("./m.ts")).run()')=={"d/l.ts":["q","w"],"d/m.ts":["run"]},"names of files loaded late";assert gives("export async function a(){}\nexport const b=1;\nexport{c as d,e};\nexport type T=1")=={"a","b","d","e"}
+    global SEEN,L
+    keep=SEEN,L
+    with tempfile.TemporaryDirectory() as d:
+        SEEN=d+"/seen.json";L=d+"/";open(d+"/a","w").write("1");calls=[];slow={"m18"}
+        def ask(a):
+            calls.append(a);ms=a[a.index("--only")+1].split(",");return "".join(f"{'NOT' if m in slow else 'ok '} {m} queue 0 {'read' if '--ask' in a else 'record'}\n" for m in ms)
+        assert len(answers(["a"],1000,ask))==15 and len(calls)==2 and calls[1][:3]==["--ask","--only","m18"],calls
+        calls.clear();assert answers(["a"],1200,ask)[11].startswith("NOT m18") and not calls,"not before five minutes"
+        slow.clear();assert all(l.startswith("ok") for l in answers(["a"],1300,ask)) and [c[c.index("--only")+1] for c in calls]==["m18"],calls
+        calls.clear();open(d+"/a","w").write("2");answers(["a"],1310,ask);assert calls[0][1].count("m")==15,"another text is asked anew"
+    with tempfile.TemporaryDirectory() as d:
+        L=d+"/";open(L+"a","wb").write(b"x\n\n");open(L+"b","wb").write(b"y\n");h=lambda b:hashlib.sha256(b).hexdigest();o="NOT m18 queue 9 read | OTHER TEXT: all"
+        assert twin(o,["a","b"],lambda m,q:{"a":h(b"x\n"),"b":h(b"y\n")}).startswith("ok  m18 ");assert twin(o,["a"],lambda m,q:{"a":h(b"x")})==o,"two lines less is another text";assert twin(o,["b"],lambda m,q:{"b":h(b"y")})==o,"only an empty line, not the end of the last one";assert twin(o,["a"],lambda m,q:{})==o,"no answer is no yes";n=o+"; MISSING: 2";assert twin(n,["a"],lambda m,q:{"a":h(b"x\n")})==n
+    SEEN,L=keep
     print("passes")
 def main(s):
     stage=json.load(open(S+s+"/stage.json"));gone=set(stage.get("deletes",[]));b={p:h for p,h in stage["bases"].items() if p not in gone};need={};wait=[];absent=[]
@@ -52,7 +100,7 @@ def main(s):
         for to,m in absent:print("NOT ON LIVE YET, another stage must land first:",", ".join(m),"|",to[-90:])
         return 2
     if wait:print("TWO LANDINGS: the stage brings this itself and it is not on live yet:",*wait,sep="\n  ");return 2
-    r=subprocess.run([sys.executable,"-I",W,"--ask","--only",ALL,*sorted(need)],cwd=L,capture_output=True,text=True);out=[l for l in r.stdout.split("\n") if re.match(r"(ok|NOT|\S+) +m\d\d ",l)];print("\n".join(l[:200] for l in out));seen={m for l in out for m in re.findall(r"^\S+ +(m\d\d) ",l)};bad=[l for l in out if not l.startswith("ok")];lost=sorted(set(ALL.split(","))-seen)
+    out=[twin(l,sorted(need)) for l in answers(sorted(need))];print("\n".join(l[:200] for l in out));seen={m for l in out for m in re.findall(r"^\S+ +(m\d\d) ",l)};bad=[l for l in out if not l.startswith("ok")];lost=sorted(set(ALL.split(","))-seen)
     if lost:print("RECEIVERS: not read:",", ".join(lost));return 2
     print("RECEIVERS:","all 15 have it" if not bad else f"{len(bad)} lack something");return 1 if bad else 0
 if __name__=="__main__":sys.exit(test() if sys.argv[1:]==["--test"] else main(sys.argv[1]) if len(sys.argv)==2 else __doc__)

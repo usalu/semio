@@ -133,10 +133,23 @@ export async function storeRecoveredV1(port: Readonly<{ create(): Promise<string
 
 /** 🌱️ Keeps the shown state as a new drawing whose history starts here, with the images of the drawing it came from,
  * and opens it; the old drawing is not touched. */
-export async function freshHistoryV1(port: Readonly<{ fresh(): Promise<Uint8Array>; references(): Promise<readonly string[]>; keep(archive: Uint8Array, references: readonly string[]): Promise<string>; open(key: string): Promise<void> }>): Promise<string> {
-  const archive = await port.fresh(), key = await port.keep(archive, await port.references());
-  await port.open(key);
-  return key;
+export async function freshHistoryV1(port: Readonly<{ current(): boolean; fresh(): Promise<Uint8Array>; references(): Promise<readonly string[]>; keep(archive: Uint8Array, references: readonly string[]): Promise<string>; open(key: string, assertCurrent: () => void): Promise<void>; discard(key: string): Promise<void> }>): Promise<string> {
+  let retired = false;
+  const assertCurrent = () => { retired ||= !port.current(); if (retired) throw new Error("fresh-history.source-retired"); };
+  assertCurrent();
+  const archive = await port.fresh();
+  assertCurrent();
+  const references = await port.references();
+  assertCurrent();
+  const key = await port.keep(archive, references);
+  try {
+    assertCurrent();
+    await port.open(key, assertCurrent);
+    return key;
+  } catch (error) {
+    await port.discard(key);
+    throw error;
+  }
 }
 
 /** 🔏️ What a drawing kept in this browser does with a request to check in: the shell's own requests are dropped, a person's is

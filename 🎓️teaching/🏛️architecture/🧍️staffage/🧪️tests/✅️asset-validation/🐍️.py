@@ -156,9 +156,17 @@ def lean_recomputed(ctx):
     return Outcome(rows)
 
 
+def large_drawing(ctx):
+    large = FIXTURE["largeDrawing"]
+    i = np.arange(large["points"], dtype=np.int64)
+    x, y = (((i * factor) % modulus) / 1000 for factor, modulus in (large["x"], large["y"]))
+    return Outcome({"horizontal": round(float(np.ptp(x)), 6), "vertical": round(float(np.ptp(y)), 6)})
+
+
 def adapter() -> Adapter:
     return (
         Adapter("python")
+        .oracle("large-drawing", large_drawing)
         .oracle("reference-walker-valid", reference_walker_valid)
         .oracle("broken-variants", broken_variants)
         .oracle("manifest-agreement", manifest_agreement)

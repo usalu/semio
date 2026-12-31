@@ -1,0 +1,8 @@
+import {readFileSync} from "node:fs";
+const L="/Users/ueli/Documents/semio/🧰️framework/",m:any=await import(L+"🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts"),policy=m.readHostCapacityPolicyV1(JSON.parse(readFileSync(L+"🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json","utf8")).hostCapacity),NOW=1_800_000_000_000;
+const run=(need:number,wait:number,available:number,small:boolean)=>{const host={version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:available,pressure:"normal",load:null,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,openFiles:100,openFilesMaximum:100000,attachedImages:null};
+const ledger=[0,1,2,3].map(i=>({id:"g"+i,pid:100+i,startMs:1,bootAtMs:1,operation:"interactive-service",priority:"interactive",reservedMegabytes:340,observedMegabytes:210,jobs:1,cpu:1,admittedAtMs:NOW-3600000}));
+const w=(id:string,mb:number,s:number,pid:number)=>({pid,startMs:1,arrivedAtMs:NOW-s*1000,request:{id,operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:mb,perJobMegabytes:0,minimumMegabytes:mb,cpuPerJob:1}});
+return m.evaluateHostCapacityV1(policy,host,ledger,[w("large",need,wait,1000),...small?[w("small",340,30,1001)]:[]],NOW).decisions;};
+for(const wait of [60,1200])for(const need of [2000,3000,4000]){let at=0,why="";for(let a=1000;a<=12000;a+=10){const d=run(need,wait,a,false).find((x:any)=>x.id==="large");if(d?.verdict==="admit"){at=a;why=d.reason;break;}}console.log("waited",wait,"need",need,"starts at",at,why);}
+console.log("beside a small one, 5000 free:",run(3000,1200,5000,true).map((x:any)=>x.id+":"+x.verdict+":"+x.reason).join(" "));

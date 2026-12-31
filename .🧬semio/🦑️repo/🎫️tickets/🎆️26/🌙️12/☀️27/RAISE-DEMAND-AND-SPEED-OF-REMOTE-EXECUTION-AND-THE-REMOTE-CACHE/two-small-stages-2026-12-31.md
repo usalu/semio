@@ -56,3 +56,8 @@ Red on the base text:
 - There is no "take the lend back" command: a new `set` ends it at once, else it runs out. A `--for` below one minute is not possible.
 - A lend row counts against the 64 rows of the marks file.
 - A hub scheduler that was not restarted with stage 2 ignores lend rows (stays shut), although the command accepts them.
+
+## an-opening-ends-with-its-watcher: red at 15:04, mended 15:05
+
+- First run of 07aa2bcf…: four files green, the new lend test 9 of 14. Cause in the stage: `declinedByDrain` refused work tied to a drained machine without asking whether its mark is lent open. So a tied unit never reached a lent machine.
+- Mended: one condition, `plainActionV1(operation)&&this.lentUntil(pin)!==undefined`. New sum e4b102e64a740dcdec8ef20537edb9b8c38dcbdbc043f514f5cffe024f77171d, 7 files. Queued again: `…-acef6e04-1798725943258`. Types owed.

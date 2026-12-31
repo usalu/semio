@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "regular": "sample.zip",
+  "alias": "alias.zip",
+  "directory": "folder.zip",
+  "fifo": "pipe.zip",
+  "expected": {
+    "regular": true,
+    "alias": true,
+    "directory": false,
+    "fifo": false
+  }
+}

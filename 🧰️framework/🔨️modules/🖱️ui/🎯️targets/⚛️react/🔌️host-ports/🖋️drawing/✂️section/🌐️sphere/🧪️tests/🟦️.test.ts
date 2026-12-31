@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import * as THREE from "three";
-import { sectionSphere } from "../🟦️.ts";
+import { sphericalCap } from "../🟦️.ts";
 import { Slices } from "../../../⏱️slices/🟦️.ts";
 import type { SectionView, CutModelBody } from "../../📐️conic/🟦️.ts";
 import cases from "./cases.json";
 import schema from "./cases.schema.json";
 
-const sphere = { frame: { origin: [0,0,0], x: [1,0,0], y: [0,1,0], z: [0,0,1] }, radius: 1 } as const;
+const sphere: NonNullable<Parameters<typeof sphericalCap>[2]["payload"]["sphere"]> = { frame: { origin: [0,0,0], x: [1,0,0], y: [0,1,0], z: [0,0,1] }, radius: 1 };
 const matrix = new THREE.Matrix4().set(1,0.4,0.2,0.1, 0,1.3,0.3,-0.1, 0,0,0.8,0, 0,0,0,1);
 const camera = new THREE.OrthographicCamera(-4,4,4,-4,0.1,100);
 camera.position.set(0,0,10); camera.lookAt(0,0,0); camera.updateMatrixWorld(true); camera.updateProjectionMatrix();
@@ -28,8 +28,9 @@ for (const fixture of cases) test(fixture.name, async () => {
   }
   const centre = intersections.reduce((sum, point) => sum.add(point), new THREE.Vector3()).multiplyScalar(1 / intersections.length);
   intersections.sort((a,b) => Math.atan2(a.y-centre.y,a.x-centre.x)-Math.atan2(b.y-centre.y,b.x-centre.x));
+  const source = { payload: { sphere }, matrixWorld: () => matrix.toArray() };
   const cut = { ...body, loops: [intersections.map(point => point.toArray())] } as CutModelBody;
-  const result = await sectionSphere(view,projection,cut,sphere,matrix);
+  const result = await sphericalCap(view,projection,source,cut);
   expect(Boolean(result)).toBe(fixture.accepted);
   if (!result) { mesh.dispose(); return; }
   expect(intersections.length).toBeGreaterThan(10);
@@ -45,7 +46,8 @@ for (const fixture of cases) test(fixture.name, async () => {
 
 test("refuses singular and non-finite transforms", async () => {
   const view = { section: { normal: [0,0,1], origin: [0,0,0] }, model: { section: { frame: { normal: [0,0,1] }, tolerance: 1e-8 } }, width: 800, height: 800, slices: new Slices() } as unknown as SectionView;
-  expect(await sectionSphere(view,projection,body,sphere,new THREE.Matrix4().makeScale(0,1,1))).toBeUndefined();
+  const source = (transform: THREE.Matrix4) => ({ payload: { sphere }, matrixWorld: () => transform.toArray() });
+  expect(await sphericalCap(view,projection,source(new THREE.Matrix4().makeScale(0,1,1)),body)).toBeUndefined();
   const bad = matrix.clone(); bad.elements[0] = NaN;
-  expect(await sectionSphere(view,projection,body,sphere,bad)).toBeUndefined();
+  expect(await sphericalCap(view,projection,source(bad),body)).toBeUndefined();
 });

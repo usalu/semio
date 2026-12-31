@@ -141,6 +141,74 @@ pub struct HostEffectOrigin {
     pub attempt: u8,
 }
 
+/// 🪪️ Distinguishes one original wire from the ordered end of its producer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub enum BackboneEffectDisposition { Message, Drained }
+
+/// 🪪️ Admitted operation attached to one exact outgoing backbone message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BackboneEffectOrigin {
+    #[serde(with = "backbone_origin_decimal")]
+    #[value(with = "backbone_origin_decimal", native_receive_with = "backbone_origin_decimal::Receiver")]
+    pub operation: u64,
+    #[serde(with = "backbone_origin_decimal")]
+    #[value(with = "backbone_origin_decimal", native_receive_with = "backbone_origin_decimal::Receiver")]
+    pub admission_generation: u64,
+    pub disposition: BackboneEffectDisposition,
+}
+
+mod backbone_origin_decimal {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use semio_framework_value::{ValueError, native_decoding::{NativeReceive, owned::{NativeMappedReceiver, NativeReceiveMap, tree::{NativeReceiveFactory, NativeScalarReceiver, NativeScalarValue, NativeValueSource}}}};
+    pub struct Decimal(u64);
+    semio_framework_value::artifact_retire_leaf!(Decimal);
+    impl<I: NativeValueSource + ?Sized> NativeScalarValue<I> for Decimal {
+        fn read(input: &I) -> Result<Self, ValueError> { parse(input.text()?).map(Self).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "invalid unsigned decimal")) }
+        fn read_copy_bytes(_: &I) -> Result<usize, ValueError> { Ok(128) }
+    }
+    impl<I: NativeValueSource + ?Sized> NativeReceive<I> for Decimal {
+        type Receiver = NativeScalarReceiver<I, Self>;
+        fn receiver() -> Self::Receiver { Self::Receiver::new() }
+    }
+    impl NativeReceiveMap<Decimal> for u64 { fn from_native(value: Decimal) -> Self { value.0 } }
+    pub struct Receiver;
+    impl<I: NativeValueSource + ?Sized> NativeReceiveFactory<I, u64> for Receiver {
+        type Receiver = NativeMappedReceiver<I, Decimal, u64>;
+        fn receiver() -> Self::Receiver { Self::Receiver::new() }
+    }
+    #[cfg(test)]
+    #[test]
+    fn original_decimal_matches_serde_wire_contract() {
+        use semio_framework_value::DslValue;
+        for (text, expected) in [("0", Some(0)), ("18446744073709551615", Some(u64::MAX)), ("", None), ("00", None), ("+1", None), ("18446744073709551616", None)] {
+            let input = DslValue::String(text.to_owned());
+            let native = <Decimal as NativeScalarValue<DslValue>>::read(&input).ok().map(|value| value.0);
+            let serde = deserialize(serde_json::Value::String(text.to_owned())).ok();
+            assert_eq!(native, expected, "{text:?}");
+            assert_eq!(native, serde, "{text:?}");
+        }
+        assert!(<Decimal as NativeScalarValue<DslValue>>::read(&DslValue::Null).is_err());
+    }
+    pub fn serialize<S: Serializer>(value: &u64, serializer: S) -> Result<S::Ok, S::Error> { serializer.collect_str(value) }
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        parse(&text).ok_or_else(|| serde::de::Error::custom("invalid unsigned decimal"))
+    }
+    fn parse(text: &str) -> Option<u64> {
+        if text.is_empty() || text.len() > 20 || (text.len() > 1 && text.starts_with('0')) || !text.bytes().all(|byte| byte.is_ascii_digit()) { return None; }
+        text.parse().ok()
+    }
+    pub fn to_value(value: &u64) -> semio_framework_value::DslValue { semio_framework_value::DslValue::String(value.to_string()) }
+    pub fn from_value(value: semio_framework_value::DslValue) -> Result<u64, semio_framework_value::ValueError> {
+        if let semio_framework_value::DslValue::String(text) = value { if let Some(value) = parse(&text) { return Ok(value); } }
+        Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "invalid unsigned decimal"))
+    }
+}
+
 #[path = "📦️document-original/🦀️.rs"]
 pub mod document_original;
 
@@ -349,6 +417,7 @@ pub enum Effect {
         #[value(with = "semio_framework_value::bytes::text")]
         #[serde(with = "octets_text")]
         payload: Vec<u8>,
+        origin: Option<BackboneEffectOrigin>,
     },
     /// 📣️ Replaces `AppFrame::Events` — a pub/sub broadcast, not a directed message.
     PublishEvent {
@@ -840,7 +909,7 @@ pub enum MessageEndpoint {
 pub use ::replication::wire::command_ingress::{
     command_maximum_bytes, command_maximum_pages, COMMAND_ARCHIVE_MAXIMUM_BYTES, COMMAND_ARCHIVE_MAXIMUM_PAGES, FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
     NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
-    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
+    OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, OriginalMediaWirePreview, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
 };
 
 /// 📬️ Everything the host delivers into a guest's `reactor::poll` — the full inbound contract

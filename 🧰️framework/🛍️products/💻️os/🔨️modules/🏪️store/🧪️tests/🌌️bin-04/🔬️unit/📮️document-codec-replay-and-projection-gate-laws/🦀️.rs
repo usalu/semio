@@ -416,6 +416,37 @@ async fn check_in_replay_preserves_one_authored_media_edit_and_its_undo() {
     assert_eq!(original.len(), fixture["expected"]["rows"].as_u64().unwrap() as usize);
 
     let packed_group = encode_checkpoint_replay([(Some(&group), original.as_slice())]).unwrap();
+
+    let mut exact_rows = original.clone();
+    exact_rows[0].target.push("catalog/target".into());
+    exact_rows[0].observed = Some(semio_os_spr::MutationId("observed-op".into()));
+    exact_rows[0].inverse.payload = semio_os_spr::CausalPayload::try_from_slice(b"original-inverse").unwrap();
+    exact_rows[0].references = Some(format!("{}:1b", "0".repeat(64)));
+    let exact_payload = encode_checkpoint_replay([(Some(&group), exact_rows.as_slice())]).unwrap();
+    let mut exact_groups = decode_checkpoint_replay(&exact_payload, document).unwrap().unwrap();
+    assert_eq!(exact_groups.len(), 1);
+    let CheckpointReplayGroup::Original(exact_group) = exact_groups.pop().unwrap() else { panic!("exact original group") };
+    assert_eq!(exact_group.edit_id(), edit_id);
+    assert_eq!(exact_group.events(), exact_rows.as_slice());
+
+    let record = semio_os_spr::atomic_hub::encode_atomic_history_record(&exact_group).unwrap();
+    assert_eq!(record, exact_payload);
+    let restored = semio_os_spr::atomic_hub::decode_atomic_history_record(&record, document).unwrap();
+    assert_eq!(restored.edit_id(), edit_id);
+    assert_eq!(restored.events(), exact_rows.as_slice());
+    let mut projection = exact_rows.clone();
+    projection[0].target.clear();
+    projection[0].observed = None;
+    projection[0].inverse.payload = Default::default();
+    assert!(semio_os_spr::atomic_hub::atomic_history_projection_matches(&restored, &projection));
+    projection[0].references = None;
+    assert!(!semio_os_spr::atomic_hub::atomic_history_projection_matches(&restored, &projection));
+    projection[0].references = exact_rows[0].references.clone();
+    projection[0].transaction = None;
+    assert!(!semio_os_spr::atomic_hub::atomic_history_projection_matches(&restored, &projection));
+    let mut trailing = record.clone(); trailing.push(0);
+    assert!(semio_os_spr::atomic_hub::decode_atomic_history_record(&trailing, document).is_err());
+    assert!(semio_os_spr::atomic_hub::decode_atomic_history_record(&record, "foreign-document").is_err());
     let draft = &fixture["draft"];
     let local_value = draft["value"].as_i64().unwrap() as i32;
     let transaction_id = draft["transactionId"].as_str().unwrap();

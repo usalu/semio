@@ -1,11 +1,11 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
-import { chromium } from "playwright";
 import sharp from "sharp";
 import fixture from "./contrast-vectors.json" with { type: "json" };
 
 const [url] = process.argv.slice(2);
 assert(url, "Expected the local Pages URL");
-const browser = await chromium.launch({
+const browser = await launchBrowserV1({
   executablePath: process.env.CHROME_PATH, headless: true, args: ["--enable-unsafe-swiftshader"],
 });
 const targets = "[data-slot='language-switch'] button, [data-drawing-controls] button, [data-drawing-controls] output";
@@ -82,7 +82,7 @@ try {
         const original = await page.screenshot({ scale: "css", animations: "disabled" });
         const textHidden = await page.addStyleTag({ content: "[data-contrast-probe], [data-contrast-probe] * { -webkit-text-fill-color: transparent !important; color: transparent !important; text-shadow: none !important; }" });
         const background = await page.screenshot({ scale: "css", animations: "disabled" });
-        await textHidden.evaluate(element => element.remove());
+        await textHidden.evaluate(element => { element.parentNode?.removeChild(element); });
         const toRgb = (buffer: Buffer) => sharp(buffer).removeAlpha().raw().toBuffer();
         const [ink, paper] = await Promise.all([toRgb(original), toRgb(background)]);
         assert.equal(ink.length, width * height * 3);

@@ -1,0 +1,90 @@
+[
+  {
+    "name": "quiescent",
+    "live": true,
+    "closed": false,
+    "client": "client",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": true
+  },
+  {
+    "name": "closed",
+    "live": true,
+    "closed": true,
+    "client": "client",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "wrong client",
+    "live": true,
+    "closed": false,
+    "client": "other",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "offline",
+    "live": false,
+    "closed": false,
+    "client": "client",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "unacknowledged batch",
+    "live": true,
+    "closed": false,
+    "client": "client",
+    "frontier": true,
+    "batches": 1,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "outbox",
+    "live": true,
+    "closed": false,
+    "client": "client",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 1,
+    "mutations": 0,
+    "expected": false
+  },
+  {
+    "name": "mutation",
+    "live": true,
+    "closed": false,
+    "client": "client",
+    "frontier": true,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 1,
+    "expected": false
+  },
+  {
+    "name": "missing frontier",
+    "live": true,
+    "closed": false,
+    "client": "client",
+    "frontier": false,
+    "batches": 0,
+    "outbox": 0,
+    "mutations": 0,
+    "expected": false
+  }
+]

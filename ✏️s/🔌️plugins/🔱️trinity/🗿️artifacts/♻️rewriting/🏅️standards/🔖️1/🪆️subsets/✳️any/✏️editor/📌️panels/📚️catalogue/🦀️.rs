@@ -13,7 +13,7 @@ pub struct Kinds {
 
 fn node_row(kind: &String) -> UiAssemblyResult<BuiltNode> {
     let action = rewriting_action("addRuleNode", Some(ui_args([("kind", kind.as_str())])?))?;
-    let drag = semio_framework_pack_json::object([("application/x-semio-catalogue-item".to_string(), semio_framework_pack_json::Value::String(semio_framework_pack_json::json!({ "kind": kind.as_str(), "neuronKind": "node" }).to_string()))]);
+    let drag = semio_framework_pack_json::object([("application/x-semio-catalogue-item".to_string(), semio_framework_pack_json::Value::String(semio_framework_pack_json::json!({ "kindId": kind.as_str(), "catalogSlice": "nodes" }).to_string()))]);
     tree_item_with_action_draggable(format!("trinity-catalogue.node.{kind}"), ui_label(kind)?, None, action, &drag)
 }
 

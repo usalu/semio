@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // #endregion 🔌️Adapters
 
 // #region 🧪️SceneSeam
+vi.mock("../../🌤️view-environment/🟦️.ts", async (original) => ({ ...await original<typeof import("../../🌤️view-environment/🟦️.ts")>(), worldWebglAvailable: () => true }));
+
 vi.mock("@react-three/fiber", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const three = await import("three");
@@ -22,7 +24,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => (selector ? selector(state) : state), useLoader: () => null };
 });
 
-vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
+vi.mock("@semio-tech/framework/infinite/world/r3f", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const passthrough = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
   return {

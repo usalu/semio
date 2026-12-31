@@ -175,6 +175,11 @@ impl BooleanShape {
             };
         }
         if let (Self::Analytic(a), Self::Analytic(b)) = (self, other) {
+            if matches!(operation, BooleanOp::Cut) {
+                if let (Some(a), Some(b)) = (Self::box_bounds(a), Self::box_bounds(b)) {
+                    return OrthogonalBoundary::new([a.lo, a.hi], [b.lo, b.hi], operation).map(SolidBoundary::Orthogonal);
+                }
+            }
             match primitive_result(a, b, operation) {
                 Ok(primitive) => return Ok(SolidBoundary::Analytic(primitive)),
                 Err(error) if error.kind != ValueRefusalKind::UnsupportedOwner => return Err(error),
@@ -227,8 +232,10 @@ impl BooleanShape {
             return Err(unsupported());
         }
         let boundary = self.material()?.combine(other.material()?, operation)?;
-        if let Some([lo, hi]) = boundary.material().rectangular() {
-            return Ok(SolidBoundary::Analytic(Bounds { lo, hi }.primitive()));
+        if boundary.material().cutter_count().is_none() {
+            if let Some([lo, hi]) = boundary.material().rectangular() {
+                return Ok(SolidBoundary::Analytic(Bounds { lo, hi }.primitive()));
+            }
         }
         Ok(SolidBoundary::Orthogonal(boundary))
     }

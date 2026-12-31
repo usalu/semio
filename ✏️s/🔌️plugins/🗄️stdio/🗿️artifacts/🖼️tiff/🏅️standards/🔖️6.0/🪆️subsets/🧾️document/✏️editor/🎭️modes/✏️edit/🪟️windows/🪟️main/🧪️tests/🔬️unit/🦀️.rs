@@ -77,3 +77,29 @@ async fn stale_selection_safely_resets_to_ifd_zero_without_changing_the_document
     assert_eq!(selected_ifd(&TiffEditorConfig::default(), &snapshot), Some(0), "a reopened editor starts on the first page");
     assert_eq!(selected_ifd(&TiffEditorConfig::default(), &TiffSnapshot::default()), None);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn middle_page_navigation_wraps_without_gaps_and_keeps_each_target() {
+    let (mut snapshot, config, _) = selection_fixture();
+    snapshot.ifds.push(snapshot.ifds[0].clone());
+    for (locale, status, previous, next) in [
+        (Locale::En, "Image page 2 of 3", "Previous image page", "Next image page"),
+        (Locale::De, "Bildseite 2 von 3", "Vorherige Bildseite", "Nächste Bildseite"),
+    ] {
+        let root = render(&snapshot, &config, locale).expect("middle TIFF page");
+        let row = node_by_key(&root, "tiff-image-page-selector").expect("page selector");
+        let semio_ui_contract::LayoutSpec::Stack(layout) = &row.layout else { panic!("page selector is a stack") };
+        assert!(layout.wrap);
+        assert_eq!(layout.gap, semio_ui_contract::SpaceToken::None);
+        let Component::Text(value) = &node_by_key(row, "tiff-image-page-status").unwrap().component else { panic!("page status is text") };
+        assert_eq!(value.value.0.as_str(), status);
+        for (key, label, index) in [("tiff-image-page-previous", previous, 0.0), ("tiff-image-page-next", next, 2.0)] {
+            let control = node_by_key(row, key).expect("page navigation");
+            let Component::Button(button) = &control.component else { panic!("page navigation is a button") };
+            assert_eq!(button.label.0.as_str(), label);
+            let binding = binding(control, SELECT_IFD_ACTION_ID).expect("page navigation binding");
+            let Some(UiValue::Map(arguments)) = binding.args else { panic!("page navigation target") };
+            assert_eq!(arguments.iter().find(|(key, _)| key.as_str() == "ifdIndex").map(|(_, value)| value), Some(UiValue::Number(index)));
+        }
+    }
+}

@@ -1,17 +1,13 @@
 //! 📬️ Typed operation unit of the typed operation publication: the publication of one mounted typed operation with its store, history, receipt and result page steps. See [`super`].
 
 use super::*;
-use semio_plugin_retained_command_operation::typed_operation::note_publication_wait;
+use semio_plugin_retained_command_operation::typed_operation::{note_publication_wait, ephemeral_rejection_fault};
+#[path = "🧾️postcommit/🦀️.rs"]
+mod postcommit;
+
 use semio_plugin_retained_command_operation::typed_operation::pending_result_page::{PublicationPageIntent,PublicationPagePlan,PublicationRawReason};
 
-/// 🛑️ The fault of a rejected ephemeral (presence or transient) publication: a generation that moved since the operation captured it is the benign `interactive-job.stale`, any other rejection stays an SDK fault.
-fn ephemeral_rejection_fault(reason:String)->Fault{
-    if reason.ends_with("generation is stale"){Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.stale"),reason)}else{plugin_sdk_fault(reason)}
-}
-
-fn child_frontier_stale(reads: bool, committed: bool, captured: Option<u64>, live: u64) -> bool {
-    reads && !committed && captured != Some(live)
-}
+use semio_plugin_instance_children::children_frontier::child_frontier_stale;
 
 enum OriginalPublicationAdvanceFailure{Primary(semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary),Domain(store::VcsError)}
 
@@ -44,6 +40,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let retained=RetainedCloneGrant{maximum_items:loan.maximum_items.min(1),..loan};
         let op=mounted.operation.operation.0;
         if !mounted.publication_failure.terminal_is_empty(){let custody=&mut mounted.publication_failure;if !custody.reservation.as_ref().is_some_and(|place|place.ready()){custody.reservation.get_or_insert_with(Default::default).prepare(cx)?;note_publication_wait(op,"the publication failure reservation is not funded yet (fuel, retained items, copy bytes)",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]);return Ok(())}let place=custody.reservation.as_mut().expect("funded publication failure reservation");if !place.pending(){place.with_body(cx,|_,slot|{*slot=custody.original.take();Ok(())})?;}if let Some(mut failure)=semio_framework_job::admit_original_domain_failure(place,cx)?{if place.terminal_is_empty(){custody.reservation=None}failure.effects=Default::default();return Err(failure.into())}return Ok(())}
+        if mounted.outbound_binding.is_some() && mounted.terminal_fault.is_none() && self.stores.store.original_actor_binding()? != mounted.outbound_binding {
+            return self.cancel_stale_publication(mounted, cx, "document backbone binding changed");
+        }
         if mounted.result_page_retirement_pending() {
             let step=cx.with_retained_loan(retained, |same| mounted.advance_acknowledged_result_page(same))?;
             if step.progress().is_none_or(|progress|progress==RetainedCloneProgress::default()){note_publication_wait(op,"the acknowledged result page retirement made no progress (retained items, copy bytes, fuel)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,cx.fuel_remaining()]);}
@@ -58,6 +57,19 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if let Some((lane,receipt))=mounted.pending_artifact_publication.as_ref().and_then(|owner|owner.accepted_receipt().map(|receipt|(owner.lane().0,receipt))){
             if lane==TypedOperationResultLane::WindowConfig{if mounted.pending_window_config_receipt.is_none(){let d=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Option<store::os_store::presence::LaneItemReceipt>>(),depth:1,..Default::default()};cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,d,|_|{mounted.pending_window_config_receipt=Some(receipt);semio_framework_value::RetainedWorkOutcome{work:1,result:Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}})?;Ok(())})?;return Ok(())}return self.advance_mounted_window_config_refresh(mounted,retained,cx);}
             let revision=match mounted.pending_artifact_publication.as_ref(){Some(PendingArtifactStorePublication::Artifact(owner))=>{if owner.expected_generation!=receipt.generation_after{return Err(plugin_sdk_fault("accepted artifact receipt changed its retained generation").into())}Some(owner.expected_revision)},_=>None};
+            if lane == TypedOperationResultLane::Artifact && A::mounted_artifact_commit_enabled() {
+                let revision = revision.ok_or_else(|| plugin_sdk_fault("committed artifact lost its exact revision"))?;
+                let incarnation = mounted.document_incarnation.map(|value| value.value());
+                let current_incarnation = self.child_composition.document_incarnation;
+                let committed = postcommit::Frontier { generation: receipt.generation_after, revision, incarnation: incarnation.unwrap_or(current_incarnation) };
+                let current = postcommit::Frontier { generation: self.stores.store.generation_now(), revision: self.stores.store.content_revision_now(), incarnation: current_incarnation };
+                let cancelled = incarnation.is_none() || cx.is_cancelled() || mounted.user_cancel_requested || mounted.cancellation_lease.as_ref().is_some_and(ToolCancellationLease::publication_is_cancelled);
+                let stale = postcommit::stale(committed, current, cancelled);
+                if !A::mounted_artifact_commit(&self.tools.instance_operation_owner, mounted.meta.instance_id, op, committed.generation, &committed.revision, incarnation, stale, cx)? {
+                    note_publication_wait(op, "the committed artifact callback is not settled", [cx.retained_grant().maximum_items as u64, cx.retained_grant().maximum_copy_bytes as u64, cx.fuel_remaining()]);
+                    return Ok(());
+                }
+            }
             if lane==TypedOperationResultLane::WindowTransient && mounted.page_publication.selection_requested && !mounted.page_publication.selection_scheduled { if !mounted.reserve_window_selection_result(cx)? { note_publication_wait(op,"the accepted window selection page reservation is not funded",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]); } return Ok(()) }
             if !mounted.reserve_store_result(lane,receipt,revision,cx)?{note_publication_wait(op,"the accepted store result page reservation is not funded (fuel, retained items, copy bytes)",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]);}return Ok(())
         }
@@ -212,6 +224,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return self.cancel_stale_publication(mounted, cx, message);
         }
         if mounted.pending_artifact_publication.is_none() && matches!(mounted.publication.as_ref(),Some(ArtifactToolCompletionValue::Emit(Ok(emit),_))if emit.has_artifact_mutations()||!emit.config_mutations.is_empty()||!emit.draft_mutations.is_empty()||!emit.window_config_mutations.is_empty()) && mounted.admit_actor_capture(retained,cx)? {return Ok(());}
+        if let Some(PendingArtifactStorePublication::Artifact(publication)) = mounted.pending_artifact_publication.as_mut() {
+            let generation = semio_framework_job::Generation(mounted.admission_generation);
+            if publication.caller_generation != Some(generation) {
+                if cx.should_yield() || cx.fuel_remaining() == 0 { return Ok(()); }
+                let Some(progress) = publication.admit_caller_generation(mounted.operation.operation, generation, mounted.outbound_binding, cx.retained_grant())? else { return Ok(()) };
+                cx.consume_retained(progress)?;
+                cx.consume_fuel(1);
+                return Ok(());
+            }
+        }
         if let Some(pending) = mounted.pending_artifact_publication.as_mut() {
             let durable=matches!(pending,PendingArtifactStorePublication::Artifact(_)|PendingArtifactStorePublication::Config(_)|PendingArtifactStorePublication::Draft(_));
             let capture=if durable{2*std::mem::size_of::<Option<semio_plugin_retained_command_operation::typed_operation::OriginalPublicationFailure>>()}else{0};
@@ -950,6 +972,4 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/child-frontier.rs"]
-mod child_frontier_tests;
+

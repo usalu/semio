@@ -1,14 +1,16 @@
 import { waitLedger } from "./ledger-test-utils.mjs";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { chromium, webkit, firefox } from "playwright";
+import { csvParse } from "d3-dsv";
 
 const directory = resolve(process.argv[2] ?? "../acoustic.semio-tech.com");
 const basename = "/acoustic/";
-const assets = [ "index.html", "styles.css", "app.js", "coverage.worker.js", "specular.worker.js", "spectrum.worker.js",
+const assets = [ "index.html", "styles.css", "app.js", "coverage.worker.js", "specular.worker.js", "spectrum.worker.js", "analysis-export.worker.js",
   "scene.schema.json", "project.schema.json", "simulation.schema.json", "coverage.schema.json", "specular.schema.json", "modes.schema.json", "modes-request.schema.json", "mode-pressure.schema.json", "frequency-response.schema.json", "binaural-correlation.schema.json", "journal.schema.json", "offline.js" ];
 let online = true;
 let edition;
@@ -16,12 +18,15 @@ const initialHtml = await readFile(resolve(directory, "index.html"), "utf8");
 const initialWorker = await readFile(resolve(directory, "acoustic-sw.js"), "utf8");
 const updatedHtml = initialHtml.replace("<title>Semio Acoustic</title>", "<title>Semio Acoustic Next</title>");
 const workerEnd = initialWorker.indexOf("\n");
-const updated = JSON.parse(initialWorker.slice("const release = ".length, workerEnd - 1));
-const integrity = (text) => "sha256-" + createHash("sha256").update(text).digest("base64");
-updated.assets.find((asset) => asset.path === "./index.html").integrity = integrity(updatedHtml);
 const workerBody = initialWorker.slice(workerEnd + 1);
-updated.version = createHash("sha256").update(workerBody).update(JSON.stringify(updated.assets)).digest("hex");
-const updatedWorker = "const release = " + JSON.stringify(updated) + ";\n" + workerBody;
+function workerFor(html) {
+  const release = JSON.parse(initialWorker.slice("const release = ".length, workerEnd - 1));
+  release.assets.find((asset) => asset.path === "./index.html").integrity = "sha256-" + createHash("sha256").update(html).digest("base64");
+  release.version = createHash("sha256").update(workerBody).update(JSON.stringify(release.assets)).digest("hex");
+  return "const release = " + JSON.stringify(release) + ";\n" + workerBody;
+}
+const updatedWorker = workerFor(updatedHtml);
+const mismatchedWorker = workerFor(updatedHtml.replace("Acoustic Next", "Acoustic Broken"));
 let rejectedRequests = [];
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url, "http://localhost");
@@ -38,7 +43,7 @@ const server = createServer(async (request, response) => {
     const path = local === "" ? resolve(directory, "index.html") : file;
     response.setHeader("Content-Type", { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" }[extname(path)] ?? "application/octet-stream");
     if (edition && local === "acoustic-sw.js") {
-      response.end(updatedWorker);
+      response.end(edition === "ready" ? updatedWorker : mismatchedWorker);
     } else if (edition === "ready" && local === "index.html") {
       response.end(updatedHtml);
     } else {
@@ -56,10 +61,19 @@ async function verify(name, launcher) {
   online = true;
   edition = undefined;
   rejectedRequests = [];
-  const browser = await launcher.launch(name === "chromium" ? { channel: "chromium", headless: true } : { headless: true });
-  const context = await browser.newContext({ locale: "en" });
-  context.setDefaultTimeout(7500);
+  const options = name === "chromium" ? { channel: "chromium", headless: true } : { headless: true };
+  let browser;
+  let firefoxHome;
   try {
+    if (name === "firefox" && process.platform === "darwin") {
+      const generated = new URL("./🗑️generated/", import.meta.url);
+      await mkdir(generated, { recursive: true });
+      firefoxHome = await mkdtemp(new URL("firefox-offline-", generated));
+      options.env = { ...process.env, CFFIXED_USER_HOME: firefoxHome };
+    }
+    browser = await launcher.launch(options);
+    const context = await browser.newContext({ locale: "en" });
+    context.setDefaultTimeout(7500);
     const page = await context.newPage();
     await page.goto(url);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -111,6 +125,29 @@ async function verify(name, launcher) {
     await page.locator('[data-action="iacc-start"]').click();
     await page.locator("[data-iacc-row]").first().waitFor({ timeout: 30000 });
     assert.equal(await page.locator("[data-iacc-row]").count(), 7);
+    for (const [action, filename, frequency] of [
+      ["specular-csv", "semio-acoustic-specular.csv", "frequency (Hz)"],
+      ["iacc-csv", "semio-acoustic-interaural-correlation.csv", "frequency_hz"],
+    ]) {
+      const [bandExport] = await Promise.all([
+        page.waitForEvent("download"),
+        page.locator('[data-action="' + action + '"]').click(),
+      ]);
+      assert.equal(bandExport.suggestedFilename(), filename);
+      const csv = Buffer.concat(await (await bandExport.createReadStream()).toArray()).toString("utf8");
+      const bands = csvParse(csv).map(row => [row.band, row[frequency]]);
+      assert.deepEqual(bands, [["broadband", ""], ...[125,250,500,1000,2000,4000].map(hz => ["octave", String(hz)])]);
+    }
+
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator('[data-action="csv"]').click(),
+    ]);
+    assert.equal(download.suggestedFilename(), "semio-acoustic-analysis.csv");
+    const report = Buffer.concat(await (await download.createReadStream()).toArray()).toString("utf8");
+    assert.equal(report.split("\r\n").length, 8);
+    assert.match(report, /"Sabine RT60 \(s\)"/);
 
     const peer = await context.newPage();
     await peer.goto(url + "?offline");
@@ -124,24 +161,40 @@ async function verify(name, launcher) {
     const originalCache = (await page.evaluate(relatedCaches))[0];
     const update = () => page.evaluate(async () => {
       const registration = await navigator.serviceWorker.getRegistration();
+      let worker, updated, watch, inspect, deadline;
       const observed = new Promise((done, reject) => {
-        const deadline = setTimeout(() => reject(new Error("Service worker update did not settle.")), 8000);
-        registration.addEventListener("updatefound", () => {
-          const worker = registration.installing;
-          worker.addEventListener("statechange", () => {
-            if (worker.state === "installed" || worker.state === "redundant") {
-              clearTimeout(deadline);
-              done(worker.state);
-            }
-          });
-        }, { once: true });
+        inspect = () => {
+          if (worker?.state === "installed" || worker?.state === "redundant") done(worker.state);
+        };
+        watch = () => {
+          if (!worker) {
+            worker = updated?.installing ?? registration.installing ?? updated?.waiting ?? registration.waiting;
+            worker?.addEventListener("statechange", inspect);
+          }
+          inspect();
+        };
+        registration.addEventListener("updatefound", watch);
+        watch();
+        deadline = setTimeout(() => reject(new Error(
+          `Service worker update did not settle (worker ${worker?.state}, installing ${registration.installing?.state}, waiting ${registration.waiting?.state}).`,
+        )), 8000);
       });
-      const [state] = await Promise.all([observed, registration.update()]);
-      return state;
+      const refresh = setInterval(watch, 50);
+      try {
+        const request = registration.update().then(result => { updated = result; watch(); });
+        const [state] = await Promise.all([observed, request]);
+        return state;
+      } finally {
+        clearTimeout(deadline);
+        clearInterval(refresh);
+        registration.removeEventListener("updatefound", watch);
+        worker?.removeEventListener("statechange", inspect);
+      }
     });
     edition = "mismatch";
     assert.equal(await update(), "redundant", "a mixed release must fail integrity validation");
     assert.deepEqual(await page.evaluate(relatedCaches), [originalCache]);
+    edition = undefined;
     await page.reload({ waitUntil: "domcontentloaded" });
     assert.equal(await page.title(), "Semio Acoustic");
     edition = "ready";
@@ -157,8 +210,16 @@ async function verify(name, launcher) {
       return names.length === 1 && names[0] !== previous && navigator.serviceWorker.controller !== null;
     }, originalCache);
     assert.equal(await upgraded.title(), "Semio Acoustic Next");
-    console.log(JSON.stringify({ browser: name, offlineReload: true, offlineRoomEdit: true, offlineAirAbsorption: true, offlineWorkers: 3, offlineCorrelation: true, safeUpdate: true }));
-  } finally { await browser.close(); }
+    console.log(JSON.stringify({ browser: name, offlineReload: true, offlineRoomEdit: true, offlineAirAbsorption: true, offlineWorkers: 4, offlineAnalysisExport: true, offlineBandExports: true, offlineCorrelation: true, safeUpdate: true }));
+  } finally {
+    try { await browser?.close(); }
+    finally {
+      if (firefoxHome) {
+        execFileSync("chmod", ["-RN", firefoxHome]);
+        await rm(firefoxHome, { recursive: true, force: true });
+      }
+    }
+  }
 }
 
 try {

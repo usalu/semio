@@ -10,7 +10,7 @@ it("opens a labelled compact picker and commits a keyboard adjustment", async ()
   const pick = vi.fn();
   const user = userEvent.setup();
   render(<ColourPicker id="colour" value="#ff0000" label="Colour" swatchOnly onPick={pick} />);
-  const trigger = screen.getByRole("button", { name: "Colour #ff0000" });
+  const trigger = screen.getByRole("button", { name: "Colour", description: "#ff0000" });
   expect(trigger.textContent).toBe("");
   await user.tab();
   expect(document.activeElement).toBe(trigger);

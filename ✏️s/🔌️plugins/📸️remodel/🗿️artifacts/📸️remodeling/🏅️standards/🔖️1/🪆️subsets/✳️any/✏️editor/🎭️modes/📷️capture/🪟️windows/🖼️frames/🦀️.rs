@@ -467,7 +467,7 @@ fn sheet_surface(scene: &RemodelingSnapshot, cursor: &RemodelingFrameCursor, cho
         let first = page * SHEET_PAGE_SIZE + 1;
         let last = total.min(first + SHEET_PAGE_SIZE - 1);
         let of = semio_plugin::surface_name(locale, "of", "von");
-        let mut navigation = semio_ui_contract::row().gap(SpaceToken::Sm);
+        let mut navigation = semio_ui_contract::row();
         if page > 0 {
             navigation = navigation.try_child(sheet_button("remodeling-frames.previous", semio_plugin::surface_name(locale, "Previous photos", "Vorherige Fotos"), page - 1)?).map_err(|_| failed())?;
         }

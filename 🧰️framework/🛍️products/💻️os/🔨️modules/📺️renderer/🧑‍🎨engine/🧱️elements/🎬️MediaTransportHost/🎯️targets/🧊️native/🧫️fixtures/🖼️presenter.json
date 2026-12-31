@@ -91,7 +91,8 @@
    "parentDocumentId": "d",
    "outputPort": "playback:out",
    "revision": "7",
-   "generation": "3"
+   "generation": "3",
+   "variant": 0
   },
   "capability": {
    "status": "ready",

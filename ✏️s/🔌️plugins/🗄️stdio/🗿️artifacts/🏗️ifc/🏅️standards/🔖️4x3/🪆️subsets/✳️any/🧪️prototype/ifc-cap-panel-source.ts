@@ -1,7 +1,7 @@
 /** 🖼️ Reads one authored planar face for a separate, bounded illustration. */
 import type {IfcSnapshot,IfcEntity,IfcValue} from "../🧬️schema/📸️snapshot/🟦️.ts";
 import {ifcIsSubtype} from "../🧬️schema/📚️catalog/🟦️.ts";
-import {readIfcAxisAlignedAdvancedCap} from "./ifc-axis-aligned-advanced-cap.ts";
+import {readIfcAxisAlignedAdvancedCap} from "../🚪️io/geometry/authored-cap.ts";
 
 function ref(value:IfcValue|undefined):bigint{if(value?.kind!=="reference")throw Error("cap.reference");return value.value;}
 function refs(value:IfcValue|undefined,max:number):bigint[]{

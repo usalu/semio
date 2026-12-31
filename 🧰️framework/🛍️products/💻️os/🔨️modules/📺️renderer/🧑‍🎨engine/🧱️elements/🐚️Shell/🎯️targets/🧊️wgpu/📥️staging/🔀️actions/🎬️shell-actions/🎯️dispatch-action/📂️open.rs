@@ -29,7 +29,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         }
         let declaration = program.declared_native_media_save(&current.app.id, semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID)
             .ok_or("open-file.no-native-codec")?;
-        if source.as_deref().is_some_and(|path| !path.extension().and_then(|value| value.to_str()).zip(declaration.extension()).is_some_and(|(dropped, declared)| dropped.eq_ignore_ascii_case(declared))) {
+        if source.as_deref().is_some_and(|path| !declaration.accepts_open_path(path)) {
             return Err("open-file.no-native-codec".into());
         }
         if !self.opening.start_native_file_open(program, current.app.id.clone(), current.instance_id, declaration, folder, label, source) {

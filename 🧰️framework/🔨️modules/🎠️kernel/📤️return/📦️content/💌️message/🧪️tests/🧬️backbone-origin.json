@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "target": {
+        "backbone": {
+          "uri": "doc:same"
+        }
+      },
+      "payload": [
+        1,
+        2
+      ],
+      "origin": {
+        "operation": "18446744073709551615",
+        "admissionGeneration": "9007199254740993",
+        "disposition": "message"
+      }
+    },
+    {
+      "target": {
+        "backbone": {
+          "uri": "doc:same"
+        }
+      },
+      "payload": [
+        3
+      ],
+      "origin": {
+        "operation": "1",
+        "admissionGeneration": "2",
+        "disposition": "message"
+      }
+    },
+    {
+      "target": {
+        "backbone": {
+          "uri": "doc:same"
+        }
+      },
+      "payload": [
+        4
+      ],
+      "origin": null
+    },
+    {
+      "target": {
+        "shell": {
+          "instance": "1"
+        }
+      },
+      "payload": [
+        5
+      ],
+      "origin": null
+    },
+    {
+      "target": {
+        "backbone": {
+          "uri": "doc:same"
+        }
+      },
+      "payload": [],
+      "origin": {
+        "operation": "1",
+        "admissionGeneration": "2",
+        "disposition": "drained"
+      }
+    }
+  ]
+}

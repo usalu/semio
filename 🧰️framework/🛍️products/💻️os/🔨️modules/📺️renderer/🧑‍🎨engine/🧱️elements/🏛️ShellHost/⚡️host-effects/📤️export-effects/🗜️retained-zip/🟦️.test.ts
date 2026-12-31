@@ -19,7 +19,7 @@ test("ZIP progress counts bytes and cancellation aborts the sink without complet
     const result = deliverRetainedZipPlan("block.zip", "application/zip", JSON.stringify(fixture.valid), {
       signal: controller.signal, active: () => true,
       progress: (completed, total) => { progress.push([completed, total]); if (cancel && completed > 0) controller.abort(); },
-      beginRead: async () => ({ read: async () => Uint8Array.from(fixture.retainedBytes), assertCurrent: async () => {} }),
+      beginRead: async () => ({ readRange: async (_reference, from, to) => Uint8Array.from(fixture.retainedBytes).subarray(from, to), assertCurrent: async () => {} }),
       sinkFactory: async () => ({ write: async chunk => { chunks.push(chunk); }, close: async () => { closed++; }, abort: async () => { aborted++; } }),
     });
     if (cancel) {
@@ -52,7 +52,7 @@ test("file sink progress completes only after a successful close", async () => {
       }) });
       const result = deliverRetainedZipPlan("block.zip", "application/zip", JSON.stringify(fixture.valid), {
         signal: new AbortController().signal, active: () => true,
-        beginRead: async () => ({ read: async () => Uint8Array.from(fixture.retainedBytes), assertCurrent: async () => {} }),
+        beginRead: async () => ({ readRange: async (_reference, from, to) => Uint8Array.from(fixture.retainedBytes).subarray(from, to), assertCurrent: async () => {} }),
         sinkFactory: createSegmentedDownloadSink,
         progress: (completed, total) => { progress.push([completed, total]); },
       });
@@ -102,9 +102,9 @@ test("delivery writes the exact portable ZIP in order and aborts after losing sn
       beginRead: async revision => {
         expect(revision).toBe(fixture.valid.revision);
         return {
-        read: async (reference, maximum) => {
+        readRange: async (reference, from, to, maximum) => {
           expect(reference).toEqual(retainedReference);
-          expect(maximum).toBe(4);
+          expect([from, to, maximum]).toEqual([0, 4, 65536]);
           return Uint8Array.from(fixture.retainedBytes);
         },
         assertCurrent: async () => {
@@ -143,7 +143,7 @@ test("an invalid GLB never commits the retained catalog", async () => {
   await expect(deliverRetainedZipPlan("block.zip", "application/zip", JSON.stringify(plan), {
     signal: new AbortController().signal,
     active: () => true,
-    beginRead: async () => ({ read: async () => Uint8Array.from(fixture.retainedBytes), assertCurrent: async () => {} }),
+    beginRead: async () => ({ readRange: async (_reference, from, to) => Uint8Array.from(fixture.retainedBytes).subarray(from, to), assertCurrent: async () => {} }),
     sinkFactory: async () => ({
       write: async () => {}, close: async () => { committed = true; }, abort: async () => { discarded = true; },
     }),
@@ -167,7 +167,10 @@ test("the signed host effect Pack leaves room for a maximum-sized retained plan"
 
 test("a retained GLB can use the archive budget with exact ZIP framing", async () => {
   const limits = fixture.storedBudget;
-  const bytes = Buffer.alloc(limits.largeGlbBytes);
+  const path = "meshes/0.glb";
+  const allowance = limits.archiveBytes - limits.directoryEndBytes -
+    2 * limits.browserRecordOverhead - 2 * ("catalog.json".length + path.length) - 2;
+  const bytes = Buffer.alloc(allowance);
   bytes.write("glTF");
   bytes.writeUInt32LE(2, 4);
   bytes.writeUInt32LE(bytes.length, 8);
@@ -176,27 +179,29 @@ test("a retained GLB can use the archive budget with exact ZIP framing", async (
   bytes.writeUInt32LE(bytes.length - 32, 24);
   bytes.write("BIN", 28);
   bytes.fill(0x74, 32);
-  const reference = (size: number) => fixture.valid.entries[1]!.reference!.replace(":4b", `:${size}b`);
-  const path = "meshes/0.glb";
+  const reference = (size: number) => fixture.valid.entries[1]!.reference!.replace(":4b", ":" + size + "b");
   const makePlan = (size: number) => JSON.stringify({
     version: 1, revision: fixture.valid.revision,
     entries: [{ path: "catalog.json", text: "{}" }, { path, reference: reference(size) }],
   });
-  const allowance = limits.archiveBytes - limits.directoryEndBytes -
-    2 * limits.browserRecordOverhead - 2 * ("catalog.json".length + path.length) - 2;
-  expect(decodeRetainedZipPlan(makePlan(allowance)).entries[1]?.size).toBe(allowance);
+  const admitted = decodeRetainedZipPlan(makePlan(allowance));
+  expect(admitted.archiveBytes).toBe(limits.archiveBytes);
+  expect(admitted.entries[1]?.size).toBe(allowance);
   expect(() => decodeRetainedZipPlan(makePlan(allowance + 1))).toThrow("retained-zip.extent");
 
   const parts: Uint8Array[] = [];
-  let closed = false;
+  let closed = false, consumed = 0;
   const emitted = await deliverRetainedZipPlan("block.zip", "application/zip", makePlan(bytes.length), {
     signal: new AbortController().signal,
     active: () => true,
     beginRead: async () => ({
-      read: async (url, extent) => {
+      readRange: async (url, from, to, maximum) => {
         expect(url).toBe(reference(bytes.length));
-        expect(extent).toBe(bytes.length);
-        return bytes;
+        expect(from).toBe(consumed);
+        expect(to - from).toBeLessThanOrEqual(maximum);
+        expect(maximum).toBe(65536);
+        consumed = to;
+        return bytes.subarray(from, to);
       },
       assertCurrent: async () => {},
     }),
@@ -208,7 +213,9 @@ test("a retained GLB can use the archive budget with exact ZIP framing", async (
   });
   const archive = Buffer.concat(parts);
   expect(closed).toBe(true);
-  expect(emitted).toBe(archive.length);
+  expect(consumed).toBe(bytes.length);
+  expect(emitted).toBe(limits.archiveBytes);
+  expect(archive.length).toBe(emitted);
   expect(Buffer.from(unzipSync(archive)[path]!)).toEqual(bytes);
 });
 
@@ -216,7 +223,7 @@ test("download names use UTF-8 filesystem limits", async () => {
   const deliver = (name: string) => deliverRetainedZipPlan(name, "application/zip", JSON.stringify(fixture.valid), {
     signal: new AbortController().signal,
     active: () => true,
-    beginRead: async () => ({ read: async () => Uint8Array.from(fixture.retainedBytes), assertCurrent: async () => {} }),
+    beginRead: async () => ({ readRange: async (_reference, from, to) => Uint8Array.from(fixture.retainedBytes).subarray(from, to), assertCurrent: async () => {} }),
     sinkFactory: async () => { throw new Error("opened archive sink"); },
   });
   const boundary = `${"é".repeat(125)}a.zip`;
@@ -225,4 +232,24 @@ test("download names use UTF-8 filesystem limits", async () => {
   for (const name of [`${"é".repeat(126)}.zip`, "catalog:1.zip", "catalog\u0085.zip"]) {
     await expect(deliver(name)).rejects.toThrow("retained-zip.invalid-download");
   }
+});
+
+test("retained text uses exact UTF-8 bytes and refuses malformed Unicode before I/O", async () => {
+  const { value, utf8, invalidJSONEscapes } = fixture.textEncoding;
+  const plan = JSON.stringify({ version: 1, revision: fixture.valid.revision, entries: [{ path: "catalog.json", text: value }] });
+  const valid = new Ajv2020().compile(schema);
+  expect(valid(JSON.parse(plan))).toBe(true);
+  for (const escape of invalidJSONEscapes) {
+    const invalid = plan.replace(JSON.stringify(value), '"' + escape + '"');
+    expect(valid(JSON.parse(invalid))).toBe(false);
+    expect(() => decodeRetainedZipPlan(invalid)).toThrow("retained-zip.invalid-plan");
+  }
+  const chunks: Uint8Array[] = [];
+  const written = await deliverRetainedZipPlan("block.zip", "application/zip", plan, {
+    signal: new AbortController().signal, active: () => true,
+    beginRead: async () => ({ readRange: async () => { throw new Error("unexpected-read"); }, assertCurrent: async () => {} }),
+    sinkFactory: async () => ({ write: async chunk => { chunks.push(chunk); }, close: async () => {}, abort: async () => {} }),
+  });
+  expect(written).toBe(22 + 92 + 2 * "catalog.json".length + utf8.length);
+  expect(Array.from(unzipSync(Buffer.concat(chunks))["catalog.json"]!)).toEqual(utf8);
 });

@@ -1,0 +1,136 @@
+[
+  {
+    "events": [
+      [
+        "advance",
+        120
+      ],
+      [
+        "advance",
+        4
+      ],
+      [
+        "advance",
+        1
+      ]
+    ],
+    "expired": 1
+  },
+  {
+    "events": [
+      [
+        "advance",
+        110
+      ],
+      [
+        "ready",
+        0
+      ],
+      [
+        "advance",
+        300
+      ],
+      [
+        "advance",
+        5
+      ]
+    ],
+    "expired": 1
+  },
+  {
+    "events": [
+      [
+        "ready",
+        0
+      ],
+      [
+        "advance",
+        250
+      ],
+      [
+        "progress",
+        0
+      ],
+      [
+        "advance",
+        250
+      ],
+      [
+        "progress",
+        0
+      ],
+      [
+        "advance",
+        250
+      ]
+    ],
+    "expired": 0
+  },
+  {
+    "events": [
+      [
+        "ready",
+        0
+      ],
+      [
+        "advance",
+        250
+      ],
+      [
+        "close",
+        0
+      ],
+      [
+        "advance",
+        1000
+      ]
+    ],
+    "expired": 0
+  },
+  {
+    "events": [
+      [
+        "ready",
+        0
+      ],
+      [
+        "advance",
+        900
+      ],
+      [
+        "progress",
+        0
+      ],
+      [
+        "advance",
+        299
+      ],
+      [
+        "advance",
+        1
+      ],
+      [
+        "advance",
+        5
+      ]
+    ],
+    "expired": 1
+  },
+  {
+    "events": [
+      [
+        "advance",
+        900
+      ],
+      [
+        "ready",
+        0
+      ],
+      [
+        "advance",
+        299
+      ]
+    ],
+    "expired": 0
+  }
+]

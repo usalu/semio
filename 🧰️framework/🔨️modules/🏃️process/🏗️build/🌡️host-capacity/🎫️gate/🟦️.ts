@@ -683,7 +683,7 @@ const custody=(schedule:HostScheduleV1,publisher?:number):HostLedgerPrimitivesV1
  fence:(directory,pid)=>captureHostGrantFenceV1(directory,publisher??pid),
 });
 
-/** 🪫 Attempts a full background reservation under the same lock as queued work, and holds it until its body settles. */
+/** 🪫 Attempts a full background reservation under the same lock as queued work, and holds it until its body settles. The plan it hands on names the whole reservation as the memory of its one job (`memoryMegabytes`), as the plan of an adopted grant does: a Cargo session inside a plan of no memory starts neither its compiler broker nor the unit cache. */
 export async function tryHoldHostCapacityV1<T>(options:HostCapacityPortsV1&Pick<HostCapacityOptionsV1,"directory"|"policy"|"request"|"control"|"environment"|"learn">&Readonly<{
  review?:(host:HostSampleV1,grants:readonly HostGrantV1[],at:number)=>Readonly<{host:HostSampleV1;grants:readonly HostGrantV1[]}>|HostReasonV1;
  holder?:Readonly<{startMs:number;read:()=>ProcessStartReadV1}>;
@@ -719,7 +719,7 @@ export async function tryHoldHostCapacityV1<T>(options:HostCapacityPortsV1&Pick<
    if((holder!==undefined&&holder.read()!==holder.startMs)||!fence.holds())throw refuseProcessV1("failed","build.host-grant-writer-lost-ledger-custody");
   }});
  }finally{fence.release();}
- return {admit:true,finished:holdHostGrantV1(options,grant,sample,request,directory,pid,body,publisher)};
+ return {admit:true,finished:holdHostGrantV1(options,grant,sample,{...request,fixedMegabytes:0,perJobMegabytes:grant.reservedMegabytes},directory,pid,body,publisher)};
 }
 
 /** 🔐️ Holds one admitted grant while its body runs: heartbeats what the process tree holds, lends the reservation while the process only waits in a queue, gives the reservation back when the body ends (or keeps it parked when the body failed in a way a restart cures and the caller says so). An adopted grant carries the plan its owner admitted. A run that marks its phases (`markHostCapacityPhaseV1`) is cut into phase segments by the readings it was observed at, and its reservation follows the `resize` port at each boundary; a grant in its `rebuild` phase counts in full and lends the unused part of it to the workers that name it for as long as a grant may live (`wait.staleMilliseconds`, not only for the learned time to peak: a graph refresh of many waves runs for hours), so the farm workers of a build always fit inside its grant and a second rebuild of that size is not admitted beside it unless it fits physically; the segments go to `learn`. A quiet grant whose tree holds more than its quiet reservation grows as if an executor had asked: work runs that no executor announced (the executors, which wait for the growth, are the planner, a graph rebuild and the birth of every Bazel action that really runs); the run goes on meanwhile and is learned as executed. */

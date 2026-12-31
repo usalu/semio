@@ -80,7 +80,7 @@ export type Effect =
       };
     }
   // --- new variants (📓️design-abi.md §2's table; nothing constructs these yet) ---
-  | { readonly sendMessage: { readonly target: unknown; readonly payload: string } }
+  | { readonly sendMessage: { readonly target: unknown; readonly payload: string; readonly origin: { readonly operation: string; readonly admissionGeneration: string; readonly disposition: "message" | "drained" } | null } }
   | { readonly publishEvent: { readonly topic: string; readonly payload: readonly number[] } }
   | { readonly blobWrite: { readonly req: number; readonly mediaType: unknown; readonly bytes: readonly number[] } }
   | { readonly blobLoad: { readonly req: number; readonly hash: string } }

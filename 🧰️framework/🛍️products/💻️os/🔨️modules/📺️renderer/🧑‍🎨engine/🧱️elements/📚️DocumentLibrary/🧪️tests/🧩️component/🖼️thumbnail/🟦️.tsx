@@ -20,17 +20,18 @@ describe("pictureOutputV1", () => {
 
 describe("browser thumbnail tracking", () => {
   it.each(fixtures.ports)("$name opens the thumbnail store only when a picture is offered", async ({ ports, output }) => {
-    const savedSnapshot = vi.fn(async () => null);
-    const openStore = vi.fn(async () => ({ savedSnapshot, setThumbnailForHead: vi.fn(), subscribe: vi.fn() } as never));
+    const unpicturedRevision = vi.fn(async () => null), savedSnapshot = vi.fn();
+    const openStore = vi.fn(async () => ({ unpicturedRevision, savedSnapshot, setThumbnailForHead: vi.fn(), subscribe: vi.fn() } as never));
     const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "workbook" }), captureRevision: vi.fn() }, openStore);
     track("workbook", { instanceId: 7, app: { id: "editor", io: { ports } } as never, handle: { exportAppMedia: vi.fn() } as never });
     if (output === null) {
       expect(openStore).not.toHaveBeenCalled();
-      expect(savedSnapshot).not.toHaveBeenCalled();
+      expect(unpicturedRevision).not.toHaveBeenCalled();
     } else {
-      await vi.waitFor(() => expect(savedSnapshot).toHaveBeenCalledWith("workbook", { unpictured: true }));
+      await vi.waitFor(() => expect(unpicturedRevision).toHaveBeenCalledWith("workbook"));
       expect(openStore).toHaveBeenCalledTimes(1);
-      expect(savedSnapshot).toHaveBeenCalledTimes(1);
+      expect(unpicturedRevision).toHaveBeenCalledTimes(1);
+      expect(savedSnapshot).not.toHaveBeenCalled();
     }
   });
 });
@@ -38,7 +39,7 @@ describe("browser thumbnail tracking", () => {
 describe("a document that is left", () => {
   it("preserves the stored thumbnail without an active proof", async () => {
     const head = { revision: 3 };
-    const store = { savedSnapshot: vi.fn(async () => ({ head })), setThumbnailForHead: vi.fn(), subscribe: vi.fn() };
+    const store = { unpicturedRevision: async () => head.revision, savedSnapshot: vi.fn(async () => ({ head })), setThumbnailForHead: vi.fn(), subscribe: vi.fn() };
     const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "house" }), captureRevision: vi.fn(async () => () => true) }, async () => store as never, vi.fn());
     const app = { id: "editor", io: { ports: fixtures.ports.find(row => row.output !== null)!.ports } } as never, handle = { exportAppMedia: vi.fn() } as never;
     const withdraw = offerDrawnPictureV1("7", "icon", `data:image/svg+xml,${encodeURIComponent(fixtures.pictures[0]!.svg!)}`);
@@ -56,7 +57,7 @@ describe("refused picture export", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const failure = refusal ? new SemioFaultError(refusal as never) : new Error("channel closed");
     const exportAppMedia = vi.fn(async () => { throw failure; });
-    const store = { savedSnapshot: vi.fn(async () => ({ head: { revision: 1 } })), setThumbnailForHead: vi.fn(), subscribe: vi.fn() };
+    const store = { unpicturedRevision: async () => 1, savedSnapshot: vi.fn(async () => ({ head: { revision: 1 } })), setThumbnailForHead: vi.fn(), subscribe: vi.fn() };
     const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "workbook" }), captureRevision: vi.fn(async () => () => true) }, async () => store as never);
     track("workbook", { instanceId: 7, app: { id: "editor", io: { ports: fixtures.ports.find(row => row.output !== null)!.ports } } as never, handle: { exportAppMedia } as never });
     await vi.advanceTimersByTimeAsync((THUMBNAIL_POLICY_V1.settleMilliseconds + THUMBNAIL_POLICY_V1.idleTimeoutMilliseconds) * (THUMBNAIL_POLICY_V1.attempts + 1));

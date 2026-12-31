@@ -40,7 +40,7 @@
         0,
         2200
       ],
-      "spacingM": 6,
+      "spacingM": 8,
       "notes": {
         "en": "Suffers from summer drought, heat and bark beetles in warm lowlands.",
         "de": "Leidet in warmen Tieflagen unter Sommertrockenheit, Hitze und Borkenkäfern."
@@ -760,7 +760,7 @@
         "reference": "dwd-calendar"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -770,8 +770,6 @@
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.europe-planted",
       "regions.north-east-america",
@@ -782,7 +780,7 @@
     "references": [
       {
         "id": "wikipedia-de",
-        "citation": "Wikipedia (German): Gemeine Fichte.",
+        "citation": "Wikipedia (German): Gemeine Fichte. Read: grows up to 2200 m in the Valais (2450 m as a dwarf shrub).",
         "url": "https://de.wikipedia.org/wiki/Gemeine_Fichte"
       },
       {
@@ -807,7 +805,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Picea abies. Hardiness: USDA zones 2a to 7b.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Picea abies. Hardiness: USDA zones 2a to 7b. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/picea-abies/"
       },
       {

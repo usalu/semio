@@ -1,0 +1,86 @@
+[
+  {
+    "name": "verified geometry arrives before commit",
+    "mode": "accept",
+    "events": [
+      "preview",
+      "commit",
+      "finish",
+      "retire"
+    ]
+  },
+  {
+    "name": "cancelled operation releases its preview before the next request",
+    "mode": "cancel",
+    "events": [
+      "preview",
+      "retire",
+      "cancel",
+      "finish"
+    ]
+  },
+  {
+    "name": "out of order pages cannot create a preview",
+    "mode": "out-of-order",
+    "events": [
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "owner revoked during reply cannot attach a preview",
+    "mode": "stale-owner",
+    "events": [
+      "cancel",
+      "finish"
+    ]
+  },
+  {
+    "name": "external geometry is discarded while the import lands",
+    "mode": "invalid",
+    "document": {
+      "buffers": [
+        {
+          "byteLength": 48,
+          "uri": "https://mesh.example.invalid/external.bin"
+        }
+      ]
+    },
+    "events": [
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "foreign blob image is discarded while the import lands",
+    "mode": "invalid",
+    "document": {
+      "images": [
+        {
+          "uri": "blob:https://mesh.example.invalid/12345678-9abc-def0-1234-56789abcdef0"
+        }
+      ]
+    },
+    "events": [
+      "commit",
+      "finish"
+    ]
+  },
+  {
+    "name": "out-of-bounds buffer view never reaches the renderer",
+    "mode": "invalid",
+    "document": {
+      "bufferViews": [
+        {
+          "buffer": 0,
+          "byteLength": 1,
+          "byteOffset": 4096
+        }
+      ]
+    },
+    "events": [
+      "commit",
+      "finish"
+    ]
+  }
+]

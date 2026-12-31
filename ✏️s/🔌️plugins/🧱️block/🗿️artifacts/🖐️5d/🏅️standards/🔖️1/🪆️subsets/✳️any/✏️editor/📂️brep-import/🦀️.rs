@@ -37,6 +37,7 @@ impl Block5dBrepImportSource {
             if !self.data.step(self.preview.glb_mut(), cx)? { return Ok(false); }
         } else {
             if !self.preview.step(input, live, cx)? { return Ok(false); }
+            if !self.preview.publish_preview(input, live, cx)? { return Ok(false); }
             if !self.data.step(self.preview.glb_mut(), cx)? { return Ok(false); }
         }
         let label = self.preview.label().ok_or_else(|| ValueError::invariant("BRep preview lost its label"))?;

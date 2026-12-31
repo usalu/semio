@@ -151,20 +151,6 @@ impl WindowState {
     }
 
     //#region ShellCommandHistory
-    /// 📨️ Arms `hostEvent{windowId, kind: blur}` for the pane that lost the activation — React's pane `onBlur` twin — so
-    /// the program ends an open gesture there. The first observation of a session seeds the witness without a blur.
-    pub fn arm_window_blur_host_event(&mut self, settle: &mut SettleState, plugins: &PluginState, docs: &DocumentState) {
-        let Some(instance_id) = docs.session.as_ref().map(|session| session.instance_id) else {
-            return;
-        };
-        let Some(active) = self.active_window_id.clone().filter(|id| !id.is_empty()) else {
-            return;
-        };
-        let blurred = self.host_event_active_window.replace((instance_id, active.clone())).filter(|(seen, window)| *seen == instance_id && *window != active).map(|(_, window)| window);
-        if let (Some(blurred), Some(controller_id)) = (blurred, docs.shell_command_controller_id(plugins)) {
-            settle.deferred_actions.push(window_host_event_action(&controller_id, &blurred, semio_framework::HOST_EVENT_KIND_BLUR));
-        }
-    }
     //#endregion ShellCommandHistory
 }
 

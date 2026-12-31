@@ -1,5 +1,6 @@
 """🤲️ Lends one marked worker open for compile units and watches it, on the hub, without any session. The machine's own mark stays in place the whole time: every 60 seconds the lend is renewed for 4 minutes (`drain lend`), so when this program ends in ANY way (also with the app or the hub) the mark holds again by itself within 4 minutes. When a limit breaks, at the agreed end and on a signal the mark is set anew with the cause, which ends the lend at once. Tests, type checks and remote operations never enter a lent machine. Ends for good at: disk below <GiB>, danger of the memory guard for 60 s, a sync round above <seconds>, a new sync process, records older than five minutes, a mark somebody else set or took away, or a renewal that failed three times. Does not start unless the hub's scheduler runs the code of its disk and that code knows a lend.
-Usage, from the checkout root on the hub: python3 -I lend-for-units.py <worker> <hours> <disk GiB> <round seconds> <log>
+Usage, from the checkout root on the hub: python3 -I lend-for-units.py <worker> <hours> <disk GiB> <round seconds> <log> [still]
+With `still` the machine's own log of sent changes (`head.json`) is noted at the start too and compared every minute: a machine that holds unsent work and has sent nothing since its sync started must stay so, else the lend ends.
 LEND_TEST=<folder> replaces the command, the records and the times for a try without the hub's scheduler."""
 import json,os,signal,subprocess,sys,time
 W,hours,floor,longest,log=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]),float(sys.argv[4]),sys.argv[5]
@@ -20,10 +21,14 @@ for n in(signal.SIGTERM,signal.SIGINT,signal.SIGHUP):signal.signal(n,leave)
 load=lambda n:json.load(open(B+n));look=lambda:(load("activity.json"),load("memory.json"))
 if not T:
     role=json.load(open(STORE+"/g1-server/sidecar-code.json"))["roles"]["scheduler"]
-    if not role["current"] or "schedulerLentUntilV1" not in open(RE+"🗓️scheduler/🟦️.ts",encoding="utf8").read():raise SystemExit("not opened: the hub's scheduler does not run code that knows a lend")
+    if role["startedMs"]<1798727410000 or "schedulerLentUntilV1" not in open(RE+"🗓️scheduler/🟦️.ts",encoding="utf8").read():raise SystemExit("not opened: the hub's scheduler does not run code that knows a lend")
 first=rows().get(W);a,m=look();start=a["startedMs"];disk=m["host"]["swapVolumeFreeMegabytes"]/1024
 if first is None or disk<floor+3:raise SystemExit(f"not opened: marked {first is not None}, disk {disk:.1f}")
 say("before:",W,"disk",round(disk,1),"round s",round(a["turnMs"]/1000),"mark stays:",first["reason"])
+still="still" in sys.argv[6:];sent=lambda:tuple(load("head.json")[k] for k in("segment","events","hlc"));quiet=sent() if still else None;compared=time.time()
+if still:
+    say("noted: sync started",start,"sent log",quiet)
+    if int(quiet[2].split("-")[0])>=start:raise SystemExit("not opened: it has sent changes since its sync started")
 stamp=first["setAtMs"];why="its watcher ended";seen=set();rounds=[];danger=last=None;units=0;others={};bad=missed=0;told=renewed=0;end=time.time()+hours*3600
 try:
     while time.time()<end:
@@ -53,10 +58,15 @@ try:
         if danger and time.time()-danger>=DANGER:why="memory danger for 60 s";raise SystemExit(why)
         if last/1000>longest:why=f"sync round {last/1000:.0f} s";raise SystemExit(why)
         if a["startedMs"]!=start:why="its sync started anew";raise SystemExit(why)
+        if still and time.time()-compared>=min(60,RENEW):
+            try:now=sent();compared=time.time()
+            except (OSError,ValueError,KeyError):now=quiet if time.time()-compared<180 else None
+            if now!=quiet:why=f"it sends changes of its own: {quiet} is now {now}";raise SystemExit(why)
         if time.time()*1000-min(a["wallMs"],m["atMs"])>3e5:why="its records are older than five minutes";raise SystemExit(why)
         if time.time()-told>300:told=time.time();say("units",units,"others",others,"disk",round(disk,1),"available",m["host"]["availableMegabytes"],"swap",m["host"]["swapUsedMegabytes"],m["level"],"left",a["total"]-a["done"],"rounds s",[round(x) for x in rounds[-12:]])
     else:why="the agreed end"
 finally:
+    for n in(signal.SIGTERM,signal.SIGINT,signal.SIGHUP):signal.signal(n,signal.SIG_IGN)
     if why is not None:
         say("CLOSING:",why)
         for _ in range(20):

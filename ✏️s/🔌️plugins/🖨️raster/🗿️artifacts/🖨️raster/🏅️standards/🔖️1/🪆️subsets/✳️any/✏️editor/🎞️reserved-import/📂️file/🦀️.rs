@@ -1,11 +1,14 @@
 //! 📂️ Uses the same retained PNG decoder and layer candidate as the image input port.
 use super::*;
+use semio_s_artifact_raster_raster_editor_panels::thumbnail_work::producer as preview;
 use crate::RASTER_RETAINED_PAYLOAD_SCHEMA;
 use crate::commands::import_png::{JSON_PREFIX, MAX_PAYLOAD_BYTES, base64_offset};
 use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin::{ArtifactOwnedToolJobFactory, ArtifactOwnedToolJobRequest, ArtifactToolPublicationContract, ArtifactToolPublicationLane};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+use semio_s_artifact_raster_raster_editor_psd_ingress::{is_psd_base64, PsdFileTransaction, PsdFileTransactionPhase, PsdFileTransactionStep, PSD_FILE_MAXIMUM_MUTATIONS};
+use semio_s_artifact_raster_raster_model::RasterCanvas;
 use std::mem::size_of;
 
 type App = EditorApp<RasterPlayApp>;
@@ -18,6 +21,7 @@ const IMPORTING: &str = r#"{"en":"Importing. Your other changes are applied afte
 pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
 const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
 const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(3).work_items();
+const PSD_WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(PSD_FILE_MAXIMUM_MUTATIONS).work_items();
 /// 🧾️ Most rows one JSON import folds into its single edit.
 const JSON_ITEMS: usize = 4_096;
 const JSON_WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(JSON_ITEMS).work_items();
@@ -96,9 +100,18 @@ struct RasterPngFileWork {
     import: RasterImportJob,
     json: bool,
     extent: Option<(u32, u32)>,
+    preview: preview::PngPreview,
+    psd: PsdFileTransaction,
+    psd_pending: bool,
 }
 
 impl RasterPngFileWork {
+    fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if !self.psd.terminal_is_empty() { return self.psd.close_demands(body); }
+        if !self.preview.terminal_is_empty() { return self.preview.close_demands(body); }
+        self.import.demands(body)
+    }
+
     /// 🧾️ Decodes the base64 in bounded turns, then opens the document as rows on the current one and publishes them as one edit.
     fn step_json(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
         use semio_s_artifact_raster_raster_io_formats as formats;
@@ -126,6 +139,54 @@ impl RasterPngFileWork {
             self.import.decoded = true;
             return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
         }
+        self.publish_rows(cx)
+    }
+
+    /// 🥞️ Drives the ordinary chooser through exact Photoshop admission and single-edit publication.
+    fn step_psd(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+        if self.import.mutations.is_some() {
+            return self.publish_rows(cx);
+        }
+        let before = (cx.retained_progress(), cx.original_work_units_spent());
+        let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+        if let Some(error) = &self.import.ingress.failure {
+            return Err(base64_ingress::base64_refusal(error).into());
+        }
+        if let Some(bytes) = self.import.ingress.output_mut() {
+            match self.psd.advance(bytes, cx)? {
+                PsdFileTransactionStep::Bitmap => self.psd_pending = false,
+                PsdFileTransactionStep::Pending => {}
+                PsdFileTransactionStep::Prepared(width, height) => {
+                    let canvas = RasterCanvas::centered(width, height);
+                    let change = crate::commands::change_canvas_size::first_image(input.snapshot, width, height);
+                    let asset_slots = semio_s_artifact_raster_raster_model::RASTER_OWNED_MAP_CAPACITY.saturating_sub(input.snapshot.assets.len());
+                    self.psd.begin(canvas, input.snapshot.layers.len(), asset_slots, change, cx)?;
+                }
+                PsdFileTransactionStep::Complete => {
+                    if self.psd.transfer_mutations(&mut self.import.mutations, cx)? {
+                        let rows = self.import.mutations.as_deref().ok_or_else(import_invalid)?;
+                        base64_ingress::image_storage::admit_mutations(input.snapshot, rows, locale)
+                            .map_err(|_| ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, base64_ingress::image_storage::import_too_large_code()))?;
+                    }
+                }
+            }
+        } else {
+            self.import.ingress.step(cx, base64_ingress::MAXIMUM_ENCODED_BYTES, base64_ingress::base64_refusal)?;
+        }
+        let (stage, preview): (_, &[u8]) = match self.psd.phase() {
+            PsdFileTransactionPhase::Reading => ("raster-import-photoshop-read", r#"{"en":"Reading Photoshop file. You can cancel at any time.","de":"Photoshop-Datei wird gelesen. Abbrechen ist jederzeit möglich."}"#.as_bytes()),
+            PsdFileTransactionPhase::Layers => ("raster-import-photoshop-layers", r#"{"en":"Preparing editable layers and masks. You can cancel at any time.","de":"Bearbeitbare Ebenen und Masken werden vorbereitet. Abbrechen ist jederzeit möglich."}"#.as_bytes()),
+            PsdFileTransactionPhase::Publication => ("raster-import-photoshop-publish", r#"{"en":"Finishing Photoshop import.","de":"Photoshop-Import wird abgeschlossen."}"#.as_bytes()),
+        };
+        Ok(if self.psd_pending && before == (cx.retained_progress(), cx.original_work_units_spent()) {
+            ArtifactCommandWorkStep::Pending { stage, preview }
+        } else {
+            ArtifactCommandWorkStep::Progress { stage, preview }
+        })
+    }
+
+    /// 📤️ Publishes one fully prepared import as a single invertible edit.
+    fn publish_rows(&mut self, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
         let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
         let layer = imported_layer_id(self.import.mutations.as_deref());
         let selection_bytes = layer.map_or(0, |layer| size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len());
@@ -155,26 +216,47 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
 
     fn extent(&self, command: &RasterCommand, _: &RasterSnapshot, _: &protocol::InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
         let RasterCommand::ImportPngFile(file) = command else { return None };
-        base64_offset(&file.payload).map(|_| if file.payload.starts_with(JSON_PREFIX) { JSON_WORK_ITEMS } else { WORK_ITEMS })
+        let offset = base64_offset(&file.payload)?;
+        Some(if file.payload.starts_with(JSON_PREFIX) {
+            JSON_WORK_ITEMS
+        } else if is_psd_base64(file.payload.get(offset..)?) {
+            PSD_WORK_ITEMS
+        } else {
+            WORK_ITEMS
+        })
     }
 
     fn receive_original_command(&mut self, command: &mut RasterCommand, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         let RasterCommand::ImportPngFile(file) = command else { return Err(import_invalid().into()) };
         let offset = base64_offset(&file.payload).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Raster import requires a bounded image data URL"))?;
         self.json |= file.payload.starts_with(JSON_PREFIX);
+        self.psd_pending |= file.payload.get(offset..).is_some_and(is_psd_base64);
         if !self.json {
             self.extent = self.extent.or_else(|| file.payload.get(offset..).and_then(base64_ingress::image_storage::prefix_extent));
         }
         self.import.ingress.begin_at(&mut file.payload, offset, cx)
     }
 
-    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
+    fn admitted_work_demands(&self, _: &ArtifactCommandInputs<'_, App>, _: &StepContext<'_>) -> Result<RetirementDemand, ValueError> {
+        if self.psd_pending && self.import.mutations.is_none() {
+            self.psd.next_demand(self.import.ingress.output())
+        } else {
+            Ok(RetirementDemand { depth: 1, ..Default::default() })
+        }
+    }
+
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> { self.step_with_instance_owner(input, None, cx) }
+
+    fn step_with_instance_owner(&mut self, input: &ArtifactCommandInputs<'_, App>, owner: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<App>, OriginalTurnFailure> {
         if self.json {
             return self.step_json(input, cx);
         }
         if let Some((width, height)) = self.extent.take() {
             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
             base64_ingress::image_storage::admit_encoded_extent(input.snapshot, width, height, locale)?;
+        }
+        if self.psd_pending {
+            return self.step_psd(input, cx);
         }
         if !self.import.png.started() {
             if let Some(bytes) = self.import.ingress.output() {
@@ -184,6 +266,15 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
         }
         if !self.import.advance_candidate(None, u32::MAX as usize, cx)? {
             return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
+        }
+        if let Some(owner) = owner.filter(|_| !self.import.png.flattened_psd()) {
+            if let Some(added) = self.import.mutations.as_deref().and_then(|rows| rows.iter().find_map(|row| match row { RasterMutation::AddLayerAsset(added) => Some(added), _ => None })) {
+                let version = semio_s_artifact_raster_raster_editor_panels::thumbnail_work::RasterThumbnailVersion { generation: input.operation.generation, canonical_revision: input.operation.canonical_base_revision };
+                let before = (cx.retained_progress(), cx.original_work_units_spent());
+                if !self.preview.step(owner, input.operation.operation_id, &added.asset_id, &added.asset, version, cx)? {
+                    return Ok(if before == (cx.retained_progress(), cx.original_work_units_spent()) { ArtifactCommandWorkStep::Pending { stage: "raster-import-thumbnail", preview: IMPORTING.as_bytes() } } else { ArtifactCommandWorkStep::Progress { stage: "raster-import-thumbnail", preview: IMPORTING.as_bytes() } });
+                }
+            }
         }
         let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
         let layer = imported_layer_id(self.import.mutations.as_deref()).ok_or_else(import_invalid)?;
@@ -225,25 +316,32 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
     }
 
     fn begin_close(&mut self) {
+        self.psd.cancel();
         self.import.begin_close();
     }
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if !self.psd.terminal_is_empty() {
+            return Ok(match self.psd.close_step(cx)? { InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress }, step => step });
+        }
+        if !self.preview.terminal_is_empty() {
+            return Ok(match self.preview.close_step(cx)? { InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress }, step => step });
+        }
         self.import.close_step(cx)
     }
     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {
-        Ok(self.import.demands(CLOSE_PAGE)?.copy_bytes)
+        Ok(self.close_demands(CLOSE_PAGE)?.copy_bytes)
     }
     fn next_close_capacity_byte_demand(&self, bytes: usize) -> Result<usize, ValueError> {
-        Ok(self.import.demands(bytes)?.capacity_bytes)
+        Ok(self.close_demands(bytes)?.capacity_bytes)
     }
     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> {
-        Ok(self.import.demands(CLOSE_PAGE)?.release_bytes)
+        Ok(self.close_demands(CLOSE_PAGE)?.release_bytes)
     }
     fn next_close_depth_demand(&self) -> Result<usize, ValueError> {
-        Ok(self.import.demands(CLOSE_PAGE)?.depth)
+        Ok(self.close_demands(CLOSE_PAGE)?.depth)
     }
     fn terminal_is_empty(&self) -> bool {
-        self.import.terminal_is_empty()
+        self.psd.terminal_is_empty() && self.preview.terminal_is_empty() && self.import.terminal_is_empty()
     }
     fn terminal_frame_release_bytes(&self) -> Option<usize> {
         self.terminal_is_empty().then_some(size_of::<Self>())

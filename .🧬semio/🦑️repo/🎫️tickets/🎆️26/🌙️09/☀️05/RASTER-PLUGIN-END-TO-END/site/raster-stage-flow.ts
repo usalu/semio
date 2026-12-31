@@ -12,10 +12,12 @@ export function parseRasterStageArgs(args: string[]): { distribution: string; ch
 }
 
 /** 🚦 Runs the full release gate before publication unless only a proof was requested. */
-export async function completeRasterStage(proofOnly: boolean, actions: { clipboard(): Promise<void>; release(): Promise<void>; evidence(): Promise<void>; publish(): Promise<void> }): Promise<void> {
+export async function completeRasterStage(proofOnly: boolean, actions: { clipboard(): Promise<void>; release(): Promise<void>; browser(engine: "firefox" | "webkit"): Promise<void>; evidence(): Promise<void>; publish(): Promise<void> }): Promise<void> {
   if (proofOnly) return;
   await actions.clipboard();
   await actions.release();
+  await actions.browser("firefox");
+  await actions.browser("webkit");
   await actions.evidence();
   await actions.publish();
 }

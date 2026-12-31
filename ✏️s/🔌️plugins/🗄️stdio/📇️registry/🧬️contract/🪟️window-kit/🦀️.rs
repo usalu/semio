@@ -444,6 +444,7 @@ pub fn media_transport_resource<P>(doc: &semio_plugin::ArtifactView<'_, P>, cont
         output_port: semio_plugin::app::MEDIA_PLAYBACK_OUTPUT_PORT.to_string(),
         revision: operation.base_revision.0.to_string(),
         generation: operation.generation.0.to_string(),
+        variant: 0,
     })
 }
 

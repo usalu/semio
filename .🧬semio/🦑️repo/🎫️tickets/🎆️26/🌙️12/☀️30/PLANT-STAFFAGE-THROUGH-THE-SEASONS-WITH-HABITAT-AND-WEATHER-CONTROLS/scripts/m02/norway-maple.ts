@@ -7,8 +7,8 @@
  */
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { buds, blossom, census, grow, litter, look, nodes, part, readPlant, SCALES, snow, stage, take, tint, tips, twigSolids, writeSeason, type Habit, type Scale, type Twig } from "../kit/🟦️.ts";
-import { samaras, swatchesOf } from "./maple.ts";
-import { domes, faceSites, knobs, rooted } from "../f03/lib.ts";
+import { bouquets, samaras, swatchesOf } from "./maple.ts";
+import { faceSites, knobs, rooted } from "../f03/lib.ts";
 import { strewn } from "../r4/crown.ts";
 import { keepSwatches, woodOf } from "../r8/asset.ts";
 import { dress, summer, tissuesOf, unfold, walked } from "../r9a/year.ts";
@@ -52,11 +52,11 @@ const parts = [
     100: buds(plant, 100, take(ends100, 150, "exposure"), { ...red, prefix: "bud", lengthM: 0.12, widthM: 0.075 }),
   }, { en: "1:50: the plump end bud of the outer shoots, drawn 90 by 56 mm (true 8 to 10 mm), the red dots on the bare crown; 1:100: 120 by 75 mm; 1:200 and 1:500: below the printable feature.", de: "1:50: die pralle Endknospe der äusseren Triebe, 90 auf 56 mm gezeichnet (wahr 8 bis 10 mm), die roten Punkte der kahlen Krone; 1:100: 120 auf 75 mm; 1:200 und 1:500: unter der druckbaren Grösse." }),
   part("flowers", { en: "Upright yellow-green corymbs at the shoot ends", de: "Aufrechte gelbgrüne Doldenrispen an den Triebenden" }, "base", 24, {
-    50: domes(plant, 50, take(ends50, 300, "chance", { least: 0.05, seed: "bloom" }), { ...lime, prefix: "flower", widthM: 0.32, heightM: 0.24, count: 2, pitchM: 0.2, rise: 0.75 }),
+    50: bouquets(plant, take(ends50, 420, "chance", { least: 0.05, seed: "bloom" }), { ...lime, prefix: "flower", widthM: 0.38, heightM: 0.36, knots: 5, rise: 0.75 }),
     100: blossom(plant, 100, take(ends100, 300, "chance", { least: 0.1, seed: "bloom" }), { ...lime, prefix: "flower", form: "mass", flowerM: 0.13, lengthM: 0.3, widthM: 0.38, hang: 0 }),
     200: blossom(plant, 200, take(tips(plant, twigs[200]), 75, "exposure"), { ...lime, prefix: "flower", form: "mass", flowerM: 0.2, lengthM: 0.22, widthM: 0.3, hang: 0 }),
     500: blossom(plant, 500, take(tips(plant, twigs[500]), 28, "exposure"), { ...lime, prefix: "flower", form: "mass", flowerM: 0.5, lengthM: 0.5, widthM: 0.7, hang: 0 }),
-  }, { en: "1:50: domed corymbs drawn 32 cm (true 5 to 8 cm) at the end bud and the side buds below it on most shoots, the two of a shoot one solid; 1:100: the corymbs of a shoot end one 38 cm mass; 1:200: the corymbs of a branch end gathered to one 30 cm mass; 1:500: one 70 cm mass per main fork, so the bare crown still reads yellow-green.", de: "1:50: gewölbte Doldenrispen, 32 cm gezeichnet (wahr 5 bis 8 cm), an der Endknospe und den Seitenknospen darunter an den meisten Trieben, die zwei eines Triebs ein Körper; 1:100: die Doldenrispen eines Triebendes eine 38 cm grosse Masse; 1:200: die Blütenstände eines Zweigendes zu einer 30 cm grossen Masse gefasst; 1:500: eine 70 cm grosse Masse je Hauptgabel, damit die kahle Krone gelbgrün bleibt." }, "leaf-sun"),
+  }, { en: "1:50: an upright corymb drawn 38 cm (true 5 to 8 cm) on the end of most shoots, one solid: short stalks that fan out of the bud into a round, knobbly head of flower knots; 1:100: the corymbs of a shoot end one 38 cm mass; 1:200: the corymbs of a branch end gathered to one 30 cm mass; 1:500: one 70 cm mass per main fork, so the bare crown still reads yellow-green.", de: "1:50: eine aufrechte Doldenrispe, 38 cm gezeichnet (wahr 5 bis 8 cm), am Ende der meisten Triebe, ein Körper: kurze Stiele, die aus der Knospe zu einem runden, knotigen Kopf aus Blütenknäueln auffächern; 1:100: die Doldenrispen eines Triebendes eine 38 cm grosse Masse; 1:200: die Blütenstände eines Zweigendes zu einer 30 cm grossen Masse gefasst; 1:500: eine 70 cm grosse Masse je Hauptgabel, damit die kahle Krone gelbgrün bleibt." }, "leaf-sun"),
   part("tufts", { en: "Five-lobed leaves at the shoot ends", de: "Fünflappige Blätter an den Triebenden" }, "base", 40, {
     200: blossom(plant, 200, take(tips(plant, grown[200]), 75, "exposure"), { ...young, prefix: "tuft", form: "mass", flowerM: 0.2, lengthM: 0.4, widthM: 0.34, hang: 0.1 }),
   }, { en: "1:50 and 1:100: none, the leaf pairs of the plant itself unfold small and grow; 1:200: one mass of 40 cm; 1:500: the crown masses of the plant alone carry the leaves.", de: "1:50 und 1:100: keine, die Blattpaare der Pflanze selbst entfalten sich klein und wachsen; 1:200: eine Masse von 40 cm; 1:500: allein die Kronenmassen der Pflanze tragen das Laub." }, "leaf-sun"),

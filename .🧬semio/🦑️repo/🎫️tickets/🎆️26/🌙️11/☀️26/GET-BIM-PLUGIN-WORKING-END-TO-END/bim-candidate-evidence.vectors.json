@@ -73,5 +73,16 @@
     "changed": "marker",
     "tasks": [],
     "valid": false
+  },
+  {
+    "name": "reject upgrade copied from another Pages baseline",
+    "retained": [
+      "browser",
+      "speed",
+      "upgrade"
+    ],
+    "changed": "baseline",
+    "tasks": [],
+    "valid": false
   }
 ]

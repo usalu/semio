@@ -1,3 +1,4 @@
+import { pagesWindowSurface, pagesWorldDrawReceipt } from "./site/window-surface.mjs";
 /** 🕳️ The acceptance gaps of `acceptance-gaps-1222.md` and what came after that list, as browser checks with real pointer and key input on visible controls only. Every check starts from the
  * reference house drawn from an empty model, reports `ok`, `FAILED` or `look` (its assertions hold, a person has to look at the screenshot) with a screenshot, and the run goes on after a
  * failure, drawing the house again first.
@@ -14,6 +15,8 @@ import { activeLibraryDocumentV1 } from "./bim-document-list.ts";
 import { readBrowserLibrarySaveV1 } from "./bim-browser-library-save.mjs";
 import { acceptanceRuntimeV1, ifcOracleArgsV1 } from "./bim-acceptance-runner.mjs";
 import { checkWallPreviewV1, nativeGroundWallAxesV1 } from "./bim-wall-preview.ts";
+import { planOutlineAcceptanceV1 } from "./bim-plan-outline-acceptance.ts";
+import { sectionOutlineAcceptanceV1, watchSectionPointerV1 } from "./bim-section-outline-acceptance.ts";
 import { addedOpeningV1, doorAtPointV1, measuredOpeningV1 } from "./bim-typed-distance.ts";
 import { keepEvidence } from "./bim-evidence.ts";
 import { createDriver, launchEditorPage, type Driver, type Language, type Window } from "./bim-editor-driver.ts";
@@ -382,6 +385,22 @@ export async function sheetViewportPreviewV1(driver: Pick<Driver, "arm" | "chang
 }
 
 export const CHECKS: readonly Check[] = [
+  { id: "plan-outline-keyboard", group: "gaps-views", german: true, run: planOutlineAcceptanceV1 },
+  {
+    id: "section-outline-keyboard", group: "gaps-views", german: true,
+    async run(driver) {
+      await driver.arm("p");
+      await driver.click(on(driver, [2, 3.5]));
+      await driver.idle();
+      const releasePointerGuard = await watchSectionPointerV1(driver.page);
+      try {
+        await marker(driver, "Shift+E", [-1, 3.5], [HOUSE.width + 1, 3.5]);
+        await sectionOutlineAcceptanceV1(driver);
+      } finally {
+        await releasePointerGuard();
+      }
+    },
+  },
   {
     id: "plan-keyboard-wall", group: "gaps-editing", german: true,
     async run(driver) {
@@ -1299,7 +1318,7 @@ export const CHECKS: readonly Check[] = [
     async run(driver) {
       const selector = (role: "editor" | "viewer") => driver.page.locator(`[id="playground.navbar.roles.${role}"]`).first();
       const active = (role: "editor" | "viewer") => driver.page.locator(`[id="playground.navbar.roles.${role}"][aria-pressed="true"][data-app-id="s.bim.model@1/*#${role}"]`).first();
-      const viewerPlan = driver.page.locator('[data-surface-id="window:bim-view-plan"], [data-surface-id^="window:"][data-surface-id$=\'"bim-view-plan"]\']').first();
+      const viewerPlan = driver.page.locator(pagesWindowSurface("bim-view-plan")).first();
       let capture = 0;
       await active("editor").waitFor({ state: "visible", timeout: 60000 });
       await roleRoundTripV1({
@@ -1309,15 +1328,9 @@ export const CHECKS: readonly Check[] = [
         viewer: async wallIds => {
           await viewerPlan.waitFor({ state: "visible", timeout: 60000 });
 
-          const handle = await driver.page.waitForFunction((ids: string[]) => {
-            const world = document.querySelector('[data-surface-id="window:bim-view-world"], [data-surface-id^="window:"][data-surface-id$=\'"bim-view-world"]\']');
-            if (!world?.querySelector("canvas")) return false;
-            try {
-              const instances = JSON.parse(world.getAttribute("data-instances-json") ?? "[]") as { id?: string; meshId?: string }[];
-              const meshes = JSON.parse(world.getAttribute("data-meshes-json") ?? "[]") as { id?: string; data?: { indices?: unknown[] } }[];
-              return ids.some(id => instances.some(row => row.id === id && row.meshId === id) && meshes.some(row => row.id === id && Array.isArray(row.data?.indices) && row.data.indices.length > 0));
-            } catch { return false; }
-          }, wallIds, { polling: 500, timeout: 60000 });
+          const selector = pagesWindowSurface("bim-view-world");
+          const expression = `(${JSON.stringify(wallIds)}).some(id => (${pagesWorldDrawReceipt})(${JSON.stringify(selector)}, id, document, true))`;
+          const handle = await driver.page.waitForFunction(expression, undefined, { polling: 500, timeout: 60000 });
           await handle.dispose();
 
           const box = await viewerPlan.boundingBox();

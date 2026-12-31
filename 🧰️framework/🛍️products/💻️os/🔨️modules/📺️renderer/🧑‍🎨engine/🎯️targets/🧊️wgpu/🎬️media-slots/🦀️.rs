@@ -181,7 +181,7 @@ pub fn collect_tree_slots(tree: &semio_ui_retained_tree::tree::UiTree, window_id
                             if !(1..=512).contains(&node_key.chars().count()) {
                                 continue;
                             }
-                            let resource_identity = props.get("resource").filter(|resource| !resource.is_null()).map(|resource| ["kind", "controllerId", "appInstanceId", "parentDocumentId", "outputPort", "revision", "generation"].map(|field| resource.get(field)));
+                            let resource_identity = props.get("resource").filter(|resource| !resource.is_null()).map(|resource| ["kind", "controllerId", "appInstanceId", "parentDocumentId", "outputPort", "revision", "generation", "variant"].map(|field| resource.get(field)));
                             let identity = (window_id, document_id.0.to_string(), &node_key, &owner.plugin_id, &owner.controller_id, owner.app_instance_id, &owner.parent_document_id, resource_identity);
                             let token = semio_framework_hash::sha256_hex(&serde_json::to_vec(&identity).expect("media identity serialization"));
                             slots.push(PresentedMediaSlot { token, window_id: window_id.to_string(), node_id: document_id.0.to_string(), node_key, rect: rect.into(), clip: clip.into(), paint_order: slots.len() as u32, occluded: occluded || !valid_rect(rect) || !valid_rect(clip), plugin_id: owner.plugin_id.clone(), controller_id: owner.controller_id.clone(), app_instance_id: owner.app_instance_id, parent_document_id: owner.parent_document_id.clone(), props:semio_framework_value::DslValue::from(props) });

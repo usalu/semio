@@ -1,4 +1,4 @@
-import { hasGlbFraming, hasGlbRangeFraming } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
+import { createGlbStreamFraming } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
 import { BYTE_CHUNK_BYTES, parseByteFileUrl } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { StoredZipStream } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🧵️stream/🟦️.ts";
 import { BundleBudget } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🟦️.ts";
@@ -11,6 +11,12 @@ const maximumInlineMemberBytes = 750_000;
 const utf8 = new TextEncoder();
 const loneSurrogate = /[\uD800-\uDFFF]/u;
 const invalidArchivePath = /[^A-Za-z0-9._/-]/;
+
+/** 📏 The requested retained archive exceeds the admitted ZIP extent before delivery. */
+export class RetainedZipArchiveSizeRefusal extends Error {
+  readonly maximumBytes = RETAINED_ZIP_MAXIMUM_BYTES;
+  constructor() { super("retained-zip.extent"); }
+}
 
 type PlannedEntry = { path: string; size: number } & ({ bytes: Uint8Array } | { reference: string });
 type BoundRead = Readonly<{
@@ -62,10 +68,8 @@ export function decodeRetainedZipPlan(data: string): { revision: string; entries
       if (bytes === null) throw invalid();
       planned = { path, size: bytes.byteLength, bytes };
     }
-    if (("bytes" in planned && planned.size > maximumInlineMemberBytes) ||
-        budget.admit(path.length, planned.size, RETAINED_ZIP_MAXIMUM_BYTES) !== null) {
-      throw new Error("retained-zip.extent");
-    }
+    if ("bytes" in planned && planned.size > maximumInlineMemberBytes) throw new Error("retained-zip.extent");
+    if (budget.admit(path.length, planned.size, RETAINED_ZIP_MAXIMUM_BYTES) !== null) throw new RetainedZipArchiveSizeRefusal();
     return planned;
   });
   return { revision: plan.revision, entries, archiveBytes: budget.archiveBytes() };
@@ -99,7 +103,7 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
   try {
     delivery.progress?.(0, total);
     for (const entry of entries) {
-      const isGlb = entry.path.toLowerCase().endsWith(".glb");
+      const frame = entry.path.toLowerCase().endsWith(".glb") ? createGlbStreamFraming(entry.size) : undefined;
       const range = "reference" in entry
         ? async (from: number, to: number) => {
             assertActive();
@@ -109,16 +113,15 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
             return bytes;
           }
         : async (from: number, to: number) => entry.bytes.subarray(from, to);
-      if (isGlb && !("bytes" in entry ? hasGlbFraming(entry.bytes) : await hasGlbRangeFraming(entry.size, range))) {
-        throw new Error("retained-zip.invalid-glb");
-      }
       await write(zip.beginEntry(entry.path));
       for (let from = 0; from < entry.size; from += BYTE_CHUNK_BYTES) {
         const bytes = await range(from, Math.min(from + BYTE_CHUNK_BYTES, entry.size));
+        frame?.append(bytes);
         for (let at = 0; at < bytes.length; at += StoredZipStream.maximumChunkBytes) {
           await write(zip.writeChunk(bytes.subarray(at, at + StoredZipStream.maximumChunkBytes)));
         }
       }
+      if (frame && !frame.valid()) throw new Error("retained-zip.invalid-glb");
       await write(zip.endEntry());
     }
     for (let part = zip.finishOne(); part !== null; part = zip.finishOne()) await write(part);

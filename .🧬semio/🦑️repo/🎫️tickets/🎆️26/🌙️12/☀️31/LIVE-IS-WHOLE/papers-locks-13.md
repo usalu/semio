@@ -1,0 +1,5 @@
+- **What it changes:** the locks of remodeling, note, animate, lowpoly and stdio semio, which no index on the hub could judge. 18 own entries added, 52 dependency lists changed; outside packages: 0 added, 0 removed, 0 changed in version or checksum (counted twice, by `cargo-completes-locks.py` and `lock-versions.py`).
+- **How:** `cargo update --workspace` against the official registry's index, 31 December, 15:07, in a folder of links where only the lock is a real file. No package was downloaded, nothing built, no script run.
+- **Cargo's answer:** all five fit with `--locked`.
+- **Two more of the seven need nothing:** psd and journey-driver fit as they are on live.
+- **Not run:** any build.

@@ -8,11 +8,20 @@ fn shared_scene_fixture() {
     let v: Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../🎛️apps/acoustic/scene.fixture.json"))).unwrap();
     let scene = &v["scene"];
     let room = &scene["room"];
+    let source = &scene["sources"][0];
     let mut boundaries = [[0.0; 6]; 6];
     for (i, name) in BOUNDARIES.iter().enumerate() { for j in 0..6 { boundaries[i][j] = room["boundaries"][*name][j].as_f64().unwrap(); } }
     let input = Scene {
-        room: Room { width: room["width"].as_f64().unwrap(), depth: room["depth"].as_f64().unwrap(), height: room["height"].as_f64().unwrap(), temperature: room["temperature"].as_f64().unwrap(), boundaries },
-        sources: vec![Source { id: "s".into(), position: position(&scene["sources"][0]["position"]), power: 1.0 }],
+        room: Room { width: room["width"].as_f64().unwrap(), depth: room["depth"].as_f64().unwrap(), height: room["height"].as_f64().unwrap(), temperature: room["temperature"].as_f64().unwrap(), relative_humidity: room["relativeHumidity"].as_f64().unwrap(), air_absorption: room["airAbsorption"].as_bool().unwrap(), boundaries },
+        sources: vec![Source {
+            id: source["id"].as_str().unwrap().into(), position: position(&source["position"]),
+            power: source["power"].as_f64().unwrap(), heading: source["heading"].as_f64().unwrap(),
+            directivity: match source["directivity"].as_str().unwrap() {
+                "omni" => Directivity::Omni,
+                "cardioid" => Directivity::Cardioid,
+                _ => panic!("unexpected fixture source directivity"),
+            },
+        }],
         receivers: vec![Receiver { id: "r".into(), position: position(&scene["receivers"][0]["position"]), heading:scene["receivers"][0]["heading"].as_f64().unwrap() }],
     };
     let result = simulate(&input).unwrap();
@@ -34,7 +43,7 @@ fn shared_scene_fixture() {
 #[test]
 fn validation_and_pairs() {
     let mut s = default_scene();
-    s.sources.push(Source { id: "other".into(), position: Position { x: 3.0, y: 3.0, z: 1.0 }, power: 2.0 });
+    s.sources.push(Source { id: "other".into(), position: Position { x: 3.0, y: 3.0, z: 1.0 }, power: 2.0, ..s.sources[0].clone() });
     assert_eq!(simulate(&s).unwrap().pairs.len(), 2);
     s.room.boundaries = [[0.0; 6]; 6];
     assert!(simulate(&s).unwrap().pairs[0].clarity50.is_none());

@@ -6,6 +6,7 @@ import Ajv2020 from "ajv/dist/2020";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { Mode, uiDataLabel } from "@semio-tech/ui-react";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
+import { EMPTY_APP_LABELS_OVERLAY } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { resolveFrameworkLayoutSeed, retitleWindowLayoutNode } from "../../🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../../🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🪟️maximize-resync/🔣️.json";
 
@@ -26,11 +27,11 @@ it("React locale retitling preserves authored extra-window titles and maximize",
   const maximize = () => fireEvent.click(container.querySelector("[data-stack-path='1'] [data-slot='mode-dock-tab-focus']")!);
   maximize();
   expect(container.querySelector('[data-slot="mode"]')?.getAttribute("data-maximized-path")).toBe("1");
-  const retitled = retitleWindowLayoutNode(initial, kinds, extra, "native", row.locale, {});
+  const retitled = retitleWindowLayoutNode(initial, kinds, extra, "native", row.locale, {}, EMPTY_APP_LABELS_OVERLAY);
   rerender(mode(retitled));
   expect(container.querySelector('[data-slot="mode"]')?.getAttribute("data-maximized-path")).toBe(String(row.maximized));
   expect(retitled.kind !== "window" && retitled.children[1]?.kind === "stack" && retitled.children[1].children[1]?.title).toBe(row.retainedTitle);
-  rerender(mode(retitleWindowLayoutNode(retitled, kinds, extra, "native", row.locale, {})));
+  rerender(mode(retitleWindowLayoutNode(retitled, kinds, extra, "native", row.locale, {}, EMPTY_APP_LABELS_OVERLAY)));
   expect(container.querySelector('[data-slot="mode"]')?.getAttribute("data-maximized-path")).toBe("1");
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -82,7 +83,7 @@ it("reactivates a focused window in its stack after the layout is replaced", () 
   const { focused, seeded } = fixture.activationAfterReseed;
   const auxiliary = fixture.windows[0]!;
   const ids = [seeded, focused];
-  const windows = [...ids, auxiliary].map(id => ({ id, title: uiDataLabel(id), iconId: "app-window", children: <div>{id} body</div> }));
+  const windows = [...ids, auxiliary].map(id => ({ id, title: uiDataLabel(id), iconId: "app-window" as const, children: <div>{id} body</div> }));
   const change = vi.fn();
   const layoutChange = vi.fn();
   const mode = (activeWindowId: string) => {

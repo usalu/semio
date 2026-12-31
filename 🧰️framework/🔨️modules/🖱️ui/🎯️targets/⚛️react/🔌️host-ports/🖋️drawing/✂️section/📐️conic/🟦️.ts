@@ -149,15 +149,21 @@ export async function conicCap(view: SectionView, projection: Matrix4, body: Cut
   return sampleDiskCap(view, projection, body, centre, u, v, band);
 }
 
-/** ✂️ Samples and triangulates a verified elliptic section. */
-export async function sampleDiskCap(view: SectionView, projection: Matrix4, body: SectionBody, centre: Vector3, u: Vector3, v: Vector3, band: DiskBand): Promise<SectionBody | undefined> {
+/** 💿️ Samples an oriented disk boundary at the view's screen-space tolerance. */
+export async function sampleDiskBoundary(view: SectionView, projection: Matrix4, centre: Vector3, u: Vector3, v: Vector3, band: DiskBand): Promise<SectionPoint[] | undefined> {
   const cut = view.model.section;
   if (!cut) return;
   const sides = sideCount(projection, view.width, view.height, centre, u, v, band);
   if (!sides) return;
   const points = await boundaryPoints(centre, u, v, band, sides, view.slices);
+  if (points && u.clone().cross(v).dot(new Vector3(...cut.frame.normal)) < 0) points.reverse();
+  return points;
+}
+
+/** ✂️ Samples and triangulates a verified elliptic section. */
+export async function sampleDiskCap(view: SectionView, projection: Matrix4, body: SectionBody, centre: Vector3, u: Vector3, v: Vector3, band: DiskBand): Promise<SectionBody | undefined> {
+  const points = await sampleDiskBoundary(view, projection, centre, u, v, band);
   if (!points) return;
-  if (u.clone().cross(v).dot(new Vector3(...cut.frame.normal)) < 0) points.reverse();
   const inside = centre.clone().addScaledVector(u, band.midpoint[0]).addScaledVector(v, band.midpoint[1]).toArray();
   return makeCap(body, points, inside, view.slices);
 }

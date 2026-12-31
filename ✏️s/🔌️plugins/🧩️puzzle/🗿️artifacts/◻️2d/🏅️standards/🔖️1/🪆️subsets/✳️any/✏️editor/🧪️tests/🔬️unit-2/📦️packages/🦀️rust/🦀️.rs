@@ -5,6 +5,8 @@
 
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
+#[cfg(test)]
+use semio_framework_value_testing_allocator as _;
 
 pub use semio_s_plugin_puzzle_retained as retained_command;
 pub use semio_s_plugin_puzzle_jobs as puzzle_job;

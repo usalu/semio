@@ -1,0 +1,7 @@
+{
+  "command": "importMesh",
+  "id": "fileObjSetAsGlb",
+  "kind": "boolean",
+  "presentation": "hidden",
+  "required": false
+}

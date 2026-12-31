@@ -1,6 +1,8 @@
-//! 🖼️ Bounded, authority-checked reads of one certified bore preview.
+//! 🖼️ Bounded, authority-checked reads of certified bore and orthogonal cut previews.
 use super::{ownership_busy, settled_step, Session};
 use semio_framework_3d_brep_engine::PrimitivePreviewJob;
+use semio_framework_3d_brep_representation::arena::SolidId;
+use semio_framework_3d_brep_tessellation::TessellationJob;
 use semio_framework_3d_brep_representation::contract::{BoreFaceRole,BorePreviewSource};
 use semio_framework_mesh_engine::MeshData;
 use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind};
@@ -19,12 +21,15 @@ pub enum ExactPreviewIndexBuffer { Triangles, Faces, Edges, Vertices }
 /// ⏱️ One paid preview turn.
 pub enum ExactPreviewStep { Working(RetainedCloneProgress), Ready(RetainedCloneProgress) }
 
+#[derive(semio_framework_value::RetireOwned)]
+enum PreviewJob { Bore(PrimitivePreviewJob), Planar(TessellationJob) }
+
 /// 🖼️ Holds one funded preview and its original mesh until explicit retirement.
 #[must_use = "exact preview requires explicit retirement"]
 pub struct ExactPreview {
-    owner:usize, source:usize, key:[u8;64], revision:u64, bore:BorePreviewSource,
-    job:Option<PrimitivePreviewJob>, mesh:Option<MeshData>,
-    closing_job:Option<ControlledRetirement<PrimitivePreviewJob>>, closing_mesh:Option<ControlledRetirement<MeshData>>, closing:bool,
+    owner:usize, source:usize, source_id:SolidId, key:[u8;64], revision:u64, cutter_count:u8, bore:Option<BorePreviewSource>,
+    job:Option<PreviewJob>, mesh:Option<MeshData>,
+    closing_job:Option<ControlledRetirement<PreviewJob>>, closing_mesh:Option<ControlledRetirement<MeshData>>, closing:bool,
 }
 
 impl ExactPreview {
@@ -40,20 +45,21 @@ impl ExactPreview {
         let claims=session.state.claims.try_lock().map_err(|_|ownership_busy())?;
         if session.is_closed() || !claims.get(&session.state.authority).is_some_and(|own|own.contains(handle)) {return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview claim expired"))}
         let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
-        let source=kernel.live_bore_preview(handle).map(|(id,_)|id);
-        if kernel.preview_validation_revision()!=self.revision || self.job.as_ref().is_none_or(|job|Some(job.source())!=source) {return Err(ValueError::invariant("exact preview source changed"))}
+        let source=if self.bore.is_some(){kernel.live_bore_preview(handle).map(|(id,_)|id)}else{kernel.live_orthogonal_cut_preview(handle)};
+        if kernel.preview_validation_revision()!=self.revision || self.job.is_none() || Some(self.source_id)!=source {return Err(ValueError::invariant("exact preview source changed"))}
         Ok(depth)
     }
     /// 📏️ Quotes the fixed preview owner and its source claim.
     pub fn admission_demand(session:&Session,handle:&str)->Result<RetirementDemand,ValueError>{
         let depth=Self::claim_depth(session,handle)?.max(session.certified_solid_depth(handle)?);
         let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
-        if kernel.live_bore_preview(handle).is_none() {return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview requires a certified bore"))}
-        Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Self>()+std::mem::size_of::<PrimitivePreviewJob>(),depth:depth.max(1),..Default::default()})
+        if kernel.live_bore_preview(handle).is_none() && kernel.live_orthogonal_cut_preview(handle).is_none() {return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview requires certified face provenance"))}
+        Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Self>()+std::mem::size_of::<PreviewJob>(),depth:depth.max(1),..Default::default()})
     }
     /// 🎟️ Admits a live certified bore without copying its source handle.
     pub fn admit(session:&Session,handle:&str,tolerance:f64,slot:&mut Option<Self>,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
         if slot.is_some(){return Err(ValueError::invariant("exact preview admission requires an empty slot"))}
+        if !tolerance.is_finite() || tolerance<=0.0{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"exact preview requires positive finite deflection"))}
         let demand=Self::admission_demand(session,handle)?;
         if !retained_clone_grant_admits(effect.grant(),demand){return Ok(Default::default())}
         let claims=session.state.claims.try_lock().map_err(|_|ownership_busy())?;
@@ -63,10 +69,18 @@ impl ExactPreview {
         let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
         if effect.grant().maximum_depth<claim_depth.max(kernel.certified_solid_depth(handle)?) {return Ok(Default::default())}
         let key:[u8;64]=handle.as_bytes().try_into().map_err(|_|ValueError::invariant("exact preview handle has invalid length"))?;
-        let (_,bore)=kernel.live_bore_preview(handle).ok_or_else(||ValueError::invariant("exact preview source changed"))?;
-        let job=kernel.admit_primitive_preview(handle,tolerance)?.ok_or_else(||ValueError::invariant("exact preview provenance disappeared"))?;
+        let (source_id,cutter_count,bore,job)=if let Some((id,bore))=kernel.live_bore_preview(handle){
+            let job=kernel.admit_primitive_preview(handle,tolerance)?.ok_or_else(||ValueError::invariant("exact preview provenance disappeared"))?;
+            (id,1,Some(bore),PreviewJob::Bore(job))
+        }else{
+            let id=kernel.live_orthogonal_cut_preview(handle).ok_or_else(||ValueError::invariant("exact preview provenance disappeared"))?;
+            let (job,needs_validation)=kernel.admit_tessellation_job(handle,tolerance)?;
+            if needs_validation || !job.is_planar_preview(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview requires certified planar topology"))}
+            let cutter_count=kernel.live_orthogonal_cut_cutter_count(handle).ok_or_else(||ValueError::invariant("exact preview cutter count disappeared"))?;
+            (id,cutter_count,None,PreviewJob::Planar(job))
+        };
         if !effect.performed(1)? {return Ok(Default::default())}
-        *slot=Some(Self{owner:Arc::as_ptr(&session.state) as usize,source:handle.as_ptr() as usize,key,revision:kernel.preview_validation_revision(),bore,job:Some(job),mesh:None,closing_job:None,closing_mesh:None,closing:false});
+        *slot=Some(Self{owner:Arc::as_ptr(&session.state) as usize,source:handle.as_ptr() as usize,source_id,key,revision:kernel.preview_validation_revision(),cutter_count,bore,job:Some(job),mesh:None,closing_job:None,closing_mesh:None,closing:false});
         Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})
     }
     /// 📏️ Quotes one funded sampling turn.
@@ -74,7 +88,10 @@ impl ExactPreview {
         if self.closing||self.mesh.is_some(){return Err(ValueError::invariant("exact preview is not sampling"))}
         let depth=self.check(session,handle)?;
         let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
-        let mut demand=kernel.primitive_preview_demand(handle,self.job.as_ref().ok_or_else(||ValueError::invariant("exact preview job missing"))?)?;
+        let mut demand=match self.job.as_ref().ok_or_else(||ValueError::invariant("exact preview job missing"))?{
+            PreviewJob::Bore(job)=>kernel.primitive_preview_demand(handle,job)?,
+            PreviewJob::Planar(job)=>kernel.analytic_preview_demand(handle,job)?.ok_or_else(||ValueError::invariant("exact planar preview unsupported"))?,
+        };
         demand.depth=demand.depth.max(depth);
         demand.copy_bytes=demand.copy_bytes.checked_add(std::mem::size_of::<Option<MeshData>>()).ok_or_else(||ValueError::invariant("exact preview output demand overflow"))?;Ok(demand)
     }
@@ -88,16 +105,66 @@ impl ExactPreview {
         let claim_depth=claims.next_contains_depth_demand(&session.state.authority)?.checked_add(own.handles.next_contains_depth_demand(handle)?).ok_or_else(||ValueError::invariant("exact preview claim depth overflow"))?;
         let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
         if kernel.preview_validation_revision()!=self.revision {return Err(ValueError::invariant("exact preview source changed"))}
-        let mut current=kernel.primitive_preview_demand(handle,self.job.as_ref().unwrap())?;current.depth=current.depth.max(claim_depth);
+        let mut current=match self.job.as_ref().unwrap(){
+            PreviewJob::Bore(job)=>kernel.primitive_preview_demand(handle,job)?,
+            PreviewJob::Planar(job)=>kernel.analytic_preview_demand(handle,job)?.ok_or_else(||ValueError::invariant("exact planar preview unsupported"))?,
+        };current.depth=current.depth.max(claim_depth);
         current.copy_bytes=current.copy_bytes.checked_add(std::mem::size_of::<Option<MeshData>>()).ok_or_else(||ValueError::invariant("exact preview output demand overflow"))?;
         if !retained_clone_grant_admits(effect.grant(),current){return Ok(ExactPreviewStep::Working(Default::default()))}
-        let (mesh,mut progress)=kernel.step_primitive_preview(handle,self.job.as_mut().unwrap(),effect)?;
+        let (mesh,mut progress)=match self.job.as_mut().unwrap(){
+            PreviewJob::Bore(job)=>kernel.step_primitive_preview(handle,job,effect)?,
+            PreviewJob::Planar(job)=>{
+                if !effect.performed(1)? {return Ok(ExactPreviewStep::Working(Default::default()))}
+                let result=kernel.step_analytic_tessellation(handle,job,effect.grant())?;
+                if result.0.is_none() && !job.is_planar_preview(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact planar preview unsupported").with_retained_progress(result.1))}
+                result
+            },
+        };
         if let Some(mesh)=mesh {self.mesh=Some(mesh);progress.copied_bytes+=std::mem::size_of::<Option<MeshData>>();Ok(ExactPreviewStep::Ready(progress))} else {Ok(ExactPreviewStep::Working(progress))}
     }
     /// 📈️ Gives the retained sample progress.
-    pub fn progress(&self)->Option<(usize,usize,&'static str)>{self.job.as_ref().map(PrimitivePreviewJob::progress)}
+    pub fn progress(&self)->Option<(usize,usize,&'static str)>{self.job.as_ref().map(|job|match job{PreviewJob::Bore(job)=>job.progress(),PreviewJob::Planar(job)=>{let p=job.progress();(p.units_done,p.units_total,p.phase.tag())}})}
     /// 🎨️ Identifies the source material of a result face ordinal.
-    pub fn face_role(&self,session:&Session,handle:&str,face:usize)->Result<Option<BoreFaceRole>,ValueError>{self.check(session,handle)?;Ok(self.bore.face_role(face))}
+    pub fn face_source(&self,session:&Session,handle:&str,face:usize)->Result<Option<u8>,ValueError>{
+        self.check(session,handle)?;
+        if let Some(bore)=self.bore{return Ok(bore.face_role(face).map(|role|u8::from(role==BoreFaceRole::Cutter)))}
+        let Some(label)=self.mesh.as_ref().and_then(|mesh|mesh.component_references.get("face")).and_then(|labels|labels.get(face)) else{return Ok(None)};
+        let label=label.parse::<u64>().map_err(|_|ValueError::invariant("exact preview face label is invalid"))?;
+        let claims=session.state.claims.try_lock().map_err(|_|ownership_busy())?;
+        if session.is_closed() || !claims.get(&session.state.authority).is_some_and(|own|own.contains(handle)) {return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview claim expired"))}
+        let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
+        if kernel.preview_validation_revision()!=self.revision || kernel.live_orthogonal_cut_preview(handle)!=Some(self.source_id){return Err(ValueError::invariant("exact preview source changed"))}
+        Ok(kernel.live_orthogonal_cut_face_source(handle,label))
+    }
+    /// 🎨️ Identifies an orthogonal edge by the roles of its exact incident faces.
+    pub fn edge_source(&self,session:&Session,handle:&str,edge:usize)->Result<Option<u8>,ValueError>{
+        self.check(session,handle)?;
+        if self.bore.is_some(){return Ok(None)}
+        let Some(label)=self.mesh.as_ref().and_then(|mesh|mesh.component_references.get("edge")).and_then(|labels|labels.get(edge)) else{return Ok(None)};
+        let label=label.parse::<u64>().map_err(|_|ValueError::invariant("exact preview edge label is invalid"))?;
+        let claims=session.state.claims.try_lock().map_err(|_|ownership_busy())?;
+        if session.is_closed() || !claims.get(&session.state.authority).is_some_and(|own|own.contains(handle)) {return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview claim expired"))}
+        let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
+        if kernel.preview_validation_revision()!=self.revision || kernel.live_orthogonal_cut_preview(handle)!=Some(self.source_id){return Err(ValueError::invariant("exact preview source changed"))}
+        Ok(kernel.live_orthogonal_cut_edge_source(handle,label))
+    }
+    /// 🔢️ Returns the number of ordered cutter inputs attested by this preview.
+    pub fn cutter_count(&self,session:&Session,handle:&str)->Result<u8,ValueError>{
+        self.check(session,handle)?;
+        Ok(self.cutter_count)
+    }
+    /// 📐️ Identifies a geometric feature by its exact incident face normals.
+    pub fn edge_is_feature(&self,session:&Session,handle:&str,edge:usize)->Result<Option<bool>,ValueError>{
+        self.check(session,handle)?;
+        if self.bore.is_some(){return Ok(None)}
+        let Some(label)=self.mesh.as_ref().and_then(|mesh|mesh.component_references.get("edge")).and_then(|labels|labels.get(edge)) else{return Ok(None)};
+        let label=label.parse::<u64>().map_err(|_|ValueError::invariant("exact preview edge label is invalid"))?;
+        let claims=session.state.claims.try_lock().map_err(|_|ownership_busy())?;
+        if session.is_closed() || !claims.get(&session.state.authority).is_some_and(|own|own.contains(handle)) {return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview claim expired"))}
+        let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
+        if kernel.preview_validation_revision()!=self.revision || kernel.live_orthogonal_cut_preview(handle)!=Some(self.source_id){return Err(ValueError::invariant("exact preview source changed"))}
+        Ok(kernel.live_orthogonal_cut_edge_is_feature(handle,label))
+    }
     fn output(&self,session:&Session,handle:&str)->Result<&MeshData,ValueError>{
         self.check(session,handle)?;if self.closing{return Err(ValueError::invariant("exact preview is closing"))}
         self.mesh.as_ref().ok_or_else(||ValueError::invariant("exact preview is not ready"))
@@ -118,7 +185,22 @@ impl ExactPreview {
     pub fn edge_is_seam(&self,session:&Session,handle:&str,edge:usize)->Result<Option<bool>,ValueError>{
         let mesh=self.output(session,handle)?;let Some(labels)=mesh.component_references.get("edge") else{return Ok(None)};
         if edge>=labels.len(){return Ok(None)}
-        Ok(Some(edge==BorePreviewSource::CYLINDER_SEAM_EDGE))
+        Ok(Some(self.bore.is_some() && edge==BorePreviewSource::CYLINDER_SEAM_EDGE))
+    }
+    /// 🧭️ Identifies the certified preview family.
+    pub fn family(&self,session:&Session,handle:&str)->Result<&'static str,ValueError>{
+        self.output(session,handle)?;Ok(if self.bore.is_some(){"bore"}else{"orthogonal"})
+    }
+    /// 🏷️ Reads the persistent label of the certified source solid.
+    pub fn source_label(&self,session:&Session,handle:&str)->Result<u64,ValueError>{
+        self.output(session,handle)?;
+        let claims=session.state.claims.try_lock().map_err(|_|ownership_busy())?;
+        if session.is_closed() || !claims.get(&session.state.authority).is_some_and(|own|own.contains(handle)) {return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"exact preview claim expired"))}
+        let kernel=session.kernel().try_lock().map_err(|_|ownership_busy())?;
+        let source=if self.bore.is_some(){kernel.live_bore_preview(handle).map(|(id,_)|id)}else{kernel.live_orthogonal_cut_preview(handle)};
+        if kernel.preview_validation_revision()!=self.revision || Some(self.source_id)!=source {return Err(ValueError::invariant("exact preview source changed"))}
+        let label=kernel.tessellation_body().solids.get(self.source_id).ok_or_else(||ValueError::invariant("exact preview solid missing"))?.label.0;
+        if label==0{return Err(ValueError::invariant("exact preview solid label is zero"))}Ok(label)
     }
     /// 🏷️ Borrows the exact persistent label for a preview face or sampled edge ordinal.
     pub fn component_label<'a>(&'a self,session:&Session,handle:&str,edge:bool,index:usize)->Result<Option<&'a str>,ValueError>{
@@ -131,7 +213,7 @@ impl ExactPreview {
         if self.owner!=Arc::as_ptr(&session.state) as usize{return Err(ValueError::invariant("exact preview requires its original session"))}
         if let Some(job)=&self.closing_job{return job.selected_demand(copy)}
         if let Some(mesh)=&self.closing_mesh{return mesh.selected_demand(copy)}
-        if self.job.is_some(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<PrimitivePreviewJob>(),depth:1,..Default::default()})}
+        if self.job.is_some(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<PreviewJob>(),depth:1,..Default::default()})}
         if self.mesh.is_some(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<MeshData>(),depth:1,..Default::default()})}
         Ok(Default::default())
     }

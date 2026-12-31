@@ -37,5 +37,17 @@
       "path": ".r/🧵️shard/receipt.json",
       "copy": true
     }
-  ]
+  ],
+  "writableCopy": {
+    "members": [
+      {
+        "path": "component.receipt",
+        "content": "held receipt"
+      },
+      {
+        "path": "core/memory.wasm",
+        "content": "held Wasm bytes"
+      }
+    ]
+  }
 }

@@ -1,5 +1,6 @@
 import { createDefaultScene, validateScene } from "./engine.mjs";
 
+export const MAX_PROJECT_FILE_BYTES = 64 * 1024;
 const format = "semio-acoustic";
 const version = 1;
 const view = Object.freeze({ source: 0, receiver: 0, surface: "left", signal: "pulse", mode: "room", volume: 0.35, showPaths: true });
@@ -47,4 +48,28 @@ export function decodeProject(data) {
 export function encodeProject(state) {
   if (!validProject(state)) throw new TypeError("Invalid Acoustic project.");
   return { format, version, project: Object.fromEntries(projectKeys.map((key) => [key, state[key]])) };
+}
+
+/** 📂 Reads the UTF-8 room interchange format and refuses ambiguous member names. */
+export function decodeProjectFile(bytes) {
+  if (bytes.byteLength > MAX_PROJECT_FILE_BYTES) throw new RangeError("Acoustic project exceeds 64 KiB.");
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  const data = JSON.parse(text);
+  const members = [];
+  let previous;
+  for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}\[\]:]/gs)) {
+    if (token === "{" || token === "[") {
+      members.push(token === "{" ? new Set() : null);
+      if (members.length > 16) throw new RangeError("Acoustic project exceeds the JSON depth limit.");
+    } else if (token === "}" || token === "]") {
+      members.pop();
+    } else if (token === ":") {
+      const key = JSON.parse(previous);
+      const keys = members.at(-1);
+      if (keys.has(key)) throw new TypeError("Duplicate JSON member.");
+      keys.add(key);
+    }
+    previous = token;
+  }
+  return decodeProject(data);
 }

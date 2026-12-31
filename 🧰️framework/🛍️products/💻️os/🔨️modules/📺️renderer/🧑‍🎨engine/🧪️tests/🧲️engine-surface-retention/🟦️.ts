@@ -114,16 +114,14 @@ test("Chromium retires every pointer capture with its removed scene and admits a
 });
 
 test("Chromium captures the topmost scene through release outside every scene", async () => {
-  const { default: Ajv } = await import("ajv/dist/2020.js");
-  const fixtureRoot = join(import.meta.dir, "../../🧫️fixtures/🪪️scene-pointer-owner");
+  const fixtureRoot = join(import.meta.dir, "../🧫️fixtures/🪪️scene-pointer-owner");
   const fixture = JSON.parse(readFileSync(join(fixtureRoot, "🔣️.json"), "utf8"));
-  
-  
+
   const browser = await launchChromium();
   try {
-    const page = await browser.newPage({ viewport: { width: 500, height: 360 } });
-    const cdp = await page.context().newCDPSession(page);
     for (const scenario of fixture.cases) {
+      const page = await browser.newPage({ viewport: { width: 500, height: 360 } });
+      const cdp = await page.context().newCDPSession(page);
       await page.setContent('<style>body{margin:0;touch-action:none}canvas{position:absolute}</style>');
       await page.evaluate(({ surfaces, moves }) => {
         const events: { surface: string; type: string }[] = [];
@@ -206,6 +204,7 @@ test("Chromium captures the topmost scene through release outside every scene", 
       expect(observed.events, scenario.name).toEqual(scenario.events.map((type: string) => ({ surface: fixture.expectedOwner, type })));
       expect(observed.menuOpen, scenario.name).toBe(scenario.menuOpen);
       expect(observed.deltas, scenario.name).toEqual(scenario.events.includes("pointermove") ? [fixture.moveDelta] : []);
+      await page.close();
     }
   } finally {
     await browser.close();

@@ -1,0 +1,51 @@
+[
+  {
+    "owner": "primary",
+    "window": "primary-pane",
+    "inView": true,
+    "body": true,
+    "expected": true
+  },
+  {
+    "owner": "guest",
+    "window": "hosted-a",
+    "inView": true,
+    "body": true,
+    "expected": true
+  },
+  {
+    "owner": "guest",
+    "window": "hosted-b",
+    "inView": true,
+    "body": true,
+    "expected": true
+  },
+  {
+    "owner": "primary",
+    "window": "hosted-b",
+    "inView": true,
+    "body": true,
+    "expected": false
+  },
+  {
+    "owner": "guest",
+    "window": "primary-pane",
+    "inView": true,
+    "body": true,
+    "expected": false
+  },
+  {
+    "owner": "guest",
+    "window": "hosted-a",
+    "inView": false,
+    "body": true,
+    "expected": false
+  },
+  {
+    "owner": "guest",
+    "window": "hosted-a",
+    "inView": true,
+    "body": false,
+    "expected": false
+  }
+]

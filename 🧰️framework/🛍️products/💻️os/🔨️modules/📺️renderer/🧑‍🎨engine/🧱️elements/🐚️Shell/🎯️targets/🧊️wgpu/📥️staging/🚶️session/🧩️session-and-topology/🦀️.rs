@@ -78,8 +78,8 @@ impl<'ctx> SessionCtx<'ctx> {
             self.plugins.surface_faults.retain(|fault| fault.surface_id != surface_id);
             self.chrome.error = self.prefs.fault_status(&self.plugins);
         }
-        self.dock.observe_table_selection(surface_id, &self.docs, &self.input.interaction_selection);
-        self.dock.observe_tree_windows(surface_id, &self.docs);
+        self.dock.observe_table_selection(surface_id, self.docs, self.plugins, &self.input.interaction_selection);
+        self.dock.observe_tree_windows(surface_id, self.docs, self.plugins);
     }
 
     /// 🎭️ Applies the boot-requested mode (`?mode=`) to the session the boot just opened: the mode
@@ -107,7 +107,7 @@ impl<'ctx> SessionCtx<'ctx> {
     /// presented frame shows it. `false` for a tab the app does not declare.
     pub fn open_app_find(&mut self, find: &semio_framework::manifest::shortcuts::AppFind) -> bool {
         let semio_framework::manifest::shortcuts::AppFind::Panel { panel_tab_id, field_key } = find else { return false };
-        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else { return false };
+        let Some(session) = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins) else { return false };
         let Some(group) = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().find(|tab| tab.id() == *panel_tab_id).map(|tab| tab.group) else { return false };
         let owner = (session.plugin_id.clone(), session.instance_id);
         let app_id = session.app.id.clone();
@@ -219,24 +219,28 @@ impl<'ctx> SessionCtx<'ctx> {
                 live.extend(self.docs.spawned_session.iter().map(CommandDraftOwner::from));
             }
         }
-        let owner = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins)
+        let owner = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), self.plugins)
             .map(CommandDraftOwner::from).filter(|owner| live.contains(owner));
         self.commands.parked_command_drafts.reconcile(owner, &live, &mut self.commands.expanded_command_id, &mut self.commands.staged_command_args);
     }
 
     pub fn sync_dock(&mut self) {
+        let owner_changed = match (&self.docs.session, &self.dock.dock_instance_owner) {
+            (Some(session), Some((plugin, instance, app))) => plugin != &session.plugin_id || *instance != session.instance_id || app != &session.app.id,
+            (None, None) => false,
+            _ => true,
+        };
         if let Some(session) = &self.docs.session {
             let owner=(session.plugin_id.clone(),session.instance_id,session.app.id.clone());
             let incoming_layout = self.dock.layout_override.as_ref().or(session.app.default_layout.as_ref());
             let roster = session_window_instances(session, &self.dock.dock).into_iter().map(|instance| instance.id).collect::<Vec<_>>();
-            let owner_changed = self.dock.dock_instance_owner.as_ref().is_none_or(|(plugin_id, instance_id, app_id)| plugin_id != &session.plugin_id || *instance_id != session.instance_id || app_id != &session.app.id);
             let source_changed = owner_changed || self.dock.dock_input_identity.as_ref().is_none_or(|input| input.source.as_ref() != incoming_layout);
             let mode_layout = incoming_layout.map(dock_mode_layout_identity);
             let input_changed = owner_changed || self.dock.dock_input_identity.as_ref().is_none_or(|input| input.mode_layout != mode_layout || input.roster != roster);
             let before = self.dock.dock.collect_window_ids();
             let previous_kinds = (source_changed || input_changed).then(|| self.dock.dock.window_instances());
             let rebuilt = source_changed || (incoming_layout.is_none() && input_changed);
-            if source_changed || input_changed { self.docs.revoke_native_window_scopes(); }
+            if source_changed || input_changed { self.docs.revoke_native_window_scopes_for(session); }
             if rebuilt {
                 for id in &before { self.chrome.chrome_build.agent.retire_window_reads(id); }
                 let maximized = self.dock.dock.maximized_stack.clone();
@@ -264,15 +268,21 @@ impl<'ctx> SessionCtx<'ctx> {
             }
             let roster = session_window_instances(session, &self.dock.dock).into_iter().map(|instance| instance.id).collect();
             self.dock.dock_input_identity = Some(DockInputIdentity { source: incoming_layout.cloned(), mode_layout, roster });
-            if let Some(seed) = dock_seed_active_window_id_v1(&mode_layout_stacks_v1(&self.dock.dock.root), self.windows.active_window_id.as_deref()) {
-                self.windows.active_window_id = Some(seed);
-            }
-            if let Some(id) = &self.windows.active_window_id {
-                self.dock.dock.sync_active_window(id);
+            let focused = self.windows.active_window_id.as_deref();
+            let hosted_focused = !owner_changed && self.plugins.space_mode && self.docs.spawned_session.as_ref().is_some_and(|hosted| {
+                focused.is_some_and(|id| hosted.view_state.window_instances.is_empty() && hosted.view_state.focused_window_id.as_deref() == Some(id)
+                    || self.dock.input_session(self.docs, Some(id), self.plugins).is_some_and(|owner| !self.docs.is_primary_session(owner)))
+            });
+            if !hosted_focused {
+                if let Some(seed) = dock_seed_active_window_id_v1(&mode_layout_stacks_v1(&self.dock.dock.root), self.windows.active_window_id.as_deref()) {
+                    self.windows.active_window_id = Some(seed);
+                }
+                if let Some(id) = &self.windows.active_window_id {
+                    self.dock.sync_window_focus(id);
+                }
             }
             let live = committed;
             let replaced = owner_changed && self.dock.dock_instance_owner.is_some();
-            self.dock.tree_windows.retain_resource_windows(|window| !owner_changed && live.iter().any(|id| id == window));
             if owner_changed {
                 self.windows.world_projection_template.clear();
             }
@@ -289,9 +299,6 @@ impl<'ctx> SessionCtx<'ctx> {
                 }
             }
             self.windows.world_projection_template.retain(|window_id, _| live.contains(window_id));
-            self.windows.window_icon_overrides.retain(|window_id, icon| icon.plugin_id == owner.0 && icon.app_id == owner.2 && icon.app_instance_id == owner.1 && live.contains(window_id));
-            self.windows.window_title_overrides.retain(|window_id, title| title.plugin_id == owner.0 && title.app_id == owner.2 && title.app_instance_id == owner.1 && live.contains(window_id));
-            if owner_changed { self.dock.tree_windows.reset_table_viewports(); }
             self.dock.dock_instance_owner = Some(owner);
             if let Some(previous_kinds) = previous_kinds {
                 for (id, kind) in previous_kinds {
@@ -317,16 +324,29 @@ impl<'ctx> SessionCtx<'ctx> {
                 self.chrome.chrome_build.agent.retire_window_reads(&id);
                 self.retire_window_controls(&id);
             }
-            self.dock.tree_windows.retain_resource_windows(|_| false);
             self.windows.world_projection_template.clear();
-            self.windows.window_icon_overrides.clear();
-            self.windows.window_title_overrides.clear();
-            self.dock.tree_windows.reset_table_viewports();
             self.dock.dock_instance_owner = None;
             self.dock.agent_window_owners.clear();
             self.dock.dock_input_identity = None;
         }
+        self.retain_mounted_window_chrome(owner_changed);
         self.sync_command_drafts();
+    }
+
+    /// 🎛️ Retains pane chrome and page requests across unrelated dock and program transitions.
+    fn retain_mounted_window_chrome(&mut self, primary_changed: bool) {
+        let mounted: std::collections::BTreeMap<_, _> = self.dock.mounted_window_ids(self.docs, self.plugins).into_iter().filter_map(|id| {
+            let (session, _) = self.dock.mounted_window(self.docs, self.plugins, &id)?;
+            Some((id, session))
+        }).collect();
+        let same_owner = |id: &str, plugin: &str, app: &str, instance: u32| {
+            mounted.get(id).is_some_and(|session| session.plugin_id == plugin && session.app.id == app && session.instance_id == instance)
+        };
+        self.windows.window_icon_overrides.retain(|id, entry| same_owner(id, &entry.plugin_id, &entry.app_id, entry.app_instance_id));
+        self.windows.window_title_overrides.retain(|id, entry| same_owner(id, &entry.plugin_id, &entry.app_id, entry.app_instance_id));
+        self.dock.tree_windows.retain_resource_windows(|id| {
+            mounted.get(id).is_some_and(|session| !primary_changed || !self.docs.is_primary_session(session))
+        });
     }
 
     /// 🪟️ The host-owned fields every refresh restamps onto the session's view state — including the tree windows this shell's
@@ -353,6 +373,7 @@ impl<'ctx> SessionCtx<'ctx> {
         view_state.tool_run_trace_cursor_by_window_id = infinite_world::world::world3d_tool_run_trace_cursors(self.surfaces.world3d_states.values())
             .into_iter()
             .chain(semio_renderer_wgpu_engine_attach::engine_surface_attach::board2d_tool_run_trace_cursors())
+            .filter(|(id, _)| view_state.window_instances.iter().any(|window| &window.id == id))
             .collect();
         if !spawned {
             view_state.focused_window_id = self.windows.active_window_id.as_ref().and_then(|focused| {
@@ -363,28 +384,27 @@ impl<'ctx> SessionCtx<'ctx> {
             });
         }
         view_state.session_identity = self.directory.session_identity_view();
-        (view_state.tree_windows, view_state.tree_viewport_rows) = self.dock.tree_windows.view_state_fields();
+        let owned_windows = |id: &str| view_state.window_instances.iter().any(|window| window.id == id)
+            || !spawned && self.docs.panel_documents.contains_key(id);
+        let panel_bodies = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().filter_map(|tab| tab.body_key.as_deref()).collect::<std::collections::BTreeSet<_>>();
+        view_state.tree_windows = self.dock.tree_windows.view_state_fields_for(owned_windows, |body| !spawned && panel_bodies.contains(body));
+        view_state.tree_viewport_rows = if spawned { None } else { self.dock.tree_windows.viewport_rows };
         view_state
     }
 
     /// 🎯️ Projects a Tool notification only onto a live focused pane of the addressed app.
     pub fn tool_action_view(&self, session: &ActiveSession, view: &ViewModel) -> Option<ViewModel> {
         let focused = self.windows.active_window_id.as_deref()?;
-        let owner = self.docs.input_session(Some(focused), self.plugins)?;
+        let owner = self.dock.input_session(self.docs, Some(focused), self.plugins)?;
         if !same_session(owner, session) { return None; }
-        let window = if focused == "spawned" {
-            view.focused_window_id.as_deref().or(view.window_id.as_deref())?
-        } else {
-            focused
-        };
-        view.for_window_instance(window)
+        view.for_window_instance(focused)
     }
 
     /// 📯️ Releases each transfer journal exactly once only after its required retained body exists.
     /// Each refresh visits the cohort present at entry once, so a refused body retains its own token
     /// without blocking a later ready body. The retry ceiling retires both owners with one fault.
     pub fn complete_window_topology_refresh(&mut self) {
-        let live: Vec<String> = self.dock.dock.window_instances().into_iter().map(|(window_id, _)| window_id).collect();
+        let live = self.dock.mounted_window_ids(self.docs, self.plugins);
         let cohort = self.windows.window_topology_publications.len();
         for _ in 0..cohort {
             let Some(mut publication) = self.windows.window_topology_publications.pop_front() else {

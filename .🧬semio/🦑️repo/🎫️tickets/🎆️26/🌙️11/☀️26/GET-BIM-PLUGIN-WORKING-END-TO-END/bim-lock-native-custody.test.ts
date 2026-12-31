@@ -1,6 +1,6 @@
 import { expect,test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { assertBimNativeLockCustodyV1 } from "./bim-lock-native-custody.ts";
+import { assertBimNativeLockCustodyV1, assertRecoveredLockPostimages } from "./bim-lock-native-custody.ts";
 import vectors from "./bim-lock-native-custody.vectors.json";
 
 const pin="a".repeat(64), sourceCut="b".repeat(64), anchorPin="c".repeat(64), id="20261230T160755434Z-88724-v4z5k0";
@@ -26,4 +26,14 @@ for(const row of vectors) test("BIM native custody "+row.name,()=>{
     entries:row.entries.map(([path,op])=>({path,op}))});
   if(row.valid) expect(check()).toEqual({id,pid:88724,affected:3,unchanged:3-row.entries.length});
   else expect(check).toThrow();
+});
+
+test("recovered physical bytes must appear in the final stage or match the frozen base", () => {
+  const hash = "a".repeat(64), another = "b".repeat(64), path = "bim/Cargo.lock";
+  const retained = [{ path, hash }];
+  expect(() => assertRecoveredLockPostimages(retained, [{ path, after: hash }], () => another)).not.toThrow();
+  expect(() => assertRecoveredLockPostimages(retained, [], () => hash)).not.toThrow();
+  expect(() => assertRecoveredLockPostimages(retained, [{ path, after: null }], () => hash)).toThrow();
+  expect(() => assertRecoveredLockPostimages(retained, [{ path, after: another }], () => hash)).toThrow();
+  expect(() => assertRecoveredLockPostimages(retained, [], () => another)).toThrow();
 });

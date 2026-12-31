@@ -2,7 +2,7 @@
 /** 🧪️ The hidden outline against a shared scene, its names computed by dom-accessibility-api and the markup checked by axe-core. */
 
 import * as React from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import axe from "axe-core";
 import { computeAccessibleName } from "dom-accessibility-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -60,6 +60,20 @@ describe("node graph accessible outline", () => {
     expect(firstEdit).not.toHaveBeenCalled();
     expect(nextFocus).toHaveBeenCalledWith("n");
     expect(nextEdit).toHaveBeenCalledWith([{ operation: "duplicate", nodeIds: ["n"] }]);
+  });
+
+  it("keeps callback owners separate across mounted graphs", () => {
+    const first = vi.fn(), replacement = vi.fn(), other = vi.fn();
+    const view = (focus: typeof first) => <><section aria-label="first graph"><GraphAccessibleOutline scene={fixture.scene} labels={labels} onFocusNode={focus} /></section><section aria-label="second graph"><GraphAccessibleOutline scene={fixture.scene} labels={labels} onFocusNode={other} /></section></>;
+    const { getByRole, rerender } = render(view(first));
+    rerender(view(replacement));
+    const one = getByRole("region", { name: "first graph" });
+    const two = getByRole("region", { name: "second graph" });
+    fireEvent.click(within(one).getByRole("button", { name: fixture.accessibleNames[0] }));
+    fireEvent.click(within(two).getByRole("button", { name: fixture.accessibleNames[0] }));
+    expect(first).not.toHaveBeenCalled();
+    expect(replacement).toHaveBeenCalledExactlyOnceWith("n");
+    expect(other).toHaveBeenCalledExactlyOnceWith("n");
   });
 
   it("announces only settled changes, in one short batch", () => {

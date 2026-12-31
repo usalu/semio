@@ -9,12 +9,12 @@ export const NATURAL_SOURCE_READ_CHUNK_BYTES = NATURAL_SOURCE_PAGES_PER_TURN * N
 const RECEIPT_DEADLINE_MS = 300_000;
 const COMPLETION_DEADLINE_MS = 3_600_000;
 
-export type NaturalSourceFileV1 = Pick<Blob, "size" | "slice">;
+export type NaturalSourceFileV1 = Readonly<{ size: number; slice: (start: number, end: number) => Pick<Blob, "arrayBuffer"> }>;
 export type NaturalSourceControlV1 = Readonly<{ signal: AbortSignal; progress: (completed: number, total: number | null) => void; notice?: (packed: Uint8Array) => void }>;
 export type NaturalSourceActionV1 = Readonly<{ id: string; args: Uint8Array }>;
 export type NaturalSourceCrossingV1 = Readonly<{ events: readonly ShardEventEnvelope[]; page?: ShardCommandIngressPage }>;
 export type NaturalSourceIngressV1 = Readonly<{ tag?: string; val?: unknown }> | undefined;
-export type NaturalSourceReasonV1 = "file-changed" | "stale" | "refused" | "stalled" | "foreign-ack" | "extent";
+export type NaturalSourceReasonV1 = "file-changed" | "stale" | "refused" | "stalled" | "foreign-ack" | "extent" | "unconfirmed-retirement";
 
 export class NaturalSourceErrorV1 extends Error {
   constructor(reason: NaturalSourceReasonV1, options?: ErrorOptions & { readonly fault?: Uint8Array }) {
@@ -76,6 +76,7 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
   if (!Number.isSafeInteger(extent) || extent < 1 || extent > NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES) throw new NaturalSourceErrorV1("extent");
   const owner = BigInt(instanceId);
   let loan: Loan | undefined;
+  let prepareOutstanding = false;
   let told: Uint8Array | undefined;
   let taken = false;
 
@@ -104,7 +105,7 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
       } else if (ack.loan) {
         if (ack.loan.instanceId !== instanceId || !/^[0-9a-f]{16}$/u.test(ack.loan.generation)) throw new NaturalSourceErrorV1("foreign-ack");
         loan = ack.loan;
-      } else if (ack.result !== "refused" && ack.result !== "stale") throw new NaturalSourceErrorV1("foreign-ack");
+      } else if (ack.result !== "retry" && ack.result !== "refused" && ack.result !== "stale") throw new NaturalSourceErrorV1("foreign-ack");
       if (ack.notice) told = ack.notice;
       if (completedWhileCancelling) {
         taken = true;
@@ -115,7 +116,7 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
     return ingress?.tag === "backpressure" && phase === "page" ? { result: "retry", pageIndex: -1 } : undefined;
   };
   const guard = (phase: Phase, deadline: number): void => {
-    if (phase !== "cancel") signal.throwIfAborted();
+    if (phase !== "cancel" && !(phase === "prepare" && prepareOutstanding)) signal.throwIfAborted();
     if (port.now() >= deadline) throw new NaturalSourceErrorV1("stalled");
   };
   const wake = (): NaturalSourceCrossingV1 => ({ events: [{ kind: "wake", payload: null }] });
@@ -124,8 +125,12 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
     let offering = true;
     for (;;) {
       const kept = port.kept?.();
-      if (kept === undefined) guard(phase, deadline);
-      const answer: Receipt | undefined = receipt(kept ?? await port.cross(offering ? offer(phase) : wake()), phase)?.result;
+      if (kept === undefined) {
+        guard(phase, deadline);
+        if (phase === "prepare" && offering) prepareOutstanding = true;
+      }
+      const answer = receipt(kept ?? await port.cross(offering ? offer(phase) : wake()), phase)?.result;
+      if (phase === "prepare" && (loan || answer === "retry" || answer === "refused" || answer === "stale")) prepareOutstanding = false;
       if (kept !== undefined && answer === undefined) continue;
       if (answer === "accepted" || (answer === "stale" && phase === "cancel")) return answer;
       if (answer === "refused" && phase === "prepare") return answer;
@@ -180,8 +185,16 @@ export async function streamNaturalSourceV1(transfer: NaturalSourceTransferV1, p
     if (told) notice?.(told);
     return "completed";
   } catch (error) {
-    if (completed || !loan) throw error;
-    await cross("cancel").catch((failure: unknown) => console.warn("[natural-source] cancel was not acknowledged", failure));
+    if (completed) throw error;
+    if (!loan) {
+      if (prepareOutstanding) throw new NaturalSourceErrorV1("unconfirmed-retirement", { cause: error });
+      throw error;
+    }
+    try {
+      await cross("cancel");
+    } catch (failure) {
+      throw new NaturalSourceErrorV1("unconfirmed-retirement", { cause: new AggregateError([error, failure]), fault: told });
+    }
     if (!taken || !action) throw error;
     if (told) notice?.(told);
     return "completed";

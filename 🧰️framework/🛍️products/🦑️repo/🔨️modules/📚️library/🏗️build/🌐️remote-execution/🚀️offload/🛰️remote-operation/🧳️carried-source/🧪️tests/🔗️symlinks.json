@@ -1,0 +1,73 @@
+[
+  {
+    "link": "pkg/dist",
+    "target": "../.cache/build",
+    "skip": true
+  },
+  {
+    "link": "pkg/dist",
+    "target": "../../.cache/build",
+    "skip": false
+  },
+  {
+    "link": "pkg/dist",
+    "target": "../source",
+    "skip": false
+  },
+  {
+    "link": "pkg/dist",
+    "target": "../target/generated",
+    "skip": true
+  },
+  {
+    "link": "pkg/dist",
+    "target": "../.🧬semio/🦑️repo/🎫️tickets/a",
+    "skip": true
+  },
+  {
+    "link": "pkg/dist",
+    "target": "../targeted/a",
+    "skip": false
+  },
+  {
+    "link": "pkg/dist",
+    "target": "../.cache/../../outside",
+    "skip": false
+  },
+  {
+    "link": "CLAUDE.md",
+    "target": "AGENTS.md",
+    "skip": true
+  },
+  {
+    "link": "CLAUDE.md",
+    "target": "README.md",
+    "skip": false
+  },
+  {
+    "link": "CLAUDE.md",
+    "target": "../AGENTS.md",
+    "skip": false
+  },
+  {
+    "link": "pkg/CLAUDE.md",
+    "target": "../AGENTS.md",
+    "skip": false
+  },
+  {
+    "link": "pkg/python",
+    "target": ".venv/bin/python",
+    "skip": true
+  },
+  {
+    "link": "pkg/chromium",
+    "target": "../.🧬semio/🦑️repo/⚡️cache/tools/ms-playwright/chrome",
+    "skip": true
+  },
+  {
+    "link": "pkg/cache-note",
+    "target": "../.🧬semio/🦑️repo/⚡️cache-notes/tool.md",
+    "skip": false
+  }
+]
+

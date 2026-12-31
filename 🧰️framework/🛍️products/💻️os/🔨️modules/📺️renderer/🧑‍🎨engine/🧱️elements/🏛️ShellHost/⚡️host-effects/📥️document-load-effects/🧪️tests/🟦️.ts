@@ -622,6 +622,7 @@ test("a signed Puzzle picker delivers the original manifest and held byte trees,
   const factory = new IndexedDbDouble().factory;
   const store = browserBlobStore({ factory });
   vi.stubGlobal("indexedDB", factory);
+  vi.stubGlobal("FileReader", undefined);
   try {
     const manifest = '{"schema":"manifest","objectKinds":[{"representations":[{"url":"semio-catalog:meshes/0.glb"}]}],"coordinate":-0.0,"description":"' + "ä".repeat(36_000) + '"}';
     const name = "test.puzzle-catalog.zip";
@@ -1001,4 +1002,31 @@ test.each(fixture.documentSetTerminal.cases)("local document sets wait for the p
   expect(calls).toEqual(commands);
   expect(awaitOperationSettle).toHaveBeenCalledTimes(settlements);
   expect(notify.mock.calls).toEqual(notices);
+});
+
+
+test("a normalized dropped GLB preview belongs to its import and retires on cancel", async () => {
+  const json = Buffer.from(JSON.stringify({ asset: { version: intakeGlb.assetVersion } }));
+  const length = (json.length + 3) & ~3;
+  const bytes = Buffer.alloc(20 + length, 0x20);
+  bytes.write("glTF", 0); bytes.writeUInt32LE(2, 4); bytes.writeUInt32LE(bytes.length, 8);
+  bytes.writeUInt32LE(length, 12); bytes.writeUInt32LE(0x4e4f534a, 16); json.copy(bytes, 20);
+  const file = new NodeFile([bytes], "part.glb", { type: "model/gltf-binary" });
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  mocks.read.mockImplementation(async () => { await held; return [{ name: file.name, contents: "data:model" }]; });
+  const controller = new AbortController(), clear = vi.fn(), show = vi.fn(() => clear), shell = {};
+  const handle = { pluginId: "studio", subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
+  const session = { pluginId: "studio", instanceId: 1, app: { id: "studio", controllerId: "studio", actions: [], windowKinds: [], commands: [{ id: "importModel", args: [{ id: "fileReferenceAbove", schema: { max: 4096 } }, { id: "fileModelAsGlb" }] }] }, viewState: { windowId: "scene" } };
+  const effectOwner = { inputSeq: 3, plugin: handle, session, source: { document: { runtimeKey: "document-a" } } };
+  const core = { scope: { rootRef: shell }, sessionWorkRef: { current: createSessionWorkLedgerV1() }, openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: controller.signal, cancel: () => controller.abort(), progress: vi.fn(), finish: vi.fn() }), notifyDocumentTransfer: vi.fn() } } };
+  const effect = droppedFileImportEffectV1({ action: "importModel", accept: [".glb"], maximumBytes: 4096 }, [file as unknown as File]);
+  const operation = applyRequestFileOpenEffect({ originWindow: "scene", loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner, showPendingMesh: show } as never);
+  try {
+    await vi.waitFor(() => expect(show).toHaveBeenCalledOnce());
+    expect(show).toHaveBeenCalledWith({ shell, plugin: "studio", app: "studio", instance: 1, window: "scene", document: "document-a" }, file);
+    controller.abort();
+    expect(clear).toHaveBeenCalledOnce();
+  } finally { release(); await operation; }
+  expect(clear).toHaveBeenCalledOnce();
 });

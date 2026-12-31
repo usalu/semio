@@ -1,0 +1,7 @@
+# Source-backed mesh-cut reporting
+
+A source-backed triangle fallback now returns the structured `source-mesh-approximation` diagnostic with the icon result. The preview carries it with the displayed request and uses the existing accessible HostActivity status in English and German; a replacement exact result removes the old notice. The export delivery aggregates diagnostics across SVG, PNG, PDF, DXF and clipboard render calls and appends the same localized warning to successful delivery notices. The Shell treats those notices as warnings. Ordinary mesh-only and exact outputs keep their previous result and SVG content.
+
+The diagnostic has a language-neutral JSON schema. The actual iconRenderPort test passed source-carrier and ordinary/uncut cases with unchanged SVG and Ajv schema validation in `20261231T164211091Z-57257-nd7qdc`. The preview status suite passed 11 tests in `20261231T164126596Z-54786-pr60kc`, including both locales and replacement retirement. The delivery/placed suite passed 14 tests and 292 assertions in `20261231T164104472Z-53878-tgqtpm`. The native worker's new initialize phase is included in the bore progress map and covered by that suite. The parent owns the current production TypeScript closure.
+
+The export warning also survives a partially failed batch containing a successfully rendered approximate artifact; the five notice tests passed in `20261231T164258088Z-60065-jpl1d7`.

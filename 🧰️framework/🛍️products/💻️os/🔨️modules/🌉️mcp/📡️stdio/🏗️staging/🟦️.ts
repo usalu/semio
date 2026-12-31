@@ -13,6 +13,7 @@ import {buildAdmittedCargoArtifactsV1} from "../../../../../../🔨️modules/�
 import {verifyCapturedCargoArtifactsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {CompilerAdmissionControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+import {capturedCargoExecutableReceiptV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📦️acquisition/🧾️receipt/🟦️.ts";
 import {runOwnedBuildChildInvocationV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/📤️child/🟦️.ts";
 import {requireHeldMcpCheckoutV1,type HeldMcpCheckoutV1} from "./mcp-checkout.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -45,14 +46,14 @@ export async function withPreparedMcpArtifactSourcesV1<T>(repoRoot:string,invoca
 }
 
 /** 🏗️ Builds the fixed native MCP publication through its genuine Original compiler admission, after its generated-module owners have produced their declared files. */
-export async function buildMcpArtifactV1(repoRoot:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,diagnostic:(line:string)=>void=line=>void process.stderr.write(line+"\n"),options:Readonly<{snapshotSources?:true;checkout?:HeldMcpCheckoutV1}>={}):Promise<void>{
+export async function buildMcpArtifactV1(repoRoot:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,diagnostic:(line:string)=>void=line=>void process.stderr.write(line+"\n"),options:Readonly<{snapshotSources?:true;checkout?:HeldMcpCheckoutV1;built?:(digest:string)=>void}>={}):Promise<void>{
  const issuedSource=(invocation.capabilities as Readonly<{sourceRoot?:unknown}>|undefined)?.sourceRoot;
  const authority=options.snapshotSources||issuedSource!==undefined?readNativeCallerAuthorityV1(invocation.capabilities):undefined;
  if(authority&&!sameCallerCheckoutV1(authority.original,repoRoot))throw Error("Original MCP source authority required");
  const manifest=resolve(repoRoot,producer.manifest),args=["--package",producer.package,"--bin",producer.binary];
  const build=async(sourceRoot:string,verifyLiveOrigin=false,artifactLaneOrdinary?:unknown)=>{
   const pinned=sourceRoot!==repoRoot,path=pinned?checkoutSnapshotPathV1({root:sourceRoot,origin:repoRoot},manifest):manifest;
-  await buildAdmittedCargoArtifactsV1(path,args,repoRoot,{producer:"artifact",invocation,control,diagnostic,environment:scriptInvocationEnvironment(invocation,process.env),consume:verifyCapturedCargoArtifactsV1,sourcesRecord:producer.sourcesRecord,...pinned?{sourceRoot}:{},...artifactLaneOrdinary===undefined?{}:{artifactLaneOrdinary},...verifyLiveOrigin?{liveSourceOrigin:{workspace:repoRoot,control}}:{}});
+  await buildAdmittedCargoArtifactsV1(path,args,repoRoot,{producer:"artifact",invocation,control,diagnostic,environment:scriptInvocationEnvironment(invocation,process.env),consume:options.built===undefined?verifyCapturedCargoArtifactsV1:async capture=>{await verifyCapturedCargoArtifactsV1(capture);options.built!((await capturedCargoExecutableReceiptV1(capture,producer.binary+(process.platform==="win32"?".exe":""))).digest);},sourcesRecord:producer.sourcesRecord,...pinned?{sourceRoot}:{},...artifactLaneOrdinary===undefined?{}:{artifactLaneOrdinary},...verifyLiveOrigin?{liveSourceOrigin:{workspace:repoRoot,control}}:{}});
  };
  const buildCut=async(sourceRoot:string,sourceDigest:string)=>{
   checkResourceLeaseControl(control);

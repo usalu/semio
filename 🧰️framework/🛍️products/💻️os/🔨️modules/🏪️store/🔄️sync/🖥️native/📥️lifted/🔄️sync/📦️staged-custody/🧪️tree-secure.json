@@ -1,0 +1,98 @@
+[
+  {
+    "name": "secure-awaits-archive",
+    "authorized": true,
+    "root_present": true,
+    "children_present": true,
+    "valid_tree": true,
+    "cancelled": false,
+    "destination_writable": true,
+    "archive_accepted": false,
+    "secure": true,
+    "publish": false
+  },
+  {
+    "name": "missing-child",
+    "authorized": true,
+    "root_present": true,
+    "children_present": false,
+    "valid_tree": true,
+    "cancelled": false,
+    "destination_writable": true,
+    "archive_accepted": false,
+    "secure": false,
+    "publish": false
+  },
+  {
+    "name": "bad-root-shape",
+    "authorized": true,
+    "root_present": true,
+    "children_present": true,
+    "valid_tree": false,
+    "cancelled": false,
+    "destination_writable": true,
+    "archive_accepted": false,
+    "secure": false,
+    "publish": false
+  },
+  {
+    "name": "cancel-before",
+    "authorized": true,
+    "root_present": true,
+    "children_present": true,
+    "valid_tree": true,
+    "cancelled": true,
+    "destination_writable": true,
+    "archive_accepted": false,
+    "secure": false,
+    "publish": false
+  },
+  {
+    "name": "destination-refusal",
+    "authorized": true,
+    "root_present": true,
+    "children_present": true,
+    "valid_tree": true,
+    "cancelled": false,
+    "destination_writable": false,
+    "archive_accepted": false,
+    "secure": false,
+    "publish": false
+  },
+  {
+    "name": "unlisted-root",
+    "authorized": false,
+    "root_present": true,
+    "children_present": true,
+    "valid_tree": true,
+    "cancelled": false,
+    "destination_writable": true,
+    "archive_accepted": false,
+    "secure": false,
+    "publish": false
+  },
+  {
+    "name": "missing-root",
+    "authorized": true,
+    "root_present": false,
+    "children_present": true,
+    "valid_tree": true,
+    "cancelled": false,
+    "destination_writable": true,
+    "archive_accepted": false,
+    "secure": false,
+    "publish": false
+  },
+  {
+    "name": "secure-and-archive",
+    "authorized": true,
+    "root_present": true,
+    "children_present": true,
+    "valid_tree": true,
+    "cancelled": false,
+    "destination_writable": true,
+    "archive_accepted": true,
+    "secure": true,
+    "publish": true
+  }
+]

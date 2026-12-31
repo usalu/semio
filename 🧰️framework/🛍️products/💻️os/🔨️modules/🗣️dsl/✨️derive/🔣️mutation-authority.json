@@ -584,7 +584,7 @@
       "📃️document": {
         "📝️change-extras": "change-document-extra-data",
         "🧩️change-extensions": "change-document-extension-data",
-        "🧩️omitted-glb": "change-omitted-opaque-glb-chunks"
+        "🗜️omitted-glb": "change-omitted-opaque-glb-chunks"
       },
       "📣️used": {
         "➕️add": "add-used-extension",

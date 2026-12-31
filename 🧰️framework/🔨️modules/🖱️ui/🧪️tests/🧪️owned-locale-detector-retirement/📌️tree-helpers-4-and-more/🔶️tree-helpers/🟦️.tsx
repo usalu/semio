@@ -17,10 +17,14 @@ describe("tree helpers", () => {
           </TreeContext.Provider>,
         );
   
-        expect(markup).toContain('class="flex h-full items-center gap-double min-w-0 w-full"');
-        expect(markup).toContain('data-slot="tree-header-actions"');
-        expect(markup).not.toContain('data-slot="property-control"');
-        expect(markup).toContain('data-testid="remove-icon"');
+        const host = document.createElement("div");
+        host.innerHTML = markup;
+        const actions = host.querySelector<HTMLElement>('[data-slot="tree-header-actions"]');
+        const label = host.querySelector<HTMLElement>('[data-slot="tree-label"]');
+        expect(actions?.parentElement?.classList.contains("flex")).toBe(true);
+        expect(actions?.parentElement?.contains(label)).toBe(true);
+        expect(actions?.querySelector('[data-testid="remove-icon"]')).toBeTruthy();
+        expect(host.querySelector('[data-slot="property-control"]')).toBeNull();
       });
   
       it("keeps row-placement actions visible and routes menu-placement actions to the context menu", async () => {

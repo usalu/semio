@@ -1,0 +1,13 @@
+{
+  "product": 512,
+  "handover": {
+    "en": {
+      "guidance": "Clear isolation to edit extrusion depth.",
+      "target": "4."
+    },
+    "de": {
+      "guidance": "Heben Sie die Isolation auf, um die Extrusionstiefe zu bearbeiten.",
+      "target": "4,"
+    }
+  }
+}

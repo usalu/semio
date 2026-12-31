@@ -93,255 +93,255 @@
        ]
       },
       {
-       "id": "cl-r2-2-a",
-       "bone": "riser-2-2",
+       "id": "sun-319",
+       "bone": "riser-1-2",
        "role": "body",
-       "z": 47.8212,
+       "z": 46.3401,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-a"
+        "sun-319"
        ]
       },
       {
-       "id": "cl-m4-4-c",
-       "bone": "fol-main-4",
+       "id": "sun-033",
+       "bone": "riser-3-2",
        "role": "body",
-       "z": 54.7283,
+       "z": 54.7298,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m4-4-c"
+        "sun-033"
        ]
       },
       {
-       "id": "cl-l7-c",
-       "bone": "leader-3",
+       "id": "dim-022",
+       "bone": "main-2",
        "role": "body",
-       "z": 49.8455,
+       "z": 49.4826,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l7-c"
-       ]
-      },
-      {
-       "id": "cl-m1-3-b",
-       "bone": "main-1-3",
-       "role": "body",
-       "z": 47.2041,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-3-b"
-       ]
-      },
-      {
-       "id": "cl-m3-3-b",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 53.0226,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-b"
-       ]
-      },
-      {
-       "id": "cl-r4-1-c",
-       "bone": "riser-4",
-       "role": "body",
-       "z": 51.5132,
-       "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-r4-1-c"
+        "dim-022"
        ]
       },
       {
-       "id": "cl-l4-a",
+       "id": "sun-131",
+       "bone": "upper-2-2",
+       "role": "body",
+       "z": 48.6475,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-131"
+       ]
+      },
+      {
+       "id": "sun-019",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 53.133,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-019"
+       ]
+      },
+      {
+       "id": "sun-335",
        "bone": "leader-3",
        "role": "body",
-       "z": 50.9071,
+       "z": 48.6661,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l4-a"
+        "sun-335"
        ]
       },
       {
-       "id": "cl-u1-3-c",
-       "bone": "upper-1-2",
-       "role": "body",
-       "z": 50.2729,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u1-3-c"
-       ]
-      },
-      {
-       "id": "cl-r3-3-a",
-       "bone": "fol-riser-3",
-       "role": "body",
-       "z": 51.9999,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r3-3-a"
-       ]
-      },
-      {
-       "id": "cl-l2-c",
+       "id": "sun-250",
        "bone": "leader-2",
        "role": "body",
-       "z": 48.5207,
+       "z": 44.9723,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l2-c"
+        "sun-250"
        ]
       },
       {
-       "id": "cl-r1-1-a",
-       "bone": "riser-1",
-       "role": "body",
-       "z": 48.8305,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r1-1-a"
-       ]
-      },
-      {
-       "id": "cl-m3-2-c",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 51.232,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-c"
-       ]
-      },
-      {
-       "id": "cl-m2-3-b",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 45.284,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-b"
-       ]
-      },
-      {
-       "id": "cl-m2-2-c",
+       "id": "dim-102",
        "bone": "main-2-2",
        "role": "body",
-       "z": 47.9535,
+       "z": 46.6089,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m2-2-c"
+        "dim-102"
        ]
       },
       {
-       "id": "cl-u2-2-a",
-       "bone": "fol-upper-2",
+       "id": "dim-169",
+       "bone": "riser-3",
        "role": "body",
-       "z": 49.1409,
+       "z": 50.805,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-a"
-       ]
-      },
-      {
-       "id": "cl-leader-high-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 49.4539,
-       "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-leader-high-c"
+        "dim-169"
        ]
       },
       {
-       "id": "cl-r4-3-c",
-       "bone": "fol-riser-4",
+       "id": "dim-004",
+       "bone": "riser-1",
        "role": "body",
-       "z": 51.706,
+       "z": 48.4853,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.5,
        "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
+       "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-r4-3-c"
+        "dim-004"
        ]
       },
       {
-       "id": "cl-l5-a",
+       "id": "sun-191",
        "bone": "leader-3",
        "role": "body",
-       "z": 51.8557,
+       "z": 53.2285,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l5-a"
+        "sun-191"
+       ]
+      },
+      {
+       "id": "sun-184",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 49.361,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-184"
+       ]
+      },
+      {
+       "id": "dim-050",
+       "bone": "main-3",
+       "role": "body",
+       "z": 53.3418,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-050"
+       ]
+      },
+      {
+       "id": "sun-123",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 51.8897,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-123"
+       ]
+      },
+      {
+       "id": "sun-291",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 46.1467,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-291"
+       ]
+      },
+      {
+       "id": "sun-095",
+       "bone": "upper-1-2",
+       "role": "body",
+       "z": 49.0763,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-095"
+       ]
+      },
+      {
+       "id": "sun-299",
+       "bone": "riser-3-2",
+       "role": "body",
+       "z": 53.4539,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-299"
+       ]
+      },
+      {
+       "id": "dim-097",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 51.4394,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-097"
        ]
       }
      ],
@@ -416,255 +416,255 @@
        ]
       },
       {
-       "id": "cl-r2-2-a",
-       "bone": "riser-2-2",
+       "id": "sun-319",
+       "bone": "riser-1-2",
        "role": "body",
-       "z": 48.0763,
+       "z": 53.0738,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-a"
+        "sun-319"
        ]
       },
       {
-       "id": "cl-m4-4-c",
-       "bone": "fol-main-4",
+       "id": "sun-033",
+       "bone": "riser-3-2",
        "role": "body",
-       "z": 51.9878,
+       "z": 48.8034,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m4-4-c"
+        "sun-033"
        ]
       },
       {
-       "id": "cl-l7-c",
-       "bone": "leader-3",
+       "id": "dim-022",
+       "bone": "main-2",
        "role": "body",
-       "z": 51.1105,
+       "z": 48.8976,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l7-c"
-       ]
-      },
-      {
-       "id": "cl-m1-3-b",
-       "bone": "main-1-3",
-       "role": "body",
-       "z": 54.1987,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-3-b"
-       ]
-      },
-      {
-       "id": "cl-m3-3-b",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 45.7922,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-b"
-       ]
-      },
-      {
-       "id": "cl-r4-1-c",
-       "bone": "riser-4",
-       "role": "body",
-       "z": 50.779,
-       "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-r4-1-c"
+        "dim-022"
        ]
       },
       {
-       "id": "cl-l4-a",
+       "id": "sun-131",
+       "bone": "upper-2-2",
+       "role": "body",
+       "z": 45.9399,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-131"
+       ]
+      },
+      {
+       "id": "sun-019",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 53.0006,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-019"
+       ]
+      },
+      {
+       "id": "sun-335",
        "bone": "leader-3",
        "role": "body",
-       "z": 47.4844,
+       "z": 49.2183,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l4-a"
+        "sun-335"
        ]
       },
       {
-       "id": "cl-u1-3-c",
-       "bone": "upper-1-2",
-       "role": "body",
-       "z": 52.8321,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u1-3-c"
-       ]
-      },
-      {
-       "id": "cl-r3-3-a",
-       "bone": "fol-riser-3",
-       "role": "body",
-       "z": 48.4375,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r3-3-a"
-       ]
-      },
-      {
-       "id": "cl-l2-c",
+       "id": "sun-250",
        "bone": "leader-2",
        "role": "body",
-       "z": 52.6126,
+       "z": 50.3272,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l2-c"
+        "sun-250"
        ]
       },
       {
-       "id": "cl-r1-1-a",
-       "bone": "riser-1",
-       "role": "body",
-       "z": 52.1619,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r1-1-a"
-       ]
-      },
-      {
-       "id": "cl-m3-2-c",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 47.9534,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-c"
-       ]
-      },
-      {
-       "id": "cl-m2-3-b",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 47.799,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-b"
-       ]
-      },
-      {
-       "id": "cl-m2-2-c",
+       "id": "dim-102",
        "bone": "main-2-2",
        "role": "body",
-       "z": 49.2703,
+       "z": 49.6592,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m2-2-c"
+        "dim-102"
        ]
       },
       {
-       "id": "cl-u2-2-a",
-       "bone": "fol-upper-2",
+       "id": "dim-169",
+       "bone": "riser-3",
        "role": "body",
-       "z": 47.3745,
+       "z": 47.2993,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-a"
-       ]
-      },
-      {
-       "id": "cl-leader-high-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 49.341,
-       "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-leader-high-c"
+        "dim-169"
        ]
       },
       {
-       "id": "cl-r4-3-c",
-       "bone": "fol-riser-4",
+       "id": "dim-004",
+       "bone": "riser-1",
        "role": "body",
-       "z": 51.8918,
+       "z": 52.3044,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.5,
        "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
+       "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-r4-3-c"
+        "dim-004"
        ]
       },
       {
-       "id": "cl-l5-a",
+       "id": "sun-191",
        "bone": "leader-3",
        "role": "body",
-       "z": 51.7107,
+       "z": 52.417,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l5-a"
+        "sun-191"
+       ]
+      },
+      {
+       "id": "sun-184",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 53.7414,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-184"
+       ]
+      },
+      {
+       "id": "dim-050",
+       "bone": "main-3",
+       "role": "body",
+       "z": 49.21,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-050"
+       ]
+      },
+      {
+       "id": "sun-123",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 46.9127,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-123"
+       ]
+      },
+      {
+       "id": "sun-291",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 48.2715,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-291"
+       ]
+      },
+      {
+       "id": "sun-095",
+       "bone": "upper-1-2",
+       "role": "body",
+       "z": 53.7759,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-095"
+       ]
+      },
+      {
+       "id": "sun-299",
+       "bone": "riser-3-2",
+       "role": "body",
+       "z": 49.8998,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-299"
+       ]
+      },
+      {
+       "id": "dim-097",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 52.4352,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-097"
        ]
       }
      ],
@@ -739,255 +739,255 @@
        ]
       },
       {
-       "id": "cl-r2-2-a",
-       "bone": "riser-2-2",
+       "id": "sun-319",
+       "bone": "riser-1-2",
        "role": "body",
-       "z": 59.2149,
+       "z": 61.4244,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-a"
+        "sun-319"
        ]
       },
       {
-       "id": "cl-m4-4-c",
-       "bone": "fol-main-4",
+       "id": "sun-033",
+       "bone": "riser-3-2",
        "role": "body",
-       "z": 58.3205,
+       "z": 61.2147,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m4-4-c"
+        "sun-033"
        ]
       },
       {
-       "id": "cl-l7-c",
-       "bone": "leader-3",
+       "id": "dim-022",
+       "bone": "main-2",
        "role": "body",
-       "z": 64.54,
+       "z": 55.9976,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l7-c"
-       ]
-      },
-      {
-       "id": "cl-m1-3-b",
-       "bone": "main-1-3",
-       "role": "body",
-       "z": 59.0586,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-3-b"
-       ]
-      },
-      {
-       "id": "cl-m3-3-b",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 58.8889,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-b"
-       ]
-      },
-      {
-       "id": "cl-r4-1-c",
-       "bone": "riser-4",
-       "role": "body",
-       "z": 57.2504,
-       "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-r4-1-c"
+        "dim-022"
        ]
       },
       {
-       "id": "cl-l4-a",
+       "id": "sun-131",
+       "bone": "upper-2-2",
+       "role": "body",
+       "z": 62.1931,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-131"
+       ]
+      },
+      {
+       "id": "sun-019",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 59.9965,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-019"
+       ]
+      },
+      {
+       "id": "sun-335",
        "bone": "leader-3",
        "role": "body",
-       "z": 62.7882,
+       "z": 63.5423,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l4-a"
+        "sun-335"
        ]
       },
       {
-       "id": "cl-u1-3-c",
-       "bone": "upper-1-2",
-       "role": "body",
-       "z": 60.8659,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u1-3-c"
-       ]
-      },
-      {
-       "id": "cl-r3-3-a",
-       "bone": "fol-riser-3",
-       "role": "body",
-       "z": 59.9872,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r3-3-a"
-       ]
-      },
-      {
-       "id": "cl-l2-c",
+       "id": "sun-250",
        "bone": "leader-2",
        "role": "body",
-       "z": 61.2583,
+       "z": 63.0942,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l2-c"
+        "sun-250"
        ]
       },
       {
-       "id": "cl-r1-1-a",
-       "bone": "riser-1",
-       "role": "body",
-       "z": 58.0123,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r1-1-a"
-       ]
-      },
-      {
-       "id": "cl-m3-2-c",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 57.6072,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-c"
-       ]
-      },
-      {
-       "id": "cl-m2-3-b",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 58.5571,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-b"
-       ]
-      },
-      {
-       "id": "cl-m2-2-c",
+       "id": "dim-102",
        "bone": "main-2-2",
        "role": "body",
-       "z": 57.1452,
+       "z": 58.7935,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m2-2-c"
+        "dim-102"
        ]
       },
       {
-       "id": "cl-u2-2-a",
-       "bone": "fol-upper-2",
+       "id": "dim-169",
+       "bone": "riser-3",
        "role": "body",
-       "z": 61.1659,
+       "z": 58.9067,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-a"
-       ]
-      },
-      {
-       "id": "cl-leader-high-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 62.9982,
-       "filled": true,
-       "tone": 0.46,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-leader-high-c"
+        "dim-169"
        ]
       },
       {
-       "id": "cl-r4-3-c",
-       "bone": "fol-riser-4",
+       "id": "dim-004",
+       "bone": "riser-1",
        "role": "body",
-       "z": 59.1368,
+       "z": 57.9769,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.5,
        "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
+       "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-r4-3-c"
+        "dim-004"
        ]
       },
       {
-       "id": "cl-l5-a",
+       "id": "sun-191",
        "bone": "leader-3",
        "role": "body",
-       "z": 63.3077,
+       "z": 62.5383,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-l5-a"
+        "sun-191"
+       ]
+      },
+      {
+       "id": "sun-184",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 63.0721,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-184"
+       ]
+      },
+      {
+       "id": "dim-050",
+       "bone": "main-3",
+       "role": "body",
+       "z": 57.6082,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-050"
+       ]
+      },
+      {
+       "id": "sun-123",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 62.2187,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-123"
+       ]
+      },
+      {
+       "id": "sun-291",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 61.0012,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-291"
+       ]
+      },
+      {
+       "id": "sun-095",
+       "bone": "upper-1-2",
+       "role": "body",
+       "z": 60.2287,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-095"
+       ]
+      },
+      {
+       "id": "sun-299",
+       "bone": "riser-3-2",
+       "role": "body",
+       "z": 63.549,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-299"
+       ]
+      },
+      {
+       "id": "dim-097",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 57.1435,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-097"
        ]
       }
      ]
@@ -1086,199 +1086,199 @@
        ]
       },
       {
-       "id": "cl-r2-2-a",
-       "bone": "riser-2-2",
+       "id": "sun-095",
+       "bone": "upper-1-2",
        "role": "body",
-       "z": 47.7172,
+       "z": 51.7107,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-a"
+        "sun-095"
        ]
       },
       {
-       "id": "cl-m4-3-a",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 54.7155,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-a"
-       ]
-      },
-      {
-       "id": "cl-l7-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 50.8324,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l7-c"
-       ]
-      },
-      {
-       "id": "cl-m1-3-b",
-       "bone": "main-1-3",
-       "role": "body",
-       "z": 47.2187,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-3-b"
-       ]
-      },
-      {
-       "id": "cl-m3-3-b",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 53.0098,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-b"
-       ]
-      },
-      {
-       "id": "cl-r4-1-c",
-       "bone": "riser-4",
-       "role": "body",
-       "z": 51.5675,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r4-1-c"
-       ]
-      },
-      {
-       "id": "cl-l4-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 49.813,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l4-c"
-       ]
-      },
-      {
-       "id": "cl-u1-2-a",
-       "bone": "fol-upper-1",
-       "role": "body",
-       "z": 51.2942,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u1-2-a"
-       ]
-      },
-      {
-       "id": "cl-r3-3-c",
-       "bone": "fol-riser-3",
-       "role": "body",
-       "z": 51.4376,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r3-3-c"
-       ]
-      },
-      {
-       "id": "cl-l2-c",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 48.5749,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l2-c"
-       ]
-      },
-      {
-       "id": "cl-m3-2-c",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 51.2088,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-c"
-       ]
-      },
-      {
-       "id": "cl-r1-1-a",
-       "bone": "riser-1",
-       "role": "body",
-       "z": 48.8636,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r1-1-a"
-       ]
-      },
-      {
-       "id": "cl-m2-3-b",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 45.2867,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-b"
-       ]
-      },
-      {
-       "id": "cl-m2-2-c",
+       "id": "sun-091",
        "bone": "main-2-2",
        "role": "body",
-       "z": 47.6535,
+       "z": 46.3423,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-091"
+       ]
+      },
+      {
+       "id": "sun-135",
+       "bone": "upper-2-2",
+       "role": "body",
+       "z": 49.6872,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-135"
+       ]
+      },
+      {
+       "id": "sun-029",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 53.9209,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-029"
+       ]
+      },
+      {
+       "id": "dim-007",
+       "bone": "main-1",
+       "role": "body",
+       "z": 48.7295,
+       "filled": true,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m2-2-c"
+        "dim-007"
+       ]
+      },
+      {
+       "id": "sun-056",
+       "bone": "riser-2-2",
+       "role": "body",
+       "z": 45.4006,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-056"
+       ]
+      },
+      {
+       "id": "sun-123",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 54.2264,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-123"
+       ]
+      },
+      {
+       "id": "dim-113",
+       "bone": "riser-1",
+       "role": "body",
+       "z": 47.9042,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-113"
+       ]
+      },
+      {
+       "id": "sun-062",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 47.0578,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-062"
+       ]
+      },
+      {
+       "id": "dim-146",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 47.7683,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-146"
+       ]
+      },
+      {
+       "id": "sun-101",
+       "bone": "riser-3-2",
+       "role": "body",
+       "z": 50.5026,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-101"
+       ]
+      },
+      {
+       "id": "sun-139",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 53.3263,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-139"
+       ]
+      },
+      {
+       "id": "sun-054",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 51.4793,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-054"
+       ]
+      },
+      {
+       "id": "dim-105",
+       "bone": "riser-3",
+       "role": "body",
+       "z": 51.1926,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-105"
        ]
       }
      ],
@@ -1349,199 +1349,199 @@
        ]
       },
       {
-       "id": "cl-r2-2-a",
-       "bone": "riser-2-2",
+       "id": "sun-095",
+       "bone": "upper-1-2",
        "role": "body",
-       "z": 48.0464,
+       "z": 53.2535,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-a"
+        "sun-095"
        ]
       },
       {
-       "id": "cl-m4-3-a",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 51.949,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-a"
-       ]
-      },
-      {
-       "id": "cl-l7-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 51.2316,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l7-c"
-       ]
-      },
-      {
-       "id": "cl-m1-3-b",
-       "bone": "main-1-3",
-       "role": "body",
-       "z": 54.1906,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-3-b"
-       ]
-      },
-      {
-       "id": "cl-m3-3-b",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 45.8026,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-b"
-       ]
-      },
-      {
-       "id": "cl-r4-1-c",
-       "bone": "riser-4",
-       "role": "body",
-       "z": 50.9709,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r4-1-c"
-       ]
-      },
-      {
-       "id": "cl-l4-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 47.5039,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l4-c"
-       ]
-      },
-      {
-       "id": "cl-u1-2-a",
-       "bone": "fol-upper-1",
-       "role": "body",
-       "z": 52.6102,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u1-2-a"
-       ]
-      },
-      {
-       "id": "cl-r3-3-c",
-       "bone": "fol-riser-3",
-       "role": "body",
-       "z": 48.4282,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r3-3-c"
-       ]
-      },
-      {
-       "id": "cl-l2-c",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 52.5943,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l2-c"
-       ]
-      },
-      {
-       "id": "cl-m3-2-c",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 48.0085,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-c"
-       ]
-      },
-      {
-       "id": "cl-r1-1-a",
-       "bone": "riser-1",
-       "role": "body",
-       "z": 52.0849,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r1-1-a"
-       ]
-      },
-      {
-       "id": "cl-m2-3-b",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 47.8546,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-b"
-       ]
-      },
-      {
-       "id": "cl-m2-2-c",
+       "id": "sun-091",
        "bone": "main-2-2",
        "role": "body",
-       "z": 48.7932,
+       "z": 48.5396,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-091"
+       ]
+      },
+      {
+       "id": "sun-135",
+       "bone": "upper-2-2",
+       "role": "body",
+       "z": 46.8538,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-135"
+       ]
+      },
+      {
+       "id": "sun-029",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 48.2174,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-029"
+       ]
+      },
+      {
+       "id": "dim-007",
+       "bone": "main-1",
+       "role": "body",
+       "z": 51.3031,
+       "filled": true,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m2-2-c"
+        "dim-007"
+       ]
+      },
+      {
+       "id": "sun-056",
+       "bone": "riser-2-2",
+       "role": "body",
+       "z": 49.069,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-056"
+       ]
+      },
+      {
+       "id": "sun-123",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 49.834,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-123"
+       ]
+      },
+      {
+       "id": "dim-113",
+       "bone": "riser-1",
+       "role": "body",
+       "z": 53.3564,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-113"
+       ]
+      },
+      {
+       "id": "sun-062",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 53.4499,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-062"
+       ]
+      },
+      {
+       "id": "dim-146",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 50.9084,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-146"
+       ]
+      },
+      {
+       "id": "sun-101",
+       "bone": "riser-3-2",
+       "role": "body",
+       "z": 46.1942,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-101"
+       ]
+      },
+      {
+       "id": "sun-139",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 52.0561,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-139"
+       ]
+      },
+      {
+       "id": "sun-054",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 53.1324,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-054"
+       ]
+      },
+      {
+       "id": "dim-105",
+       "bone": "riser-3",
+       "role": "body",
+       "z": 47.2921,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-105"
        ]
       }
      ],
@@ -1612,199 +1612,199 @@
        ]
       },
       {
-       "id": "cl-r2-2-a",
-       "bone": "riser-2-2",
+       "id": "sun-095",
+       "bone": "upper-1-2",
        "role": "body",
-       "z": 59.2242,
+       "z": 60.9317,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.66,
        "swatch": "grass",
        "material": "honey-locust-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-a"
+        "sun-095"
        ]
       },
       {
-       "id": "cl-m4-3-a",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 58.1024,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-a"
-       ]
-      },
-      {
-       "id": "cl-l7-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 63.721,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l7-c"
-       ]
-      },
-      {
-       "id": "cl-m1-3-b",
-       "bone": "main-1-3",
-       "role": "body",
-       "z": 58.8682,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-3-b"
-       ]
-      },
-      {
-       "id": "cl-m3-3-b",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 58.6877,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-b"
-       ]
-      },
-      {
-       "id": "cl-r4-1-c",
-       "bone": "riser-4",
-       "role": "body",
-       "z": 57.5447,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r4-1-c"
-       ]
-      },
-      {
-       "id": "cl-l4-c",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 62.3816,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l4-c"
-       ]
-      },
-      {
-       "id": "cl-u1-2-a",
-       "bone": "fol-upper-1",
-       "role": "body",
-       "z": 59.6715,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u1-2-a"
-       ]
-      },
-      {
-       "id": "cl-r3-3-c",
-       "bone": "fol-riser-3",
-       "role": "body",
-       "z": 59.9217,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r3-3-c"
-       ]
-      },
-      {
-       "id": "cl-l2-c",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 61.217,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-l2-c"
-       ]
-      },
-      {
-       "id": "cl-m3-2-c",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 57.3368,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-c"
-       ]
-      },
-      {
-       "id": "cl-r1-1-a",
-       "bone": "riser-1",
-       "role": "body",
-       "z": 57.7879,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r1-1-a"
-       ]
-      },
-      {
-       "id": "cl-m2-3-b",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 58.3358,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "grass",
-       "material": "honey-locust-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-b"
-       ]
-      },
-      {
-       "id": "cl-m2-2-c",
+       "id": "sun-091",
        "bone": "main-2-2",
        "role": "body",
-       "z": 57.1556,
+       "z": 58.9447,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-091"
+       ]
+      },
+      {
+       "id": "sun-135",
+       "bone": "upper-2-2",
+       "role": "body",
+       "z": 63.4661,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-135"
+       ]
+      },
+      {
+       "id": "sun-029",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 60.3323,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-029"
+       ]
+      },
+      {
+       "id": "dim-007",
+       "bone": "main-1",
+       "role": "body",
+       "z": 55.8395,
+       "filled": true,
+       "tone": 0.5,
        "swatch": "grass",
        "material": "honey-locust-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m2-2-c"
+        "dim-007"
+       ]
+      },
+      {
+       "id": "sun-056",
+       "bone": "riser-2-2",
+       "role": "body",
+       "z": 62.6349,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-056"
+       ]
+      },
+      {
+       "id": "sun-123",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 62.701,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-123"
+       ]
+      },
+      {
+       "id": "dim-113",
+       "bone": "riser-1",
+       "role": "body",
+       "z": 58.8943,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-113"
+       ]
+      },
+      {
+       "id": "sun-062",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 63.3503,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-062"
+       ]
+      },
+      {
+       "id": "dim-146",
+       "bone": "leader-2",
+       "role": "body",
+       "z": 61.2189,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-146"
+       ]
+      },
+      {
+       "id": "sun-101",
+       "bone": "riser-3-2",
+       "role": "body",
+       "z": 60.9627,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-101"
+       ]
+      },
+      {
+       "id": "sun-139",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 58.2984,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-139"
+       ]
+      },
+      {
+       "id": "sun-054",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 63.8112,
+       "filled": true,
+       "tone": 0.66,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-054"
+       ]
+      },
+      {
+       "id": "dim-105",
+       "bone": "riser-3",
+       "role": "body",
+       "z": 57.3457,
+       "filled": true,
+       "tone": 0.5,
+       "swatch": "grass",
+       "material": "honey-locust-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-105"
        ]
       }
      ]
@@ -1892,7 +1892,7 @@
        "id": "cl-l3-a",
        "bone": "leader-3",
        "role": "body",
-       "z": 49.0454,
+       "z": 49.0146,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -1906,7 +1906,7 @@
        "id": "cl-m3-3-a",
        "bone": "main-3-3",
        "role": "body",
-       "z": 52.2831,
+       "z": 52.3455,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -1920,7 +1920,7 @@
        "id": "cl-m2-3-a",
        "bone": "main-2-3",
        "role": "body",
-       "z": 45.972,
+       "z": 45.8528,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -1934,7 +1934,7 @@
        "id": "cl-r4-1-b",
        "bone": "riser-4",
        "role": "body",
-       "z": 52.5901,
+       "z": 52.6613,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -1948,7 +1948,7 @@
        "id": "cl-u2-2-a",
        "bone": "fol-upper-2",
        "role": "body",
-       "z": 50.0774,
+       "z": 50.0763,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -1962,7 +1962,7 @@
        "id": "cl-m1-3-b",
        "bone": "main-1-3",
        "role": "body",
-       "z": 47.0295,
+       "z": 46.9407,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -1976,7 +1976,7 @@
        "id": "cl-r2-1-a",
        "bone": "riser-2",
        "role": "body",
-       "z": 48.8484,
+       "z": 48.812,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -1990,7 +1990,7 @@
        "id": "cl-m4-3-b",
        "bone": "main-4-3",
        "role": "body",
-       "z": 54.0506,
+       "z": 54.1639,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2004,7 +2004,7 @@
        "id": "cl-leader-high-b",
        "bone": "leader-3",
        "role": "body",
-       "z": 49.7977,
+       "z": 49.7886,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2018,7 +2018,7 @@
        "id": "cl-r3-3-a",
        "bone": "fol-riser-3",
        "role": "body",
-       "z": 51.939,
+       "z": 51.9915,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2032,7 +2032,7 @@
        "id": "cl-r1-1-a",
        "bone": "riser-1",
        "role": "body",
-       "z": 49.1067,
+       "z": 49.0777,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2099,7 +2099,7 @@
        "id": "cl-l3-a",
        "bone": "leader-3",
        "role": "body",
-       "z": 52.7141,
+       "z": 52.7616,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2113,7 +2113,7 @@
        "id": "cl-m3-3-a",
        "bone": "main-3-3",
        "role": "body",
-       "z": 46.2079,
+       "z": 46.1109,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2127,7 +2127,7 @@
        "id": "cl-m2-3-a",
        "bone": "main-2-3",
        "role": "body",
-       "z": 48.0013,
+       "z": 47.9441,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2141,7 +2141,7 @@
        "id": "cl-r4-1-b",
        "bone": "riser-4",
        "role": "body",
-       "z": 51.2664,
+       "z": 51.2817,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2155,7 +2155,7 @@
        "id": "cl-u2-2-a",
        "bone": "fol-upper-2",
        "role": "body",
-       "z": 47.6568,
+       "z": 47.592,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2169,7 +2169,7 @@
        "id": "cl-m1-3-b",
        "bone": "main-1-3",
        "role": "body",
-       "z": 54.0474,
+       "z": 54.1245,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2183,7 +2183,7 @@
        "id": "cl-r2-1-a",
        "bone": "riser-2",
        "role": "body",
-       "z": 48.8058,
+       "z": 48.7665,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2197,7 +2197,7 @@
        "id": "cl-m4-3-b",
        "bone": "main-4-3",
        "role": "body",
-       "z": 52.163,
+       "z": 52.1983,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2211,7 +2211,7 @@
        "id": "cl-leader-high-b",
        "bone": "leader-3",
        "role": "body",
-       "z": 50.3826,
+       "z": 50.3783,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2225,7 +2225,7 @@
        "id": "cl-r3-3-a",
        "bone": "fol-riser-3",
        "role": "body",
-       "z": 47.859,
+       "z": 47.7987,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2239,7 +2239,7 @@
        "id": "cl-r1-1-a",
        "bone": "riser-1",
        "role": "body",
-       "z": 51.8575,
+       "z": 51.8859,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2306,7 +2306,7 @@
        "id": "cl-l3-a",
        "bone": "leader-3",
        "role": "body",
-       "z": 61.0036,
+       "z": 61.0045,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2320,7 +2320,7 @@
        "id": "cl-m3-3-a",
        "bone": "main-3-3",
        "role": "body",
-       "z": 58.5317,
+       "z": 58.4763,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2334,7 +2334,7 @@
        "id": "cl-m2-3-a",
        "bone": "main-2-3",
        "role": "body",
-       "z": 58.7281,
+       "z": 58.6771,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2348,7 +2348,7 @@
        "id": "cl-r4-1-b",
        "bone": "riser-4",
        "role": "body",
-       "z": 57.5335,
+       "z": 57.4552,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2362,7 +2362,7 @@
        "id": "cl-u2-2-a",
        "bone": "fol-upper-2",
        "role": "body",
-       "z": 61.7266,
+       "z": 61.744,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2376,7 +2376,7 @@
        "id": "cl-m1-3-b",
        "bone": "main-1-3",
        "role": "body",
-       "z": 59.0137,
+       "z": 58.9692,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2390,7 +2390,7 @@
        "id": "cl-r2-1-a",
        "bone": "riser-2",
        "role": "body",
-       "z": 57.4898,
+       "z": 57.4106,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2404,7 +2404,7 @@
        "id": "cl-m4-3-b",
        "bone": "main-4-3",
        "role": "body",
-       "z": 58.8842,
+       "z": 58.8368,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2418,7 +2418,7 @@
        "id": "cl-leader-high-b",
        "bone": "leader-3",
        "role": "body",
-       "z": 63.8959,
+       "z": 63.9628,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2432,7 +2432,7 @@
        "id": "cl-r3-3-a",
        "bone": "fol-riser-3",
        "role": "body",
-       "z": 59.4875,
+       "z": 59.4538,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2446,7 +2446,7 @@
        "id": "cl-r1-1-a",
        "bone": "riser-1",
        "role": "body",
-       "z": 58.2603,
+       "z": 58.1987,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2542,7 +2542,7 @@
        "id": "cl-l3-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 49.67,
+       "z": 49.6643,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2557,7 +2557,7 @@
        "id": "cl-r3-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.165,
+       "z": 52.2396,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2572,7 +2572,7 @@
        "id": "cl-r2-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 46.22,
+       "z": 46.1033,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2587,7 +2587,7 @@
        "id": "cl-m4-3-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 53.6942,
+       "z": 53.8181,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2602,7 +2602,7 @@
        "id": "cl-core-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 49.8604,
+       "z": 49.8608,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2617,7 +2617,7 @@
        "id": "cl-u2-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 49.9189,
+       "z": 49.9212,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2632,7 +2632,7 @@
        "id": "cl-r1-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 47.883,
+       "z": 47.8198,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2701,7 +2701,7 @@
        "id": "cl-l3-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.3511,
+       "z": 52.4301,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2716,7 +2716,7 @@
        "id": "cl-r3-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 46.7926,
+       "z": 46.682,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2731,7 +2731,7 @@
        "id": "cl-r2-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 47.9983,
+       "z": 47.9288,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2746,7 +2746,7 @@
        "id": "cl-m4-3-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 51.942,
+       "z": 52.007,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2761,7 +2761,7 @@
        "id": "cl-core-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.0576,
+       "z": 50.0583,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2776,7 +2776,7 @@
        "id": "cl-u2-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 48.6335,
+       "z": 48.5857,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2791,7 +2791,7 @@
        "id": "cl-r1-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 53.1332,
+       "z": 53.2388,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2860,7 +2860,7 @@
        "id": "cl-l3-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 61.8031,
+       "z": 61.8965,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2875,7 +2875,7 @@
        "id": "cl-r3-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 58.9102,
+       "z": 58.9121,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2890,7 +2890,7 @@
        "id": "cl-r2-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 58.6171,
+       "z": 58.6099,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2905,7 +2905,7 @@
        "id": "cl-m4-3-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 58.4093,
+       "z": 58.3955,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2920,7 +2920,7 @@
        "id": "cl-core-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 57.1727,
+       "z": 57.1198,
        "filled": true,
        "tone": 0.46,
        "swatch": "grass",
@@ -2935,7 +2935,7 @@
        "id": "cl-u2-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 62.4641,
+       "z": 62.5784,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -2950,7 +2950,7 @@
        "id": "cl-r1-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 58.9039,
+       "z": 58.9057,
        "filled": true,
        "tone": 0.64,
        "swatch": "grass",
@@ -3851,254 +3851,254 @@
       "swatch": "shade"
      },
      {
-      "id": "cl-r2-2-a",
-      "bone": "riser-2-2",
+      "id": "sun-319",
+      "bone": "riser-1-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.4092,0.794,0.625],
+      "radii": [1.7336,1.6796,1.3736],
       "transform": {
-       "translation": [1.4649,0.1553,0.4553],
-       "rotation": [0.01371,-0.26582,0.01708,0.96377]
+       "translation": [3.5305,-0.4294,2.3389],
+       "rotation": [0.95884,-0.2658,-0.08154,0.05765]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-m4-4-c",
-      "bone": "fol-main-4",
+      "id": "sun-033",
+      "bone": "riser-3-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.6404,0.8648,0.3445],
+      "radii": [2.0167,1.6161,1.2397],
       "transform": {
-       "translation": [-0.0176,-0.1835,0.5675],
-       "rotation": [-0.0443,0.8078,-0.28318,-0.51507]
+       "translation": [2.847,-1.3333,-3.4864],
+       "rotation": [-0.49258,0.7714,0.36438,-0.17184]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-l7-c",
-      "bone": "leader-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.323,0.6411,0.444],
-      "transform": {
-       "translation": [4.5745,-1.0161,0.2145],
-       "rotation": [0.19521,-0.47655,-0.5781,0.63293]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-m1-3-b",
-      "bone": "main-1-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.827,0.7035,0.5874],
-      "transform": {
-       "translation": [1.5697,0.368,0.8598],
-       "rotation": [0.74392,-0.40211,0.2627,0.46463]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-m3-3-b",
-      "bone": "main-3-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.677,0.6807,0.3255],
-      "transform": {
-       "translation": [1.3853,-0.2562,-1.1787],
-       "rotation": [0.11923,0.76251,0.57747,-0.26625]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-r4-1-c",
-      "bone": "riser-4",
+      "id": "dim-022",
+      "bone": "main-2",
       "material": "honey-locust-leaf-shade",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.5,
       "kind": "ellipsoid",
-      "radii": [1.8779,1.1354,0.8064],
+      "radii": [2.05,1.9082,0.9903],
       "transform": {
-       "translation": [1.6985,0.3672,-0.1704],
-       "rotation": [0.52617,0.63073,0.214,-0.52871]
+       "translation": [3.0635,0.2229,0.495],
+       "rotation": [0.2269,0.6843,0.16977,-0.67189]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-l4-a",
+      "id": "sun-131",
+      "bone": "upper-2-2",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [1.7549,1.569,1.3107],
+      "transform": {
+       "translation": [3.3427,0.2376,1.1181],
+       "rotation": [0.08719,-0.5469,-0.37581,0.74301]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-019",
+      "bone": "riser-4-2",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [1.7201,1.5974,1.1015],
+      "transform": {
+       "translation": [2.7667,-0.7949,-1.3292],
+       "rotation": [0.55941,-0.29492,-0.40782,0.65861]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-335",
       "bone": "leader-3",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.0806,0.6402,0.328],
+      "radii": [1.9972,1.6469,1.4848],
       "transform": {
-       "translation": [2.7087,2.5528,-0.8471],
-       "rotation": [-0.32218,0.65249,0.4182,-0.54367]
+       "translation": [3.5173,0.8436,1.3939],
+       "rotation": [-0.30695,-0.46109,0.32737,0.76551]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-u1-3-c",
-      "bone": "upper-1-2",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.4793,1.3644,0.7326],
-      "transform": {
-       "translation": [2.4542,0.7455,0.0428],
-       "rotation": [0.3477,0.16581,0.05246,0.92134]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-r3-3-a",
-      "bone": "fol-riser-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.7144,1.1795,0.7939],
-      "transform": {
-       "translation": [0.1148,-0.6657,0.0031],
-       "rotation": [-0.3867,0.67791,0.25232,-0.57205]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-l2-c",
+      "id": "sun-250",
       "bone": "leader-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.6346,1.2526,0.9707],
+      "radii": [2.1915,1.3751,1.0647],
       "transform": {
-       "translation": [4.812,-2.6369,1.3993],
-       "rotation": [0.27753,0.87601,0.09412,-0.38305]
+       "translation": [6.6019,-0.3153,4.9477],
+       "rotation": [0.69497,-0.59032,-0.26602,0.3127]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-r1-1-a",
-      "bone": "riser-1",
-      "material": "honey-locust-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [1.7815,1.2306,0.691],
-      "transform": {
-       "translation": [2.4063,-0.3705,0.4573],
-       "rotation": [-0.1411,-0.1566,-0.48748,0.84731]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-m3-2-c",
-      "bone": "main-3-2",
-      "material": "honey-locust-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [1.6039,0.9881,0.6332],
-      "transform": {
-       "translation": [1.6361,-0.6237,-0.5047],
-       "rotation": [0.02941,0.10495,0.98872,-0.10277]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-m2-3-b",
-      "bone": "main-2-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.6148,0.7143,0.3121],
-      "transform": {
-       "translation": [1.0534,-0.0147,1.4073],
-       "rotation": [-0.17895,-0.56437,-0.28028,0.75558]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-m2-2-c",
+      "id": "dim-102",
       "bone": "main-2-2",
       "material": "honey-locust-leaf-shade",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.5,
       "kind": "ellipsoid",
-      "radii": [2.0195,1.2471,0.8749],
+      "radii": [1.8698,1.9304,1.3679],
       "transform": {
-       "translation": [1.1547,-0.586,0.5555],
-       "rotation": [-0.32734,-0.49209,-0.03509,0.8059]
+       "translation": [2.5247,-1.5816,1.9001],
+       "rotation": [-0.05713,0.87625,0.00996,-0.47835]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-u2-2-a",
-      "bone": "fol-upper-2",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.8836,0.6892,0.4647],
-      "transform": {
-       "translation": [0.367,0.2773,0.2927],
-       "rotation": [-0.36437,0.49347,0.78585,-0.07849]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-leader-high-c",
-      "bone": "leader-3",
+      "id": "dim-169",
+      "bone": "riser-3",
       "material": "honey-locust-leaf-shade",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.5,
       "kind": "ellipsoid",
-      "radii": [2.1567,0.8744,0.6792],
+      "radii": [1.9714,1.582,1.1071],
       "transform": {
-       "translation": [2.9774,0.7038,0.6061],
-       "rotation": [0.36172,-0.15005,0.34977,0.85106]
+       "translation": [3.3718,0.7632,-0.1376],
+       "rotation": [-0.01854,0.78844,0.26645,-0.55409]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-r4-3-c",
-      "bone": "fol-riser-4",
-      "material": "honey-locust-leaf-sun",
+      "id": "dim-004",
+      "bone": "riser-1",
+      "material": "honey-locust-leaf-shade",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.5,
       "kind": "ellipsoid",
-      "radii": [1.7723,0.8343,0.5184],
+      "radii": [1.8593,1.6259,1.2229],
       "transform": {
-       "translation": [-0.0727,-0.0535,0.7183],
-       "rotation": [-0.09168,0.67196,-0.45632,-0.57605]
+       "translation": [2.3995,-0.5172,0.8025],
+       "rotation": [0.81975,-0.26089,-0.43521,0.26558]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-l5-a",
+      "id": "sun-191",
       "bone": "leader-3",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [0.9927,0.5911,0.3388],
+      "radii": [1.8368,1.6579,1.1275],
       "transform": {
-       "translation": [3.3618,-1.655,-1.7957],
-       "rotation": [0.18151,0.74734,-0.29589,-0.56656]
+       "translation": [2.6152,-2.3853,-3.1685],
+       "rotation": [-0.31504,0.77092,0.04771,-0.5515]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-184",
+      "bone": "leader-3",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [1.8168,1.4408,1.2324],
+      "transform": {
+       "translation": [3.1907,-3.6922,0.699],
+       "rotation": [-0.13873,0.72419,0.28495,-0.61247]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "dim-050",
+      "bone": "main-3",
+      "material": "honey-locust-leaf-shade",
+      "role": "body",
+      "tone": 0.5,
+      "kind": "ellipsoid",
+      "radii": [1.8788,1.5163,1.2906],
+      "transform": {
+       "translation": [4.3775,-1.3348,-3.3636],
+       "rotation": [0.71481,-0.62017,-0.25236,0.20187]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-123",
+      "bone": "leader-3",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [1.6969,1.4646,1.2322],
+      "transform": {
+       "translation": [2.1213,3.1061,-1.8297],
+       "rotation": [0.47456,-0.55223,0.19638,0.65672]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-291",
+      "bone": "main-2-3",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [1.7311,1.6098,1.5023],
+      "transform": {
+       "translation": [2.7564,-1.8304,0.5446],
+       "rotation": [0.59091,-0.55399,-0.58455,0.04713]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-095",
+      "bone": "upper-1-2",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [1.9319,1.68,1.2898],
+      "transform": {
+       "translation": [2.8767,-0.3121,1.2394],
+       "rotation": [0.46595,-0.55502,0.29004,0.62508]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-299",
+      "bone": "riser-3-2",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [2.0205,1.3611,1.004],
+      "transform": {
+       "translation": [4.8338,-2.9777,-2.2105],
+       "rotation": [-0.21334,0.7224,0.05228,-0.65567]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "dim-097",
+      "bone": "riser-4",
+      "material": "honey-locust-leaf-shade",
+      "role": "body",
+      "tone": 0.5,
+      "kind": "ellipsoid",
+      "radii": [1.4871,1.4986,1.1702],
+      "transform": {
+       "translation": [2.0291,-1.2592,-0.0966],
+       "rotation": [-0.3673,0.81075,-0.35597,-0.28472]
       },
       "swatch": "grass"
      }
@@ -4937,198 +4937,198 @@
       "swatch": "shade"
      },
      {
-      "id": "cl-r2-2-a",
-      "bone": "riser-2-2",
+      "id": "sun-095",
+      "bone": "upper-1-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.2786,0.8375,0.5759],
+      "radii": [2.2308,2.1004,1.2235],
       "transform": {
-       "translation": [1.4838,0.1803,0.5593],
-       "rotation": [0.00777,-0.32635,0.02612,0.94486]
+       "translation": [2.8398,0.563,-1.395],
+       "rotation": [0.69734,-0.41961,0.22563,0.53547]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-m4-3-a",
-      "bone": "main-4-3",
+      "id": "sun-091",
+      "bone": "main-2-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.6447,0.9036,0.3757],
+      "radii": [2.6234,1.7213,1.4629],
       "transform": {
-       "translation": [0.7603,-0.2511,-1.3481],
-       "rotation": [-0.12475,0.79873,-0.3303,-0.48721]
+       "translation": [3.0968,-0.6074,2.1667],
+       "rotation": [0.05709,0.30428,0.83128,-0.46167]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-l7-c",
-      "bone": "leader-3",
+      "id": "sun-135",
+      "bone": "upper-2-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.8122,1.5694,0.9925],
+      "radii": [2.4325,2.2751,1.3411],
       "transform": {
-       "translation": [3.7597,-1.1631,-0.7724],
-       "rotation": [0.11081,-0.45146,0.41704,0.78101]
+       "translation": [3.3983,-1.3285,0.0784],
+       "rotation": [0.06977,0.66139,0.4177,-0.61904]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-m1-3-b",
-      "bone": "main-1-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.8333,0.7226,0.6046],
-      "transform": {
-       "translation": [1.4649,0.2088,0.8452],
-       "rotation": [0.72018,-0.4195,0.24168,0.49694]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-m3-3-b",
-      "bone": "main-3-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.6779,0.7088,0.3575],
-      "transform": {
-       "translation": [1.2706,-0.0905,-1.1659],
-       "rotation": [0.11344,0.768,0.5669,-0.27557]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-r4-1-c",
-      "bone": "riser-4",
-      "material": "honey-locust-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [1.7405,1.4957,0.8531],
-      "transform": {
-       "translation": [2.0328,0.2591,-0.2247],
-       "rotation": [0.42192,-0.3155,0.52459,0.66877]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-l4-c",
-      "bone": "leader-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [2.1613,1.8087,1.5621],
-      "transform": {
-       "translation": [2.3029,2.5204,0.247],
-       "rotation": [0.19846,0.07117,-0.5668,0.79642]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-u1-2-a",
-      "bone": "fol-upper-1",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.5606,1.5841,0.5577],
-      "transform": {
-       "translation": [0.2651,-0.193,-0.8472],
-       "rotation": [0.57943,-0.34805,0.25462,0.69159]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-r3-3-c",
-      "bone": "fol-riser-3",
-      "material": "honey-locust-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.8032,1.1778,0.8599],
-      "transform": {
-       "translation": [0.0519,-0.6451,0.5654],
-       "rotation": [0.17739,-0.64888,-0.17829,0.71813]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "cl-l2-c",
+      "id": "sun-029",
       "bone": "leader-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.7106,1.2789,0.9682],
+      "radii": [2.0878,1.5354,1.2201],
       "transform": {
-       "translation": [4.7703,-2.6194,1.3451],
-       "rotation": [0.25099,0.87824,0.08728,-0.39759]
+       "translation": [3.7983,1.7389,-4.0009],
+       "rotation": [-0.46805,0.32622,0.69959,-0.43021]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-m3-2-c",
-      "bone": "main-3-2",
+      "id": "dim-007",
+      "bone": "main-1",
       "material": "honey-locust-leaf-shade",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.5,
       "kind": "ellipsoid",
-      "radii": [1.6192,1.0077,0.6551],
+      "radii": [2.6466,2.0698,1.2321],
       "transform": {
-       "translation": [1.3959,-0.488,-0.4815],
-       "rotation": [0.02797,0.09743,0.98971,-0.10096]
+       "translation": [3.0484,0.0713,1.2493],
+       "rotation": [0.19193,-0.61301,0.24941,0.72469]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-r1-1-a",
+      "id": "sun-056",
+      "bone": "riser-2-2",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [2.4071,2.1043,1.3117],
+      "transform": {
+       "translation": [4.346,-1.9379,2.8759],
+       "rotation": [-0.30183,0.90184,0.167,-0.26018]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-123",
+      "bone": "leader-2",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [2.0786,2.0055,1.2984],
+      "transform": {
+       "translation": [6.1989,0.17,-4.3064],
+       "rotation": [-0.36868,0.44065,0.73448,-0.36116]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "dim-113",
       "bone": "riser-1",
       "material": "honey-locust-leaf-shade",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.5,
       "kind": "ellipsoid",
-      "radii": [1.7651,1.3129,0.7188],
+      "radii": [2.3239,2.0697,1.4862],
       "transform": {
-       "translation": [2.1712,-0.3391,0.4242],
-       "rotation": [-0.15825,-0.09844,-0.3373,0.92277]
+       "translation": [3.5055,-1.3688,1.3836],
+       "rotation": [0.19409,-0.58063,-0.07121,0.78748]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-m2-3-b",
-      "bone": "main-2-3",
+      "id": "sun-062",
+      "bone": "riser-1-2",
       "material": "honey-locust-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.66,
       "kind": "ellipsoid",
-      "radii": [1.618,0.7559,0.352],
+      "radii": [2.1316,1.8548,1.6268],
       "transform": {
-       "translation": [0.8415,0.0699,1.4046],
-       "rotation": [-0.18087,-0.56257,-0.2715,0.75966]
+       "translation": [5.4902,-0.3278,1.6212],
+       "rotation": [0.58138,-0.48791,-0.56352,0.32616]
       },
       "swatch": "grass"
      },
      {
-      "id": "cl-m2-2-c",
-      "bone": "main-2-2",
+      "id": "dim-146",
+      "bone": "leader-2",
       "material": "honey-locust-leaf-shade",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.5,
       "kind": "ellipsoid",
-      "radii": [1.6334,1.059,0.6672],
+      "radii": [1.8066,1.5805,1.286],
       "transform": {
-       "translation": [1.3487,-0.1499,0.8555],
-       "rotation": [0.58664,0.34227,0.51929,-0.5187]
+       "translation": [4.7386,-0.9339,2.1517],
+       "rotation": [-0.20241,0.68646,0.2961,-0.63256]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-101",
+      "bone": "riser-3-2",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [2.0478,1.7679,1.5984],
+      "transform": {
+       "translation": [3.2544,1.2562,0.7408],
+       "rotation": [-0.03364,-0.63621,0.20138,0.74401]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-139",
+      "bone": "riser-4",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [2.1009,1.8669,1.5302],
+      "transform": {
+       "translation": [3.0444,-0.5909,-1.9835],
+       "rotation": [-0.54811,0.56261,0.28038,-0.55176]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-054",
+      "bone": "leader-3",
+      "material": "honey-locust-leaf-sun",
+      "role": "body",
+      "tone": 0.66,
+      "kind": "ellipsoid",
+      "radii": [1.9339,1.7031,1.2823],
+      "transform": {
+       "translation": [3.9101,-3.0601,-1.4193],
+       "rotation": [0.43614,-0.49399,-0.48125,0.57807]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "dim-105",
+      "bone": "riser-3",
+      "material": "honey-locust-leaf-shade",
+      "role": "body",
+      "tone": 0.5,
+      "kind": "ellipsoid",
+      "radii": [2.1457,2.1211,1.4612],
+      "transform": {
+       "translation": [1.8391,1.059,-0.5252],
+       "rotation": [0.03962,0.70528,0.14712,-0.69236]
       },
       "swatch": "grass"
      }
@@ -5791,9 +5791,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.7505,1.2919,1.251],
+      "radii": [2.6037,1.2159,1.1792],
       "transform": {
-       "translation": [1.0906,-2.7309,1.0146],
+       "translation": [1.0931,-2.7783,1.0454],
        "rotation": [0.34352,-0.43136,0.52985,0.64435]
       },
       "swatch": "grass"
@@ -5805,9 +5805,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.4855,0.9266,0.7751],
+      "radii": [2.3484,0.8763,0.7305],
       "transform": {
-       "translation": [0.8439,-0.1709,-0.4392],
+       "translation": [0.8972,-0.0728,-0.5016],
        "rotation": [0.18849,0.79195,0.52065,-0.25732]
       },
       "swatch": "grass"
@@ -5819,9 +5819,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.3012,1.294,0.8041],
+      "radii": [2.178,1.219,0.7574],
       "transform": {
-       "translation": [1.0733,-0.2789,0.7193],
+       "translation": [1.0655,-0.2027,0.8385],
        "rotation": [0.49954,0.5867,0.48987,-0.40776]
       },
       "swatch": "grass"
@@ -5833,9 +5833,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.4784,1.3735,0.7795],
+      "radii": [1.3928,1.3,0.7336],
       "transform": {
-       "translation": [2.0993,-0.029,-1.2473],
+       "translation": [2.0278,-0.0643,-1.3185],
        "rotation": [-0.64682,0.12354,0.0691,0.74939]
       },
       "swatch": "grass"
@@ -5847,9 +5847,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.2211,1.8191,0.8996],
+      "radii": [2.0918,1.72,0.8495],
       "transform": {
-       "translation": [0.6422,-0.2869,-0.6438],
+       "translation": [0.6954,-0.2459,-0.6427],
        "rotation": [-0.41004,0.78832,0.45671,-0.04275]
       },
       "swatch": "grass"
@@ -5861,9 +5861,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.8794,0.8003,0.6455],
+      "radii": [1.7772,0.7564,0.6081],
       "transform": {
-       "translation": [1.4168,0.4072,1.0344],
+       "translation": [1.4601,0.3295,1.1232],
        "rotation": [0.67947,-0.41443,0.17282,0.58026]
       },
       "swatch": "grass"
@@ -5875,9 +5875,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [2.5778,1.2669,1.1292],
+      "radii": [2.4399,1.1931,1.0635],
       "transform": {
-       "translation": [1.961,0.0069,-0.1925],
+       "translation": [1.8928,0.0633,-0.1561],
        "rotation": [0.23589,-0.60386,0.26347,0.71435]
       },
       "swatch": "grass"
@@ -5889,9 +5889,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.2041,0.9529,0.6893],
+      "radii": [2.086,0.8979,0.6493],
       "transform": {
-       "translation": [1.5513,-0.0741,-0.6832],
+       "translation": [1.5259,-0.1274,-0.7965],
        "rotation": [0.43535,-0.48027,0.3622,0.66979]
       },
       "swatch": "grass"
@@ -5903,9 +5903,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [3.0762,1.4778,0.9088],
+      "radii": [2.9069,1.3955,0.8581],
       "transform": {
-       "translation": [3.9076,-0.3089,0.2623],
+       "translation": [3.9744,-0.3025,0.2714],
        "rotation": [-0.04801,-0.47462,0.49355,0.72721]
       },
       "swatch": "grass"
@@ -5917,9 +5917,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.5787,1.3562,0.7198],
+      "radii": [1.4905,1.2756,0.6808],
       "transform": {
-       "translation": [-0.2768,-0.0091,0.064],
+       "translation": [-0.2994,0.0561,0.0115],
        "rotation": [0.14687,0.93874,0.00303,-0.31175]
       },
       "swatch": "grass"
@@ -5931,9 +5931,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.8527,1.5079,1.0488],
+      "radii": [1.7516,1.4201,0.9919],
       "transform": {
-       "translation": [2.5898,-0.0234,0.1811],
+       "translation": [2.535,-0.0634,0.2101],
        "rotation": [-0.47502,0.79804,-0.22902,-0.29161]
       },
       "swatch": "grass"
@@ -6753,9 +6753,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.8283,3.005,1.361],
+      "radii": [2.696,2.8587,1.2975],
       "transform": {
-       "translation": [8.6956,-2.6959,0.31],
+       "translation": [8.7855,-2.7788,0.3157],
        "rotation": [0.73225,0.33633,0.04005,-0.59084]
       },
       "swatch": "grass"
@@ -6767,9 +6767,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.5421,1.6915,0.9168],
+      "radii": [2.4222,1.6096,0.874],
       "transform": {
-       "translation": [6.0433,2.9814,-2.185],
+       "translation": [6.0501,3.0918,-2.2596],
        "rotation": [0.68865,-0.61003,-0.12582,0.3712]
       },
       "swatch": "grass"
@@ -6781,9 +6781,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.4095,1.6189,0.9369],
+      "radii": [2.29,1.541,0.8931],
       "transform": {
-       "translation": [5.699,1.7893,3.76],
+       "translation": [5.6947,1.8591,3.8767],
        "rotation": [0.4243,0.64702,0.30459,-0.55549]
       },
       "swatch": "grass"
@@ -6795,9 +6795,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.4846,1.5212,0.9212],
+      "radii": [2.36,1.4486,0.8779],
       "transform": {
-       "translation": [5.3225,-2.1418,-3.7142],
+       "translation": [5.3058,-2.2062,-3.8381],
        "rotation": [0.29122,-0.60393,0.35069,0.65382]
       },
       "swatch": "grass"
@@ -6809,9 +6809,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [2.5191,2.3824,1.0384],
+      "radii": [2.3922,2.2666,0.9855],
       "transform": {
-       "translation": [4.1676,-0.2062,0.1196],
+       "translation": [4.1147,-0.2047,0.1192],
        "rotation": [-0.01442,-0.69687,-0.02706,0.71654]
       },
       "swatch": "grass"
@@ -6823,9 +6823,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [2.9033,1.9857,1.7961],
+      "radii": [2.7675,1.8937,1.7097],
       "transform": {
-       "translation": [9.5152,0.99,0.0611],
+       "translation": [9.6314,1.0328,0.0588],
        "rotation": [0.19407,0.01466,-0.39407,0.89824]
       },
       "swatch": "grass"
@@ -6837,9 +6837,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [3.1346,1.5509,1.0787],
+      "radii": [2.9923,1.4747,1.0298],
       "transform": {
-       "translation": [5.7656,-3.3531,2.097],
+       "translation": [5.7628,-3.4587,2.1602],
        "rotation": [-0.14223,-0.38438,-0.59644,0.69013]
       },
       "swatch": "grass"

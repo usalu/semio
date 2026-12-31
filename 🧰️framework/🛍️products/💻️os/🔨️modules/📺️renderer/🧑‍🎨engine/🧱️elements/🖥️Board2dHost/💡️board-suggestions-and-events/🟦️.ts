@@ -12,7 +12,7 @@ import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-rend
 // #region Board2dHost
 /** 💡️ Wires the suggestion menu, hover and the buffered board event flush. */
 export function useBoardSuggestionsAndEvents(core: BoardCore1) {
-  const { boardStatusRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, containerRef, contextMenu, dispatch, dispatchSettled, dispatchSuggestion, mapSuggestionMenu, node, onPeerGestureEndedRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, scene, sessionEpoch, sessionRef, setLocalSelectionJson, setSuggestionFocus, suggestionCheckingPlacementLabel, suggestionNoPlacementLabel, windowInstanceId } = core;
+  const { setSnapshotRefused, boardStatusRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, containerRef, contextMenu, dispatch, dispatchSettled, dispatchSuggestion, mapSuggestionMenu, node, onPeerGestureEndedRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, scene, sessionEpoch, sessionRef, setLocalSelectionJson, setSuggestionFocus, suggestionCheckingPlacementLabel, suggestionNoPlacementLabel, windowInstanceId } = core;
   //#region SuggestionMenu
   const suggestionMenu = useMemo(() => parseBoard2dSuggestionMenu(scene?.suggestionMenuJson), [scene?.suggestionMenuJson]);
   const suggestionMenuOwnsThisWindow = board2dSuggestionMenuOwnsWindow(suggestionMenu, windowInstanceId ?? undefined);
@@ -157,6 +157,7 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
    * refused snapshot names itself in the DOM instead of only in the console. */
   const recordSnapshotVerdict = useCallback(
     (applied: Board2dScene, parsed: boolean): void => {
+      setSnapshotRefused(!parsed);
       boardStatusRef.current.snapshotParsed = parsed;
       boardStatusRef.current.snapshotChars = applied.snapshotJson.length;
       boardStatusRef.current.refusalReason = parsed ? "" : "engine refused the snapshot";

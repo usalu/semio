@@ -1,3 +1,4 @@
+import { siteStorageDefinesV1, type SiteStorageV1 } from "../../🚚️distribution/🐚️shell-environment/🟦️.ts";
 import {preparedLayoutListenerPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/📸️layout.ts";
 import { BOOT_READY_SHELL } from "../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import {OWNED_CAD_SERVE_NONCE_ENV_V1,ownedCadServeReceiptPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
@@ -46,7 +47,7 @@ export function extensionStoreDeploymentCapabilityPlugin(command: "serve" | "bui
 }
 
 /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
-export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly localCatalogModule?: string; readonly localInventory?: (root: string) => FrameworkOsDevBuildInventoryV1; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
+export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string; readonly site?: SiteStorageV1; readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly localCatalogModule?: string; readonly localInventory?: (root: string) => FrameworkOsDevBuildInventoryV1; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
 return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
 if (command === "serve" && options.activationVitePlugin === undefined) throw Error("Serve activation plugin required");
 const { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionOutputPath, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, distributionSourceName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioReferencedAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
@@ -291,7 +292,7 @@ return {
     "import.meta.env.VITE_SEMIO_RENDERER": JSON.stringify(renderer),
     "import.meta.env.VITE_SEMIO_BRAND": JSON.stringify(brand?.id ?? ""),
     "import.meta.env.VITE_S_HUB_URL": JSON.stringify(process.env.S_HUB_URL ?? ""),
-    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(process.env.S_DATA_DIR ?? ""),
+    ...siteStorageDefinesV1(command, options.site, process.env),
     "import.meta.env.VITE_SEMIO_AGENT_BRIDGE_OFFER": JSON.stringify(command === "serve" ? "1" : ""),
   },
 };

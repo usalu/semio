@@ -16,6 +16,8 @@ import { expectedUpgradeCohortPinsV1 } from "./site/upgrade-custody.mjs";
 import { bimSpeedModelsV1, bimSpeedFixtureIdsV1, bimSpeedActionsV1, bimSpeedProofV1 } from "./bim-speed-proof.ts";
 import { writeGapReportFixtureV1 } from "./bim-gap-report-fixture.mjs";
 
+import { SITE_MANIFEST, sitePromotionReceiptTextV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts";
+
 const hash = (x: string | Buffer) => createHash("sha256").update(x).digest("hex");
 const text = (x: unknown) => JSON.stringify(x, null, 2) + "\n";
 const exec = promisify(execFile);
@@ -40,7 +42,7 @@ const git = async (root: string, ...args: string[]) => {
 const put = async (root: string, path: string, bytes: string | Buffer) => { const name = join(root, path); await mkdir(dirname(name), { recursive: true }); await writeFile(name, bytes); };
 const witnesses = (name: string) => { const kind = name.endsWith("Plan") ? "canvas" : "camera"; const before = kind === "canvas" ? 1 : { position:[1,2,3], target:[0,0,0], zoom:1 }; const after = kind === "canvas" ? 2 : { position:[1,2,4], target:[0,0,0], zoom:1 }; return Array.from({length:name.startsWith("zoom") ? 2 : 1}, () => ({kind,before,after})); };
 const row = (n: number, target: number) => ({ count: n, withoutVisibleChange: 0, blankFrames: 0, targetMs: target, p95Ms: target, met: true, observationsMs: Array(n).fill(target) });
-const speedReport = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [], skipped: [], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(bimSpeedActionsV1).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1 } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(3,16.7),witnesses:witnesses(k)}])) });
+const speedReport = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [], skipped: [], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(bimSpeedActionsV1).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1, observationsMs: [1], withoutVisibleChange: 0, blankFrames: 0, targetMs: null, met: null } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(3,16.7),witnesses:witnesses(k)}])) });
 const before = ["previous release asset cached", "the drawing changes a stored document", "wall on the first deployment", "the page is the second deployment", "previous asset range is available from the union host", "candidate worker retains both release cohorts", "previous asset remains in the release cache", "cached range did not reach the host", "cached previous asset range survives the update"];
 const after = ["drawing goes on", "and is kept over a reload", "no notice after the reload", "no refused request", "no error"];
 
@@ -61,6 +63,9 @@ export async function rehearsePagesAcceptanceV1() {
     await git(checkout,"add","-A"); await git(checkout,"-c","user.name=Rehearsal","-c","user.email=rehearsal@example.invalid","commit","-q","-m","disposable fixture");
     const head = await git(checkout,"rev-parse","--verify","HEAD"); assert.match(head,/^[a-f0-9]{40}$/u);
     const current: Record<string,string|Buffer> = { ...committed, "index.html":"current index", "storage-worker.js":"current worker", "release.json":currentRelease, [currentAsset]:currentData };
+    const priorReceiptEntries=Object.entries(current).filter(([path])=>!["CNAME","README.md",oldAsset].includes(path))
+      .map(([path,value])=>({path,bytes:Buffer.byteLength(value),sha256:hash(value)}));
+    current[SITE_MANIFEST]=sitePromotionReceiptTextV1(priorReceiptEntries);
     for (const [path, bytes] of Object.entries(current)) await put(checkout,path,bytes);
     const index = await readFile(join(checkout,".git/index"));
     const files = await Promise.all(Object.entries(current).map(async ([path, value]) => { const bytes=Buffer.from(value); return { path, bytes:bytes.length, sha256:hash(bytes), executable:Boolean((await stat(join(checkout,path))).mode & 0o111) }; }));
@@ -97,6 +102,11 @@ export async function rehearsePagesAcceptanceV1() {
     const buildBundle=async () => { const records: Record<string,unknown>={}; for(const [kind,value] of Object.entries(values)){const data=text(value), path=kind+".json"; await writeFile(join(evidence,path),data); records[kind]={path,sha256:hash(data)};} const bytes=text({schema:"semio.bim.pages-acceptance-bundle/v1",records}); const path=join(evidence,"bundle.json"); await writeFile(path,bytes); return {path,sha256:hash(bytes),build:buildPin}; };
     const snapshot=async () => { const result: Record<string,string>={}; const walk=async (dir:string,prefix="")=>{for(const entry of await readdir(dir,{withFileTypes:true})){if(!prefix && entry.name===".git")continue;const rel=prefix?prefix+"/"+entry.name:entry.name; if(entry.isDirectory())await walk(join(dir,entry.name),rel);else result[rel]=hash(await readFile(join(dir,entry.name)));}};await walk(checkout); assert.equal((await readdir(work)).includes("p.publishing"), false); result[".git/index"]=hash(await readFile(join(checkout,".git/index"))); result[".git/HEAD"]=await git(checkout,"rev-parse","--verify","HEAD");return result;};
     const original=await snapshot(), originalValues=structuredClone(values);
+    await put(checkout,SITE_MANIFEST,"changed prior receipt");
+    await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,false),/Pages file changed at \.semio-site\.json/);
+    await put(checkout,SITE_MANIFEST,current[SITE_MANIFEST]!);
+    assert.deepEqual(await snapshot(),original);
+
     const oversizedBundle=await buildBundle(),oversizedBrowser=Buffer.alloc(256*1024+1),oversizedIndex=JSON.parse(await readFile(oversizedBundle.path,"utf8"));
     await writeFile(join(evidence,"browser.json"),oversizedBrowser);oversizedIndex.records.browser.sha256=hash(oversizedBrowser);
     const oversizedIndexBytes=text(oversizedIndex);await writeFile(oversizedBundle.path,oversizedIndexBytes);
@@ -165,11 +175,11 @@ export async function rehearsePagesAcceptanceV1() {
     await writeFile(reportPath,reportBytes); await writeFile(join(evidence,"visual-review.json"),manifestText);
     for (const badImage of [png.subarray(0,8),png.subarray(0,30),Buffer.from(png.map((value,index)=>index===png.length-5?value^1:value))]) {
       await writeFile(shot,badImage);
-      const changedText=text({...visualManifest,checks:visualManifest.checks.map(row=>row.screenshot===shot?{...row,sha256:hash(badImage)}:row)});
+      const changedText=text({...visualManifest,checks:visualManifest.checks.map(row=>row.screenshot==="gaps-views/01-outliner-open-view.png"?{...row,sha256:hash(badImage)}:row)});
       await writeFile(join(evidence,"visual-review.json"),changedText);
       Object.assign(values,structuredClone(originalValues));values.browser.visualManifestSha256=hash(changedText);
       values.visual.visualManifestSha256=hash(changedText);values.visual.browserProofSha256=hash(text(values.browser));
-      values.visual.checks=values.visual.checks.map((row:any)=>row.screenshot===shot?{...row,sha256:hash(badImage)}:row);
+      values.visual.checks=values.visual.checks.map((row:any)=>row.screenshot==="gaps-views/01-outliner-open-view.png"?{...row,sha256:hash(badImage)}:row);
       const rewritten=await buildBundle();
       await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,rewritten),/Invalid PNG screenshot/);
       assert.deepEqual(await snapshot(),original);
@@ -219,6 +229,7 @@ export async function rehearsePagesAcceptanceV1() {
     await rm(promotionApply.bundle.path);
     for(const [path,value] of incoming) assert.deepEqual(await readFile(join(checkout,path)),Buffer.from(value),path);
     for(const path of ["CNAME","README.md",oldAsset,currentAsset]) assert.deepEqual(await readFile(join(checkout,path)),Buffer.from(current[path]!));
+    assert.equal(hash(await readFile(join(checkout,SITE_MANIFEST))),candidateSha256);
     assert.equal(hash(await readFile(join(checkout,".git/index"))),hash(index)); assert.equal(await git(checkout,"rev-parse","--verify","HEAD"),head);
     assert.equal((await readdir(work)).includes("p.publishing"),false);
     console.log("PASS: tampered evidence and an interrupted publication refused without mutation; explicit recovery and synthetic install verified");

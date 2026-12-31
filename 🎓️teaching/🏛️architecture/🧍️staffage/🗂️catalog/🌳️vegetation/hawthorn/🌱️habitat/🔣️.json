@@ -21,7 +21,7 @@
       ],
       "precipitationMm": [
         400,
-        2000
+        1400
       ],
       "limitC": -3
     },
@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        1600
+        2200
       ],
       "spacingM": 6,
       "notes": {
@@ -240,12 +240,12 @@
         ]
       },
       {
-        "id": "new-zealand-cultivated",
+        "id": "new-zealand-naturalised",
         "title": {
           "en": "New Zealand",
           "de": "Neuseeland"
         },
-        "kind": "cultivated",
+        "kind": "naturalised",
         "ring": [
           [
             166,
@@ -282,12 +282,12 @@
         ]
       },
       {
-        "id": "south-east-australia-cultivated",
+        "id": "south-east-australia-naturalised",
         "title": {
           "en": "South-eastern Australia",
           "de": "Südostaustralien"
         },
-        "kind": "cultivated",
+        "kind": "naturalised",
         "ring": [
           [
             138,
@@ -583,6 +583,11 @@
         "id": "landcare-hawthorn",
         "citation": "Flora of New Zealand (Landcare Research), Crataegus monogyna",
         "url": "https://floraseries.landcareresearch.co.nz/taxa/1b9ecaed-4344-4e5b-b52c-851c2711ba33"
+      },
+      {
+        "id": "fichtner-2021",
+        "citation": "Fichtner, A., Wissemann, V. (2021). Biological Flora of the British Isles: Crataegus monogyna. Journal of Ecology 109: 541-571.",
+        "url": "https://jlupub.ub.uni-giessen.de/bitstreams/c8d2c883-95ac-4411-bc75-47dcc179f452/download"
       }
     ],
     "observations": [
@@ -615,23 +620,18 @@
         "reference": "uconn-crataegus"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.east-north-america-cultivated",
-      "regions.new-zealand-cultivated",
-      "regions.south-east-australia-cultivated",
       "planting",
       "calendar",
       "climate.coldestMonthC"

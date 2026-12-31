@@ -102,3 +102,20 @@ async fn current_gltf_round_trip_loses_sampler_and_alternate_uv_binding() {
     assert_eq!(output.document.textures[binding.index].sampler, None);
     assert_eq!(binding.tex_coord as u64, case["currentOutput"]["texCoord"].as_u64().unwrap());
 }
+
+#[test]
+fn embedded_images_use_aligned_views_and_enforce_buffer_budget() {
+    let mut original = sample_semio_mesh();
+    original.textures[0].bytes = vec![1, 2, 3];
+    original.textures.push(SemioTexture { id: "second".into(), mime: "image/jpeg".into(), bytes: vec![4,5,6,7,8] });
+    let output = SemioMeshToGltf::serialize_with_embedded_images(&original, 4096).unwrap();
+    for (index, image) in output.document.images.iter().enumerate() {
+        assert_eq!(image.uri, None);
+        let view = &output.document.buffer_views[image.buffer_view.unwrap()];
+        assert_eq!(view.byte_offset % 4, 0);
+        assert_eq!(&output.buffers[0][view.byte_offset..view.byte_offset + view.byte_length], original.textures[index].bytes);
+    }
+    assert!(SemioMeshToGltf::serialize_with_embedded_images(&original, output.buffers[0].len() - 1).is_err());
+    let json = ::semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&original)).unwrap();
+    assert!(json.document.images.iter().all(|image| image.uri.as_deref().is_some_and(|uri| uri.starts_with("data:"))));
+}

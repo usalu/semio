@@ -69,10 +69,22 @@ function mount(current: Case = fixture.initial) {
 }
 
 const tableAction = (label = fixture.initial.action.label) => screen.getByRole("button", { name: `${label}: ${fixture.expected.tableRowName}` }) as HTMLButtonElement;
-const treeAction = (label = fixture.initial.action.label) => screen.getByRole("button", { name: label }) as HTMLButtonElement;
+const treeAction = (label = fixture.initial.action.label) => screen.getByRole("button", { name: `${label}: ${fixture.expected.treeRowName}` }) as HTMLButtonElement;
 const pending = (button: HTMLButtonElement): boolean => !button.disabled && button.getAttribute("aria-disabled") === "true" && button.getAttribute("aria-busy") === "true";
 
 it("validates the language-neutral admission vectors with an independent JSON Schema oracle", () => {
+  const expected = new Ajv2020().compile({
+    type: "object",
+    required: ["pendingDispatches", "replacementDispatches", "tableRowName", "treeRowName"],
+    properties: {
+      pendingDispatches: { const: 1 },
+      replacementDispatches: { const: 2 },
+      tableRowName: { type: "string", minLength: 1 },
+      treeRowName: { type: "string", minLength: 1 },
+    },
+    additionalProperties: false,
+  });
+  expect(expected(fixture.expected), JSON.stringify(expected.errors)).toBe(true);
   expect(fixture.initial.target).not.toEqual(fixture.replacement.target);
   expect(fixture.initial.action.verb).not.toBe(fixture.replacement.action.verb);
 });

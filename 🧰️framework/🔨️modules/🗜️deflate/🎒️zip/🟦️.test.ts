@@ -48,6 +48,17 @@ test("ranged and contiguous ZIP readers agree on descriptors and commented direc
     { signal: new AbortController().signal })).rejects.toThrow("stored-zip.invalid");
 });
 
+test("a ZIP comment that looks like an end record keeps the actual directory", async () => {
+  const clean = Buffer.from(descriptor.archive, "hex");
+  const comment = Buffer.from(descriptor.commentWithFalseEndRecord, "hex");
+  const archive = Buffer.concat([clean, comment]);
+  archive.writeUInt16LE(comment.length, clean.length - 2);
+  const expected = [{ name: descriptor.member, bytes: strToU8(descriptor.text) }];
+  expect(readStoredZip(archive, 1).map(({ name, bytes }) => ({ name, bytes: Uint8Array.from(bytes) }))).toEqual(expected);
+  const ranged = await readStoredZipRanges(archive.length, 1, async (from, to) => archive.subarray(from, to), { signal: new AbortController().signal });
+  expect(ranged.map(({ name, start, length }) => ({ name, bytes: Uint8Array.from(archive.subarray(start, start + length)) }))).toEqual(expected);
+});
+
 test("ranged ZIP verification stops before another payload window after cancellation", async () => {
   const archive = writeZip([{ name: "big", bytes: new Uint8Array(2 * 65536 + 1) }]);
   const cancel = new AbortController();

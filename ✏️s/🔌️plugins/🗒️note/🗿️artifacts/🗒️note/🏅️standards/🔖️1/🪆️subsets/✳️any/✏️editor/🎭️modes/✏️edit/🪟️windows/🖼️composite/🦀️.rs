@@ -67,24 +67,20 @@ pub fn tool_measures(document: &NoteSnapshot, labels: &NotePlayLabels) -> HashMa
     ])
 }
 
-// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: `ArtifactEditor::window_engagements` is
-// not threaded an `InteractionView` (only `handle`/`copy_fragment`/`cut_operations` are), so this can
-// no longer tell which blocks are selected — the status line drops the selection count and the
-// engagement input is always enabled now (its own `engagementSubmit` handler still correctly no-ops
-// unless exactly one block is selected, read via `NoteDispatchCtx`).
-pub fn engagement(document: &NoteSnapshot, camera: &NoteCamera, engagement_input: &str) -> WindowEngagement {
+pub fn engagement(document: &NoteSnapshot, camera: &NoteCamera, engagement_input: &str, labels: &NotePlayLabels, selected_rows: &[String]) -> WindowEngagement {
     let block_count = crate::schema::flatten_blocks(&document.blocks).len();
     let zoom = camera.zoom;
-    let snap_status = if document.snap_enabled.unwrap_or(false) { format!("snap {}px", document.snap_grid_spacing.unwrap_or(8.0)) } else { "snap off".into() };
-    let grid_status = if document.grid_visible.unwrap_or(true) { format!("grid {}px", document.grid_spacing.unwrap_or(32.0)) } else { "grid off".into() };
+    let enabled = selected_rows.iter().filter_map(|id| crate::schema::block_id_from_tree_row_id(id)).take(2).count() == 1;
+    let snap_status = if document.snap_enabled.unwrap_or(false) { format!("{} {}px", labels.engagement_snap.as_str(), document.snap_grid_spacing.unwrap_or(8.0)) } else { format!("{} {}", labels.engagement_snap.as_str(), labels.summary_off.as_str()) };
+    let grid_status = if document.grid_visible.unwrap_or(true) { format!("{} {}px", labels.engagement_grid.as_str(), document.grid_spacing.unwrap_or(32.0)) } else { format!("{} {}", labels.engagement_grid.as_str(), labels.summary_off.as_str()) };
     WindowEngagement {
         session_active: Some(false),
         options: None,
         input: Some(WindowEngagementInput {
             id: Some("note-engagement".into()),
             value: Some(engagement_input.to_string()),
-            placeholder: Some("Block name".into()),
-            disabled: None,
+            placeholder: Some(labels.engagement_block_name.as_str().to_owned()),
+            disabled: Some(!enabled),
             on_change: Some(crate::editor::note::support::note_action("engagementInput", None)),
             on_submit: Some(crate::editor::note::support::note_action("engagementSubmit", None)),
             on_repeat_last: None,
@@ -92,7 +88,7 @@ pub fn engagement(document: &NoteSnapshot, camera: &NoteCamera, engagement_input
         }),
         control: None,
         controls: None,
-        status: Some(vec![WindowEngagementStatus { id: "note-status.counts".into(), text: format!("{block_count} blocks · zoom {zoom:.2}") }, WindowEngagementStatus { id: "note-status.grid".into(), text: format!("{grid_status} · {snap_status}") }]),
+        status: Some(vec![WindowEngagementStatus { id: "note-status.counts".into(), text: format!("{block_count} {} · {} {zoom:.2}", labels.engagement_blocks.as_str(), labels.engagement_zoom.as_str()) }, WindowEngagementStatus { id: "note-status.grid".into(), text: format!("{grid_status} · {snap_status}") }]),
         possible_engagements: None,
         requested_utility: None,
     }

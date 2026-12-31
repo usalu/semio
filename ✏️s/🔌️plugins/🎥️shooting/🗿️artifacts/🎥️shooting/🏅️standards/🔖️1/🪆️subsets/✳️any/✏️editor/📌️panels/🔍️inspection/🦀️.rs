@@ -55,6 +55,11 @@ fn control_row(row_id: &str, label: &str, control: BuiltNode) -> semio_plugin::U
         .map_err(|_| ui_capacity_error())
 }
 
+/// 🎯️ Preserves the stored coordinate through editing and treats both signed zeros as the same coordinate.
+fn coordinate_text(value: f64) -> String {
+    if value == 0.0 { "0".into() } else { value.to_string() }
+}
+
 fn picker_color(value: &str) -> std::borrow::Cow<'_, str> {
     if let Some(hex) = value.strip_prefix('#').filter(|hex| hex.len() == 3) {
         let mut full = String::from("#");
@@ -210,20 +215,30 @@ impl Edited<'_> {
         Ok(vec![preset, copy])
     }
 
-    /// ✂️ The cut plane controls: a preset for every edited shot and, once one of them is cut, its hatch, fill, plane and removal.
+    /// ✂️ The cut plane controls: presets apply to every selected shot, and field edits require a plane on every shot.
     fn section_rows(&self) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
         let labels = self.labels;
-        let matching = |shot: &ShootingShot| SECTION_PRESETS.into_iter().find(|preset| shot.section.as_ref().map(|section| section.normal) == section_preset_normal(preset)).unwrap_or(UNCHOSEN);
+        let matching = |shot: &ShootingShot| match &shot.section {
+            None => "none",
+            Some(section) => SECTION_PRESETS.into_iter().find(|preset| Some(section.normal) == section_preset_normal(preset)).unwrap_or(UNCHOSEN),
+        };
         let current = if self.mixed(matching) { MIXED_VALUE } else { matching(self.primary) };
         let presets = [
-            (UNCHOSEN, labels.section_choose.as_str()),
             (SECTION_PRESETS[0], labels.section_horizontal.as_str()),
             (SECTION_PRESETS[1], labels.section_vertical_x.as_str()),
             (SECTION_PRESETS[2], labels.section_vertical_y.as_str()),
         ];
-        let mixed = (current == MIXED_VALUE).then_some((MIXED_VALUE, labels.mixed.as_str()));
-        let mut rows = vec![self.command_select("sectionPreset", labels.section_plane.as_str(), "setShotSection", current, mixed.into_iter().chain(presets))?];
-        if self.shots.iter().all(|shot| shot.section.is_none()) {
+        let state = match current {
+            "none" => Some(("none", labels.section_choose.as_str())),
+            UNCHOSEN => Some((UNCHOSEN, labels.style_custom.as_str())),
+            MIXED_VALUE => Some((MIXED_VALUE, labels.mixed.as_str())),
+            _ => None,
+        };
+        let mut rows = vec![self.command_select("sectionPreset", labels.section_plane.as_str(), "setShotSection", current, state.into_iter().chain(presets))?];
+        if self.shots.iter().any(|shot| shot.section.is_none()) {
+            if self.shots.iter().any(|shot| shot.section.is_some()) {
+                rows.push(self.command_button("sectionRemove", labels.section_remove.as_str(), "clearShotSection")?);
+            }
             return Ok(rows);
         }
         let read = |get: fn(&crate::ShootingSection) -> String| move |shot: &ShootingShot| shot.section.as_ref().map(get).unwrap_or_default();
@@ -234,12 +249,12 @@ impl Edited<'_> {
             ("cross", labels.hatch_cross.as_str()),
         ]), read(|section| section.hatch.clone()))?);
         rows.push(self.field("sectionFill", labels.section_fill.as_str(), Field::Input(InputKind::Text), read(|section| section.fill.clone().unwrap_or_default()))?);
-        rows.push(self.field("sectionOriginX", labels.section_origin_x.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.origin[0])))?);
-        rows.push(self.field("sectionOriginY", labels.section_origin_y.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.origin[1])))?);
-        rows.push(self.field("sectionOriginZ", labels.section_origin_z.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.origin[2])))?);
-        rows.push(self.field("sectionNormalX", labels.section_normal_x.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.normal[0])))?);
-        rows.push(self.field("sectionNormalY", labels.section_normal_y.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.normal[1])))?);
-        rows.push(self.field("sectionNormalZ", labels.section_normal_z.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.normal[2])))?);
+        rows.push(self.field("sectionOriginX", labels.section_origin_x.as_str(), Field::Input(InputKind::Number), read(|section| coordinate_text(section.origin[0])))?);
+        rows.push(self.field("sectionOriginY", labels.section_origin_y.as_str(), Field::Input(InputKind::Number), read(|section| coordinate_text(section.origin[1])))?);
+        rows.push(self.field("sectionOriginZ", labels.section_origin_z.as_str(), Field::Input(InputKind::Number), read(|section| coordinate_text(section.origin[2])))?);
+        rows.push(self.field("sectionNormalX", labels.section_normal_x.as_str(), Field::Input(InputKind::Number), read(|section| coordinate_text(section.normal[0])))?);
+        rows.push(self.field("sectionNormalY", labels.section_normal_y.as_str(), Field::Input(InputKind::Number), read(|section| coordinate_text(section.normal[1])))?);
+        rows.push(self.field("sectionNormalZ", labels.section_normal_z.as_str(), Field::Input(InputKind::Number), read(|section| coordinate_text(section.normal[2])))?);
         rows.push(self.command_button("sectionRemove", labels.section_remove.as_str(), "clearShotSection")?);
         Ok(rows)
     }
@@ -305,7 +320,7 @@ fn shot_source_section(panel: PanelTreeBuilder, snapshot: &ShootingSnapshot, edi
         let key = ShootingLayerMapping::new(&asset.id).key();
         let id = format!("{section}.{key}");
         let title = semio_ui_contract::UiText::clipped(&asset.name);
-        let item = tree_item(semio_ui_contract::Label(title)).try_id(id.clone()).map_err(|_| ui_capacity_error())?;
+        let item = semio_ui_contract::tree_item(semio_ui_contract::Label(title)).try_id(id.clone()).map_err(|_| ui_capacity_error())?;
         if asset.id.len() > semio_ui_contract::UI_TEXT_MAX_BYTES - "source:enabled:".len() {
             return item.try_build().map_err(|_| ui_capacity_error());
         }
@@ -314,13 +329,16 @@ fn shot_source_section(panel: PanelTreeBuilder, snapshot: &ShootingSnapshot, edi
             None => crate::active_asset(snapshot).is_some_and(|active| active.id == asset.id),
         };
         let role = |shot: &ShootingShot| shot.sources.as_ref().and_then(|sources| sources.iter().find(|source| source.asset_id == asset.id)).and_then(|source| source.role.clone()).unwrap_or_else(|| "subject".into());
+        let opacity = |shot: &ShootingShot| shot.sources.as_ref().and_then(|sources| sources.iter().find(|source| source.asset_id == asset.id)).and_then(|source| source.opacity);
         let index_in_shot = |shot: &ShootingShot| shot.sources.as_ref().and_then(|sources| sources.iter().position(|source| source.asset_id == asset.id));
         let mut properties = vec!["enabled"];
         if edited.shots.iter().any(|shot| selected(shot)) { properties.push("role"); }
         if edited.shots.len() == 1 && edited.primary.sources.as_ref().is_some_and(|sources| sources.len() > 1) && index_in_shot(edited.primary).is_some() {
             properties.push("order");
         }
-        if edited.shots.iter().any(|shot| selected(shot) && role(shot) != "cutter") { properties.push("opacity"); }
+        let subjects = || edited.shots.iter().copied().filter(|shot| selected(shot) && role(shot) != "cutter");
+        if subjects().next().is_some() { properties.push("opacity"); }
+        if subjects().any(|shot| opacity(shot).is_some()) { properties.push("resetOpacity"); }
         tree_window_item(windows, item, &id, true, &properties, |property| {
             if *property == "enabled" {
                 return edited.control(&format!("source.{key}.enabled"), &format!("source:enabled:{}", asset.id), labels.shot_source_include.as_str(), Field::Toggle, |shot| selected(shot).to_string());
@@ -335,9 +353,13 @@ fn shot_source_section(panel: PanelTreeBuilder, snapshot: &ShootingSnapshot, edi
                     index_in_shot(shot).map(|index| (index + 1).to_string()).unwrap_or_default()
                 });
             }
-            edited.control(&format!("source.{key}.opacity"), &format!("source:opacity:{}", asset.id), labels.layer_opacity.as_str(), Field::Input(InputKind::Number), |shot| {
-                shot.sources.as_ref().and_then(|sources| sources.iter().find(|source| source.asset_id == asset.id))
-                    .and_then(|source| source.opacity).map(|opacity| opacity.to_string()).unwrap_or_default()
+            let target = format!("source:opacity:{}", asset.id);
+            if *property == "resetOpacity" {
+                let label = labels.shot_source_reset_opacity.as_str();
+                return edited.control(&format!("source.{key}.resetOpacity"), &target, label, Field::Button(label), |_| String::new());
+            }
+            edited.control(&format!("source.{key}.opacity"), &target, labels.layer_opacity.as_str(), Field::Input(InputKind::Number), |shot| {
+                opacity(shot).map(|value| value.to_string()).unwrap_or_default()
             })
         })
     })
@@ -367,7 +389,7 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edite
     ])?;
     let fields_count = fields.len();
     let has_saved_camera = edited.shots.iter().any(|shot| shot.camera_id.as_ref().is_some_and(|id| snapshot.saved_cameras.iter().any(|saved| &saved.id == id)));
-    let coordinate = |name: &str, label: &str, value: fn(&crate::ShootingCamera) -> f64| edited.field(name, label, Field::Input(InputKind::Number), |shot| rounded_text(value(&camera(shot))));
+    let coordinate = |name: &str, label: &str, value: fn(&crate::ShootingCamera) -> f64| edited.field(name, label, Field::Input(InputKind::Number), |shot| coordinate_text(value(&camera(shot))));
     let placed = |name: &str, label: &str, value: fn(&crate::ShootingCamera) -> f64| (!framed).then(|| coordinate(name, label, value));
     let projection = ui_node_list([
         edited.field("autoFit", labels.shot_framing.as_str(), Field::Choice(&[
@@ -440,7 +462,10 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edite
         ]), read(|style| style.fill_style.clone())),
     ].into_iter()
         .chain(tones.then(|| edited.field("fillTones", labels.drawing_fill_tones.as_str(), Field::Input(InputKind::Number), read(|style| style.fill_tones.to_string())))))?;
-    let asset = ui_node_list(crate::active_asset(snapshot).map(|asset| asset_name_row(asset, labels)))?;
+    let asset = if let Some(asset)=crate::active_asset(snapshot) {
+        let scale=crate::shooting_asset_scale(asset);
+        ui_node_list([asset_name_row(asset,labels),asset_axis_row(asset,"positionX",labels.asset_position_x.as_str(),asset.origin[0]),asset_axis_row(asset,"positionY",labels.asset_position_y.as_str(),asset.origin[1]),asset_axis_row(asset,"positionZ",labels.asset_position_z.as_str(),asset.origin[2]),asset_axis_row(asset,"scaleX",labels.asset_scale_x.as_str(),scale[0]),asset_axis_row(asset,"scaleY",labels.asset_scale_y.as_str(),scale[1]),asset_axis_row(asset,"scaleZ",labels.asset_scale_z.as_str(),scale[2])])?
+    } else {ui_node_list([])?};
     let fixed_rows = fields_count + projection_count + style_count + section_count + drawing.len() + 2 * asset.len();
     let panel = panel.section(format!("{ROOT}.drawing"), Some(ui_label(labels.drawing_section.as_str())?), true, drawing)?;
     let panel = if asset.is_empty() { panel } else { panel.section(format!("{ROOT}.asset"), Some(ui_label(labels.active_asset_section.as_str())?), true, asset)? };
@@ -449,6 +474,15 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edite
     }).unwrap_or_else(|| vec![None]);
     let panel = layer_sections(panel, windows, edited, &style, &reports, fixed_rows + 4)?;
     shot_source_section(panel, snapshot, edited, windows)?.build()
+}
+
+/// 📏️ Edits one absolute asset transform component.
+fn asset_axis_row(asset:&crate::ShootingAsset,field:&str,label:&str,value:f64)->semio_plugin::UiAssemblyResult<BuiltNode>{
+ let id=format!("{ROOT}.asset.{field}");
+ let args=ui_value_map([("assetIds",ui_value_list([ui_value_text(&asset.id)?])?),("field",ui_value_text(field)?)])?;
+ let (action,args)=shooting_action("patchAssets",Some(args))?;
+ let control=input(InputKind::Number).value(ui_text(coordinate_text(value))?).commit(ui_text("blur")?).draft_target(ui_text(format!("asset-transform:{}:{field}",asset.id))?).try_label(label).map_err(|_|ui_capacity_error())?.try_id(format!("{id}.input")).map_err(|_|ui_capacity_error())?.try_on_with(Trigger::Commit,action,args.ok_or_else(ui_capacity_error)?).map_err(|_|ui_capacity_error())?.try_build().map_err(|_|ui_capacity_error())?;
+ control_row(&id,label,control)
 }
 
 /// 📦️ Renames the active asset.

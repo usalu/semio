@@ -562,6 +562,41 @@ export function buildUiRefreshRequest(
   return { viewState, windows, panels, engagements, measures, tools, catalogue, labels };
 }
 
+/** 🌳️ Each rendered surface receives only its own measured tree windows. */
+export function treeRefreshRequestsForOwnersV1(
+  request: PluginUiRefreshRequest,
+  fieldsFor: (owner: string) => Pick<PluginViewState, "treeWindows" | "treeViewportRows">,
+  windowOwner: (id: string) => string,
+  panelOwner: (bodyKey: string) => string,
+): PluginUiRefreshRequest[] {
+  const { windows = [], panels = [], viewState, ...sections } = request;
+  const { treeWindows: _windows, treeViewportRows: _rows, ...base } = viewState;
+  const targets = [
+    ...windows.map(target => ({ target, owner: windowOwner(target.key), kind: "window" as const })),
+    ...panels.map(target => ({ target, owner: panelOwner(target.bodyKey ?? target.key), kind: "panel" as const })),
+  ];
+  if (!targets.length) return [{ ...sections, viewState: base }];
+  const measured = targets.map(target => ({ ...target, fields: fieldsFor(target.owner) }));
+  const ordinary = measured.filter(({ fields }) => fields.treeWindows === undefined && fields.treeViewportRows === undefined);
+  const isolated = measured.filter(({ fields }) => fields.treeWindows !== undefined || fields.treeViewportRows !== undefined);
+  const requests: PluginUiRefreshRequest[] = ordinary.length ? [{ ...sections, viewState: base, windows: ordinary.filter(target => target.kind === "window").map(({ target }) => target), panels: ordinary.filter(target => target.kind === "panel").map(({ target }) => target) }] : [];
+  requests.push(...isolated.map(({ target, kind, fields }, index) => {
+    const treeWindows = fields.treeWindows?.map(entry => ({ ...entry, bodyKey: target.bodyKey ?? target.key }));
+    return { ...(ordinary.length === 0 && index === 0 ? sections : {}), viewState: { ...base, ...fields, ...(treeWindows === undefined ? {} : { treeWindows }) }, ...(kind === "window" ? { windows: [target] } : { panels: [target] }) };
+  }));
+  return requests;
+}
+
+/** 📬️ Collects independent surface replies without dropping effects or section results. */
+export async function refreshTreeOwnersV1(requests: readonly PluginUiRefreshRequest[], refresh: (request: PluginUiRefreshRequest) => Promise<PluginUiRefreshResponse>): Promise<PluginUiRefreshResponse> {
+  let result: PluginUiRefreshResponse = {};
+  for (const request of requests) {
+    const next = await refresh(request);
+    result = { ...result, ...next, windows: [...(result.windows ?? []), ...(next.windows ?? [])], panels: [...(result.panels ?? []), ...(next.panels ?? [])], forms: [...(result.forms ?? []), ...(next.forms ?? [])], requestedEffects: [...(result.requestedEffects ?? []), ...(next.requestedEffects ?? [])] };
+  }
+  return result;
+}
+
 /** 🐢️ Writes every changed section (`value !== undefined`) from a `refresh-ui` response into `cache`; unchanged sections are left as-is since the cached value is still current. */
 function applyUiRefreshSectionsToCache(cache: UiRefreshCache, prefix: string, entries: readonly PluginUiRefreshSectionResponse[] | undefined): void {
   for (const entry of entries ?? []) {

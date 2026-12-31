@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { blake3 } from "@noble/hashes/blake3.js";
 import { deliverRetainedZipPlan } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🟦️.ts";
 import { beginCurrentByteFileReadV1 } from "@semio-tech/framework/browser-bundle/document-query";
-import { writeByteFile } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, writeByteFile } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 
 import { pickPortableCatalogV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎒️portable-catalog/🟦️.ts";
 
@@ -38,13 +38,15 @@ if (planPath === "--reference") {
 }
 const plan = await readFile(planPath, "utf8");
 const parts: Uint8Array[] = [];
+const queries: string[] = [], loads: string[] = [];
 await deliverRetainedZipPlan("proof.zip", "application/zip", plan, {
   signal: controller.signal,
   active: () => true,
   beginRead: revision => beginCurrentByteFileReadV1(async request => {
     assert.ok(request === "identity" || request === url);
+    queries.push(request);
     return JSON.stringify({ ...receipt, references: request === "identity" ? [] : [ref] });
-  }, async hash => blobs.get(hash), { signal: controller.signal, active: () => true }, revision),
+  }, async hash => { loads.push(hash); return blobs.get(hash); }, { signal: controller.signal, active: () => true }, revision),
   sinkFactory: async () => ({
     write: async chunk => { parts.push(chunk); },
     close: async () => { await writeFile(outputPath, Buffer.concat(parts)); },
@@ -70,5 +72,11 @@ if (mode === "--roundtrip") {
   assert.equal(kept, 1);
   assert.equal(picked.contents, expected);
   assert.deepEqual(picked.references, [url]);
-  console.log(JSON.stringify({ meshBytes: glb.length, archiveBytes: archive.size, tree: file.root }));
+  const windows = Math.ceil(glb.length / BYTE_CHUNK_BYTES);
+  assert.deepEqual(queries, ["identity", ...Array<string>(2 * windows).fill(url), "identity"]);
+  if (windows > 1 && windows <= BYTE_NODE_CHILDREN) {
+    assert.equal(loads.filter(hash => hash === file.root).length, 1);
+    assert.equal(loads.length, windows + 1);
+  }
+  console.log(JSON.stringify({ meshBytes: glb.length, archiveBytes: archive.size, tree: file.root, windows, blobLoads: loads.length, authorizationQueries: queries.length }));
 }

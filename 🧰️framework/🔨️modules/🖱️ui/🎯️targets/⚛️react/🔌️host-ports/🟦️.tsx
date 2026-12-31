@@ -1,7 +1,7 @@
 import { DecodedModelCache } from "./📦️model-cache/🟦️.ts";
 import { estimateModelBytes } from "./📦️model-cache/🧊️estimate/🟦️.ts";
 import { certifiedEdgeBounds } from "./🖋️drawing/🔭️view/🎞️fit/🟦️.ts";
-import { isIconInstancedMesh, isIconLine, isIconMesh } from "./🧊️scene-objects/🟦️.ts";
+import { iconGlbAttachmentFrame, isIconInstancedMesh, isIconLine, isIconMesh } from "./🧊️scene-objects/🟦️.ts";
 import { prepareCutModels, type PlacedCutModel, type RenderExactCut } from "./🔪️solid-cut/🧩️placed/🟦️.ts";
 import { createExactSolidWorkerPort } from "../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
 import { Slices } from "./🖋️drawing/⏱️slices/🟦️.ts";
@@ -84,7 +84,6 @@ export function configureHostPorts(overrides: HostPortOverrides): () => void {
   };
 }
 
-const GLB_MESH_FRAME_ROTATION_X = Math.PI / 2;
 const GLB_RETRY_DELAYS_MS = [200, 800] as const;
 const GLB_CACHE_MODELS = 64;
 const GLB_CACHE_BYTES = 128 * 1024 * 1024;
@@ -295,10 +294,7 @@ async function fetchGlbGroup(url: string, signal: AbortSignal): Promise<THREE.Gr
     signal.throwIfAborted();
     const root = new THREE.Group();
     root.userData[ICON_SOURCE_ROOT] = true;
-    const frame = new THREE.Group();
-    frame.rotation.x = GLB_MESH_FRAME_ROTATION_X;
-    frame.add(gltf.scene);
-    root.add(frame);
+    root.add(iconGlbAttachmentFrame(gltf.scene));
     markIconSources(gltf.parser, gltf.scene);
     const brep = assembly ? await readBrepAssembly(gltf, root, assembly, signal) : await readBrepModel(gltf, signal);
     if (brep) ICON_RENDER_BREP.set(root, brep);
@@ -901,7 +897,10 @@ export let iconRenderPort: IconRenderPort = {
       signal?.throwIfAborted();
       const shaped = applyIconRenderShape(result, request.shape, request.width, request.height);
       publish(total);
-      return shaped;
+      const diagnostics: NonNullable<IconRenderResult["diagnostics"]>[number][] = [];
+      if (models.some(model => model.cutAccuracy === "mesh")) diagnostics.push({ code: "source-mesh-approximation" });
+      if (models.some(model => model.nativeBoreFallback)) diagnostics.push({ code: "native-bore-fallback" });
+      return diagnostics.length ? { ...shaped, diagnostics } : shaped;
     } finally {
       for (const restore of restores.reverse()) restore();
     }

@@ -171,6 +171,10 @@ pub struct WorldSelectionState {
     pub drag_last_position: Option<[f32; 3]>,
 
     pub selected_ids: Vec<String>,
+    pub nudge_target_ids: Option<Vec<String>>,
+    pub nudge_selection_mode: Option<String>,
+    pub nudge_step: Option<f64>,
+    pub nudge_component_vertices: bool,
 
     pub granularity: String,
 
@@ -514,6 +518,10 @@ impl WorldSelectionState {
             #[cfg(any(test, feature = "testkit"))]
                         drag_last_position: None,
             selected_ids: Vec::new(),
+            nudge_target_ids: None,
+            nudge_selection_mode: None,
+            nudge_step: None,
+            nudge_component_vertices: false,
             granularity: "object".into(),
             component_ids: Vec::new(),
             component_selection_ids: None,

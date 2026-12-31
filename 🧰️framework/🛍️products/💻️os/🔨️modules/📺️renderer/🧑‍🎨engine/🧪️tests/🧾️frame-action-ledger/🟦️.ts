@@ -148,9 +148,12 @@ describe("frame action ledger", () => {
     expect(rendererSource, "no close ladder retires a user's commit as a retirement unit").not.toContain("deferred_actions.pop_front()");
   });
 
-  it("returns a superseded input witness before dropping the action-free candidate", () => {
+  it("returns a superseded input witness before queuing the candidate for retirement", () => {
     const superseded = frameJobSource.split("AppFrameTransactionStep::Superseded => {")[1] ?? "";
-    expect(superseded.indexOf("transaction.discard_presented_input_candidate(&self.runtime)")).toBeGreaterThanOrEqual(0);
-    expect(superseded.indexOf("transaction.discard_presented_input_candidate(&self.runtime)")).toBeLessThan(superseded.indexOf("self.phase = ActiveFramePhase::Terminal;"));
+    const branch = superseded.split("AppFrameTransactionStep::Fault =>")[0] ?? "";
+    const retire = branch.indexOf("self.retiring_phase = Some(std::mem::replace(&mut self.phase, ActiveFramePhase::Terminal))");
+    expect(retire).toBeGreaterThan(0);
+    expect(branch.slice(0, retire)).toMatch(/if !transaction\.discard_presented_input_candidate\(&self\.runtime\)\s*\{\s*return ActiveFrameStep::Pending;/u);
+    expect(frameJobSource).toMatch(/if let Some\(phase\)\s*=\s*self\.retiring_phase\.as_mut\(\)\s*\{\s*let step\s*=\s*match retire_active_phase\(phase,/u);
   });
 });

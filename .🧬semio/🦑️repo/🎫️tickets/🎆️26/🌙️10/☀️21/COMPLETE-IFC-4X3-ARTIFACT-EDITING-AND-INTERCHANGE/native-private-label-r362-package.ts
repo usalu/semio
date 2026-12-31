@@ -1,0 +1,23 @@
+/** 📦 Composes the held IFC2X3 label owner over the pinned R362 virtual source. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {resolve,dirname,relative} from "node:path";
+import {updates as r362} from "./ifc-standalone-r362-portable";
+import {standaloneReleaseCommand} from "./ifc-standalone-release-command";
+import {labelAppOverlayV1} from "./native-private-label-app-overlay";
+import {labelPanelOverlayV1} from "./native-private-label-panel-overlay";
+import {labelSessionOverlayV1} from "./native-private-label-session-overlay";
+import {labelWorkerOverlayV1} from "./native-private-label-worker";
+import {labelRetentionOverlayV1} from "./native-private-label-retention";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards"), prototype=resolve(root,"🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+const app=resolve(prototype,"app.ts"),panel=resolve(prototype,"earlier-property-panel.ts"),session=resolve(prototype,"edition.ts"),worker=resolve(prototype,"edition-worker.ts"),owner=resolve(root,"🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts");
+const sha=(s:string)=>createHash("sha256").update(s).digest("hex"),ordinary=readFileSync(app,"utf8"),base=r362.get(app)!;
+assert.equal(sha(base),"bf50fd306797d9119881c827527277983008794494e751e532fd3cb79d12eeb7");
+const marked=labelAppOverlayV1(ordinary),anchor='  canEditReportedQuantity:model?.source.edition==="IFC2X3",';
+assert.equal(ordinary.split(anchor).length,2); assert.equal(base.split(anchor).length,2);
+const index=ordinary.indexOf(anchor), extra=marked.slice(index,marked.length-ordinary.length+index);
+assert.equal(marked,ordinary.slice(0,index)+extra+ordinary.slice(index));
+export const updates=new Map([[app,base.replace(anchor,extra+anchor)],[panel,labelPanelOverlayV1(readFileSync(panel,"utf8"))],[session,labelSessionOverlayV1(readFileSync(session,"utf8"))],[worker,labelWorkerOverlayV1(readFileSync(worker,"utf8"))],[owner,labelRetentionOverlayV1(readFileSync(owner,"utf8"))]]);
+const plan=[...updates].map(([file,text])=>({file:relative(process.cwd(),file),before:sha(readFileSync(file,"utf8")),after:sha(text),bytes:Buffer.byteLength(text)}));
+if(import.meta.main)await standaloneReleaseCommand({app,html:resolve(prototype,"index.html"),build:resolve(prototype,"build.ts"),scope:"ifc-standalone-r362-held-label-candidate",updates,plan,planFile:"ifc-standalone-r999998-plan.json"});

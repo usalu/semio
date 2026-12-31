@@ -510,9 +510,13 @@ fn decode_opening(element: &Element, host: &RawSurface, surface_id: EntityId, as
         return;
     }
     let mut ring = ring_of(element, length);
-    if ring.len() < 3 || area(&ring) < 1e-6 {
+    let surface_area = area(&ring);
+    if ring.len() < 3 || !surface_area.is_finite() || surface_area < 1e-6 {
         context.notice("gbxml.opening.no-geometry", "Opening", &wanted, "skipped, it has no planar polygon with an area", "übersprungen, es hat kein ebenes Vieleck mit Fläche");
         return;
+    }
+    if kind == "SlidingDoor" {
+        context.notice("gbxml.opening.door-as-window", "Opening", &wanted, "imported as a window using the stated glazing; the door type is not preserved", "als Fenster mit der angegebenen Verglasung importiert; der Türtyp bleibt nicht erhalten");
     }
     let host_normal = newell(&host.ring);
     if dot(newell(&ring), host_normal) < 0.0 {
@@ -525,28 +529,11 @@ fn decode_opening(element: &Element, host: &RawSurface, surface_id: EntityId, as
         }
         _ => context.glazing(element, "Opening", &wanted),
     });
-    let magnitude = dot(host_normal, host_normal).sqrt();
-    let (side, up) = surface_basis([host_normal[0] / magnitude, host_normal[1] / magnitude, host_normal[2] / magnitude]);
-    let extent = |points: &[Point], axis: Point| points.iter().map(|point| dot(*point, axis)).fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), value| (low.min(value), high.max(value)));
+    let length = host_normal[0].hypot(host_normal[1]).hypot(host_normal[2]);
+    let (_, up) = surface_basis(host_normal.map(|component| component / length));
+    let origin = host.ring[0];
+    let extent = |points: &[Point], axis: Point| points.iter().map(|point| dot(shell::sub(*point, origin), axis)).fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), value| (low.min(value), high.max(value)));
     let (bottom, top) = extent(&ring, up);
-    let surface_area = area(&ring);
-    if ring.len() > 4 {
-        let (left, right) = extent(&ring, side);
-        let height = top - bottom;
-        let width = surface_area / height.max(1e-6);
-        let anchor = ring[0];
-        let at = |across: f64, along: f64| {
-            let (a, b) = (across - dot(anchor, side), along - dot(anchor, up));
-            [anchor[0] + side[0] * a + up[0] * b, anchor[1] + side[1] * a + up[1] * b, anchor[2] + side[2] * a + up[2] * b]
-        };
-        let middle = (left + right) / 2.0;
-        let mut rectangle = vec![at(middle - width / 2.0, bottom), at(middle + width / 2.0, bottom), at(middle + width / 2.0, top), at(middle - width / 2.0, top)];
-        if dot(newell(&rectangle), host_normal) < 0.0 {
-            rectangle.reverse();
-        }
-        context.notice("gbxml.opening.rectangle", "Opening", &wanted, format!("its {} corners are replaced by a rectangle of the same height and area", ring.len()), format!("seine {} Ecken werden durch ein Rechteck gleicher Höhe und Fläche ersetzt", ring.len()));
-        ring = rectangle;
-    }
     let (base, _) = extent(&host.ring, up);
     let id = EntityId(FENESTRATION_BASE + model.fenestrations.len() as u32);
     let name = context.names.unique("Opening", &wanted);

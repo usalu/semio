@@ -163,14 +163,31 @@ fn normalized(a: [f64; 3]) -> Option<[f64; 3]> {
 /// Delegating keeps ONE source of truth for where a window is: what the viewport draws and what the
 /// solar model shades can never drift apart.
 pub fn fenestration_polygon(host: &Surface, window: &Fenestration, index: usize, count: usize) -> Option<Vec<[f64; 3]>> {
-    let polygon = crate::precompute::fenestration_polygon_in_bay(host, window, index, count);
-    lift_off_host(&host.vertices_m, polygon)
+    scene_window_polygon(&host.vertices_m, window.into(), index, count)
 }
 
 /// 🪟️ The rendered polygon of `window` inside `model` — finds the host surface and the window's bay
 /// among its siblings the way the engine does.
 pub fn model_fenestration_polygon<'a>(model:&impl EnergySceneModel,window:impl Into<EnergySceneWindow<'a>>)->Option<Vec<[f64;3]>>{
- let window=window.into();let host=model.surfaces().find(|surface|surface.id==window.surface_id)?;let mut count=0;let mut index=0;for sibling in model.fenestrations().filter(|sibling|sibling.surface_id==window.surface_id){if sibling.id==window.id{index=count;}count+=1;}let polygon=crate::precompute::place_aperture(host.vertices_m,window.vertices_m,window.area_m2,window.height_m,window.sill_height_m,index,count.max(1));lift_off_host(host.vertices_m,polygon)
+    let window = window.into();
+    let host = model.surfaces().find(|surface| surface.id == window.surface_id)?;
+    let mut count = 0;
+    let mut index = 0;
+    for sibling in model.fenestrations().filter(|sibling| sibling.surface_id == window.surface_id) {
+        if sibling.id == window.id {
+            index = count;
+        }
+        count += 1;
+    }
+    scene_window_polygon(host.vertices_m, window, index, count)
+}
+
+fn scene_window_polygon(host: &[[f64; 3]], window: EnergySceneWindow<'_>, index: usize, count: usize) -> Option<Vec<[f64; 3]>> {
+    if host.len() < 3 {
+        return None;
+    }
+    let polygon = crate::precompute::place_aperture(host, window.vertices_m, window.area_m2, window.height_m, window.sill_height_m, index, count.max(1));
+    lift_off_host(host, polygon)
 }
 
 /// 🪟️ Pushes a coplanar polygon off its host plane along the host's outward normal. `None` for a
@@ -184,24 +201,31 @@ fn lift_off_host(host: &[[f64;3]], polygon: Vec<[f64; 3]>) -> Option<Vec<[f64; 3
     Some(polygon.into_iter().map(|corner| [corner[0] + lift[0], corner[1] + lift[1], corner[2] + lift[2]]).collect())
 }
 
-/// 🔺️ Fan-triangulate a planar polygon into the host's flat per-triangle-corner arrays, one flat
-/// normal for the whole face. Fewer than three vertices emits nothing.
+/// 🔺️ Emits an outline as flat triangle corners, preserving its winding and original 3D points.
 fn push_polygon(vertices: &[[f64; 3]], color: [f64; 3], positions: &mut Vec<f64>, normals: &mut Vec<f64>, colors: &mut Vec<f64>, indices: &mut Vec<u32>) {
     if vertices.len() < 3 {
         return;
     }
-    let normal = normalized(crate::geometry::polygon_normal(vertices)).unwrap_or([0.0, 0.0, 1.0]);
-    let [red, green, blue] = color;
-    let color = [red, green, blue, 1.0];
-    for corner in 1..vertices.len() - 1 {
-        let triangle = [vertices[0], vertices[corner], vertices[corner + 1]];
+    let Some(normal) = normalized(crate::geometry::polygon_normal(vertices)) else { return };
+    if !normal.iter().all(|value| value.is_finite()) {
+        return;
+    }
+    let color = [color[0], color[1], color[2], 1.0];
+    let mut emit = |triangle: [usize; 3]| {
         let base = (positions.len() / 3) as u32;
-        for point in triangle {
-            positions.extend_from_slice(&point);
+        for corner in triangle {
+            positions.extend_from_slice(&vertices[corner]);
             normals.extend_from_slice(&normal);
             colors.extend_from_slice(&color);
         }
         indices.extend_from_slice(&[base, base + 1, base + 2]);
+    };
+    if vertices.len() == 3 {
+        emit([0, 1, 2]);
+    } else if let Some(triangles) = crate::geometry::triangulate_surface_ring(vertices, normal) {
+        for triangle in triangles {
+            emit(triangle);
+        }
     }
 }
 
@@ -429,8 +453,10 @@ fn face_sees(points: &[[f64; 3]], face: [usize; 3], point: [f64; 3]) -> f64 {
 pub fn energy_model_scene_parts(model: &impl EnergySceneModel, style: &EnergySceneStyle<'_>) -> (String, String) {
     let mut meshes: Vec<Value> = Vec::new();
     let mut instances: Vec<Value> = Vec::new();
+    let mut hosts = HashMap::new();
 
     for surface in model.surfaces() {
+        hosts.entry(surface.id.0).or_insert(surface.vertices_m);
         let target_id = energy_scene_target_id(surface.id);
         let color = style.paint(surface.id, &target_id, surface_class_color(surface.class));
         let mesh_id = format!("{ENERGY_SCENE_SURFACE_MESH_PREFIX}{}", surface.id.0);
@@ -439,8 +465,17 @@ pub fn energy_model_scene_parts(model: &impl EnergySceneModel, style: &EnergySce
         instances.push(instance(&target_id, &mesh_id, &surface.name, ENERGY_SCENE_OBJECT_KIND_SURFACE, style.is_selected(&target_id), style.is_hovered(&target_id)));
     }
 
+    let mut counts = HashMap::new();
+    let mut ranks = HashMap::new();
     for window in model.fenestrations() {
-        let Some(polygon) = model_fenestration_polygon(model, window) else { continue };
+        let count = counts.entry(window.surface_id.0).or_insert(0);
+        ranks.insert((window.surface_id.0, window.id.0), *count);
+        *count += 1;
+    }
+    for window in model.fenestrations() {
+        let host_id = window.surface_id.0;
+        let Some(&host) = hosts.get(&host_id) else { continue };
+        let Some(polygon) = scene_window_polygon(host, window, ranks[&(host_id, window.id.0)], counts[&host_id]) else { continue };
         let target_id = energy_scene_target_id(window.id);
         let color = style.paint(window.id, &target_id, ENERGY_SCENE_FENESTRATION_COLOR);
         let mesh_id = format!("{ENERGY_SCENE_FENESTRATION_MESH_PREFIX}{}", window.id.0);

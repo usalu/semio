@@ -181,7 +181,11 @@ pub struct PsdLayerExtraExtentPlan<'a> {
 impl<'a> PsdLayerExtraExtentPlan<'a> {
     /// 🎟️ Starts from the exact layer; `section` is the synthetic divider kind when one is emitted.
     pub fn new(layer: &'a PsdLayer, version: PsdVersion, section: Option<u32>) -> Result<Self, PsdError> {
-        Ok(Self { layer, version, section, chars: layer.name.chars(), name_done: false, name_chars: 0, utf16_units: 0, block: 0, block_bytes: 0, extent: None, fault: None })
+        Ok(Self::named(layer, &layer.name, version, section))
+    }
+
+    fn named(layer: &'a PsdLayer, name: &'a str, version: PsdVersion, section: Option<u32>) -> Self {
+        Self { layer, version, section, chars: name.chars(), name_done: false, name_chars: 0, utf16_units: 0, block: 0, block_bytes: 0, extent: None, fault: None }
     }
 
     /// 🪜️ Examines at most `budget` name scalars, block headers or terminal steps.
@@ -428,17 +432,21 @@ impl Writer<'_> {
         Ok(())
     }
 
-    fn block(&mut self, block: &PsdBlock, align: usize) -> Result<(), PsdError> {
-        let (wide, framed) = block_framing(self.version, &block.key, block.data.len(), align)?;
-        self.out.extend_from_slice(&block.signature);
-        self.out.extend_from_slice(&block.key);
+    fn block_prefix(&mut self, signature: &[u8; 4], key: &[u8; 4], length: usize, align: usize) -> Result<usize, PsdError> {
+        let (wide, framed) = block_framing(self.version, key, length, align)?;
+        let end = self.out.len().checked_add(framed).ok_or_else(extent_limit)?;
+        self.out.extend_from_slice(signature);
+        self.out.extend_from_slice(key);
         let at = self.out.len();
         self.out.resize(at + if wide { 8 } else { 4 }, 0);
+        self.patch(at, wide, length)?;
+        Ok(end)
+    }
+
+    fn block(&mut self, block: &PsdBlock, align: usize) -> Result<(), PsdError> {
+        let end = self.block_prefix(&block.signature, &block.key, block.data.len(), align)?;
         self.out.extend_from_slice(&block.data);
-        self.patch(at, wide, block.data.len())?;
-        for _ in 0..framed - (if wide { 16 } else { 12 }) - block.data.len() {
-            self.out.push(0);
-        }
+        self.out.resize(end, 0);
         Ok(())
     }
 
@@ -813,6 +821,57 @@ fn raw_document_framing(resources: u64, layer_mask: u64, composite: u64) -> Resu
     Ok(PsdRawDocumentLayout { resources_offset, layer_mask_offset, composite_offset, total_bytes })
 }
 
+/// 🧱️ Framing for an RGB8 Raw document with empty resource and global mask sections.
+pub struct PsdRawRgbFrames {
+    prefix: [u8; 52],
+    prefix_len: usize,
+    before_composite: [u8; 9],
+    suffix_len: usize,
+    pub total_bytes: u64,
+}
+
+impl PsdRawRgbFrames {
+    /// 📐️ Frames the preplanned records, channel blobs and merged RGB(A) planes.
+    pub fn new(version: PsdVersion, width: u32, height: u32, alpha: bool, count: usize, record_bytes: u64, channel_bytes: u64) -> Result<Self, PsdError> {
+        let wide = version == PsdVersion::Psb;
+        let maximum = if wide { 300_000 } else { 30_000 };
+        if width == 0 || height == 0 || width > maximum || height > maximum || (count == 0 && (record_bytes != 0 || channel_bytes != 0)) {
+            return Err(PsdError::Malformed("Raw RGB document dimensions or layer extents"));
+        }
+        let info = raw_layer_info_framing(count, alpha, version, record_bytes, channel_bytes)?;
+        let layers = layer_mask_framing(version, info.framed_bytes, 0, 0, 0)?;
+        let planes = if alpha { 4_u16 } else { 3 };
+        let composite = u64::from(width) * u64::from(height) * u64::from(planes) + 2;
+        let document = raw_document_framing(4, layers.framed_bytes, composite)?;
+        let mut prefix = [0; 52];
+        prefix[..4].copy_from_slice(b"8BPS");
+        prefix[5] = if wide { 2 } else { 1 };
+        prefix[12..14].copy_from_slice(&planes.to_be_bytes());
+        prefix[14..18].copy_from_slice(&height.to_be_bytes());
+        prefix[18..22].copy_from_slice(&width.to_be_bytes());
+        prefix[23] = 8;
+        prefix[25] = PsdColorMode::Rgb.code() as u8;
+        let span = if wide { 8 } else { 4 };
+        let mut end = 34;
+        for length in [layers.padded_body_bytes, info.padded_body_bytes] {
+            prefix[end..end + span].copy_from_slice(&length.to_be_bytes()[8 - span..]);
+            end += span;
+        }
+        if let Some(signed_count) = info.signed_layer_count {
+            prefix[end..end + 2].copy_from_slice(&signed_count.to_be_bytes());
+            end += 2;
+        }
+        let suffix_len = (info.padded_body_bytes - info.body_bytes + layers.padded_body_bytes - layers.body_bytes) as usize + 6;
+        Ok(Self { prefix, prefix_len: end, before_composite: [0; 9], suffix_len, total_bytes: document.total_bytes })
+    }
+
+    /// 🧾️ Header bytes before the ordered physical layer records.
+    pub fn prefix(&self) -> &[u8] { &self.prefix[..self.prefix_len] }
+
+    /// 🪡️ Span after layer channel data, including the merged Raw compression marker.
+    pub fn before_composite(&self) -> &[u8] { &self.before_composite[..self.suffix_len] }
+}
+
 /// 🧮️ Combines exact section quotes for the same document without allocating or walking content.
 pub fn psd_raw_document_layout(document: &PsdDocument, resources: PsdResourcesExtent, layer_mask: PsdRawLayerMaskExtent, composite: PsdCompositeExtent) -> Result<PsdRawDocumentLayout, PsdError> {
     if resources.body_bytes % 2 != 0 || resources.body_bytes > u64::from(u32::MAX) || resources.body_bytes.checked_add(4) != Some(resources.framed_bytes) { return Err(PsdError::Malformed("the image resources extent")); }
@@ -857,20 +916,23 @@ fn flatten<'a>(layers: &'a [PsdLayer], depth: usize, out: &mut Vec<Flat<'a>>) ->
     Ok(())
 }
 
-fn layer_record(writer: &mut Writer<'_>, flat: &Flat<'_>, channels: &[(i16, usize)]) -> Result<Vec<usize>, PsdError> {
-    let layer = flat.layer.as_ref();
+fn layer_record(
+    writer: &mut Writer<'_>, layer: &PsdLayer, name: &str, section: Option<(u32, PsdBlend)>,
+    channels: impl ExactSizeIterator<Item = i16>,
+) -> Result<std::iter::StepBy<std::ops::Range<usize>>, PsdError> {
     let start = writer.out.len();
+    let count = u16::try_from(channels.len()).map_err(|_| extent_limit())?;
     for value in [layer.rect.top, layer.rect.left, layer.rect.bottom, layer.rect.right] {
         writer.out.extend_from_slice(&value.to_be_bytes());
     }
-    writer.u16(channels.len() as u16);
-    let wide = writer.version == PsdVersion::Psb;
-    let mut slots = Vec::new();
-    for (id, _) in channels {
+    writer.u16(count);
+    let span = if writer.version == PsdVersion::Psb { 8 } else { 4 };
+    let first_slot = writer.out.len() + 2;
+    for id in channels {
         writer.out.extend_from_slice(&id.to_be_bytes());
-        slots.push(writer.out.len());
-        writer.out.resize(writer.out.len() + if wide { 8 } else { 4 }, 0);
+        writer.out.resize(writer.out.len() + span, 0);
     }
+    let slots = (first_slot..first_slot + usize::from(count) * (span + 2)).step_by(span + 2);
     writer.out.extend_from_slice(b"8BIM");
     writer.out.extend_from_slice(&layer.blend.key());
     writer.out.extend_from_slice(&[layer.opacity, u8::from(layer.clipping), layer.flags, 0]);
@@ -891,31 +953,97 @@ fn layer_record(writer: &mut Writer<'_>, flat: &Flat<'_>, channels: &[(i16, usiz
         })?;
         writer.u32(layer.blending_ranges.len() as u32);
         writer.out.extend_from_slice(&layer.blending_ranges);
-        let legacy: Vec<u8> = layer.name.chars().take(255).map(|character| if character.is_ascii() { character as u8 } else { b'?' }).collect();
-        writer.out.push(legacy.len() as u8);
-        writer.out.extend_from_slice(&legacy);
-        writer.out.resize(writer.out.len() + padded_length(legacy.len() + 1, 4)? - legacy.len() - 1, 0);
-        let units: Vec<u16> = layer.name.encode_utf16().collect();
-        let mut unicode = (units.len() as u32).to_be_bytes().to_vec();
-        unicode.extend(units.iter().flat_map(|unit| unit.to_be_bytes()));
-        unicode.resize(padded_length(unicode.len(), 4)?, 0);
-        writer.block(&PsdBlock::new(b"luni", unicode), 2)?;
-        if let Some((kind, blend)) = flat.section {
-            let mut data = kind.to_be_bytes().to_vec();
+        let legacy = name.chars().take(255);
+        let legacy_len = legacy.clone().count();
+        writer.out.push(legacy_len as u8);
+        writer.out.extend(legacy.map(|character| if character.is_ascii() { character as u8 } else { b'?' }));
+        writer.out.resize(writer.out.len() + padded_length(legacy_len + 1, 4)? - legacy_len - 1, 0);
+        let units = name.encode_utf16();
+        let count = u32::try_from(units.clone().count()).map_err(|_| extent_limit())?;
+        let length = usize::try_from(count).ok().and_then(|n| n.checked_mul(2)).and_then(|n| n.checked_add(4)).ok_or_else(extent_limit)?;
+        let end = writer.block_prefix(b"8BIM", b"luni", padded_length(length, 4)?, 2)?;
+        writer.u32(count);
+        writer.out.extend(units.flat_map(u16::to_be_bytes));
+        writer.out.resize(end, 0);
+        if let Some((kind, blend)) = section {
+            let end = writer.block_prefix(b"8BIM", b"lsct", if kind == 3 { 4 } else { 12 }, 2)?;
+            writer.u32(kind);
             if kind != 3 {
-                data.extend_from_slice(b"8BIM");
-                data.extend_from_slice(&blend.key());
+                writer.out.extend_from_slice(b"8BIM");
+                writer.out.extend_from_slice(&blend.key());
             }
-            writer.block(&PsdBlock::new(b"lsct", data), 2)?;
+            writer.out.resize(end, 0);
         }
         for block in layer.blocks.iter().filter(|block| !matches!(&block.key, b"luni" | b"lsct" | b"lsdk")) {
             writer.block(block, 2)?;
         }
         Ok(())
     })?;
-    let expected = layer_record_extent(channels.len(), writer.version, (writer.out.len() - extra_start) as u64)?;
+    let expected = layer_record_extent(usize::from(count), writer.version, (writer.out.len() - extra_start) as u64)?;
     if (writer.out.len() - start) as u64 != expected { return Err(PsdError::Malformed("a layer record extent")); }
     Ok(slots)
+}
+
+/// 🌳️ One record's optional folder marker in the physical Photoshop layer stream.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PsdRawLayerSection {
+    Folder { open: bool, blend: PsdBlend },
+    Divider,
+}
+
+/// 📄️ Emits one bounded layer record with exact channel sizes and no pixel payload reads.
+pub fn psd_raw_layer_record_into(
+    layer: &PsdLayer, version: PsdVersion, depth: u16, section: Option<PsdRawLayerSection>,
+    channels: &[PsdRawLayerChannelExtent], output: &mut Vec<u8>, maximum_record_bytes: usize,
+) -> Result<usize, PsdError> {
+    psd_raw_layer_record_into_named(layer, &layer.name, version, depth, section, channels, output, maximum_record_bytes)
+}
+
+/// 📇️ Emits a layer record with a borrowed name and caller-reserved output.
+pub fn psd_raw_layer_record_into_named(
+    layer: &PsdLayer, name: &str, version: PsdVersion, depth: u16, section: Option<PsdRawLayerSection>,
+    channels: &[PsdRawLayerChannelExtent], output: &mut Vec<u8>, maximum_record_bytes: usize,
+) -> Result<usize, PsdError> {
+    const MAX_METADATA_BYTES: usize = 65_536;
+    const MAX_CHANNELS: usize = 64;
+    if !matches!(depth, 8 | 16) { return Err(PsdError::UnsupportedDepth(depth)); }
+    let limit = maximum_record_bytes.min(MAX_METADATA_BYTES).min(output.capacity());
+    if channels.len() > MAX_CHANNELS || layer.blocks.len() > 64 || name.len() > 4096 || layer.group.is_some() {
+        return Err(PsdError::Malformed("a Raw layer record outside its metadata bounds"));
+    }
+    let marker = section.map(|section| match section {
+        PsdRawLayerSection::Folder { open, blend } => (if open { 1 } else { 2 }, blend),
+        PsdRawLayerSection::Divider => (3, PsdBlend::Normal),
+    });
+    let mut extra = PsdLayerExtraExtentPlan::named(layer, name, version, marker.map(|(kind, _)| kind));
+    extra.advance(MAX_METADATA_BYTES)?;
+    let extra = extra.extent().ok_or_else(extent_limit)?;
+    let extent = layer_record_extent(channels.len(), version, extra.framed_bytes)?;
+    if extent > limit as u64 {
+        return Err(PsdError::Limit { what: "Raw layer record bytes", requested: extent, limit: limit as u64 });
+    }
+    for (index, channel) in channels.iter().enumerate() {
+        let data = channel.channel_bytes.checked_sub(2).and_then(|bytes| usize::try_from(bytes).ok())
+            .ok_or(PsdError::Malformed("a Raw layer channel length"))?;
+        let expected = psd_raw_layer_channel_extent(layer, channel.channel_id, data, depth, version)?;
+        if *channel != expected || channels[..index].iter().any(|entry| entry.channel_id == channel.channel_id) {
+            return Err(PsdError::Malformed("a Raw layer channel declaration"));
+        }
+    }
+    let mut keep_going = |_| true;
+    output.clear();
+    let mut writer = Writer { out: std::mem::take(output), version, sample: usize::from(depth / 8), completed: 0, total: 0, keep_going: &mut keep_going };
+    let encoded = (|| {
+        for (slot, channel) in layer_record(&mut writer, layer, name, marker, channels.iter().map(|channel| channel.channel_id))?.zip(channels) {
+            let length = usize::try_from(channel.channel_bytes).map_err(|_| extent_limit())?;
+            writer.patch(slot, version == PsdVersion::Psb, length)?;
+        }
+        if writer.out.len() as u64 != extent { return Err(PsdError::Malformed("a Raw layer record extent")); }
+        Ok(writer.out.len())
+    })();
+    *output = writer.out;
+    if encoded.is_err() { output.clear(); }
+    encoded
 }
 
 fn layer_info(writer: &mut Writer<'_>, flat: &[Flat<'_>], merged_alpha: bool, compression: PsdCompression) -> Result<(), PsdError> {
@@ -925,8 +1053,8 @@ fn layer_info(writer: &mut Writer<'_>, flat: &[Flat<'_>], merged_alpha: bool, co
     let records_start = writer.out.len();
     let mut slots = Vec::new();
     for entry in flat {
-        let channels: Vec<(i16, usize)> = entry.layer.planes.iter().map(|plane| (plane.id, plane.data.len())).collect();
-        slots.push(layer_record(writer, entry, &channels)?);
+        let channels = entry.layer.planes.iter().map(|plane| plane.id);
+        slots.push(layer_record(writer, &entry.layer, &entry.layer.name, entry.section, channels)?);
     }
     let record_bytes = (writer.out.len() - records_start) as u64;
     let channels_start = writer.out.len();

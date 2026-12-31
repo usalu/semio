@@ -82,7 +82,7 @@ impl<'ctx> SessionCtx<'ctx> {
                 state.session.set_window_utility(self.windows.active_utility_for_window(window_id));
             }
         }
-        self.dock.sync_world3d_declared_actions(&mut self.surfaces, &self.docs);
+        self.dock.sync_world3d_declared_actions(&mut self.surfaces, &self.docs, &self.plugins);
     }
 
     /// 🪟️ Retires a closed World3d window at the layout-to-input sync boundary, once its capture-lost cancel was driven
@@ -561,7 +561,7 @@ impl<'ctx> SessionCtx<'ctx> {
     /// 🛠️ Projects the focused app's armed tool onto the dock just before chrome is published.
     pub fn sync_focused_tool_dock(&mut self) {
         let focused = self.windows.active_window_id.as_deref();
-        let Some(session) = self.docs.input_session(focused, self.plugins) else {
+        let Some(session) = self.dock.input_session(self.docs, focused, self.plugins) else {
             if self.dock.tool_dock_focus.take().is_some() { self.sync_dock_tabs(); }
             return;
         };
@@ -654,7 +654,7 @@ impl<'ctx> SessionCtx<'ctx> {
         self.dock.dock_override = load_dock_skeleton_from_store(app_id.as_deref());
         self.sync_dock_tabs();
         if let Some(state) = load_dock_ui_from_store(app_id.as_deref()) {
-            self.docs.revoke_native_window_scopes();
+            self.docs.revoke_primary_native_window_scopes();
             self.dock.apply_dock_ui(&state);
             self.sync_dock_tabs();
             self.restore_initial_tool_tab(&state);
@@ -672,7 +672,7 @@ impl<'ctx> SessionCtx<'ctx> {
             self.dock.dock_tabs.node_at(anchor, path)?.id.strip_prefix(FRAMEWORK_TOOL_PANEL_TAB_PREFIX)
         });
         let Some(tool) = tool else { return; };
-        let Some(owner) = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins)
+        let Some(owner) = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), self.plugins)
             .filter(|session| self.docs.is_primary_session(session) && session.view_state.active_tool_id.is_none()) else { return; };
         let (plugin, app, instance) = (owner.plugin_id.clone(), owner.app.id.clone(), owner.instance_id);
         if let Some(scope) = self.docs.write_active_tool(|session| session.plugin_id == plugin && session.app.id == app && session.instance_id == instance, Some(tool)) {

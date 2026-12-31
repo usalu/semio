@@ -163,7 +163,7 @@ describe("buildCommandCategoryTree / buildCommandCategoryTabs (command palette a
     const tree = buildCommandCategoryTree([singletonArgCommand], null, {}, vi.fn(), vi.fn(), vi.fn(), vi.fn());
     expect(tree.sections).toHaveLength(1);
     expect(tree.sections[0]!.id).toBe("command.category.general.form");
-    expect(tree.sections[0]!.items?.map((item) => item.id)).toEqual(["command.os.os.setDriver.arg.driver"]);
+    expect(tree.sections[0]!.items?.map((item) => item.id)).toEqual(["command.os.os.setDriver.form.issues", "command.os.os.setDriver.arg.driver"]);
     expect(tree.sections[0]!.actions?.map((action) => action.id)).toEqual(["command-os.os.setDriver-execute", "command-os.os.setDriver-reset"]);
   });
 

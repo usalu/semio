@@ -1,0 +1,7 @@
+# Archive transfer custody and cancellation
+
+The focused archive tests exposed live contract regressions: pre-cancelled loads accessed input, oversize roots were copied before basic ingress admission, archive members were not retained independently before asynchronous transport, cancellation did not wake polling, reads could cache an aborted reply, and externally admitted operations had no explicit unsettled-custody result. The host now validates and snapshots the owned archive before sending, skips input on pre-cancel, wakes the polling pause once for cancellation, and checks cancellation before committing a read to cache. Externally admitted operations preserve the exact u64 and underlying cause when retirement is uncertain, and clear the cache only after a ready acknowledgement. Transfer timing is recorded for the host corpus.
+
+A regression test delays encoding until after mutation of the caller's member bytes and references, proving the retained archive remains unchanged. Existing schema-backed operation fixtures, protobuf/SQLite comparisons, cancellation vectors and the shared host corpus cover the remaining paths.
+
+Validation: the focused Bun run across the OS shared host corpus, archive-copy tests, archive-transfer tests and inspection tests passed 29 tests with 555 assertions. The selected four TypeScript source and fixture roots passed with zero errors. Before repair the archive-copy/transfer run had 11 failures and one module-load error, and the host corpus had one missing timing failure. No native full build was run.

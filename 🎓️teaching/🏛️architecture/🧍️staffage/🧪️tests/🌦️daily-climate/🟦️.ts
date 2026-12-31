@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { geoDistance } from "d3-geo";
 import SunCalc from "suncalc";
+import Ajv from "ajv";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Station } from "../../🧬️schema/🌍️climate/🟦️.ts";
 import { MONTH_DAYS, NORMAL_WEATHER, clearBeamWM2, clearSkyWM2, climateAt, dailyClimate, dayLengthHours, distanceKm, environmentOf, noonAltitudeDeg } from "../../🔨️modules/🌍️climate/🟦️.ts";
@@ -121,6 +122,26 @@ export default defineTestAdapter({
         assert.equal(environment.windMS, 0);
         assert.ok(environment.groundTempC! > environment.airTempC);
         return { projection: { selected: [selected[14]!.cloud, selected[14]!.windMS, selected[14]!.snowM], adjacent: [selected[15]!.cloud, selected[15]!.windMS, selected[15]!.snowM].map((value) => round(value, 6)) } };
+      },
+    },
+    "station-catalog": {
+      subject: () => {
+        const catalog = read("../../🗂️catalog/🌍️climate/🔣️.json") as { stations: (Station & { reference: string })[]; references: { id: string }[] };
+        const validate = new Ajv({ strict: false }).addSchema(read("../../🧬️schema/🔣️.json")).compile(read("../../🧬️schema/🌍️climate/🔣️.json"));
+        const listed = new Set(catalog.references.map((entry) => entry.id));
+        const [first, ...others] = catalog.stations;
+        return {
+          projection: {
+            verdicts: [validate(catalog), validate({ ...catalog, stations: [{ ...first, extra: 1 }, ...others] })],
+            unresolved: catalog.stations.filter((entry) => !listed.has(entry.reference)).map((entry) => entry.id),
+            unordered: catalog.stations.filter((entry) => entry.normals.minC.some((min, month) => min > entry.normals.maxC[month]!)).map((entry) => entry.id),
+            years: catalog.stations.map((entry) => {
+              const days = dailyClimate(entry.normals);
+              const mean = (key: "minC" | "maxC"): number => days.reduce((sum, day) => sum + day[key], 0) / days.length;
+              return [entry.id, round(days.reduce((sum, day) => sum + day.rainMm, 0), 1), round(mean("minC"), 3), round(mean("maxC"), 3)];
+            }),
+          },
+        };
       },
     },
     "shelter-and-snow": {

@@ -2,6 +2,8 @@
 //!
 //! 🧭️ Native only. Depends on `os-store-sync` and the engine; nothing below depends on it: `ArtifactHost::open` owns the native actor spawn here and the shared registry lives in `ArtifactHostCore`.
 
+#[cfg(not(target_arch = "wasm32"))] #[path = "📥️catalog-root.rs"] pub mod catalog_root;
+
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🎭️actor/🦀️.rs"]
 pub mod native_actor;

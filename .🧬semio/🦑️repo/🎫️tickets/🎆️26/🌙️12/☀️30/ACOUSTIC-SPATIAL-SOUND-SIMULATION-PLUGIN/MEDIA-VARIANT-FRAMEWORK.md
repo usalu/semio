@@ -1,0 +1,5 @@
+# Framework media variant handoff
+
+Media resource variant is a bounded u32. Zero preserves ordinary media; nonzero is app-defined and interpreted against the retained document snapshot. The value is propagated from native media slots through the submit wire command, retained in media preparation, checked on retries, and captured on ArtifactMediaExportJobRequest. The native slot identity includes variant in both collector paths, so selection changes invalidate playback. Save, batch, and gateway exports use zero.
+
+The shared identity fixture exercises both zero and 65538; SHA-256 expectations were independently computed with Node crypto. The Rust slot test and TypeScript schema/oracle test were started through repo test-file; host capacity delayed both. Both were cancelled without a result after the Rust run stalled in managed-tool setup and the TypeScript run waited over 139 seconds for capacity. The Rust snapshot also predated the final serde slot identity edit. Rerun both against final source.

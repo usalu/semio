@@ -1,0 +1,61 @@
+# Stages that no landing takes while the DANGER line on the shared page stands (coordinating session, 31 December, 16:35): they would make a native repo buildable from live. One name a line.
+cache-disk-is-declared
+mcp-cache-disk
+replica-command-rows
+# A line `file: <end of a path>` holds every stage that changes, adds or deletes such a file, whatever its name.
+file: 🔌️mcp/🖼️assets/🏗️build-surface.json
+a-stored-walk-is-not-walked-again
+a-stored-walk-is-not-walked-again-stage # loses 6 files and 32 resources on the real tree (STOP by lean-builds, 31 December, 17:3x; coordinating session)
+# The coming sync program: on live beside a sealed copy every Mac would take it at once (change-sets, 31 December, 17:52).
+next-binary-counter
+next-binary-final
+next-binary-held-imports
+next-binary-live-base
+next-binary-old
+next-binary-old-mcp
+next-binary-order
+next-binary-pack
+next-binary-repair
+next-binary-rounds
+next-binary-seal
+next-binary-speed
+next-binary-speed-and-keys
+next-binary-stale-base
+next-binary-tests
+next-binary-trace
+# Replaced by a-stored-import-list-is-believed-when-it-was-checked (lean-builds, 31 December, 19:10).
+a-stamp-belongs-to-the-text-it-was-read-from
+# Replaced by land-command-test-keeps-to-itself (change-sets, 31 December, 19:06).
+gate-mended-landing-5-land-command
+a-stored-walk-on-true-stamps
+# Waits for lean-builds' proof on a copy of the hub's real store (three new processes, live's result, no peak above live); then these two lines go.
+a-stored-import-list-is-believed-when-it-was-checked
+a-checked-walk-is-not-walked-again
+# Only the tests on live's text, the counter-proof; never lands.
+a-taking-over-says-it-got-no-memory-red
+# Faults put in on purpose, for the comparison of would-promote.
+would-promote-refused-name-CHECK-ONLY
+would-promote-refused-file-CHECK-ONLY
+a-serving-verdict-tells-no-labels-red
+# Withdrawn by change-sets, 20:07: all 7 files have newer texts of g1-m16 and g1-m21 on live since 17:09 to 17:38.
+solid-cut-whole
+# Prepared, 20:10: land only together and only on the word of fast-landings with the minute.
+block-and-gate-in-one
+step-1-last
+# The first pair is void (bases before 20:08); the pair -2 lands only together, on the word of fast-landings with the minute.
+block-and-gate-in-one-2
+step-1-last-2
+# 20:20: the pair -3 replaces -2 (providers and tables also last).
+block-and-gate-in-one-3
+step-1-last-3
+# Steps of live-is-whole's mend, 21:27: each by the word with the minute.
+cargo-membership-knows-what-the-fleet-removed
+# The list tool's mend in four steps, tomorrow behind the gate (21:38).
+cargo-membership-step-1
+cargo-membership-step-2
+cargo-membership-step-3
+cargo-membership-step-4
+strict-lock-sample-CHECK-ONLY
+strict-lock-sample-with-own-store-CHECK-ONLY
+# Tomorrow after the readiness stages, papers missing (22:23).
+runtime-entries-name-their-store

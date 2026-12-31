@@ -62,6 +62,14 @@
           "collection": "fenestrations",
           "field": "glazing_construction_id",
           "storage": "shared-optional"
+        },
+        {
+          "kind": "references",
+          "row": "StateDoor",
+          "branch": "geometry",
+          "collection": "doors",
+          "field": "construction_id",
+          "storage": "direct"
         }
       ]
     },

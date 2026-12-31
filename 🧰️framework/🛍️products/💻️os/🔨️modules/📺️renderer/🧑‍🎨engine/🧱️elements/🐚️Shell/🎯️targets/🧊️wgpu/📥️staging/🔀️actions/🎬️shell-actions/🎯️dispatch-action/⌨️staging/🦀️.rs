@@ -45,7 +45,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut choice, target);
             self.reset_idle_search_after_command(window)?;
             self.windows.active_window_id = Some(target.to_string());
-            self.dock.dock.sync_active_window(target);
+            self.dock.sync_window_focus(target);
             return self.dispatch_action_for_owner(choice, Some(identity)).await;
         }
         let staged = semio_framework::resolve_window_actions(&owner.app, kind).into_iter()
@@ -81,7 +81,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()) {
             if !key.starts_with("os:") {
                 if let Some(window) = search {
-                    if !self.commands.parked_command_drafts.projects(self.docs.input_session(Some(window), self.plugins)) { return Ok(()); }
+                    if !self.commands.parked_command_drafts.projects(self.dock.input_session(self.docs, Some(window), self.plugins)) { return Ok(()); }
                 } else {
                     let generation = action.args.as_ref().and_then(|args| args.get("draftGeneration")).and_then(DslValue::as_str);
                     if !self.commands.parked_command_drafts.admits(key, generation) { return Ok(()); }
@@ -126,7 +126,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     _ => {
                         let invocation = semio_framework::manifest::CommandInvocation { address: entry.address, arguments: Default::default() };
                         if let Some(window_id) = search {
-                            let owner = self.docs.input_session(Some(window_id), self.plugins).cloned().ok_or("command has no mounted app owner")?;
+                            let owner = self.dock.input_session(self.docs, Some(window_id), self.plugins).cloned().ok_or("command has no mounted app owner")?;
                             let view = self.as_session().live_view_state(&owner).for_window_instance(window_id).map(LiveViewState).ok_or("command.window-owner")?;
                             self.dispatch_session_command_with_view(invocation, owner, Some(view)).await?;
                         } else {

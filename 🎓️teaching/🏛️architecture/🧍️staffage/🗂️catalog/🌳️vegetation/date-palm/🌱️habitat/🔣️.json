@@ -33,8 +33,8 @@
         "de": "Tiefer Sandboden mit Grundwasseranschluss oder Bewässerung; salzverträglich."
       },
       "ph": [
-        7.0,
-        9.0
+        6.0,
+        8.5
       ],
       "elevationM": [
         -400,
@@ -253,7 +253,19 @@
           {
             "kind": "after",
             "since": "fruit-ripe",
-            "days": 50
+            "days": 30
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 150
           }
         ]
       },
@@ -382,24 +394,32 @@
         "from": 274,
         "to": 320,
         "reference": "zaid-2002"
+      },
+      {
+        "station": "niamey",
+        "stage": "fruit-ripe",
+        "from": 91,
+        "to": 213,
+        "reference": "niger-zango-2016"
+      },
+      {
+        "station": "khartoum",
+        "stage": "fruit-ripe",
+        "from": 121,
+        "to": 273,
+        "reference": "sudan-obied"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
-      "regions.sahara-oases",
-      "regions.arabia-mesopotamia",
-      "regions.american-deserts",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -429,6 +449,31 @@
         "id": "wp-palmeraie",
         "citation": "Wikipedia, Palmeraie (Marrakesh)",
         "url": "https://en.wikipedia.org/wiki/Palmeraie_(Marrakesh)"
+      },
+      {
+        "id": "fao-ecocrop-1673",
+        "citation": "FAO Ecocrop data sheet: Phoenix dactylifera. Read: soil pH (absolute range).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1673"
+      },
+      {
+        "id": "fao-zaid-planting",
+        "citation": "Zaid & Arias-Jiménez (eds.), Date palm cultivation, FAO Plant Production and Protection Paper 156, plantation establishment. Read: spacing 9 × 9 m to 10 × 10 m.",
+        "url": "https://www.fao.org/4/Y4360E/y4360e0a.htm"
+      },
+      {
+        "id": "wp-date-range",
+        "citation": "Wikipedia, Date palm. Read: cultivation across northern Africa, the Middle East, South Asia and the south-western USA and Mexico.",
+        "url": "https://en.wikipedia.org/wiki/Date_palm"
+      },
+      {
+        "id": "niger-zango-2016",
+        "citation": "Zango et al., Local practices and knowledge associated with date palm cultivation in southeastern Niger. Read: two fruit seasons a year, the usual one from January or February to June or July with nearly all bearing palms, the other from September to March with under 20 %.",
+        "url": "https://www.scirp.org/journal/paperinformation?paperid=70580"
+      },
+      {
+        "id": "sudan-obied",
+        "citation": "Obied, Production and protection of date palms in Sudan. Read: hot dry summer May to September for the date crop; no second season mentioned.",
+        "url": "https://www.pubhort.org/datepalm/datepalm1/datepalm1_40.pdf"
       }
     ]
   }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join,resolve } from "node:path";
 
-const pin="d7aad7a3f815762d8358099a01032a41717e3952381b5330caa2cba0206c2b40";
+const pin="be31cdf3bb47aa4b63f650963ef5c4992b42855cb91a5e93bbbc0abec069d91a";
 const target=resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx");
 const contents=await readFile(join(import.meta.dirname,"🗑️generated","sheet-objects",pin),"utf8");
 assert.equal(Bun.SHA256.hash(contents,"hex"),pin,"Expected the exact mixed-outline postimage");

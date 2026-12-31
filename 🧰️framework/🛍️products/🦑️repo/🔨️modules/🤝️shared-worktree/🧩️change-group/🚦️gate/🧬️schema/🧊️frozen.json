@@ -1,0 +1,16 @@
+[
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs",
+  "pattern": "pub const CHANNEL_VERSION: u32 = (\\d+);",
+  "value": "29",
+  "reason": {
+   "en": "70 of 84 plug-in descriptors are made for a fixed channel; it stays until play is released",
+   "de": "70 von 84 Plug-in-Deskriptoren sind für einen festen Kanal gebaut; er bleibt, bis Play veröffentlicht ist"
+  },
+  "lifts": {
+   "en": "the coordinating session",
+   "de": "die koordinierende Sitzung"
+  }
+ }
+]
+

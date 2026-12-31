@@ -1,0 +1,62 @@
+{
+ "comment": "EN: Bytes a worker keeps and the free bytes of its disks (null: not measured). DE: Bytes, die ein Worker behält, und die freien Bytes seiner Platten (null: nicht gemessen).",
+ "cases": [
+  {
+   "id": "a roomy machine",
+   "cacheBytes": 2147483648,
+   "freeBytes": [
+    126701535232,
+    126701535232
+   ]
+  },
+  {
+   "id": "29 GiB free",
+   "cacheBytes": 1073741824,
+   "freeBytes": [
+    31138512896,
+    31138512896
+   ]
+  },
+  {
+   "id": "17 GiB free keeps the minimum",
+   "cacheBytes": 3221225472,
+   "freeBytes": [
+    18253611008,
+    18253611008
+   ]
+  },
+  {
+   "id": "the fuller disk counts",
+   "cacheBytes": 0,
+   "freeBytes": [
+    214748364800,
+    32212254720
+   ]
+  },
+  {
+   "id": "one disk is not measured",
+   "cacheBytes": 0,
+   "freeBytes": [
+    null,
+    42949672960
+   ]
+  },
+  {
+   "id": "no disk is measured",
+   "cacheBytes": 0,
+   "freeBytes": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "nothing free",
+   "cacheBytes": 0,
+   "freeBytes": [
+    0,
+    0
+   ]
+  }
+ ]
+}
+

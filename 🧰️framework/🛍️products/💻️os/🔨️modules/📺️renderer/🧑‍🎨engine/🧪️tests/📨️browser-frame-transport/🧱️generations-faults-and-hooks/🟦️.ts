@@ -50,10 +50,10 @@ describe("browser frame worker transport", () => {
     subject.flush(1);
     subject.enqueueLossless({ kind: "text", text: "b" });
     worker.reply({ kind: "batch-accepted", lifecycle: 1, inputSequence: 1, generation: 1 });
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 1, generation: 1, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+    worker.replyFrame(1, 1);
     expect(directives).toEqual([]);
     expect(subject.flush(2)).toBe(true);
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 2, generation: 2, cursor: "text", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+    worker.replyFrame(2, 2, { cursor: "text" });
     expect(directives).toEqual([2]);
   });
 
@@ -63,7 +63,7 @@ describe("browser frame worker transport", () => {
     const subject = transport(worker, { directives });
     worker.reply({ kind: "booted", lifecycle: 1 });
     subject.close();
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 1, generation: 0, cursor: "pointer", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+    worker.replyFrame(1, 0, { cursor: "pointer" });
     expect(subject.status).toBe("closed");
     expect(worker.terminated).toBe(false);
     worker.reply({ kind: "closed", lifecycle: 1 });
@@ -76,7 +76,7 @@ describe("browser frame worker transport", () => {
     const subject = transport(worker);
     worker.reply({ kind: "booted", lifecycle: 1 });
     subject.flush(1);
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 1, generation: 1, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+    worker.replyFrame(1, 1);
     expect(subject.status).toBe("faulted");
     expect(subject.fault?.code).toBe("protocol-violation");
   });
@@ -100,11 +100,11 @@ describe("browser frame worker transport", () => {
     const subject = transport(worker, { directives });
     worker.reply({ kind: "booted", lifecycle: 1 });
     subject.flush(1);
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 1, generation: 0, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 40, workerExecutingMs: 9, workerStepVerdict: "sustained-overrun", quarantined: true, faultCode: "worker-step-overrun", faultDetail: "frame step executed 9.000 ms for 4 consecutive steps" });
+    worker.replyFrame(1, 0, { workerDurationMs: 40, workerExecutingMs: 9, workerStepVerdict: "sustained-overrun", quarantined: true, faultCode: "worker-step-overrun", faultDetail: "frame step executed 9.000 ms for 4 consecutive steps" });
     expect(subject.status).toBe("quarantined");
     expect(worker.terminated).toBe(false);
     expect(directives).toEqual([]);
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 2, generation: 0, cursor: "pointer", fullscreen: true, requestFrame: true, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+    worker.replyFrame(2, 0, { cursor: "pointer", fullscreen: true, requestFrame: true });
     expect(directives).toEqual([]);
   });
 

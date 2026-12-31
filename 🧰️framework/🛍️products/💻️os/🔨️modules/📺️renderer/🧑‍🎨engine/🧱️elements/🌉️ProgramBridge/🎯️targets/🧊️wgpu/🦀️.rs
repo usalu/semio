@@ -56,11 +56,9 @@ pub use native_handle_doors::{
     ProgramTransactionCommitted, ProgramTransactionPrepared, ProgramTransactionRequest,
 };
 #[cfg(not(target_arch = "wasm32"))]
-#[path = "🎞️original-media/🦀️.rs"]
-mod native_original_media;
-#[cfg(not(target_arch = "wasm32"))]
-#[path = "🎞️original-media/📂️natural-source.rs"]
-mod native_natural_source;
+use semio_renderer_wgpu_media_transfer::{
+    natural_source as native_natural_source, original_media as native_original_media,
+};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_original_media::NativeOriginalMediaRequest;
 
@@ -70,6 +68,8 @@ pub use landed::{LandedReceipt, LandedReceiptBatch};
 
 #[path = "🌉️program-bridge-entry/🦀️.rs"]
 mod program_bridge_entry;
+#[cfg(target_arch = "wasm32")]
+pub use program_bridge_entry::{BrowserNaturalControl, BrowserNaturalRange};
 #[cfg(not(target_arch = "wasm32"))]
 pub use program_bridge_entry::{NativeOperationWitness, NativePickerOwner};
 pub use program_bridge_entry::{
@@ -84,13 +84,11 @@ mod gateway_reads;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🎫️transaction.rs"]
 pub mod gateway_transaction;
-#[path = "🗂️transaction-registry.rs"]
-pub mod transaction_registry;
+pub use semio_renderer_wgpu_program_exchange::transaction_registry;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📥️transaction-owner.rs"]
 pub mod transaction_owner;
-#[path = "📄️projection-pages.rs"]
-pub mod projection_pages;
+pub use semio_renderer_wgpu_program_exchange::projection_pages;
 pub use semio_renderer_wgpu_program_exchange::ProgramEphemeralSnapshot;
 #[cfg(any(test,feature="testkit"))]
 pub use program_bridge_entry::ProgramFixtureDocument;
@@ -154,22 +152,6 @@ pub use document_render_plugin_install_and_native_loading::{
 pub use document_render_plugin_install_and_native_loading::{
     load_leased_native_program, load_resolved_program, load_wasm_plugins,
 };
-
-#[cfg(test)]
-#[path = "../../🧪️tests/📡️wgpu-document-backbone-effect/🦀️.rs"]
-mod document_backbone_effect_tests;
-
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "../../🧪️tests/📦️frame/🦀️.rs"]
-mod frame_tests;
-
-#[cfg(test)]
-#[path = "../../🧪️tests/📏️wgpu-window-measures-section/🦀️.rs"]
-pub mod window_measures_section_tests;
-
-#[cfg(test)]
-#[path = "../../🧪️tests/🎬️wgpu-window-engagements-section/🦀️.rs"]
-pub mod window_engagements_section_tests;
 
 //#region 🏠️🧳️PluginHostConfig
 // 🐛️ `generated_plugin_hosts` is declared at the crate root (below, outside this inline `program_bridge`

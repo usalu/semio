@@ -238,6 +238,7 @@ export class BrowserActorActionMailboxV1 {
       const media = result.originalMediaReceipt;
       if (payload.kind === "original-media") {
         if (media === undefined || media.operationId !== payload.issued.loan.operationId || media.phase !== payload.frame.phase || (payload.frame.phase === "page" ? media.pageIndex !== payload.frame.index : media.pageIndex !== undefined)) return false;
+        if (media.preview !== undefined && (payload.frame.phase !== "complete" || payload.frame.preview !== true)) return false;
       } else if (media !== undefined) return false;
       if ((payload.kind === "natural-source") !== (result.naturalSourceReceipt !== undefined)) return false;
     }

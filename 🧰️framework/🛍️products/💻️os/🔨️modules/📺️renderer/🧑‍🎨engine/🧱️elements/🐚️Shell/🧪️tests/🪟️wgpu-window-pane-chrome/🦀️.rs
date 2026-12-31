@@ -132,7 +132,7 @@ fn tool_activation_generation_belongs_to_the_app_instance() {
         if step["kind"] == "assign" {
             shell.docs.write_active_tool(|session| session.instance_id == target.instance_id, (!tool.is_empty()).then_some(tool));
         } else {
-            shell.windows.active_window_id = Some(if target.instance_id == primary.instance_id { "pane-top" } else { "spawned" }.into());
+            shell.windows.active_window_id = Some(if target.instance_id == primary.instance_id { "pane-top" } else { "pane-detached" }.into());
             let mut action = shell.docs.tool_press(target, tool);
             action.args = semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool, "expectedGeneration": step["expectedGeneration"].as_u64().unwrap() });
             let owner = Some((target.plugin_id.clone(), target.instance_id));
@@ -487,6 +487,9 @@ fn tool_dock_projection_follows_the_focused_instance() {
         let mobile = shell.chrome.mobile_panel_active();
         let mut detached = shell.docs.session.clone().unwrap();
         detached.instance_id += 1;
+        detached.view_state.window_id = Some("pane-detached".into());
+        detached.view_state.focused_window_id = Some("pane-detached".into());
+        detached.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "pane-detached".into(), window_kind_id: "main".into() }];
         shell.docs.replace_spawned_session(Some(detached));
         shell.plugins.space_mode = true;
         SessionCtx::of(&mut shell).sync_focused_tool_dock();
@@ -497,7 +500,7 @@ fn tool_dock_projection_follows_the_focused_instance() {
         SessionCtx::of(&mut shell).sync_focused_tool_dock();
         assert_eq!(path(&shell).last().map(String::as_str), Some("tool.paintBrush"));
 
-        shell.windows.active_window_id = Some("spawned".into());
+        shell.windows.active_window_id = Some("pane-detached".into());
         SessionCtx::of(&mut shell).sync_focused_tool_dock();
         assert_eq!(path(&shell).last().map(String::as_str), Some("framework.category.tool"));
         assert!(shell.docs.spawned_session.as_ref().unwrap().view_state.active_tool_id.is_none());
@@ -1468,4 +1471,32 @@ fn stale_command_rows_cannot_stage_or_collapse_another_form() {
     }
     assert!(shell.commands.staged_command_args.is_empty());
     assert_eq!(shell.commands.expanded_command_id.as_deref(), Some(key));
+}
+
+/// 🧰️ A hosted utility chord belongs to its focused pane and preserves its sibling.
+#[test]
+fn hosted_sibling_utility_chords_use_the_hosted_roster() {
+    let mut shell = split_pane_shell();
+    let mut guest = shell.docs.session.as_ref().unwrap().clone();
+    guest.instance_id += 1;
+    guest.view_state.window_instances = ["guest::first", "guest::second"].into_iter().map(|id| semio_framework::ViewWindowInstance { id: id.into(), window_kind_id: "main".into() }).collect();
+    guest.view_state.window_id = Some("guest::first".into());
+    guest.view_state.focused_window_id = Some("guest::first".into());
+    let controller = guest.app.controller_id.clone();
+    shell.plugins.space_mode = true;
+    shell.docs.replace_spawned_session(Some(guest));
+    for id in ["guest::first", "guest::second"] {
+        shell.windows.window_control_mounts.admit(id);
+        shell.windows.admit_window_utility(id, || None);
+    }
+    let descriptor = || ActionDescriptor { controller_id: controller.clone(), action: semio_framework::SET_ACTIVE_UTILITY_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "utilityId": "pane.brush" }) };
+    shell.windows.active_window_id = Some("guest::first".into());
+    assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).dispatch_app_keybinding(descriptor())).is_err());
+    assert_eq!(shell.windows.active_utility_for_window("guest::first"), Some("pane.brush"));
+    assert_eq!(shell.windows.active_utility_for_window("guest::second"), None);
+    shell.windows.active_window_id = Some("guest::second".into());
+    assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).dispatch_app_keybinding(descriptor())).is_err());
+    assert_eq!(shell.windows.active_utility_for_window("guest::first"), Some("pane.brush"));
+    assert_eq!(shell.windows.active_utility_for_window("guest::second"), Some("pane.brush"));
+    assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).dispatch_app_keybinding(descriptor())).unwrap());
 }

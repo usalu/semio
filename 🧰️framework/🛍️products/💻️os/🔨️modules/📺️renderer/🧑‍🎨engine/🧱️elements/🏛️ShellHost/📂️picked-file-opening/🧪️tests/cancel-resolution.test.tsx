@@ -6,7 +6,7 @@ import fixture from "./cancel-resolution.json";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-for (const row of fixture) test(row.name, async () => {
+for (const row of fixture.resolution) test(row.name, async () => {
   const mount = document.createElement("div"); document.body.append(mount);
   const root = createRoot(mount); let cancel = () => {}; let start!: () => void;
   let settle!: () => void; const held = new Promise<void>(resolve => { settle = resolve; });
@@ -44,4 +44,44 @@ for (const row of fixture) test(row.name, async () => {
     expect(mount.querySelector("output")!.textContent).toBe("opened");
     expect([busy, finishes, imports, commits]).toEqual([false, 2, 1, 1]);
   } finally { settle(); await React.act(async () => { root.unmount(); }); mount.remove(); }
+});
+
+for (const phase of fixture.publication) test(phase.name, async () => {
+  const started = Promise.withResolvers<void>();
+  const gate = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const events: string[] = [];
+  const port: PickedFileFlowPortV1<string, { name: string }> = {
+    select: async () => ({ name: phase.file }),
+    claim: () => true,
+    release: () => { events.push("release"); },
+    track: () => ({ signal: controller.signal, cancel: () => controller.abort(), finish: () => { events.push("finish"); }, progress() {} }),
+    route: async () => ({ kind: "routed", artifactRef: "fixture", resolution: {} }) as never,
+    resolveOwner: async () => phase.owner,
+    importInto: async () => phase.instance,
+    commit: async (_owner, _instance, task, adopt) => {
+      events.push("commit");
+      if (phase.adopted) { adopt(); events.push("adopt"); }
+      task.signal.addEventListener("abort", () => { events.push("abort"); }, { once: true });
+      started.resolve();
+      await gate.promise;
+      events.push("returned");
+      task.signal.throwIfAborted();
+      return phase.adopted;
+    },
+    destroy: async (_owner, instance) => {
+      expect(instance).toBe(phase.instance);
+      events.push("destroy");
+    },
+    report: () => {},
+    notify: ({kind}) => { events.push(kind); },
+  };
+  const open = openPickedFileV1(port);
+  await started.promise;
+  controller.abort();
+  try {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(events).toEqual(phase.held);
+  } finally { gate.resolve(); await open; }
+  expect(events).toEqual(phase.released);
 });

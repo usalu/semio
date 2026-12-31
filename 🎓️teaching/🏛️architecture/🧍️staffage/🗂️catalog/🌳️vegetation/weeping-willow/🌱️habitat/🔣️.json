@@ -33,12 +33,12 @@
         "de": "Tiefgründiger, feuchter, nährstoffreicher Boden, ideal am Wasser"
       },
       "ph": [
-        5.5,
-        8.0
+        5,
+        8
       ],
       "elevationM": [
         0,
-        1500
+        2400
       ],
       "spacingM": 12,
       "notes": {
@@ -633,7 +633,7 @@
         "reference": "morton-weeping-willow"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -642,7 +642,6 @@
       "climate.limitC",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
       "regions.europe-origin",
@@ -652,7 +651,8 @@
       "regions.south-eastern-australia",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -674,6 +674,16 @@
         "id": "vic-willow",
         "citation": "VicFlora, Salix × sepulcralis nothovar. chrysocoma",
         "url": "https://vicflora.rbg.vic.gov.au/flora/taxon/57154d87-f2e2-4be9-98b7-a1c3cd4d5b7e"
+      },
+      {
+        "id": "cornell-228",
+        "citation": "Cornell University, Woody Plants Database: Salix alba 'Tristis'.",
+        "url": "https://woodyplants.cals.cornell.edu/plant/228"
+      },
+      {
+        "id": "goettingen-willow",
+        "citation": "Universität Göttingen. Silber-Weide, Vorkommen (to about 900 m in Europe, 2400 m in the Atlas).",
+        "url": "https://uni-goettingen.de/de/vorkommen/536130.html"
       }
     ]
   }

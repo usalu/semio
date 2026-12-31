@@ -14,7 +14,7 @@ fn source_authority_preserves_fault_and_refuses_foreign_publication() {
 fn empty_export_publishes_typed_refusal_only_after_composition() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["emptyExportCases"].as_array().unwrap() {
-        let actual=super::original_work::empty_refusal_ready(row["phase"].as_u64().unwrap() as u8,row["bandReady"].as_bool().unwrap(),row["empty"].as_bool().unwrap());
+        let actual=semio_s_artifact_raster_raster_editor_export_work::empty_refusal_ready(row["phase"].as_u64().unwrap() as u8,row["bandReady"].as_bool().unwrap(),row["empty"].as_bool().unwrap());
         assert_eq!(actual,row["refusal"].as_bool().unwrap());
     }
     let fault=semio_framework_diagnostic::try_decode_fault_bytes(super::EMPTY_EXPORT_FAULT.as_bytes()).expect("canonical typed fault");

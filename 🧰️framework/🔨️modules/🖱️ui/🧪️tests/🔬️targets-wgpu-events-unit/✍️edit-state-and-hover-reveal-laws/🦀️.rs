@@ -258,15 +258,31 @@ fn number_stepper_editing_and_hold_repeat_match_the_neutral_react_contract() {
     let first_repeat = held_router.advance_clock(&mut held_tree, first_deadline);
     assert!(first_repeat.changed, "the first repeat changes retained edit state exactly at its deadline");
     assert_eq!(first_repeat.next_deadline, Some(first_deadline + number(&hold["intervalMs"]) / 1000.0));
-    assert!(app_payloads(&first_repeat.commands).is_empty());
+    assert_eq!(app_payloads(&first_repeat.commands), vec![(Trigger::Change, scalar("value", number(&hold["atFirstInterval"])))]);
     assert_eq!(held_tree.node(held).unwrap().state.edit.as_ref().unwrap().text, hold["atFirstInterval"].as_i64().unwrap().to_string());
     let second_repeat = held_router.advance_clock(&mut held_tree, first_deadline + number(&hold["intervalMs"]) / 1000.0);
     assert!(second_repeat.changed);
-    assert!(app_payloads(&second_repeat.commands).is_empty());
+    assert_eq!(app_payloads(&second_repeat.commands), vec![(Trigger::Change, scalar("value", number(&hold["atSecondInterval"])))]);
     assert_eq!(held_tree.node(held).unwrap().state.edit.as_ref().unwrap().text, hold["atSecondInterval"].as_i64().unwrap().to_string());
     held_router.dispatch(&mut held_tree, held_root, &UiEvent::PointerMove { x: 60.0, y: 12.0, modifiers: Default::default() });
-    held_router.advance_clock(&mut held_tree, clock_origin + 2.0);
-    assert_eq!(held_tree.node(held).unwrap().state.edit.as_ref().unwrap().text, hold["atSecondInterval"].as_i64().unwrap().to_string(), "leaving the held side cancels local repeat");
+    let after_move = held_router.advance_clock(&mut held_tree, clock_origin + 2.0);
+    assert!(app_payloads(&after_move.commands).is_empty(), "leaving the held side cancels repeat");
+    assert_eq!(held_tree.node(held).unwrap().state.edit.as_ref().unwrap().text, hold["atSecondInterval"].as_i64().unwrap().to_string());
+
+    for row in fixture["lateHold"].as_array().unwrap() {
+        let delta = row["binding"] == "delta";
+        let mut tree = UiTree::new();
+        let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 100.0));
+        let stepper = leaf(&mut tree, Some(root), 1, number_stepper_ui(number(&row["start"]), min, max, step, true, delta), (0.0, 0.0, 120.0, 24.0));
+        let mut router = EventRouter::new("main");
+        router.advance_clock(&mut tree, clock_origin);
+        router.dispatch(&mut tree, root, &UiEvent::PointerDown { x: 108.0, y: 12.0, button: PointerButton::Primary, modifiers: Default::default() });
+        let late = router.advance_clock(&mut tree, clock_origin + number(&row["lateMs"]) / 1000.0);
+        let (trigger, field) = if delta { (Trigger::Delta, "delta") } else { (Trigger::Change, "value") };
+        assert_eq!(app_payloads(&late.commands), vec![(trigger, scalar(field, number(&row["payload"])))]);
+        assert_eq!(tree.node(stepper).unwrap().state.edit.as_ref().unwrap().text, row["value"].as_i64().unwrap().to_string());
+        assert!(app_payloads(&router.advance_clock(&mut tree, clock_origin + 4.0).commands).is_empty(), "a held button at the bound emits no duplicate action");
+    }
 }
 //#endregion 🔖️EditStateTests
 

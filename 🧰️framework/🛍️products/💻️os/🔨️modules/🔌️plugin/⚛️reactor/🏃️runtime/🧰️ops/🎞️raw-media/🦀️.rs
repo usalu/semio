@@ -117,6 +117,33 @@ pub fn drive_raw_media<PA: PluginApp>(
     })?.flatten())
 }
 
+/// 🖼️ Pays and consumes only the exact completion control that receives a preview page.
+pub fn drive_raw_media_preview_request<PA: PluginApp>(runtime: &PluginRuntime<PA>, events: &mut Option<Event>, cx: &mut StepContext<'_>) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
+    let Some(Event::OriginalMediaControl(event)) = events.as_ref() else { return Ok(None); };
+    if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true }) { return Ok(None); }
+    let grant = cx.retained_grant();
+    let close = raw_control_close(event);
+    if grant.maximum_depth == 0 || cx.fuel_remaining() == 0 || !close.fits(grant) { return Ok(None); }
+    let mut ack = None;
+    cx.with_retained_loan(semio_framework_value::RetainedCloneGrant {
+        maximum_items: grant.maximum_items - close.copied_items, maximum_copy_bytes: grant.maximum_copy_bytes - close.copied_bytes,
+        maximum_release_bytes: grant.maximum_release_bytes - close.released_bytes, ..grant
+    }, |cx| cx.with_original_work_loan(cx.fuel_remaining() - 1, u64::MAX, |cx| {
+        ack = with_slot(runtime, event.loan.instance_id, cx, |slot, app, cx| {
+            let live = app.original_media_live_document();
+            slot.raw_media.preview_control(event, live.as_ref(), cx)
+        })?.flatten();
+        Ok(())
+    }))?;
+    if let Some(ack) = ack {
+        cx.consume_retained(close)?;
+        cx.consume_fuel(1);
+        events.take();
+        return Ok(Some(CommandIngressStatus::OriginalMediaAck(ack)));
+    }
+    Ok(None)
+}
+
 /// 🎛️ Drives one paid picker mount or return while the actor retains its real command Source.
 pub async fn drive_raw_media_format<PA: PluginApp>(
     runtime: &PluginRuntime<PA>, closing: &[u32], priority: Option<u32>, identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>,
@@ -152,7 +179,7 @@ fn raw_control_close(event: &OriginalMediaControlEvent) -> RetainedCloneProgress
     let release = loan.operation_id.capacity() + loan.generation.capacity() +
         loan.document_id.capacity() + loan.base_revision.capacity() + match &event.control {
             OriginalMediaWireControl::Begin { name, media_type } => name.capacity() + media_type.capacity(),
-            OriginalMediaWireControl::Complete | OriginalMediaWireControl::Cancel | OriginalMediaWireControl::CustodyPage | OriginalMediaWireControl::CustodyAck(_) => 0,
+            OriginalMediaWireControl::Complete { .. } | OriginalMediaWireControl::Cancel | OriginalMediaWireControl::CustodyPage | OriginalMediaWireControl::CustodyAck(_) => 0,
         };
     RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<Event>>(),
         released_bytes: release, ..Default::default() }

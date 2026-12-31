@@ -1,0 +1,32 @@
+{
+  "target": {
+    "product": "44",
+    "relation": "50",
+    "set": "49",
+    "property": "47"
+  },
+  "expected": {
+    "raw": "IFCLABEL('REI30')",
+    "type": "IFCLABEL",
+    "unit": "absent",
+    "value": "REI30"
+  },
+  "invalid": [
+    {
+      "field": "product",
+      "value": "45"
+    },
+    {
+      "field": "relation",
+      "value": "51"
+    },
+    {
+      "field": "set",
+      "value": "48"
+    },
+    {
+      "field": "property",
+      "value": "46"
+    }
+  ]
+}

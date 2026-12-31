@@ -18,6 +18,8 @@ mod sibling_key_laws;
 #[path = "🧪️tests/📏️capacity/🦀️.rs"]
 mod capacity_laws;
 
+pub use semio_s_artifact_raster_raster_editor_thumbnail_work as thumbnail_work;
+
 //#region 🪢️TaxonomyMounts
 #[path = "."]
 pub mod panels {

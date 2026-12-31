@@ -19,15 +19,18 @@ import { cancelIconExport, iconExportJobsSnapshot, subscribeIconExportJobs, type
 import { cancelVideoRenderExportV1, subscribeVideoRenderExportJobsV1, videoRenderExportJobsSnapshotV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
 import { cancelSpawnedJobV1, pluginRuntimeActivationRegistryV1, spawnedJobsSnapshotV1, subscribeSpawnedJobsV1, type SpawnedJobRowV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { useThemeAndDriverState, useThemeSaveAndSettingsHostRef } from "../🎨️theme-and-driver-state/🟦️.tsx";
+import { productOffersV1, useShellProduct } from "../../🛍️product/🟦️.ts";
 
 /** ⚙ Builds the settings host and display tabs. */
 export function useSettingsHost({ shortcuts, operationRevealDelay, operationRevealDelayBounds, session, uiTerminology, uiDriverId, uiDriverBase, uiDriverDirty, uiDriverList, setDriverId, setDriverField, saveDriver, deleteDriver, driverSaveLabel, setDriverSaveLabel, uiAppearance, commitUiPreference, noteOsCommand, uiLayout, mobile, dispatch, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeBase, uiThemeId, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, saveTheme, deleteTheme, resetTheme, exportTheme, importTheme, themeSaveLabel, setThemeSaveLabel, controlKeybindings, controlKeybindingLabel, keybindingCaptureControlId, setKeybindingCaptureControlId, setKeybindingOverride, resetKeybindingOverride, locks, mergePolicy, dispatchSetMergePolicy, settingsHostRef, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost }: Pick<ReturnType<typeof useThemeAndDriverState>, "shortcuts" | "operationRevealDelay" | "operationRevealDelayBounds" | "session" | "uiTerminology" | "uiDriverId" | "uiDriverList" | "uiAppearance" | "commitUiPreference" | "noteOsCommand" | "uiLayout" | "mobile" | "dispatch" | "dockLayoutStore" | "dockUiStateStore" | "uiLocale" | "uiThemeBase" | "uiThemeId" | "uiThemeDirty" | "uiThemeList" | "setThemeId" | "setThemeColor" | "setThemeSpacing" | "setThemeFontStack" | "setThemeStroke" | "setThemeRadius" | "setThemeOpacity" | "setThemeMetric" | "setThemeAppearancePaint" | "resetTheme" | "controlKeybindings" | "controlKeybindingLabel" | "locks" | "mergePolicy" | "dispatchSetMergePolicy" | "displayHostRef" | "displayHost" | "defaultAppsHostRef" | "conflictsHostRef" | "defaultAppsHost" | "conflictsHost"> & Pick<ReturnType<typeof useThemeSaveAndSettingsHostRef>, "uiDriverBase" | "uiDriverDirty" | "setDriverId" | "setDriverField" | "saveDriver" | "deleteDriver" | "driverSaveLabel" | "setDriverSaveLabel" | "saveTheme" | "deleteTheme" | "exportTheme" | "importTheme" | "themeSaveLabel" | "setThemeSaveLabel" | "keybindingCaptureControlId" | "setKeybindingCaptureControlId" | "setKeybindingOverride" | "resetKeybindingOverride" | "settingsHostRef">) {
+  const product = useShellProduct();
   const settingsHost: SettingsHostApi = useMemo(
     () => ({
       appId: session?.app.id,
       appLabel: session ? appBreadcrumb(resolveAppBreadcrumb(session.app, uiTerminology, uiLocale)) : undefined,
       controllerId: session?.app.controllerId,
       pluginId: session?.pluginId,
+      offers: (id) => productOffersV1(product, id),
       driverId: uiDriverId,
       driver: uiDriverBase,
       driverDirty: uiDriverDirty,
@@ -107,6 +110,7 @@ export function useSettingsHost({ shortcuts, operationRevealDelay, operationReve
     }),
     [
       session,
+      product,
       dockLayoutStore,
       uiDriverId,
       uiDriverBase,

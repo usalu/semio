@@ -62,6 +62,15 @@ async fn poll_kernel_turn_under_identity<PA: semio_plugin_reactor_app::PluginApp
     let original_progress=cx.original_call_start_progress().unwrap_or_else(||cx.retained_progress());let original_work=if cx.original_call_start_progress().is_some(){0}else{cx.original_work_units_spent()};
     let reserved_progress=cx.reserved_return_progress();let reserved_work=cx.reserved_return_work();
     let retryable_lifecycle = command_page.is_none() && cold_pair_page.is_none() && events.iter().all(|event| matches!(event, Event::InstanceOpen { .. } | Event::InstanceClose(_) | Event::InstanceLifecycleAck(_)));
+    if command_page.is_none() && cold_pair_page.is_none() {
+        if let Some(command_ingress) = semio_plugin_runtime_ops::ops_raw_media::drive_raw_media_preview_request(runtime, events, cx)? {
+            let fuel_used = u64::try_from(cx.original_work_units_spent().checked_sub(original_work).ok_or_else(|| reactor_close_fault("original kernel work observer moved backward"))?).map_err(|_| reactor_close_fault("original turn work exceeds fixed receipt extent"))?;
+            let reserved_work = cx.reserved_return_work().checked_sub(reserved_work).ok_or_else(|| reactor_close_fault("reserved kernel work observer moved backward"))?;
+            let retained_receipt = kernel_work_receipt(budget.retained, original_turn_progress(original_progress, cx.retained_progress())?, fuel_used, original_turn_progress(reserved_progress, cx.reserved_return_progress())?, reserved_work)?;
+            let result = semio_framework::kernel::TurnResult { retained_receipt, ui_patches: semio_framework::kernel::UiTurnPatches::default(), effects: Vec::new(), presence: Vec::new(), next_wake: ARMED_TIMERS.with(|timers| timers.borrow().first()), status: TurnStatus::MoreWork, fuel_used, command_ingress, cold_pair_ingress: semio_framework::kernel::ColdPairIngressStatus::Idle, lifecycle_receipt: None, ui_patch_receipt: None };
+            return publish_turn_result(runtime, result, None, false, prepare, publish);
+        }
+    }
     let continuation_reserve = cx.reserve_turn_floor(semio_plugin_runtime_ops::ops_typed_operations::plugin_typed_operation_turn_reserve(runtime)?);
     let mut dirty = DirtyPollOwners::new();
     let (prior_port_retired, offer_atomic_outbound) =

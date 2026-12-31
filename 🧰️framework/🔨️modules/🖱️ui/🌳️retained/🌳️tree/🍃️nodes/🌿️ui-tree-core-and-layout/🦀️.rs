@@ -260,8 +260,19 @@ impl UiTree {
     pub fn child_walk_origin(&self, parent: NodeId, origin: (f32, f32)) -> Option<(f32, f32)> {
         let layout = self.accepted_layout(parent)?;
         let node = self.node(parent)?;
-        let scroll = if node.flags.contains(NodeFlags::SCROLLABLE) { node.state.scroll_offset } else { (0.0, 0.0) };
+        let scroll = node.content_scroll_offset();
         Some((origin.0 + layout.x - scroll.0, origin.1 + layout.y - scroll.1))
+    }
+
+    /// 📏️ The reachable content extent of each axis, including its viewport.
+    pub fn content_scroll_extent(&self, parent: NodeId) -> Option<(f32, f32)> {
+        let (horizontal, vertical) = self.node(parent)?.content_scroll_axes();
+        let layout = self.accepted_layout(parent)?;
+        let viewport = (layout.width, layout.height);
+        if !horizontal && !vertical { return Some(viewport); }
+        let (width, height) = self.children(parent).filter_map(|child| self.accepted_layout(child))
+            .fold(viewport, |(width, height), child| (width.max(child.x + child.width), height.max(child.y + child.height)));
+        Some((if horizontal { width } else { viewport.0 }, if vertical { height } else { viewport.1 }))
     }
 
     /// 🧊️ Whether a direct document child belongs to a table's fixed row band.
@@ -350,7 +361,7 @@ impl UiTree {
             Some(second) => first_layout.x > second.x,
             None => first_layout.x + first_layout.width * 0.5 > row_layout.width * 0.5,
         };
-        let frame = semio_ui_theme::geometry::Rect::new(origin.0 + table_node.state.scroll_offset.0, origin.1 + row_layout.y, table_layout.width, row_layout.height);
+        let frame = semio_ui_theme::geometry::Rect::new(origin.0 + table_node.content_scroll_offset().0, origin.1 + row_layout.y, table_layout.width, row_layout.height);
         Some((frame, position, fixed, rtl))
     }
 
@@ -378,7 +389,7 @@ impl UiTree {
     pub fn child_walk_origin_for(&self, parent: NodeId, child: NodeId, origin: (f32, f32)) -> Option<(f32, f32)> {
         let mut child_origin = self.child_walk_origin(parent, origin)?;
         let node = self.node(parent)?;
-        if node.flags.contains(NodeFlags::SCROLLABLE) && self.is_fixed_table_child(parent, child) { child_origin.1 += node.state.scroll_offset.1; }
+        if node.flags.contains(NodeFlags::SCROLLABLE) && self.is_fixed_table_child(parent, child) { child_origin.1 += node.content_scroll_offset().1; }
         if let Some((frame, position, fixed, rtl)) = self.table_cell_geometry(parent, child, origin) {
             if position < fixed {
                 let row_layout = self.accepted_layout(parent)?;

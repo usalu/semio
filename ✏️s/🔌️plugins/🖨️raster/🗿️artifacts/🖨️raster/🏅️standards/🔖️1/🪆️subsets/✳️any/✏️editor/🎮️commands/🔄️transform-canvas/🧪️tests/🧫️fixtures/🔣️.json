@@ -23,6 +23,12 @@
       "position": 6
     }
   ],
+  "locks": [
+    { "group": false, "child": false, "refused": false },
+    { "group": true, "child": false, "refused": true },
+    { "group": false, "child": true, "refused": true },
+    { "group": true, "child": true, "refused": true }
+  ],
   "cases": [
     {
       "operation": "rotateClockwise",

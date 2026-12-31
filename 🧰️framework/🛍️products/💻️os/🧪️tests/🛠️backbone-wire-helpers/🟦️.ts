@@ -7,7 +7,8 @@ import * as nodeUrl from "node:url";
 
 type TestSource = { readonly directory: string; readonly url: string };
 
-export const source: TestSource = { directory: nodePath.resolve(nodePath.dirname(nodeUrl.fileURLToPath(import.meta.url)), "../.."), url: new URL("../../🟦️.ts", import.meta.url).href };
+const directory = nodePath.resolve(nodePath.dirname(nodeUrl.fileURLToPath(import.meta.url)), "../..");
+export const source: TestSource = { directory, url: nodeUrl.pathToFileURL(nodePath.join(directory, "🟦️.ts")).href };
 
 /** 🗃️ Authored with the byte form every archive decoder answers. */
 export const documentArchive = {

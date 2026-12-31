@@ -74,6 +74,9 @@ pub use constants_and_names::*;
 mod geometry_and_helpers;
 pub use geometry_and_helpers::*;
 
+#[path = "🚪️openings/🦀️.rs"]
+mod openings;
+
 #[path = "🧬️encoder/🦀️.rs"]
 mod encoder;
 pub use encoder::*;

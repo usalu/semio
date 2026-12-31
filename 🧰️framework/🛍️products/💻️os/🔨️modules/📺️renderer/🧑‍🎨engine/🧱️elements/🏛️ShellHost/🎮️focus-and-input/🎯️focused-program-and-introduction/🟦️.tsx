@@ -38,7 +38,7 @@ import type { ShellCoreAfterPluginLifecycle } from "../../🚀️plugin-lifecycl
  */
 export function useFocusedProgramAndIntroductionState({ core }: { readonly core: ShellCoreAfterPluginLifecycle }) {
   const {
-    surfaceSessionFactories, brand, suppressAutoIntroduction, scope, hostMode, shellState, dispatch, localInteraction,
+    surfaceSessionFactories, brand, suppressAutoIntroduction, scope, hostMode, shellState, dispatch, utilityGenerationByWindowRef, localInteraction,
     historyStore, historyOrderByProgramRef, loadedPlugins, session, uiLocale, uiTerminology, refreshHistorySnapshot,
     toolMeasuresByToolId, panelBodyStoreByKey, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey,
     activeUtilityByWindowId, activeToolId, expandedCommandId, commandStagedArgsByCommandId, activeWindowId,
@@ -260,7 +260,6 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
    * (`expectedGeneration`) so a stale press is refused by compare-and-set, never by a wall clock. The
    * store slices (`activeUtilityByWindowId`, `activeToolId`) stay the RENDERED value; these cells carry
    * the generation. One cell per window instance, minted lazily off the current value. */
-  const utilityGenerationByWindowRef = useRef(new Map<string, VersionedRegisterCellV1<string | null>>());
   const primaryKey = JSON.stringify([session?.pluginId, session?.app.id, session?.instanceId]);
   const committedOwners = useRef({ primaryKey, liveBindings });
   useLayoutEffect(() => {

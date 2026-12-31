@@ -1,0 +1,19 @@
+# R360 native depth isolation guidance
+
+Stock Firefox verified the R359 144-inch column edit after leaving isolation. The editor intentionally guards source depth mutations while a filtered isolation preview is active. The designated Read depth action still works in isolation, and the available edit had no visible explanation for the disabled Apply button. A focused Chromium case reproduced the missing guidance against physical R359 in `20261231T165633715Z-70213-u5anga`.
+
+The one-file R360 overlay uses the existing depth note to explain clearing isolation in English and German after source eligibility has been verified. The input describes both the scope restriction and its quantity effects. The normal read-only ownership notice stays authoritative when the source has ambiguous quantities. The edit guard, exporter, native quantity behavior and history protocol are unchanged from R359. Clearing isolation restores the existing edit workflow.
+
+The source plan is `13830071f43edabba98f1aa3d95078b406de66b9dfdd0b23908276feaeb185a1`. Strict TypeScript passed `20261231T165708039Z-3169-xnbeta`. The two independent builds authenticated ten assets, 6,973,799 bytes and exact manifest `b1195d053e2454c3b5f5a6d3801ec1c1f760de1765eba2ee1fa832ca95c3ea83` in `20261231T165748447Z-38736-pdgvll`.
+
+Exact Chromium passed three cases and 85 assertions in `20261231T165716688Z-9985-zndctj`. Ajv validated the language-neutral fixture contract. Both localized cases verified disabled Apply and unchanged download under isolation, accessible descriptions, and exact coordinated native output after clearing isolation. The existing column cases separately verified inches, metres and conservative attached-quantity refusal. Stock Firefox 162.0.1 verified the same guidance on the 192,781-byte controlled native model, four displayed quantities, an actual 144-inch export and exact Undo and Redo in `20261231T165820067Z-70166-9c2jem`. That export matches the independently reopened earlier WebKit output at SHA-256 `dfc4394b7ed800a1205af8c8630d7b3dec96fdf8d74d378b91e7ceaa82f7569c`.
+
+Chromium verified the exact R359-to-R360 handoff during complete origin refusal in `20261231T165932982Z-41395-d2lkcu`. It recovered the earlier IFC2X3 wall and the new IFC4 column quantities draft, with exact native exports and Undo. System WebKit passed the authentic IFC4 inch source keyboard measurement and a byte-exact actual IFC download in `20261231T165932983Z-41396-os0cce`. Its keyboard events are synthetic. Stock Firefox verified trusted events on the staged R359 release.
+
+The registered 402-file inventory has fingerprint `a2ee24d3cf71d7162c6f866a7051a1fbe46dcd83d61c0cd98532ea8b0a52d364`. Exact full qualification is queued under `20261231T165820042Z-70165-qbkl90`. The guarded publication run `20261231T165913337Z-21919-simfd7` requires all fourteen slices, exact source and current Pages preimages, the exact ordinary build, and fresh physical WebKit and Firefox export checks. The current staged release is R359.
+
+A focused 390 px German touch test passed via actual Chromium taps and Axe in `20261231T170117147Z-39770-q4ffll`. The two descriptions and depth controls had zero scoped Axe violations. The viewport remained 390 px wide and the edited native IFC matched the expected bytes after isolation cleared. This check is outside the frozen 402-file sweep.
+
+Exact Chromium also passed the German native IFC4 inch and IFC2X3 millimetre wall workflows in `20261231T170219876Z-99881-2k2ktp`, with twelve assertions. Both walls showed the guidance, preserved source bytes during isolation and produced the exact edited IFC after clearing it. This check is outside the frozen 402-file sweep.
+
+R361 includes this guidance and also explains how to recover from hidden objects. The R360 full suite and publication watcher were cancelled before test execution. [R361 qualification](ifc-r361-depth-hidden-guidance.md)

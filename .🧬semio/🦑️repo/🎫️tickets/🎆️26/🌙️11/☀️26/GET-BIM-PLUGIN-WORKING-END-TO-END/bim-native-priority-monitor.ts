@@ -5,7 +5,7 @@ import {lstatSync,readFileSync,readdirSync,realpathSync} from "node:fs";
 import {dirname,join,relative,sep} from "node:path";
 import {systemAncestryV1,type AncestorV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
 
-const parentId="20261230T160755434Z-88724-v4z5k0",readbackPin="914d8e83be51730d5b8a409d4d6e7bff963ceea321132628bf735393352f6b0d",anchorPin="6f733090ecfaac5e3da21aeb6ecb79dfd030d2ddbdd480d51d8a706bdc547eaf",planPin="f22a71884e6d24a1ed07f9055fdf0e617b24fe97ce1f25051fa5e67775f0e71c",originalPin="f0a12f482f69f6aa4188ba8281b478581c5b6199e5b84883105b17b3da28055e";
+const parentId="20261231T160934492Z-52946-eoa579",readbackPin="684d1e7177445e9b5663d81a9fad3296a13fdc524f14075b8e793bedc171f0c0",anchorPin="6f733090ecfaac5e3da21aeb6ecb79dfd030d2ddbdd480d51d8a706bdc547eaf",planPin="f22a71884e6d24a1ed07f9055fdf0e617b24fe97ce1f25051fa5e67775f0e71c",originalPin="f0a12f482f69f6aa4188ba8281b478581c5b6199e5b84883105b17b3da28055e";
 const root=process.cwd(),generated=join(import.meta.dirname,"🗑️generated"),runs=join(root,".cache/f/runs"),sha=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
 type Run=Readonly<{id:string;pid:number;startedAtMs:number;state:string;command:string}>;
 type Request=Readonly<{id:string;pid:number;operation:string;needMegabytes:number;waitedMilliseconds:number}>;
@@ -19,10 +19,11 @@ export function authenticatePrioritySampleV1(sample:Sample):string|undefined{
  const {parent,child,chain,queue,overlay,manifest,workspace,index,count,now}=sample;
  if(parent.id!==parentId||parent.state!=="running"||!time(parent)||child.state!=="running"||!time(child)||child.startedAtMs<parent.startedAtMs||child.startedAtMs>now||count!==254||index<1||index>count)return;
  const expected=join(overlay,...workspace.split("/"),"Cargo.toml");
- if(manifest!==expected||child.command!==`repo tools exec --cwd ${root} cargo -- update --workspace --manifest-path ${expected}`)return;
+ const launch=`repo tools exec --cwd ${root} cargo -- update --workspace --manifest-path ${expected}`;
+ if(manifest!==expected||!(child.command===launch||Buffer.byteLength(child.command)>=196&&launch.startsWith(child.command)))return;
  const parentIndex=chain.findIndex(row=>row.pid===parent.pid),driverIndex=chain.findIndex(row=>row.command.includes("bim-frozen-lock.ts am anw "+planPin)),own=chain[parentIndex],first=chain[0],driver=chain[driverIndex];
  const command="bim-frozen-lock.ts am anw "+planPin;
- if(parentIndex<2||driverIndex<1||driverIndex>=parentIndex||!own||!first||first.pid!==child.pid||!sameStart(first.started,child.startedAtMs)||!sameStart(own.started,parent.startedAtMs)||!driver||!driver.command.includes(originalPin)||!own.command.includes(command)||!own.command.includes(originalPin)||first.command!=="repo cargo --store=isolated --configuration=prototype -- update --workspace --manifest-path "+expected)return;
+ if(parentIndex<2||driverIndex<1||driverIndex>=parentIndex||!own||!first||first.pid!==child.pid||!sameStart(first.started,child.startedAtMs)||!sameStart(own.started,parent.startedAtMs)||!driver||!driver.command.includes(anchorPin)||!own.command.includes(command)||!own.command.includes(anchorPin)||first.command!=="repo cargo --store=isolated --configuration=prototype -- update --workspace --manifest-path "+expected)return;
  const found=queue.filter(row=>row.pid===child.pid&&row.operation==="tool-query"&&row.needMegabytes===512&&/^[a-f0-9]{32}$/u.test(row.id)&&Number.isFinite(row.waitedMilliseconds)&&row.waitedMilliseconds>=0&&now-row.waitedMilliseconds>=child.startedAtMs-2000);
  return found.length===1?found[0]!.id:undefined;
 }
@@ -34,7 +35,7 @@ export function confirmPriorityHandoffV1(first:Sample,second:Sample):string|unde
 }
 
 function frozenPlan(){
- const bytes=readFileSync(join(generated,"bim-native-lock-plan-readback-1744.json"));assert.equal(sha(bytes),readbackPin,"Reviewed native readback changed");const readback=JSON.parse(bytes.toString("utf8"));
+ const bytes=readFileSync(join(generated,"bim-native-lock-plan-readback-1231.json"));assert.equal(sha(bytes),readbackPin,"Reviewed native readback changed");const readback=JSON.parse(bytes.toString("utf8"));
  assert.ok(readback.schema==="semio.bim.native-lock-plan-readback/v1"&&readback.resolveId===parentId&&readback.anchorPin===anchorPin&&readback.planPin===planPin&&readback.affected===254&&Array.isArray(readback.locks?.regenerate)&&readback.locks.regenerate.length===254,"Unexpected native plan");
  const anchor=readFileSync(join(generated,"anw-source.json")),plan=readFileSync(join(generated,"overlay-batch-plan.json")),original=readFileSync(join(generated,"ame-source.json"));
  assert.equal(sha(anchor),anchorPin);assert.equal(sha(plan),planPin);assert.equal(sha(original),originalPin);

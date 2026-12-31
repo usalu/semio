@@ -91,86 +91,43 @@ pub(super) fn straight_control_polygon(controls: &[Pnt3]) -> bool {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn parse_refs(attrs: &str) -> Vec<u64> {
-    let mut refs = Vec::new();
-    let bytes = attrs.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'#' {
-            i += 1;
-            let start = i;
-            while i < bytes.len() && bytes[i].is_ascii_digit() {
-                i += 1;
-            }
-            if i > start {
-                if let Ok(num) = attrs[start..i].parse::<u64>() {
-                    refs.push(num);
-                }
-            }
-        } else {
-            i += 1;
-        }
-    }
-    refs
+    attrs.split('#').skip(1).filter_map(|suffix| {
+        let end = suffix.bytes().position(|byte| !byte.is_ascii_digit()).unwrap_or(suffix.len());
+        suffix[..end].parse().ok()
+    }).collect()
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn parse_list_refs(attrs: &str) -> Vec<u64> {
-    if let Some(start) = attrs.find('(') {
-        if let Some(end) = attrs[start..].find(')') {
-            return parse_refs(&attrs[start + 1..start + end]);
-        }
-    }
-    Vec::new()
+    parenthesized_values(attrs).map_or_else(Vec::new, parse_refs)
+}
+
+fn parenthesized_values(attrs: &str) -> Option<&str> {
+    let (_, values) = attrs.split_once('(')?;
+    values.split_once(')').map(|(values, _)| values)
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn parse_floats(attrs: &str) -> Vec<f64> {
     let mut result = Vec::new();
-    if let Some(start) = attrs.find('(') {
-        if let Some(end) = attrs[start..].find(')') {
-            let inner = &attrs[start + 1..start + end];
-            for part in inner.split(',') {
-                if let Ok(v) = part.trim().parse::<f64>() {
-                    result.push(v);
-                }
-            }
-        }
+    if let Some(values) = parenthesized_values(attrs) {
+        result.extend(values.split(',').filter_map(|part| part.trim().parse::<f64>().ok()));
     }
     if result.is_empty() {
-        for part in attrs.split(',') {
-            let trimmed = part.trim().trim_matches('\'').trim_end_matches(')');
-            if trimmed.starts_with('#') || trimmed.starts_with('.') || trimmed.is_empty() {
-                continue;
-            }
-            if let Ok(v) = trimmed.parse::<f64>() {
-                result.push(v);
-            }
-        }
+        let scalars = attrs.split(',').map(|part| part.trim().trim_matches('\'').trim_end_matches(')'));
+        result.extend(scalars.filter(|part| !part.starts_with(['#', '.'])).filter_map(|part| part.parse::<f64>().ok()));
     }
     result
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn parse_ints_in_parens(s: &str) -> Vec<u32> {
-    let mut result = Vec::new();
-    for part in s.split(',') {
-        let trimmed = part.trim().trim_matches('(').trim_matches(')').trim();
-        if let Ok(v) = trimmed.parse::<u32>() {
-            result.push(v);
-        }
-    }
-    result
+    s.split(',').filter_map(|part| part.trim().trim_matches('(').trim_matches(')').trim().parse().ok()).collect()
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn expand_knots(mults: &[u32], vals: &[f64]) -> Vec<f64> {
-    let mut knots = Vec::new();
-    for (&m, &v) in mults.iter().zip(vals.iter()) {
-        for _ in 0..m {
-            knots.push(v);
-        }
-    }
-    knots
+    mults.iter().zip(vals).flat_map(|(&count, &value)| std::iter::repeat_n(value, count as usize)).collect()
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

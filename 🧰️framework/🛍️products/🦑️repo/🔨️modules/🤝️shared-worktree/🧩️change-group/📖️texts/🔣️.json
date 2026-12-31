@@ -71,6 +71,10 @@
   "en": "{count} file(s) are yours until `repo land change publish`; after {minutes} minutes a complete change leaves on its own. Deletions are not held.",
   "de": "{count} Datei(en) gehören dir bis `repo land change publish`; nach {minutes} Minuten geht eine vollständige Änderung von selbst hinaus. Löschungen werden nicht zurückgehalten."
  },
+ "changeBegunAsked": {
+  "en": "{count} file(s) are yours until `repo land change publish`; they leave together once a worker has compiled them, never by themselves before. Deletions are not held.",
+  "de": "{count} Datei(en) gehören dir bis `repo land change publish`; sie gehen gemeinsam hinaus, sobald ein anderer Rechner sie übersetzt hat, vorher nie von selbst. Löschungen werden nicht zurückgehalten."
+ },
  "changeOpen": {
   "en": "You already have the open change {group}; use `add`, `publish` or `revert`.",
   "de": "Du hast schon die offene Änderung {group}; nutze `add`, `publish` oder `revert`."
@@ -80,12 +84,24 @@
   "de": "Du hast keine offene Änderung."
  },
  "changeUsage": {
-  "en": "repo land change begin <file>... | add <file>... | publish | release [<set>...] --reason <text> | status | revert",
-  "de": "repo land change begin <Datei>... | add <Datei>... | publish | release [<Satz>...] --reason <Text> | status | revert"
+  "en": "repo land change begin <file>... | add <file>... | publish | release [<set>...] --reason <text> | status | revert. In ten lines: 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️change-sets.md",
+  "de": "repo land change begin <Datei>... | add <Datei>... | publish | release [<Satz>...] --reason <Text> | status | revert. In zehn Zeilen: 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️change-sets.md"
  },
  "changeMissing": {
   "en": "{path}: missing {missing}.",
   "de": "{path}: Es fehlt {missing}."
+ },
+ "changeRefused": {
+  "en": "{path}: the hub refused to send this file ({reason}). No file of this set leaves; change the file or take the set back, then publish again.",
+  "de": "{path}: Der Hub hat es abgelehnt, diese Datei zu senden ({reason}). Keine Datei dieser Änderung verlässt die Maschine; ändere die Datei oder nimm die Änderung zurück und veröffentliche erneut."
+ },
+ "changeTextKept": {
+  "en": "{path}: the file in the tree is not your text; a copy of yours is kept in {place}.",
+  "de": "{path}: Die Datei im Baum ist nicht dein Text; eine Kopie von deinem liegt in {place}."
+ },
+ "changeTextUnsecured": {
+  "en": "{path}: your text could not be copied, so the folder of this change stays; see {place}.",
+  "de": "{path}: Dein Text ließ sich nicht kopieren, deshalb bleibt der Ordner dieser Änderung; siehe {place}."
  },
  "changeStays": {
   "en": "Nothing left this machine. Complete the change and publish again, or `release --reason \"…\"`.",

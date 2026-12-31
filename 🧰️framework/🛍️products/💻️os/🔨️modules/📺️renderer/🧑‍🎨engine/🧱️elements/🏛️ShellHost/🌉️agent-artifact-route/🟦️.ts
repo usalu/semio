@@ -15,6 +15,7 @@ export type { AgentArtifactTimingV1 } from "./📖️guest-calls/🟦️.ts";
 type RefV1<T> = Readonly<{ current: T }>;
 type VerbV1 = Readonly<{ id: string }>;
 type AppV1 = AppDefinition;
+type AgentProgramV1 = Readonly<{ pluginId: string; instanceId: number; app: AppV1; spawnedId: string | null }>;
 type ActionLifecycleV1 = Readonly<{ started: (control: Readonly<{ operationId: string; generation: string; cancel: () => void | Promise<unknown> }>) => void }>;
 export type AgentArtifactPortsV1 = Readonly<{
   agentDeferredPlansRef: RefV1<Map<string, string>>;
@@ -24,8 +25,8 @@ export type AgentArtifactPortsV1 = Readonly<{
   onActionRef: RefV1<(action: ShellInputActionV1, origin?: undefined, propagate?: false, lifecycle?: ActionLifecycleV1) => Promise<InputOutcomeV1>>;
   activeWindowIdRef: RefV1<string | null | undefined>;
   ownsWindow?: (instanceId: string, pluginId: string, windowId: string, windowKindId?: string) => boolean;
-  viewStateOf?: (instanceId: number) => ResolvedPluginViewState | null;
-  changeMode?: (instanceId: number, modeId: string) => boolean;
+  viewStateOf?: (program: AgentProgramV1) => ResolvedPluginViewState | null;
+  changeMode?: (program: AgentProgramV1, modeId: string) => boolean;
 }>;
 
 type InvocationKindV1 = "action" | "appCommand" | "modeCommand" | "pluginCommand";
@@ -46,14 +47,6 @@ export function decodeAgentDeferredPlanV1(text: string): AgentDeferredPlanV1 | n
   } catch {
     return null;
   }
-}
-
-/** 🎚️ Which open session a mode switch moves: a spawned one by its id, the primary one as `null`, or none. */
-export function agentModeTargetV1(primaryInstanceId: number | undefined, spawned: readonly Readonly<{ id: string; instanceId: number }>[], instanceId: number, declaredModes: readonly string[], modeId: string): Readonly<{ spawnedId: string | null }> | null {
-  if (!declaredModes.includes(modeId)) return null;
-  if (primaryInstanceId === instanceId) return { spawnedId: null };
-  const target = spawned.find((entry) => entry.instanceId === instanceId);
-  return target ? { spawnedId: target.id } : null;
 }
 
 /** 🗿️ Creates an instance-addressed route without mounting the shell chrome. */
@@ -77,14 +70,22 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
       }
       const session = sessionRef.current;
       if (!session) return [shellAppFault("plugin.unavailable", "no plugin session is established in this shell — open an artifact here before driving it from an agent")];
-      const spawnedTarget = spawnedAppsRef.current.find((entry) => String(entry.instanceId) === request.instanceId);
-      const spawnedTargetApp = spawnedTarget ? loadedPluginsRef.current.find((entry) => entry.handle.pluginId === spawnedTarget.pluginId)?.manifest.apps.find((candidate) => candidate.id === spawnedTarget.appId) : undefined;
-      const live =
-        request.instanceId === String(session.instanceId)
-          ? { pluginId: session.pluginId, instanceId: session.instanceId, app: session.app }
-          : spawnedTarget && spawnedTargetApp
-            ? { pluginId: spawnedTarget.pluginId, instanceId: spawnedTarget.instanceId, app: spawnedTargetApp }
-            : null;
+      const { command } = request;
+      const ownerRefusal = (): ShellAppFrameV1 => shellAppFault("app.command.rejected", "the named plugin, window and artifact do not own this call — Plugin, Fenster und Artefakt gehören nicht zu diesem Aufruf");
+      const named = command.kind === "readHistory" || command.kind === "readArtifact" || command.kind === "readLocalInteraction" || command.kind === "pureCommand";
+      const addresses = [
+        { pluginId: session.pluginId, instanceId: session.instanceId, appId: session.app.id, spawnedId: null },
+        ...spawnedAppsRef.current.map(({ id, ...entry }) => ({ ...entry, spawnedId: id })),
+      ].filter(entry => String(entry.instanceId) === request.instanceId);
+      const matches = named ? addresses.filter(entry => command.ownerPluginId === entry.pluginId
+        && command.ownerArtifactRef === programArtifactRefV1(entry.pluginId, entry.appId, entry.instanceId)
+        && !!command.ownerWindowId && ownsWindow?.(request.instanceId, entry.pluginId, command.ownerWindowId)) : addresses;
+      if (named && matches.length !== 1) return [ownerRefusal()];
+      if (matches.length > 1) return [shellAppFault("app.command.rejected", "more than one open program has this instance id — mehrere offene Programme haben diese Instanz-ID")];
+      const address = matches[0];
+      const app = address?.spawnedId === null ? session.app
+        : address && loadedPluginsRef.current.find(entry => entry.handle.pluginId === address.pluginId)?.manifest.apps.find(candidate => candidate.id === address.appId);
+      const live: AgentProgramV1 | null = address && app ? { ...address, app } : null;
       if (!live) {
         const open = [`${session.pluginId}:${session.app.id}:${session.instanceId}`, ...spawnedAppsRef.current.map((entry) => `${entry.pluginId}:${entry.appId}:${entry.instanceId}`)].join(", ");
         return [shellAppFault("plugin.unavailable", `this shell has no open instance \`${request.instanceId}\` — the agent addressed an instance this shell has closed (open: ${open})`)];
@@ -97,9 +98,6 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         if (!kinds.length) return live.app.actions?.some(declared => declared.id === action) ? "*" : null;
         return kinds.find(kind => windowId && ownsAddressedWindow(windowId, kind.id))?.id ?? null;
       };
-      const holdsOwner = (owner: Readonly<{ ownerPluginId?: string; ownerWindowId?: string; ownerArtifactRef?: string }>, windowKindId: string): boolean =>
-        owner.ownerPluginId === live.pluginId && !!owner.ownerWindowId && owner.ownerArtifactRef === programArtifactRefV1(live.pluginId, live.app.id, live.instanceId) && ownsAddressedWindow(owner.ownerWindowId, windowKindId);
-      const ownerRefusal = (): ShellAppFrameV1 => shellAppFault("app.command.rejected", "the named plugin, window and artifact do not own this call — Plugin, Fenster und Artefakt gehören nicht zu diesem Aufruf");
       const declaredPlan = (plan: AgentDeferredPlanV1): boolean => {
         if (plan.ownerWindowId && (!ownsAddressedWindow(plan.ownerWindowId, plan.windowKindId) || (plan.context?.windowId && plan.context.windowId !== plan.ownerWindowId))) return false;
         if (!plan.ownerWindowId && plan.windowKindId !== "*" && plan.context?.windowId && !ownsAddressedWindow(plan.context.windowId, plan.windowKindId)) return false;
@@ -128,14 +126,14 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           ? live.app.windowKinds.find(kind => ownsAddressedWindow(requestedWindowId, kind.id))?.id
           : windowKindId;
         const windows = guestWindow && guestKind ? [{ id: guestWindow, windowKindId: guestKind }] : [];
-        const retained = viewStateOf?.(live.instanceId) ?? (spawnedTarget ? undefined : session.viewState);
+        const retained = viewStateOf?.(live) ?? (live.spawnedId === null ? session.viewState : undefined);
         const view = retained ?? context;
         if (!view) return false;
         const projected = guestWindow && guestKind
           ? windowViewContext({ ...view, windowInstances: view.windowInstances ?? windows }, guestWindow)
           : view;
         if (!projected) return false;
-        const previewView = context ? ownedCallerViewContextV1(context, projected, spawnedTarget?.id ?? null, ids) : parseResolvedPluginViewState(projected);
+        const previewView = context ? ownedCallerViewContextV1(context, projected, live.spawnedId, ids) : parseResolvedPluginViewState(projected);
         if (!previewView) return false;
         const invocation = invocationKind === "action"
           ? { action: windowActionInvocation({ ...session, pluginId: live.pluginId, instanceId: live.instanceId, app: live.app, viewState: previewView }, { controllerId: live.app.controllerId, action: verb, args }, windows, guestWindow) }
@@ -151,10 +149,10 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         const active = activeWindowIdRef.current;
         const spawnedIds = spawnedAppsRef.current.map(entry => entry.id);
         const activeOwner = active ? spawnedIdOfWindowInstanceV1(active, spawnedIds) : null;
-        const ownsActive = spawnedTarget ? activeOwner === spawnedTarget.id : activeOwner === null;
+        const ownsActive = activeOwner === live.spawnedId;
         const useActive = windowKindId === "*" && active && ownsActive;
         const windowId = windowKindId === "*" ? live.app.windowKinds[0]?.id : windowKindId;
-        const targetWindow = plan?.ownerWindowId ?? plan?.context?.windowId ?? (useActive ? active : windowId && spawnedTarget ? spawnedWindowInstanceIdV1(spawnedTarget.id, windowId) : windowId);
+        const targetWindow = plan?.ownerWindowId ?? plan?.context?.windowId ?? (useActive ? active : windowId && live.spawnedId !== null ? spawnedWindowInstanceIdV1(live.spawnedId, windowId) : windowId);
         if (!targetWindow) return shellAppFault("channel.not-wired", `app \`${live.app.id}\` declares no window through which this shell can dispatch an agent action`);
         const key = commandKey(request.instanceId, request.seq);
         if (pending.has(key)) return shellAppFault("transaction.instance-busy", `command ${request.seq} is already executing for this instance`);
@@ -181,7 +179,6 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           pending.delete(key);
         }
       };
-      if ((request.command.kind === "readHistory" || request.command.kind === "readArtifact" || request.command.kind === "readLocalInteraction") && !holdsOwner(request.command, "*")) return [ownerRefusal()];
       switch (request.command.kind) {
         case "readHistory":
           return [await readHistory()];
@@ -215,12 +212,13 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         case "readChildHeads":
           return [await guestCall(request.command)];
         case "readViewState": {
-          const view = viewStateOf?.(live.instanceId);
+          const view = viewStateOf?.(live);
           return [view ? { kind: "state", state: view } : shellAppFault("plugin.unavailable", "this shell publishes no view state for this instance")];
         }
         case "viewRun": {
           if ("modeId" in request.command) {
-            return [changeMode?.(live.instanceId, request.command.modeId) ? { kind: "state", state: { modeId: request.command.modeId } } : shellAppFault("app.command.rejected", `this shell cannot switch this instance to mode \`${request.command.modeId}\``)];
+            const { modeId } = request.command;
+            return [live.app.modes.some(mode => mode.id === modeId) && changeMode?.(live, modeId) ? { kind: "state", state: { modeId: request.command.modeId } } : shellAppFault("app.command.rejected", `this shell cannot switch this instance to mode \`${request.command.modeId}\``)];
           }
           const args = request.command.input ?? {};
           if (typeof args !== "object" || Array.isArray(args)) return [shellAppFault("app.command.rejected", "the shell action arguments must be an object")];
@@ -257,11 +255,11 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           if (invocationKind === "modeCommand" && context && context.activeModeId !== modeId) return [shellAppFault("app.command.rejected", "caller mode does not own this command")];
           if (context?.windowId) {
             const owner = spawnedIdOfWindowInstanceV1(context.windowId, spawnedAppsRef.current.map(entry => entry.id));
-            if (spawnedTarget ? owner !== spawnedTarget.id : owner !== null) return [shellAppFault("app.command.rejected", "caller window belongs to another live instance")];
+            if (owner !== live.spawnedId) return [shellAppFault("app.command.rejected", "caller window belongs to another live instance")];
             if (windowKindId !== "*" && !ownsAddressedWindow(context.windowId, windowKindId)) return [shellAppFault("app.command.rejected", "caller window does not own this action")];
           }
           const ownerWindowId = request.command.ownerWindowId!;
-          if (!holdsOwner(request.command, windowKindId) || (context?.windowId && context.windowId !== ownerWindowId)) return [ownerRefusal()];
+          if (!ownerWindowId || !ownsAddressedWindow(ownerWindowId, windowKindId) || (context?.windowId && context.windowId !== ownerWindowId)) return [ownerRefusal()];
           const plan = new TextEncoder().encode(JSON.stringify({ pluginId: live.pluginId, appId: live.app.id, instanceId: String(live.instanceId), windowKindId, invocationKind, modeId, deferredAction: verb, args, ...(context ? { context } : {}), ownerWindowId }));
           const replaces = await replacesDocument(invocationKind, windowKindId, verb, args as Record<string, unknown>, context, ownerWindowId);
           if (replaces) announcedReplacements.add(new TextDecoder().decode(plan));
@@ -325,7 +323,7 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
           pending.set(key, operation);
           try {
             const frame = await guestCall(request.command, operation);
-            const stillLive = spawnedTarget ? spawnedAppsRef.current.some(entry => entry.id === spawnedTarget.id && entry.instanceId === live.instanceId && entry.pluginId === live.pluginId && entry.appId === live.app.id) : sessionRef.current?.instanceId === live.instanceId && sessionRef.current.pluginId === live.pluginId && sessionRef.current.app.id === live.app.id;
+            const stillLive = live.spawnedId !== null ? spawnedAppsRef.current.some(entry => entry.id === live.spawnedId && entry.instanceId === live.instanceId && entry.pluginId === live.pluginId && entry.appId === live.app.id) : sessionRef.current?.instanceId === live.instanceId && sessionRef.current.pluginId === live.pluginId && sessionRef.current.app.id === live.app.id;
             return [frame.kind !== "localInteraction" || stillLive ? frame : shellAppFault("plugin.unavailable", "the addressed instance closed during the interaction read — die Instanz wurde während des Lesens geschlossen")];
           } finally {
             pending.delete(key);

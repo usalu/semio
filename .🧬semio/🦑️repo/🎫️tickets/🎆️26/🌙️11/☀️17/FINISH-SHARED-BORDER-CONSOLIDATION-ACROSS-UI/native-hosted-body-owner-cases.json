@@ -1,0 +1,75 @@
+[
+  {
+    "primary": true,
+    "hosted": "editor-7",
+    "mounted": true,
+    "request": "editor-7",
+    "body": "guest",
+    "live": [
+      "editor-7",
+      "primary-pane"
+    ]
+  },
+  {
+    "primary": true,
+    "hosted": "editor-7",
+    "mounted": true,
+    "request": "primary-pane",
+    "body": "host",
+    "live": [
+      "editor-7",
+      "primary-pane"
+    ]
+  },
+  {
+    "primary": true,
+    "hosted": "editor-7",
+    "mounted": true,
+    "request": "spawned",
+    "body": null,
+    "live": [
+      "editor-7",
+      "primary-pane"
+    ]
+  },
+  {
+    "primary": true,
+    "hosted": "editor-7",
+    "mounted": false,
+    "request": "editor-7",
+    "body": null,
+    "live": [
+      "primary-pane"
+    ]
+  },
+  {
+    "primary": true,
+    "hosted": null,
+    "mounted": false,
+    "request": "editor-7",
+    "body": null,
+    "live": [
+      "primary-pane"
+    ]
+  },
+  {
+    "primary": true,
+    "hosted": "primary-pane",
+    "mounted": true,
+    "request": "primary-pane",
+    "body": "host",
+    "live": [
+      "primary-pane"
+    ]
+  },
+  {
+    "primary": false,
+    "hosted": "primary-pane",
+    "mounted": true,
+    "request": "primary-pane",
+    "body": "guest",
+    "live": [
+      "primary-pane"
+    ]
+  }
+]

@@ -1,8 +1,8 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import exactCube from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json";
 import exactTetrahedron from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-tetrahedron.json";
 import exactSphere from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json";
 import { SphereGeometry } from "three";
-import { chromium } from "playwright";
 import { strict as assert } from "node:assert";
 import { join } from "node:path";
 import { mkdir, readFile } from "node:fs/promises";
@@ -73,7 +73,7 @@ function modelGlb(part: typeof source[number]): Buffer {
   return glb;
 }
 
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "en-US" });
 await page.addInitScript(() => { Object.assign(window, { showOpenFilePicker: undefined, showSaveFilePicker: undefined }); });
 const errors: string[] = [];
@@ -95,7 +95,7 @@ async function drawing(layers: string[], absent: string[] = [], opacity?: { laye
     const svg = new DOMParser().parseFromString(xml, "image/svg+xml");
     const faces = (layer: string) => [...svg.querySelectorAll(`#fills [data-layer="${layer}"] path`)];
     return layers.every((layer) => faces(layer).length > 0) && absent.every((layer) => faces(layer).length === 0)
-      && (!opacity || faces(opacity.layer).some((path) => path.getAttribute("fill-opacity") === opacity.value))
+      && (!opacity || (faces(opacity.layer).length > 0 && faces(opacity.layer).every((path) => Number(path.getAttribute("fill-opacity") ?? "1") === Number(opacity.value))))
       && (section === undefined || Boolean(svg.querySelector("#section-fills path")) === section);
   }, { image, layers, absent, opacity, section }, { timeout: 30000 });
 }
@@ -111,7 +111,7 @@ async function sceneAppearance(label: string, opacity: number, highlighted = fal
   await page.waitForFunction(({ label, opacity, highlighted }) => {
     const world = document.querySelector("[data-world-geometry-revision][data-instances-json][data-selection-json]");
     const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]") as { label?: string; opacity?: number; highlighted?: boolean }[];
-    return instances.some(instance => instance.label === label && instance.opacity === opacity && (instance.highlighted === true) === highlighted);
+    return instances.some(instance => instance.label === label && (instance.opacity ?? 1) === opacity && (instance.highlighted === true) === highlighted);
   }, { label, opacity, highlighted }, { timeout: 30000 });
 }
 
@@ -285,13 +285,18 @@ try {
       if (!await leftOrder.isVisible()) await page.getByRole("button", { name: "Inspection", exact: true }).click();
       assert.equal(await leftOrder.inputValue(), "1");
       assert.equal(await rightOrder.inputValue(), "2");
+      const reset = controls(source[1].name).getByRole("button", { name: "Reset face opacity", exact: true });
+      await reset.press("Enter");
+      await reset.waitFor({ state: "hidden" });
+      await sceneAppearance(source[1].name, 1);
+      await drawing(source.map(({ layer }) => layer), [], { layer: source[1].layer, value: "1" });
       await left.uncheck();
-      await drawing([source[1].layer], [source[0].layer], { layer: source[1].layer, value: "0.375" });
+      await drawing([source[1].layer], [source[0].layer], { layer: source[1].layer, value: "1" });
       await page.reload({ waitUntil: "domcontentloaded" });
       await ready();
-      await drawing([source[1].layer], [source[0].layer], { layer: source[1].layer, value: "0.375" });
+      await drawing([source[1].layer], [source[0].layer], { layer: source[1].layer, value: "1" });
       assert.deepEqual(errors, []);
-      console.log(JSON.stringify({ cases: ["combined preview", "source opacity", "source order and reload", "combined export", "source exclusion", "reload"] }));
+      console.log(JSON.stringify({ cases: ["combined preview", "source opacity", "source order and reload", "combined export", "reset source opacity", "source exclusion", "reload"] }));
     }
   }
 } finally { await browser.close(); }

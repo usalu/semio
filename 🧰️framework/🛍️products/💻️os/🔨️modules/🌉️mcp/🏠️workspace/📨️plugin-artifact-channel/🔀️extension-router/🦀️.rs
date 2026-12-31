@@ -74,7 +74,7 @@ pub fn settle_extension_effects(requester_plugin: &str, requester_instance: u32,
             let targets = if extension_id.is_empty() { sessions().targets(&session) } else { vec![extension_id.clone()] };
             for target in targets {
                 let (Ok(route), Ok(payload)) = (route_extension_invoke(actors.target(&target), requester_plugin, requester_instance, &target, capability, request.len()), json_to_pack(&request)) else { continue };
-                actors.answer(&target, route, next_inbound_request().ok_or_else(|| extension_fault("extension.invoke-failed", "inbound request IDs exhausted", &target, Some(requester_instance)))?, capability, payload, requester_instance, scope)?;
+                actors.answer(&target, route, next_inbound_request().ok_or_else(|| Fault { code: "extension.invoke-failed".into(), message: format!("inbound request IDs exhausted for extension {} (instance {})", &target, requester_instance) })?, capability, payload, requester_instance, scope)?;
             }
             continue;
         }
@@ -86,7 +86,7 @@ pub fn settle_extension_effects(requester_plugin: &str, requester_instance: u32,
             Ok(route) => match json_to_pack(&request) {
                 Err(message) => Err(extension_fault("extension.invoke-failed", message, extension_id, Some(requester_instance))),
                 Ok(payload) => {
-                    let answer = actors.answer(extension_id, route, next_inbound_request().ok_or_else(|| extension_fault("extension.invoke-failed", "inbound request IDs exhausted", extension_id, Some(requester_instance)))?, capability, payload, requester_instance, scope)?;
+                    let answer = actors.answer(extension_id, route, next_inbound_request().ok_or_else(|| Fault { code: "extension.invoke-failed".into(), message: format!("inbound request IDs exhausted for extension {} (instance {})", extension_id, requester_instance) })?, capability, payload, requester_instance, scope)?;
                     settle_extension_answer(answer, extension_id, capability, requester_instance, |bytes| semio_framework_diagnostic::try_decode_fault_bytes(bytes))
                 }
             },

@@ -1,4 +1,5 @@
 {
+  "presetRow": { "gap": "none", "wrap": true, "minimumControls": 2 },
   "durations": [
     {
       "preset": "fast",

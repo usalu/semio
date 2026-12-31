@@ -1,0 +1,134 @@
+{
+  "starts": [
+    {
+      "name": "two starts with the same inputs build once",
+      "starts": [
+        {
+          "inputs": "a"
+        },
+        {
+          "inputs": "a"
+        }
+      ],
+      "builds": 1
+    },
+    {
+      "name": "changed inputs build again",
+      "starts": [
+        {
+          "inputs": "a"
+        },
+        {
+          "inputs": "b"
+        }
+      ],
+      "builds": 2
+    },
+    {
+      "name": "inputs that come back are built, only the last program is published",
+      "starts": [
+        {
+          "inputs": "a"
+        },
+        {
+          "inputs": "b"
+        },
+        {
+          "inputs": "a"
+        }
+      ],
+      "builds": 3
+    },
+    {
+      "name": "unknown inputs always build",
+      "starts": [
+        {
+          "inputs": null
+        },
+        {
+          "inputs": null
+        }
+      ],
+      "builds": 2
+    },
+    {
+      "name": "a program another build published is not taken for this one",
+      "starts": [
+        {
+          "inputs": "a"
+        },
+        {
+          "inputs": "a",
+          "before": "foreign-program"
+        }
+      ],
+      "builds": 2
+    },
+    {
+      "name": "an absent program is built",
+      "starts": [
+        {
+          "inputs": "a"
+        },
+        {
+          "inputs": "a",
+          "before": "program-gone"
+        }
+      ],
+      "builds": 2
+    },
+    {
+      "name": "a damaged record is no record",
+      "starts": [
+        {
+          "inputs": "a"
+        },
+        {
+          "inputs": "a",
+          "before": "record-damaged"
+        }
+      ],
+      "builds": 2
+    },
+    {
+      "name": "inputs changed during the build are built again and then remembered",
+      "starts": [
+        {
+          "inputs": "a",
+          "during": "b"
+        },
+        {
+          "inputs": "b"
+        }
+      ],
+      "builds": 2
+    }
+  ],
+  "records": [
+    {
+      "name": "closed",
+      "text": "{\"version\":1,\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"program\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+      "valid": true
+    },
+    {
+      "name": "further field",
+      "text": "{\"version\":1,\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"program\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"at\":1}",
+      "valid": false
+    },
+    {
+      "name": "short digest",
+      "text": "{\"version\":1,\"key\":\"a\",\"program\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+      "valid": false
+    },
+    {
+      "name": "other version",
+      "text": "{\"version\":2,\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"program\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+      "valid": false
+    },
+    {
+      "name": "null",
+      "text": "null",
+      "valid": false
+    }
+  ]
+}

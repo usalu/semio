@@ -3814,6 +3814,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-presence",
  "semio-os-channel-projection",
  "serde",
  "serde_json",
@@ -3844,6 +3845,15 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
+]
+
+[[package]]
+name = "semio-os-channel-presence"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-command-ingress",
+ "semio-framework-replication-error",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -4017,6 +4027,19 @@ dependencies = [
  "semio-framework-value",
  "semio-os-history-schema",
  "semio-os-pack",
+]
+
+[[package]]
+name = "semio-os-history-head-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-os-history",
 ]
 
 [[package]]
@@ -4481,6 +4504,7 @@ dependencies = [
  "semio-os-store-one-item",
  "semio-os-store-one-item-publication",
  "semio-os-store-owned-schema-decode",
+ "semio-os-store-snapshot-receiving",
  "semio-os-store-space-history",
  "semio-os-store-space-schema",
  "semio-os-store-text-io",
@@ -4583,6 +4607,7 @@ dependencies = [
  "semio-os-pack",
  "semio-os-spr",
  "semio-os-store-backbone",
+ "semio-os-store-document-mounted-pack",
  "semio-os-store-engine",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
@@ -4598,6 +4623,17 @@ dependencies = [
  "semio-os-store-space-schema",
  "semio-os-store-text-io",
  "semio-os-vcs",
+]
+
+[[package]]
+name = "semio-os-store-document-mounted-pack"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-os-pack",
+ "semio-os-store-owned-schema-decode",
 ]
 
 [[package]]
@@ -5101,11 +5137,13 @@ name = "semio-os-store-initialization-runtime"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "semio-framework-artifact-reference",
  "semio-framework-hash",
  "semio-framework-pack",
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-snapshot-read",
+ "semio-os-directory-schema",
  "semio-os-identity",
  "semio-os-io",
  "semio-os-spr",
@@ -5552,6 +5590,27 @@ dependencies = [
  "semio-os-store-command",
  "semio-os-store-one-item",
  "semio-os-store-one-item-publication",
+]
+
+[[package]]
+name = "semio-os-store-snapshot-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-hash",
+ "semio-framework-job-failure",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-os-pack",
+ "semio-os-semio",
+ "semio-os-spr",
+ "semio-os-store-text-io",
+ "semio-os-vcs",
+ "serde",
 ]
 
 [[package]]
@@ -6526,6 +6585,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "semio-os-history-head-receiving",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",
@@ -7616,10 +7676,15 @@ dependencies = [
  "semio-framework",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-job-worker",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
+ "semio-plugin-decl-media",
+ "semio-plugin-operation",
+ "semio-plugin-ownership",
  "semio-ui-contract",
 ]
 
@@ -11238,6 +11303,7 @@ dependencies = [
  "semio-s-artifact-stdio-zip",
  "semio-s-plugin-energy-engine-air-exchange",
  "semio-s-plugin-energy-engine-bestest",
+ "semio-s-plugin-energy-engine-geometry",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-precompute",
  "semio-s-plugin-energy-engine-results",
@@ -13146,6 +13212,8 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-s-artifact-energy-model-examples",
  "semio-s-artifact-energy-model-native-mutations",
+ "semio-s-artifact-energy-model-session-capture",
+ "semio-s-artifact-energy-model-simulation-plan",
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-stdio-epw",
  "semio-s-plugin-energy-engine-air-exchange",
@@ -13158,6 +13226,34 @@ dependencies = [
  "semio-s-plugin-energy-engine-sim-wire",
  "semio-s-plugin-energy-engine-site",
  "semio-s-plugin-energy-epw",
+ "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-session-capture"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-s-artifact-energy-model-examples",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-kernel",
+ "semio-s-plugin-energy-engine-model",
+ "semio-s-plugin-energy-engine-schedule",
+ "semio-s-plugin-energy-engine-sim-retirement",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-simulation-plan"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-tool-run",
+ "semio-s-plugin-energy-engine-air-exchange",
+ "semio-s-plugin-energy-engine-model",
  "semio-ui-locale",
  "serde_json",
 ]
@@ -20664,7 +20760,10 @@ name = "semio-s-plugin-energy-engine-geometry"
 version = "0.1.0"
 dependencies = [
  "semio-framework-geometry",
+ "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-s-plugin-energy-engine-units",
+ "serde",
 ]
 
 [[package]]
@@ -20710,6 +20809,7 @@ dependencies = [
  "semio-s-plugin-energy-engine-fenestration",
  "semio-s-plugin-energy-engine-gains",
  "semio-s-plugin-energy-engine-ideal-hvac",
+ "semio-s-plugin-energy-engine-kernel-coverage",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-num",
  "semio-s-plugin-energy-engine-plant",
@@ -20722,6 +20822,17 @@ dependencies = [
  "semio-s-plugin-energy-engine-units",
  "semio-s-plugin-energy-engine-zone-air",
  "semio-s-plugin-energy-engine-zone-hvac",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-plugin-energy-engine-kernel-coverage"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-s-plugin-energy-engine-error",
+ "semio-s-plugin-energy-engine-model",
  "serde",
 ]
 
@@ -20883,6 +20994,7 @@ dependencies = [
  "semio-os-store-canonical-json",
  "semio-s-plugin-energy-engine-calendar",
  "semio-s-plugin-energy-engine-error",
+ "semio-s-plugin-energy-engine-geometry",
  "semio-s-plugin-energy-engine-kernel",
  "semio-s-plugin-energy-engine-meters",
  "semio-s-plugin-energy-engine-metrics",

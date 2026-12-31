@@ -1,0 +1,18 @@
+{
+  "title": "Prepare Draw for production",
+  "emoji": "🖍️",
+  "status": "open",
+  "description": "Investigate and remove Draw capacity limitations, improve reopen and stroke latency and initial transfer, complete and verify the release site end to end; preserve shared work and publish only verified build.",
+  "goal": "🎯runningdraw",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-31 16:01:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "copilot-chat",
+      "checkpoint": "fd50c6a7a00b68752da562773fa650a30c6b70b9",
+      "prompt": "Investigate and remove Draw capacity limitations, improve reopen and stroke latency and initial transfer, complete and verify the release site end to end; preserve shared work and publish only verified build."
+    }
+  ]
+}

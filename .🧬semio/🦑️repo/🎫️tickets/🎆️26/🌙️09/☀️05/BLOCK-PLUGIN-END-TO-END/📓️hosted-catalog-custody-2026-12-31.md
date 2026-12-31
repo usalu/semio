@@ -1,0 +1,7 @@
+# Hosted catalog custody — 2026-12-31
+
+The local selected-member staging owner pins the exact byte tree under a temporary holder, hands that holder off to the attached document, and releases it only once that document's persisted reference roster covers every tree hash. This is not a hosted member publication contract. The Hub `DocumentOriginalUpload` route scopes a staged flat upload to a document, client, operation and frontier but returns a flat digest, is limited to 1 MiB, and the guest effect extractor has no production call site. It does not publish member byte-tree roots or attach them to a saved document. The generic guest blob route pins by plugin, not document. A hosted catalog therefore requires a distinct authenticated member custody and document commit path; none is claimed here.
+
+The existing local staging owner could return an already-submitted URL after discarding the new temporary holder for the same bytes. It now retires that new holder and rejects reuse after submission, while preserving duplicate references within the same pending handoff. The existing language-neutral handoff fixture test checks the refusal and holder count. This prevents a second handoff from appearing to own a holder that was already transferred to a prior recipient; it does not make hosted staging available.
+
+The focused `repo test-file` run was cancelled while waiting under the host capacity gate; no runtime test result is claimed. No release build or hosted end-to-end pass is claimed.

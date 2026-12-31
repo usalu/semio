@@ -1,0 +1,34 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "🚧️ The fence of the test programs of a carried Cargo test",
+ "description": "EN: `cargo carried --action=test` compiles as before and starts every finished test program and doctest through the target runner the worker names with `--config`, which wins over every configuration file and variable and is not part of a unit key. The starter runs the program inside the checkout test fence with these further rules: no network at all (loopback and Unix sockets included), no write outside `TMPDIR` (the folder of this job), `CARGO_TARGET_TMPDIR` of the lane and `/dev`, no signal to a process outside the fence, no program that runs without it, no launch through the system. Git reads an empty configuration. A starter that cannot set the fence does not start the program. Build scripts and proc macros run at compile time, outside the fence. DE: `cargo carried --action=test` übersetzt wie bisher und startet jedes fertige Testprogramm und jeden Doctest über den Ziel-Runner, den der Worker mit `--config` nennt; er gewinnt gegen jede Konfigurationsdatei und Variable und gehört zu keinem Einheitenschlüssel. Der Starter führt das Programm im Zaun der Checkout-Tests mit diesen weiteren Regeln aus: gar kein Netz (auch nicht Loopback und Unix-Sockets), kein Schreiben außerhalb von `TMPDIR` (dem Ordner dieses Auftrags), `CARGO_TARGET_TMPDIR` der Lane und `/dev`, kein Signal an einen Prozess außerhalb des Zauns, kein Programm, das ohne ihn läuft, kein Start über das System. Git liest eine leere Konfiguration. Ein Starter, der den Zaun nicht setzen kann, startet das Programm nicht. Build-Skripte und Proc-Makros laufen beim Übersetzen, außerhalb des Zauns.",
+ "definitions": {
+  "Policy": {"const": {
+   "targets": ["aarch64-apple-darwin", "x86_64-apple-darwin", "cfg(all())"],
+   "runtimeFlags": ["--no-env-file", "--config=/dev/null"],
+   "refusedStatus": 96,
+   "scratch": {"directories": ["CARGO_BUILD_BUILD_DIR", "CARGO_TARGET_DIR"], "folder": "tmp"},
+   "profile": [
+    "(deny network*)",
+    "(deny signal)",
+    "(allow signal (target same-sandbox))",
+    "(deny process-exec* (literal \"/bin/ps\"))",
+    "(deny lsopen)",
+    "(deny appleevent-send)"
+   ],
+   "environment": {
+    "names": ["CARGO", "OUT_DIR", "DYLD_FALLBACK_LIBRARY_PATH", "RUSTC", "RUSTDOC"],
+    "prefixes": ["CARGO_", "RUST_"],
+    "set": {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+   },
+   "loader": {"variable": "DYLD_FALLBACK_LIBRARY_PATH", "setter": "/usr/bin/env"}
+  }}
+ },
+ "texts": {
+  "fenced": {"en": "the test programs of this job start only inside the fence of this worker: no network, no write outside their temporary folders", "de": "die Testprogramme dieses Auftrags starten nur im Zaun dieses Workers: kein Netz, kein Schreiben außerhalb ihrer temporären Ordner"},
+  "refused": {"en": "the test program was not started, its fence cannot be set ({detail})", "de": "das Testprogramm wurde nicht gestartet, sein Zaun lässt sich nicht setzen ({detail})"},
+  "platform": {"en": "this machine runs no carried tests, the fence exists on macOS only ({detail})", "de": "diese Maschine führt keine getragenen Tests aus, den Zaun gibt es nur unter macOS ({detail})"},
+  "probe": {"en": "this machine runs no carried tests, its sandbox does not set the fence ({detail})", "de": "diese Maschine führt keine getragenen Tests aus, ihre Sandbox setzt den Zaun nicht ({detail})"}
+ }
+}
+

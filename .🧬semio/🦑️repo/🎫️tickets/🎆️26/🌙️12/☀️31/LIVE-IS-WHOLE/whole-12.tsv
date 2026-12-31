@@ -1,0 +1,10 @@
+renderer	.	semio-renderer-wgpu-frame-actions,semio-renderer-wgpu-shell-pointer
+apps	🌎️hub	semio-hub-process-editor-app,semio-hub-cad-editor-app,semio-hub-demonstrator-sourcing-editor-app,semio-hub-sequence,semio-hub-vcs,semio-hub-trinity,semio-hub-draw,semio-hub-puzzle,semio-hub-acoustic-component
+note	✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note	semio-s-artifact-note-note-v1
+remodel	✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling	semio-s-artifact-remodel-remodeling-editor
+cs-ui	🧰️framework	semio-ui-wgpu-events,semio-ui-wgpu-engine
+cs-lowpoly	✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly	semio-s-artifact-lowpoly-lowpoly-model,semio-s-artifact-lowpoly-lowpoly-io
+cs-root	.	semio-plugin,semio-plugin-retained-command-operation,semio-framework-pixels-png
+cs-wfc	✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d	semio-s-artifact-wfc-3d-fill
+apps8	🌎️hub	semio-hub-process-editor-app,semio-hub-cad-editor-app,semio-hub-demonstrator-sourcing-editor-app,semio-hub-sequence,semio-hub-vcs,semio-hub-trinity,semio-hub-draw,semio-hub-acoustic-component
+puzzle	🌎️hub	semio-hub-puzzle

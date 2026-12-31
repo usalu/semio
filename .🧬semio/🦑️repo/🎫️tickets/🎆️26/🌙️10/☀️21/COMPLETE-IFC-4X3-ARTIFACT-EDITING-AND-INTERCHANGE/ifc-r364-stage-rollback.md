@@ -1,0 +1,5 @@
+# R364 Pages publication refusal and retry
+
+The real standalone publication command ran against a temporary copy of the exact R359 checkout and the ten exact R364 assets. An additional candidate file collided with an unowned checkout asset. The publication failed with EEXIST after entering replacement, restored the ten original assets and the pinned R359 manifest, and preserved both the unowned asset and README. Removing the extra candidate file allowed the same publication command to complete. Its resulting inventory and all ten files matched the pinned R364 package, while both unowned files kept their original contents.
+
+Run `20261231T175623816Z-42016-80k39p` passed one case and ten assertions. The test removes its temporary checkout and candidate. It exercises normal error handling and an operator retry with restored preimages. It does not simulate a power loss, forced exit, or concurrent external write, and it did not alter the physical Pages checkout or the frozen release registry.

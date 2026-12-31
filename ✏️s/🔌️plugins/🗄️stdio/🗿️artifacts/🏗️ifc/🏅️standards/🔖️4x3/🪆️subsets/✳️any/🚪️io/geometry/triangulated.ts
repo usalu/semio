@@ -1,6 +1,6 @@
 /** 🔺️ Staged triangulation admission retains original index domains and optional closure claims. */
 import type {IfcEntity,IfcValue} from '../../🧬️schema/📸️snapshot/🟦️.ts';
-import {validateTriangleMeshSteps,validateSolidMeshSteps,type SolidPoint,type SolidTriangle} from '../../../../../../📐️geometry/🧊️boolean/🟦️.ts';
+import {validateTriangleMeshSteps,validateOwnedIfcPreviewSolidSteps,type SolidPoint,type SolidTriangle} from '../../../../../../📐️geometry/🧊️boolean/🟦️.ts';
 import {IfcStepError,type IfcIoSteps} from '../control.ts';
 import {ifcNumber} from '../step.ts';
 import {ifcAggregate,ifcTransform,type IfcGeometryGraph,type IfcMatrix,type IfcTriangleMesh} from '../geometry.ts';
@@ -39,7 +39,7 @@ export class IfcTriangulatedFaceWork{
   for(let at=0;at<count;at++){yield;const points:SolidPoint[]=[],ids:SolidTriangle=[0,0,0];for(let corner=0;corner<3;corner++){yield;const index=ordinal(at,corner);points.push(point(index));if(solid){const point=xyz(this.rows[index]!),key=point.join(',');let id=keys.get(key);if(id===undefined){id=vertices.length;keys.set(key,id);vertices.push(point);for(let axis=0;axis<3;axis++){low[axis]=Math.min(low[axis]!,point[axis]!);high[axis]=Math.max(high[axis]!,point[axis]!);}}ids[corner]=id;}}
    const origin=points[0]!,extent=Math.max(...points.flatMap(p=>p.map((n,axis)=>Math.abs(n-origin[axis]!))));if(!(extent>0)||!Number.isFinite(extent))reject('Finite nondegenerate projected triangle coordinates required');yield* validateTriangleMeshSteps({vertices:points.map(p=>p.map((n,axis)=>(n-origin[axis]!)/extent) as SolidPoint),triangles:[[0,1,2]]});if(solid)triangles.push(ids);
   }
-  if(solid){const extent=Math.max(high[0]-low[0],high[1]-low[1],high[2]-low[2]);if(!(extent>0)||!Number.isFinite(extent))reject('Finite nondegenerate closed coordinates required');for(let at=0;at<vertices.length;at++){yield;const point=vertices[at]!;vertices[at]=[(point[0]-low[0])/extent,(point[1]-low[1])/extent,(point[2]-low[2])/extent];}yield* validateSolidMeshSteps({vertices,triangles});}
+  if(solid){const extent=Math.max(high[0]-low[0],high[1]-low[1],high[2]-low[2]);if(!(extent>0)||!Number.isFinite(extent))reject('Finite nondegenerate closed coordinates required');for(let at=0;at<vertices.length;at++){yield;const point=vertices[at]!;vertices[at]=[(point[0]-low[0])/extent,(point[1]-low[1])/extent,(point[2]-low[2])/extent];}yield* validateOwnedIfcPreviewSolidSteps({vertices,triangles});}
  }
  *validationSteps(requireSolid=true):IfcIoSteps<void>{yield* this.topologySteps(this.indices.length/3,(at,corner)=>this.indices[at*3+corner]!,index=>this.positions[index]!,requireSolid);}
  /** 🧩 Repair only bounded exact integer-collinear seams with constant authored normals and a full solid proof. */

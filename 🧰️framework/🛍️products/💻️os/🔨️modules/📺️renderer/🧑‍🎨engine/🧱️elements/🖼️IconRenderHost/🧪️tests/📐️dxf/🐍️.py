@@ -53,7 +53,7 @@ def summary(path):
         "audit": [problem.message for problem in audit.errors + audit.fixes],
         "version": document.dxfversion,
         "units": document.units,
-        "sheet": [near(value) for value in document.header["$EXTMAX"][:2]],
+        "sheet": [near(value) for value in document.header["$LIMMAX"][:2]],
         "layers": {layer.dxf.name: {"off": layer.is_off(), "linetype": layer.dxf.linetype} for layer in document.layers if layer.dxf.name in used},
         "linetypes": {line.dxf.name: [near(tag.value) for tag in line.pattern_tags.tags if tag.code == 49] for line in document.linetypes if line.dxf.name.startswith("DASHED")},
         "entities": [entity(item) for item in document.modelspace()],

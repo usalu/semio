@@ -18,7 +18,7 @@ export async function withSavedPictureDocumentV1<T>({handle, appId, instanceId, 
   if (signal.aborted) return null;
   if (original.app_instance_id !== instanceId || original.parent_document_id === null) throw new Error("thumbnail.document-owner");
   const archive = decodeDocumentArchiveBytes(saved);
-  const detached = await handle.createApp(appId, undefined, signal);
+  const detached = await handle.createApp(appId);
   if (detached === instanceId) throw new Error("thumbnail.document-owner");
   try {
     if (signal.aborted) return null;

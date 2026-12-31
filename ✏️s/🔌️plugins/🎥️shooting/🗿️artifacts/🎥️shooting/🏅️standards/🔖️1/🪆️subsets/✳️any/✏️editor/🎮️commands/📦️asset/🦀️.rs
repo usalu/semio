@@ -136,6 +136,12 @@ pub mod patch_assets {
         if payload.asset_ids.is_empty() {
             return Ok(Emit::default());
         }
+        if let Some((scale,_)) = crate::mutations::set_asset_transform_axis::axis(&payload.field) {
+            let Ok(value)=payload.value.trim().parse::<f64>() else {return Ok(Emit::default())};
+            if !value.is_finite() || (scale && value<=0.0) {return Ok(Emit::default())}
+            let mutations=payload.asset_ids.iter().map(|id|ShootingMutation::SetAssetTransformAxis(crate::mutations::set_asset_transform_axis::SetAssetTransformAxis{id:id.clone(),axis:payload.field.clone(),value,restore_implicit:false})).collect();
+            return Ok(Emit::mutations(mutations));
+        }
         let value = json!(payload.value);
         let mutations: Vec<ShootingMutation> = payload.asset_ids.iter().cloned().filter_map(|id| asset_mutation_for_field(id, &payload.field, &value)).collect();
         if mutations.is_empty() {

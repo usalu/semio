@@ -14,7 +14,7 @@ const sample = { type: "FeatureCollection", features: [
 const { context, close } = await launchBrowser();
 const page = await context.newPage();
 page.setDefaultTimeout(15000);
-const canvas = page.locator("[data-surface-id=\"gis2d.play.composite\"] canvas[role=application]:visible");
+const canvas = page.locator("[data-surface-id=\"window:gis2d-main\"] canvas[role=application]:visible");
 const selectAll = async (expected) => {
   const deadline = Date.now() + 15000;
   let count;
@@ -64,7 +64,7 @@ try {
   await page.keyboard.press("Delete");
   await page.waitForTimeout(1500);
   await page.evaluate((body) => {
-    const data = new DataTransfer(), canvas = document.querySelector("[data-surface-id=\"gis2d.play.composite\"] canvas[role=application]");
+    const data = new DataTransfer(), canvas = document.querySelector("[data-surface-id=\"window:gis2d-main\"] canvas[role=application]");
     if (!canvas) throw new Error("Editor canvas missing");
     data.items.add(new File([body], "sample.geojson"));
     for (const type of ["dragenter","dragover","drop"]) canvas.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: data, clientX: 640, clientY: 400 }));

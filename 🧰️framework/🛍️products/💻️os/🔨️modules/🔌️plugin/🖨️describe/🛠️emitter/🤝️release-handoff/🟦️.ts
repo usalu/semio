@@ -49,19 +49,39 @@ export function receivedDescriptorEmitterReleaseRequestV1(environment:NodeJS.Pro
 }
 
 /** 📁️ Derives the generation from an attempt nonce under the admitted products owner. */
+function releaseArtifactRequestV1(productsRoot:string,id:string,platform:DescriptorEmitterIntentV1["platform"]):RepositoryArtifactRequestV1{
+ const original=descriptorEmitterRequestV1(productsRoot,{version:1,mode:"release",platform});
+ return Object.freeze({...original,owner:original.owner+":"+id,path:join(productsRoot,descriptorEmitterReleaseHandoffPolicyV1.namespace,id)});
+}
+
 export function descriptorEmitterReleaseArtifactRequestV1(productsRoot:string,value:DescriptorEmitterReleaseRequestV1):RepositoryArtifactRequestV1{
- const request=requestV1(value),original=descriptorEmitterRequestV1(productsRoot,{version:1,mode:"release",platform:request.platform});
- return Object.freeze({...original,owner:original.owner+":"+request.id,path:join(productsRoot,descriptorEmitterReleaseHandoffPolicyV1.namespace,request.id)});
+ const request=requestV1(value);return releaseArtifactRequestV1(productsRoot,request.id,request.platform);
+}
+
+function requireReleaseNonceV1(id:string):void{
+ if(!/^[a-f0-9]{32}$/u.test(id))throw Error("Exact descriptor emitter nonce required");
+}
+
+/** 📇️ Names an existing handoff for verification as a predecessor, without admitting it as a new request. */
+export function descriptorEmitterPredecessorArtifactRequestV1(productsRoot:string,id:string):RepositoryArtifactRequestV1{
+ requireReleaseNonceV1(id);
+ return releaseArtifactRequestV1(productsRoot,id,descriptorEmitterPlatformV1());
+}
+
+function descriptorEmitterPlatformV1():DescriptorEmitterIntentV1["platform"]{
+ if(process.platform!=="darwin"&&process.platform!=="linux"&&process.platform!=="win32")throw Error("Descriptor emitter platform unsupported");
+ return process.platform;
 }
 
 /** 🔒️ Names the attempt's custody independently of the shorter artifact reader leases. */
 export function descriptorEmitterReleaseLeaseV1(productsRoot:string,id:string):string{
- if(!/^[a-f0-9]{32}$/u.test(id))throw Error("Exact descriptor emitter nonce required");
+ requireReleaseNonceV1(id);
  return descriptorEmitterReleaseHandoffPolicyV1.leasePrefix+join(productsRoot,descriptorEmitterReleaseHandoffPolicyV1.namespace,id);
 }
 
 /** 🧹️ Retires only complete handoffs of this namespace whose lifetime and artifact leases are both free. */
-export async function collectDescriptorEmitterReleaseHandoffsV1(productsRoot:string,leaseDirectory:string,control:CompilerAdmissionControl):Promise<readonly string[]>{
+export async function collectDescriptorEmitterReleaseHandoffsV1(productsRoot:string,leaseDirectory:string,control:CompilerAdmissionControl,preservePredecessor?:string):Promise<readonly string[]>{
+ if(preservePredecessor!==undefined)requireReleaseNonceV1(preservePredecessor);
  const base=join(productsRoot,descriptorEmitterReleaseHandoffPolicyV1.namespace),retired:string[]=[];
  const root=await lstat(base).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;});if(!root)return retired;if(!root.isDirectory()||root.isSymbolicLink())throw Error("Physical descriptor emitter handoff namespace required");
  const entries=await opendir(base);
@@ -69,7 +89,7 @@ export async function collectDescriptorEmitterReleaseHandoffsV1(productsRoot:str
  for await(const entry of entries){
   checkResourceLeaseControl(control);if(++count>descriptorEmitterReleaseHandoffPolicyV1.maximumCandidates)break;
   if(count%16===0){await control.publish({resource:"descriptor-emitter-handoff:collection",mode:"shared",elapsedMs:Date.now()-started});await control.yieldContinuation();checkResourceLeaseControl(control);}
-  if(!entry.isDirectory()||!/^[a-f0-9]{32}$/u.test(entry.name))continue;
+  if(entry.name===preservePredecessor||!entry.isDirectory()||!/^[a-f0-9]{32}$/u.test(entry.name))continue;
   const resource=descriptorEmitterReleaseLeaseV1(productsRoot,entry.name);let lease:ResourceLease;
   try{lease=await acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:control.signal,control,timeoutMs:0});}catch(error){if(error instanceof Error&&error.message===`Resource lease timed out: ${resource}`)continue;throw error;}
   try{
@@ -88,10 +108,22 @@ export async function collectDescriptorEmitterReleaseHandoffsV1(productsRoot:str
 
 /** 🔏️ Reads the exact request echo and the three actual compiler artifact identities. */
 export function readDescriptorEmitterReleaseReplyV1(value:unknown,expected:DescriptorEmitterReleaseRequestV1):DescriptorEmitterReleaseEvidenceV1{
- if(validateJsonSchemaSubset(schema.definitions.Reply,value,schema).length)throw Error("Closed sealed descriptor emitter release reply required");
- const {request,evidence}=value as Readonly<{request:DescriptorEmitterReleaseRequestV1;evidence:DescriptorEmitterReleaseEvidenceV1}>;
+ const {request,evidence}=descriptorEmitterSealedReplyV1(value);
  if(request.id!==expected.id||request.callerSha256!==expected.callerSha256||request.platform!==expected.platform||evidence.platform!==expected.platform)throw Error("Descriptor emitter reply differs from the exact admitted release request");
  return Object.freeze({...evidence});
+}
+
+/** 🔎️ Parses only the historical evidence of a published handoff. The older caller receives no authority here. */
+export function readDescriptorEmitterPredecessorReplyV1(value:unknown,expectedId:string):DescriptorEmitterReleaseEvidenceV1{
+ requireReleaseNonceV1(expectedId);
+ const {request,evidence}=descriptorEmitterSealedReplyV1(value);
+ if(request.id!==expectedId||request.platform!==descriptorEmitterPlatformV1()||evidence.platform!==request.platform)throw Error("Descriptor emitter predecessor differs from its published identity");
+ return Object.freeze({...evidence});
+}
+
+function descriptorEmitterSealedReplyV1(value:unknown):Readonly<{request:DescriptorEmitterReleaseRequestV1;evidence:DescriptorEmitterReleaseEvidenceV1}>{
+ if(validateJsonSchemaSubset(schema.definitions.Reply,value,schema).length)throw Error("Closed sealed descriptor emitter release reply required");
+ return value as Readonly<{request:DescriptorEmitterReleaseRequestV1;evidence:DescriptorEmitterReleaseEvidenceV1}>;
 }
 
 /** 🚦️ Accepts a settled provider only after receipt verification, including a structured restart after the seal. */
@@ -105,6 +137,7 @@ export function createDescriptorEmitterReleaseJobV1(invocation:ScriptInvocation,
  return Object.freeze({
   id,
   requests:()=>Object.freeze([...issued]),
+  hasSelection:()=>selected!==undefined,
   release:()=>{const failures:unknown[]=[];for(const lease of leases.splice(0))try{lease.release();}catch(error){failures.push(error);}if(failures.length)throw new AggregateError(failures,"Descriptor emitter handoff pin release failed");},
   selected:()=>{
    if(!selected)throw Error("Sealed release descriptor emitter prerequisite required");
@@ -118,7 +151,7 @@ export function createDescriptorEmitterReleaseJobV1(invocation:ScriptInvocation,
    issued.add(request);
    return Object.freeze({
     request,
-    environment:Object.freeze({[descriptorEmitterReleaseHandoffPolicyV1.environment]:JSON.stringify(request)}),
+     environment:Object.freeze({[descriptorEmitterReleaseHandoffPolicyV1.environment]:JSON.stringify(request)}),
     async settle(exit:number):Promise<number>{
      requireIssuedResourceControlInvocationV1(control,invocation);
      if(exit!==0&&exit!==restart)return exit;

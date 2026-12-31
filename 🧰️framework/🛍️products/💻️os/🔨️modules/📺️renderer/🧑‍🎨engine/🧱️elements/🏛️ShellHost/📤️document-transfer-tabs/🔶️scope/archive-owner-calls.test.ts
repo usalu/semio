@@ -27,3 +27,25 @@ test("archive reads supply the current owner predicate", () => {
     if (path.pathname.endsWith(".tsx")) expect(attachedReads).toBe(2);
   }
 });
+
+test("transfer archive reads retain owner, signal and read-only intent", () => {
+  const path = new URL("./🟦️.tsx", import.meta.url);
+  const source = ts.createSourceFile(path.pathname, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const attached: string[][] = [], detached: string[][] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      if (node.expression.text === "readOwnedDocumentArchiveV1") attached.push(node.arguments.slice(4).map((arg) => arg.getText(source)));
+      if (node.expression.text === "readDetachedDocumentArchiveV1") detached.push(node.arguments.slice(3).map((arg) => arg.getText(source)));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  expect(attached).toEqual([
+    ["heldArchive", "signal", "owned.verifyExisting === true"],
+    ["heldArchive", "signal", "owned.verifyExisting === true"],
+    ["() => held() && heldArchive()", "task.signal"],
+    ["heldArchive", "task.signal"],
+    ["() => owner() && saved.heldArchive()", "task.signal"],
+  ]);
+  expect(detached).toEqual([["task.signal", "detachedHeld"], ["task.signal", "heldArchive"]]);
+});

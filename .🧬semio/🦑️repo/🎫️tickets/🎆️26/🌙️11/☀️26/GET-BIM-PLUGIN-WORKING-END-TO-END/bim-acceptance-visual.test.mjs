@@ -26,7 +26,7 @@ test("unreviewed visual work is distinct from automated acceptance", async () =>
     await writeFile(join(dir, review.screenshot), png);
     const rows = await collectVisualReviewV1(dir, group, origin, undefined, [{check:"preview",look:review.look},{check:"selection",look:null}]);
     assert.deepEqual(rows, [{
-      check: review.check, group, look: review.look, screenshot: join(dir, review.screenshot),
+      check: review.check, group, look: review.look, screenshot: review.screenshot,
       sha256: createHash("sha256").update(png).digest("hex"),
     }]);
     assert.match(acceptanceEvidenceV1(dir, [{ name: group }], rows.length), /^Automated acceptance passed.*1 visual check pending/u);

@@ -4,7 +4,7 @@
  */
 
 import type { DocumentFunction } from "../🗂️cluster-level/🟦️.ts";
-import type { WireDrop } from "../🪢️wire-drop/🟦️.ts";
+import type { WireDrop } from "../🪢️wire-drop/🧬️contract/🟦️.ts";
 import type { DagWireTypeRefusal } from "@semio-tech/framework/infinite/board/schema/dag-input";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import {
@@ -36,6 +36,8 @@ import { computeDagMarqueeOverlay, dagIntroductionResolver, type FlowGraphSurfac
 /** 🔮️ The closure bindings an earlier hook reads before a later hook declares them. The declaring hook assigns its
  * slot right after the declaration, so a callback built earlier reads the same binding it read as a closure variable. */
 export type FlowForwardSlots = {
+  renderFlow: () => void;
+  paintOverlays: () => void;
   openSpotlightAtClient: (clientX: number, clientY: number, target: HTMLElement) => void;
   openSpotlightForWire: (drop: WireDrop) => void;
 };

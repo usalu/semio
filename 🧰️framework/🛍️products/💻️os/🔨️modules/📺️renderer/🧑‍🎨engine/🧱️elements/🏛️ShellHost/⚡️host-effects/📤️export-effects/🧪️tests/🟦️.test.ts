@@ -421,3 +421,32 @@ for (const law of ["owned", "unowned", "sibling", "stale", "late", "oversized"] 
     URL.createObjectURL = previous.create;
   }
 });
+
+test.each([
+  { locale: "en", text: "“test.puzzle-catalog.zip” exceeds the 3.0 MiB ZIP export limit." },
+  { locale: "de", text: "„test.puzzle-catalog.zip“ überschreitet die ZIP-Exportgrenze von 3,0 MiB." },
+])("reports the retained ZIP archive limit before querying the actor in $locale", async ({ locale, text }) => {
+  const notices: unknown[][] = [];
+  let queried = false, finished = false;
+  const args = {
+    segmentedDownloadAbortRef: { current: new AbortController() },
+    uiLocaleRef: { current: locale },
+    showTransientNoticeRef: { current: (...notice: unknown[]) => notices.push(notice) },
+    isCurrentEffectOwner: () => true,
+    effect: { downloadMediaExport: {
+      filename: "test.puzzle-catalog.zip", mimeType: "application/zip", encoding: "retained-zip-v1",
+      data: JSON.stringify({ version: 1, revision: "a".repeat(64), entries: [
+        { path: "meshes/0.glb", reference: "semio-blob:" + "b".repeat(64) + ":3145728b" },
+      ] }),
+    } },
+    baseSession: { pluginId: "block", instanceId: 17 },
+    effectOwner: { browserActor: { queryCurrentByteReference: async () => { queried = true; return undefined; } } },
+    documentTransferRef: { current: { trackDocumentTransfer: () => ({
+      signal: new AbortController().signal, progress() {}, finish: () => { finished = true; },
+    }) } },
+  };
+  expect(await applyDownloadMediaExportEffect(args as unknown as Download)).toBeNull();
+  expect(notices).toEqual([[text, "warning", "shell.documentTransfer.export-size-limit"]]);
+  expect(queried).toBe(false);
+  expect(finished).toBe(true);
+});

@@ -138,6 +138,7 @@ export type IconRenderRequest = (
 export interface IconRenderResult {
   readonly dataUrl: string;
   readonly svgMarkup?: string;
+  readonly diagnostics?: readonly { readonly code: "source-mesh-approximation" | "native-bore-fallback" }[];
 }
 
 export interface IconRenderPort {

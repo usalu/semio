@@ -74,3 +74,28 @@ The importers of these stages were not judged: they belong in the next joint che
 - `own-texts.py <stage>`: which receiver holds a text of its own that no journal ever carried; asked afresh, no answer is NOT KNOWN. First hit: g1-m08, `🛰️sidecar/👷️agent/🟦️.ts` (28 December), a file of sandbox step 2. Copy secured: `~/.local/share/semio/m08-own-sidecar-agent-2026-12-31.ts`. Decision with the coordinating session.
 - The missing 7 GiB: very probably `.cache/b/birth-fcbc7a28…` (coordinating session, 14:06).
 - Later, once there is room (coordinating session through change-sets): the renderer's test files nobody runs, 400 of 940 not on the renderer's own list. First only count, then groups of about 30, then a check that names a new test file without a list.
+
+## Own texts on g1-m08 (all secured in `~/.local/share/semio/own-texts-secured/g1-m08`, the path beside each)
+
+Standing yes of the coordinating session, 31 December, 14:45: a stage may land over a text when the ONLY own text is on g1-m08, is secured on the hub, and g1-m08 serves no jobs. The reason goes into `ownTextsReason`, the list to `worker-readiness`. Any other machine goes to the coordinating session.
+
+| Text | File | Stage that lands over it |
+|---|---|---|
+| aab222c5… | `🛰️sidecar/👷️agent/🟦️.ts` | sandbox step 2; change-sets makes a stage from it |
+| 76a8e37e… | `🚀️offload/🧪️tests/🌐️cluster/🟦️.ts` | sandbox step 3 |
+| f9a8603c… | `🏊️pool/🧩️image/🟦️.ts` | idle lane; lean-builds reads it first |
+
+Two places the standing yes does not cover, on any machine: `🚦️ready/🟦️.ts` (decides whether a machine is ready) and everything below `🔁️replica/` (decides whether a silent machine begins to send). There `worker-readiness` is asked first; `own-texts.py` stops until `ownTextsAskedWorkerReadiness` stands in the stage.json.
+
+The cluster test 76a8e37e… and the admission file 3bd27b43… of g1-m08 are a pair (cost of a unit per kind of work), perhaps with `⏱️remote-cost/🟦️.ts` and two tests. `worker-readiness` looks at the set and offers it to `remote-exec`.
+
+## 14:48 to 15:06
+
+- Graph switch step 2 live 14:48:14 (would-promote alone, promotable 14:47:50). Sandbox step 2 live 14:56.
+- Handed over 15:06 in one order: sandbox step 3, handoff, priority; one would-promote for the three, promotable 15:05:18.
+- `a-lent-booking-names-its-memory` red (the capacity gate refuses memory booked per job); replaced by `a-lent-plan-names-its-booking` 7fce5f32….
+- `an-opening-ends-with-its-watcher` red: 5 of 14 cases of its own new test, a lent machine gets no unit within 5 s; 88 neighbour cases green.
+- Own texts: g1-m02 stands in the way of four stages (snapshot, pairs-driver, lent plan, play's joint job). Asked for a standing yes while its sync is off.
+Superseded, never to be landed: one-carried-job-describes-many-components-step-1-stage and -step-2-stage (the policy asked for names of the same step). In their place: -first-stage and -second-stage.
+Superseded as well: one-carried-job-describes-many-components-first-stage and -second-stage (text of 9ff1092a…). In their place: -landing-1-stage and -landing-2-stage (274b3d59…).
+Superseded: an-idle-lane-lets-its-image-go-landing-1-stage and -landing-2-stage (the module loads a new table). In their place: -1-of-3, -2-of-3, -3-of-3.

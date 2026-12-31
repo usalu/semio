@@ -23,7 +23,10 @@ fn fitted(width: usize, height: usize) -> (usize, usize) {
 
 #[path = "🧵️progressive/🦀️.rs"]
 mod progressive;
-pub use progressive::{SparseThumbnailSource, SparseThumbnailWork, SPARSE_THUMBNAIL_ALPHA_CAP, SPARSE_THUMBNAIL_MAX_WORK};
+pub use progressive::{CompletedThumbnail, SparseThumbnailSource, SparseThumbnailWork, SPARSE_THUMBNAIL_ALPHA_CAP, SPARSE_THUMBNAIL_MAX_WORK};
+#[path = "🎨️indexed/🦀️.rs"]
+mod indexed;
+pub use indexed::{IndexedPng, IndexedQuantizer, IndexedWork};
 
 /// 🔬️ Fits the image into the square, centred on transparency, by alpha-weighted averaging; `None` for an empty or short image.
 pub fn sample(rgba: &[u8], width: usize, height: usize) -> Option<Cells> {

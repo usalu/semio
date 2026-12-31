@@ -218,6 +218,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
   const childItems = collectTreeItems(state, record.children ?? []);
   const contentRecords: UiNodeRecord[] = [];
   const controlRecords = collectTreeItemControls(state, record.children ?? []).filter(child => {
+    if (child.component.type === "text" && child.component.value === props.description) return false;
     const contained = child.component.type === "container" ? child.children : undefined;
     const visual = contained?.some(id => state.nodes.get(id)?.component.type === "surface");
     const prose = contained !== undefined && contained.length > 1 && contained.every(id => state.nodes.get(id)?.component.type === "text");
@@ -253,6 +254,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
       label: props.label,
       ariaLabel: record.accessibility.label ?? undefined,
       className: record.style.tone === undefined ? undefined : TREE_ROW_TONE_CLASSES[record.style.tone],
+      caption: controlRecords.length > 0 ? props.description : undefined,
       description: [props.description, ...(presence.notes ?? [])].filter((line): line is string => typeof line === "string" && line !== "").join(" · ") || undefined,
       icon: props.icon ? resolveControlIconNode(props.icon, 12) : undefined,
       defaultOpen: props.defaultOpen ?? (contentRecords.length > 0 || undefined),

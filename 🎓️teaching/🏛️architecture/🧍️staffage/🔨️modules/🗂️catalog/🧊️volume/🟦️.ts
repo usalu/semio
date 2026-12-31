@@ -351,7 +351,7 @@ function geometryIssues(solid: VolumeSolid, p: string, add: Add): void {
     }
     case "polyhedron": {
       const fault = polyhedronFault(solid.vertices, solid.triangles);
-      if (fault !== null) size(fault, "needs one closed, outward triangular shell with valid vertex indices.", "benötigt eine geschlossene, nach außen orientierte Dreiecksfläche mit gültigen Punktindizes.");
+      if (fault !== null) size(fault === "crossing" ? "triangles" : fault, "needs closed, outward triangular shells that do not cross, with valid vertex indices.", "benötigt geschlossene, nach außen orientierte Dreiecksflächen ohne Durchdringungen mit gültigen Punktindizes.");
       break;
     }
     case "loft": {

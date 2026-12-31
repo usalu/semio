@@ -186,6 +186,13 @@ const releaseModules = new Map<string, string>([
   ["ifc-standalone-bounded-point-wall-and-accessible-wire","ifc-standalone-r347-portable.ts"],
   ["ifc-standalone-imperial-column-depth","ifc-standalone-r348-portable.ts"],
   ["ifc-standalone-imperial-wall-depth","ifc-standalone-r352-portable.ts"],
+  ["ifc-standalone-keyboard-vertex-measurement","ifc-standalone-r358-portable.ts"],
+  ["ifc-standalone-measurement-shortcut-availability","ifc-standalone-r359-portable.ts"],
+  ["ifc-standalone-native-depth-isolation-guidance","ifc-standalone-r360-portable.ts"],
+  ["ifc-standalone-native-depth-hidden-guidance","ifc-standalone-r361-portable.ts"],
+  ["ifc-standalone-authored-cap-and-focused-drop","ifc-standalone-r366-portable.ts"],
+  ["ifc-standalone-earlier-open-and-source-owned-texture","ifc-standalone-r369-portable.ts"],
+  ["ifc-standalone-signed-texture-repeat","ifc-standalone-r370-portable.ts"],
 ]);
 const earlyPropertyScopes = new Set([
   "earlier-property-read-only",
@@ -230,6 +237,7 @@ const items = plan.map(entry => {
     const retired = new Map<string, readonly string[]>([
       ["ifc-standalone-ifc4-exact-ratio", ["🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/count-source.ts"]],
       ["ifc-standalone-ifc4-signed-area", ["🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/length-unit.ts", "🔎️details/✏️edit/signed_length.ts"]],
+      ["ifc-standalone-authored-cap-and-focused-drop", ["🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-axis-aligned-advanced-cap.ts", "🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/ifc-straight-advanced-boundary.ts"]],
     ]);
     assert.ok(retired.get(receipt.scope)?.some(file=>entry.file===artifact+file));
     assert.ok(before && entry.before && !updates.has(path));
@@ -256,7 +264,8 @@ if (mode === "--apply") {
   const staged = mkdtempSync(join(directory, "property-install-"));
   const installed: number[] = [];
   try {
-    for (const [index, item] of items.entries()) {
+    const pending = [...items.entries()].filter(([,item])=>item.entry.before!==item.entry.after);
+    for (const [index, item] of pending) {
       if (item.after) writeFileSync(join(staged, index + "-next"), item.after, { flag: "wx" });
       if (item.before) {
         writeFileSync(join(staged, index + "-prior"), item.before, { flag: "wx" });
@@ -266,7 +275,7 @@ if (mode === "--apply") {
     }
     for (const item of items) verification(item);
     const dependencyOrder = (item: (typeof items)[number]) => !item.after ? 2 : item.before ? 1 : 0;
-    const installOrder = [...items.entries()].sort(([,a],[,b])=>dependencyOrder(a)-dependencyOrder(b));
+    const installOrder = pending.sort(([,a],[,b])=>dependencyOrder(a)-dependencyOrder(b));
     for (const [index, item] of installOrder) {
       verification(item);
       if (!item.after) {

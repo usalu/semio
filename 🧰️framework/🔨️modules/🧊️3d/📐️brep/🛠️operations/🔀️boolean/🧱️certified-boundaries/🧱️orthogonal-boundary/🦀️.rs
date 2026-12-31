@@ -10,7 +10,7 @@ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
 
 #[path = "🧊️material-cells/🦀️.rs"]
 mod material_cells;
-pub use material_cells::OrthogonalCells;
+pub use material_cells::{OrthogonalCells, OrthogonalFaceRole};
 
 const CELL_COUNT: usize = 27;
 const VERTEX_COUNT: usize = 64;
@@ -26,6 +26,7 @@ pub struct OrthogonalBoundary {
     axes: Axes,
     frame:Option<Frame3>,
     occupied: u32,
+    cut_sources: Option<([u8; FACE_COUNT], u8)>,
     vertices: [u8; VERTEX_COUNT],
     edges: [[u8; 2]; EDGE_COUNT],
     faces: [Quad; FACE_COUNT],
@@ -114,10 +115,26 @@ impl OrthogonalBoundary {
             planes[count..].fill(f64::NAN);
             planes
         });
-        Self::from_cells(axes, |axes, cell| {
+        let mut boundary = Self::from_cells(axes, |axes, cell| {
             let (a, b) = (contains_cell(axes, cell, a), contains_cell(axes, cell, b));
             match operation { BooleanOp::Unite => a || b, BooleanOp::Cut => a && !b, BooleanOp::Intersect => a && b }
-        })
+        })?;
+        if matches!(operation, BooleanOp::Cut) {
+            let mut roles = [0u8; FACE_COUNT];
+            for (index, face) in boundary.faces[..boundary.faces_used].iter().enumerate() {
+                let axis = usize::from(face.axis);
+                let vertex = decode(usize::from(boundary.vertices[usize::from(face.vertices[0])]), 4);
+                let coordinate = boundary.axes[axis][vertex[axis]];
+                let stock = if face.positive { coordinate == a[1][axis] } else { coordinate == a[0][axis] };
+                if !stock {
+                    let cutter = if face.positive { coordinate == b[0][axis] } else { coordinate == b[1][axis] };
+                    if !cutter { return Err(ValueError::invariant("orthogonal cut face has no operand boundary")); }
+                    roles[index] = 1;
+                }
+            }
+            boundary.cut_sources = Some((roles, 1));
+        }
+        Ok(boundary)
     }
 
     /// 🔪️ Subtracts a bounded union of box tools from one certified rectangular stock.
@@ -159,7 +176,7 @@ impl OrthogonalBoundary {
         if !connected_cells(&occupied) { return Err(unsupported()); }
         let material = occupied.iter().enumerate().fold(0, |bits, (cell, &active)| bits | (u32::from(active) << cell));
         let mut result = Self {
-            occupied: material, axes, frame:None, vertices:[0;VERTEX_COUNT], edges:[[0;2];EDGE_COUNT], faces:[Quad::default();FACE_COUNT],
+            occupied: material, axes, frame:None, cut_sources:None, vertices:[0;VERTEX_COUNT], edges:[[0;2];EDGE_COUNT], faces:[Quad::default();FACE_COUNT],
             vertices_used:0, edges_used:0, faces_used:0, shells:[0;SHELL_COUNT], shells_used:0,
         };
         let mut vertex_ids = [u8::MAX; VERTEX_COUNT];
@@ -273,7 +290,24 @@ impl OrthogonalBoundary {
     }
 
     /// 💎️ Captures exact source material for subsequent original Boolean operations.
-    pub fn material(&self) -> OrthogonalCells { OrthogonalCells::new(self.axes, self.occupied) }
+    pub fn material(&self) -> OrthogonalCells {
+        let roles = self.cut_sources.map(|(faces, cutter_count)| {
+            let mut edges = [0u8; EDGE_COUNT];
+            let mut features = [0u64; 3];
+            let mut first_normal = [u8::MAX; EDGE_COUNT];
+            for (index, face) in self.faces[..self.faces_used].iter().enumerate() {
+                let normal = face.axis * 2 + u8::from(face.positive);
+                for &edge in &face.edges {
+                    let edge = usize::from(edge);
+                    if first_normal[edge] == u8::MAX { first_normal[edge] = normal; }
+                    else if first_normal[edge] != normal { features[edge / 64] |= 1u64 << (edge % 64); }
+                    edges[edge] = edges[edge].max(faces[index]);
+                }
+            }
+            (faces, self.faces_used, edges, self.edges_used, features, cutter_count)
+        });
+        OrthogonalCells::new(self.axes, self.occupied, roles)
+    }
 
     /// 🧭️ Moves one exact local cell boundary into a finite orthonormal authored frame.
     pub fn placed(mut self,frame:Frame3)->Option<Self>{

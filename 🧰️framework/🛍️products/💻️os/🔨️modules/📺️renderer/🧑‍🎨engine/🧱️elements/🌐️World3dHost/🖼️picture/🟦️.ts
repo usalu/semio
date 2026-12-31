@@ -1,3 +1,4 @@
+import { PENDING_WORLD_MESH } from "../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
 /** 🖼️ A PNG of the current view at a chosen size, optionally without background, drawn on the surface's own context and
  * saved as a download. A surface asks for one with `environmentJson.pictureRequest`; each new `id` saves once.
  *
@@ -82,14 +83,14 @@ export function renderWorldPicture(view: WorldPictureView, request: WorldPicture
   const background = scene.background;
   const alpha = gl.getClearAlpha();
   const frustum = { aspect: camera.aspect, left: camera.left, right: camera.right };
-  const handles: { visible: boolean }[] = [];
+  const omitted: { visible: boolean }[] = [];
   scene.traverse((object) => {
-    if (object.visible && typeof object.userData.gumballHandleKind === "string") handles.push(object);
+    if (object.visible && (typeof object.userData.gumballHandleKind === "string" || object.userData[PENDING_WORLD_MESH] === true)) omitted.push(object);
   });
   return new Promise<Blob>((resolve, reject) => {
     const take = (blob: Blob | null) => (blob ? resolve(blob) : reject(new Error("the picture could not be encoded")));
     try {
-      for (const handle of handles) handle.visible = false;
+      for (const object of omitted) object.visible = false;
       if (request.transparent) {
         scene.background = null;
         gl.setClearAlpha(0);
@@ -109,7 +110,7 @@ export function renderWorldPicture(view: WorldPictureView, request: WorldPicture
     } catch (error) {
       reject(error instanceof Error ? error : new Error(String(error)));
     } finally {
-      for (const handle of handles) handle.visible = true;
+      for (const object of omitted) object.visible = true;
       scene.background = background;
       gl.setClearAlpha(alpha);
       gl.setPixelRatio(ratio);

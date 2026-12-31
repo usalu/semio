@@ -71,7 +71,7 @@ impl V2Reach {
         let (id,())=curves.ranked(index).ok_or_else(||ValueError::invariant("v2 curve is absent"))?;
         Ok(kernel.certified_solid_depth(handle)?.max(curves.next_rank_depth_demand(index)?).max(kernel.tessellation_body().curves3.next_slot_depth_demand(id.raw_index() as usize)?))
     }
-    pub(super) fn curve3<'a>(&self,kernel:&'a Brep,handle:&str,index:usize)->Result<&'a semio_framework_3d_brep_representation::curve::Curve3,ValueError> {
+    pub(super) fn curve3<'a>(&self,kernel:&'a Brep,handle:&str,index:usize)->Result<&'a semio_framework_3d_brep_curve::Curve3,ValueError> {
         self.check(kernel,handle)?; self.admitted()?;
         if !self.reach.done() {return Err(ValueError::invariant("v2 reach is incomplete"))}
         let (id,())=self.reach.scope().curves3.0.ranked(index).ok_or_else(||ValueError::invariant("v2 curve is absent"))?;
@@ -206,7 +206,7 @@ impl V2Reach {
         let (id,())=curves.ranked(index).ok_or_else(||ValueError::invariant("v2 surface is absent"))?;
         Ok(kernel.certified_solid_depth(handle)?.max(curves.next_rank_depth_demand(index)?).max(kernel.tessellation_body().surfaces.next_slot_depth_demand(id.raw_index() as usize)?))
     }
-    pub(super) fn surface<'a>(&self,kernel:&'a Brep,handle:&str,index:usize)->Result<&'a semio_framework_3d_brep_representation::surface::Surface,ValueError> {
+    pub(super) fn surface<'a>(&self,kernel:&'a Brep,handle:&str,index:usize)->Result<&'a semio_framework_3d_brep_surface::Surface,ValueError> {
         self.check(kernel,handle)?; self.admitted()?;
         if !self.reach.done() {return Err(ValueError::invariant("v2 reach is incomplete"))}
         let (id,())=self.reach.scope().surfaces.0.ranked(index).ok_or_else(||ValueError::invariant("v2 surface is absent"))?;
@@ -224,7 +224,7 @@ impl V2Reach {
         let (id,())=curves.ranked(index).ok_or_else(||ValueError::invariant("v2 curve is absent"))?;
         Ok(kernel.certified_solid_depth(handle)?.max(curves.next_rank_depth_demand(index)?).max(kernel.tessellation_body().curves2.next_slot_depth_demand(id.raw_index() as usize)?))
     }
-    pub(super) fn curve2<'a>(&self,kernel:&'a Brep,handle:&str,index:usize)->Result<&'a semio_framework_3d_brep_representation::curve::Curve2,ValueError> {
+    pub(super) fn curve2<'a>(&self,kernel:&'a Brep,handle:&str,index:usize)->Result<&'a semio_framework_3d_brep_curve::Curve2,ValueError> {
         self.check(kernel,handle)?; self.admitted()?;
         if !self.reach.done() {return Err(ValueError::invariant("v2 reach is incomplete"))}
         let (id,())=self.reach.scope().curves2.0.ranked(index).ok_or_else(||ValueError::invariant("v2 curve is absent"))?;

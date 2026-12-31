@@ -48,7 +48,7 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
     dock: core.dock,
     mobile: core.mobile,
     mobilePanelTabs: core.mobilePanelTabs,
-    focusBody: (windowId) => void focusWindowBodyV1(windowId),
+    focusBody: (windowId) => void focusWindowBodyV1(windowId, core.scope.rootRef.current),
   };
   let sendLate: AgentShellNoticeV1 | undefined;
   let humanApproved = false;

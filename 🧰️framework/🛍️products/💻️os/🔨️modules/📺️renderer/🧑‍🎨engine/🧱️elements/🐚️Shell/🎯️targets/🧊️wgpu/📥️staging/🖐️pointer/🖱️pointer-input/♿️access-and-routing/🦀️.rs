@@ -14,6 +14,23 @@ pub fn with_line_value(mut descriptor: ActionDescriptor, text: String) -> Action
     descriptor
 }
 
+/// 🪟️ Keeps a pane's guest action with its issuing program while leaving framework suggestions unchanged.
+fn scope_engagement_action(action: &mut ActionDescriptor, window: &str, controller: &str, plugin: &str, instance: u32, window_local: bool) -> Result<Option<(String, u32)>, String> {
+    if action.controller_id == controller {
+        if window_local {
+            if action.args.as_ref().is_some_and(|args| !matches!(args, DslValue::Object(_))) { return Err("engagement.window-owner".into()); }
+            if let Some(value) = action.args.as_ref().and_then(|args| args.get("windowId")) {
+                if value.as_str() != Some(window) { return Err("engagement.window-owner".into()); }
+            } else {
+                scope_action_to_window(action, window);
+            }
+        }
+        return Ok(Some((plugin.to_string(), instance)));
+    }
+    if action.controller_id == "framework" || action.controller_id.starts_with("framework.") { return Ok(None); }
+    Err("engagement.controller-owner".into())
+}
+
 /// ⌨️ A window's published action line: its accessible address, whether its retained node holds focus, and the text it shows.
 pub struct ActionLine {
     pub target: ui_render::AccessibilityTarget,
@@ -22,6 +39,15 @@ pub struct ActionLine {
 }
 
 impl<'ctx> PointerCtx<'ctx> {
+    fn engagement_action_owner(&self, window: &str, action: &mut ActionDescriptor) -> Result<Option<(String, u32)>, String> {
+        let (session, kind) = self.dock.mounted_window(self.docs, self.plugins, window).ok_or("engagement.window-owner")?;
+        let window_local = session.app.window_kinds.iter().any(|kind| kind.actions.iter().any(|entry| entry.id == action.action));
+        if action.controller_id == session.app.controller_id && window_local && !semio_framework::window_kind_actions(&session.app, kind).iter().any(|entry| entry.id == action.action) {
+            return Err("engagement.window-owner".into());
+        }
+        scope_engagement_action(action, window, &session.app.controller_id, &session.plugin_id, session.instance_id, window_local)
+    }
+
     /// 🔎️ The action line `window_id`'s visible Search pane publishes; `None` while the pane is folded or the line is disabled.
     pub fn action_line(&self, window_id: &str) -> Option<ActionLine> {
         let input = self.windows.window_engagements.get(window_id)?.input.as_ref().filter(|input| !input.disabled.unwrap_or(false))?;
@@ -69,7 +95,7 @@ impl<'ctx> PointerCtx<'ctx> {
         });
         let Some(window_id) = pressed else { return Ok(()) };
         let interaction_input = self.windows.window_interaction_input(&window_id,
-            self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue));
+            self.dock.input_session(self.docs, Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue));
         if (!interaction_input && self.windows.window_search_folded(&window_id)) || self.action_line(&window_id).is_none() {
             return self.reveal_action_line(&window_id, interaction_input);
         }
@@ -84,7 +110,7 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(line) = self.action_line(&window_id) else { return Ok(()) };
         if self.input.focus_retained_accessibility_target(&line.target, input, self.chrome) {
             self.chrome.chrome_build.clear_sibling_pane_focus(&line.target.window_id);
-            self.dock.dock.sync_active_window(&window_id);
+            self.dock.sync_window_focus(&window_id);
             self.windows.active_window_id = Some(window_id);
         }
         Ok(())
@@ -125,11 +151,12 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 
     /// ✅️ Picks the highlighted suggestion and empties the line, as React's `selectPossible`.
-    async fn activate_suggestion(&mut self, window_id: &str, line: &ActionLine, action: Option<ActionDescriptor>, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+    async fn activate_suggestion(&mut self, window_id: &str, line: &ActionLine, mut action: Option<ActionDescriptor>, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+        let owner = action.as_mut().map(|action| self.engagement_action_owner(window_id, action)).transpose()?.flatten();
         self.set_action_line_text(line, String::new(), input);
         self.release_engagement_draft(window_id, input)?;
         if let Some(action) = action {
-            self.as_actions().dispatch_action(action).await?;
+            self.as_actions().dispatch_action_for_owner(action, owner).await?;
         }
         self.commands.search_possibles_open.remove(window_id);
         self.commands.search_highlight.remove(window_id);
@@ -236,12 +263,13 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(line) = engagement.input.as_ref().filter(|line| !line.disabled.unwrap_or(false)) else { return Ok(false) };
         let draft = self.windows.engagement_inputs.get(&window_id).cloned().or_else(|| line.value.clone()).unwrap_or_default();
         let session_active = engagement.session_active == Some(true);
-        let idle_catalogue = !session_active && self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue);
+        let idle_catalogue = !session_active && self.dock.input_session(self.docs, Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue);
         let descriptor = if draft.trim().is_empty() && !session_active { line.on_repeat_last.clone() }
             else if idle_catalogue { None }
             else { line.on_submit.clone().map(|descriptor| with_line_value(descriptor, draft.trim().to_string())) };
-        if let Some(descriptor) = descriptor {
-            self.as_actions().dispatch_action(descriptor).await?;
+        if let Some(mut descriptor) = descriptor {
+            let owner = self.engagement_action_owner(&window_id, &mut descriptor)?;
+            self.as_actions().dispatch_action_for_owner(descriptor, owner).await?;
             self.release_engagement_draft(&window_id, input)?;
             self.settle.owe_settle();
         }
@@ -273,7 +301,7 @@ impl<'ctx> PointerCtx<'ctx> {
             if focused && !self.as_session().retained_surface_is_panel(&target.window_id) {
                 let owner = window_pane_owner(&target.window_id).unwrap_or(&target.window_id).to_string();
                 self.chrome.chrome_build.clear_sibling_pane_focus(&target.window_id);
-                self.dock.dock.sync_active_window(&owner);
+                self.dock.sync_window_focus(&owner);
                 self.windows.active_window_id = Some(owner);
             }
             self.follow_engagement_commands(&commands, input).await?;
@@ -624,7 +652,7 @@ impl<'ctx> PointerCtx<'ctx> {
         if down && !self.as_session().retained_surface_is_panel(window_id) {
             let owner = window_pane_owner(window_id).unwrap_or(window_id).to_string();
             self.chrome.chrome_build.clear_sibling_pane_focus(window_id);
-            self.dock.dock.sync_active_window(&owner);
+            self.dock.sync_window_focus(&owner);
             self.windows.active_window_id = Some(owner);
         }
         if retained_router_owns_pointer(kind) && !denied_canvas_edit {

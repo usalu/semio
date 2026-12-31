@@ -1,0 +1,69 @@
+{
+ "links": {"/var": "/private/var", "/tmp": "/private/tmp", "/Users/ada/.ssh": "/Users/ada/vault/ssh", "/Users/ada/checkout/linked": "/Volumes/other disk/linked"},
+ "rules": [
+  {
+   "id": "tests of a changeset with quotes, emoji and spaces",
+   "input": {"kind": "tests", "checkout": "/Users/ada/checkout", "state": "/Users/ada/checkout/.cache", "home": "/Users/ada", "capacity": "/Users/ada/Library/Caches/semio/host-capacity", "temporary": "/tmp/semio-fence-1", "copy": "/Users/ada/.l/w-abc", "changed": ["a b/\"quoted\".ts", "🧰️framework/🧪️x.ts", "linked/y.ts", "back\\slash.ts"]},
+   "writable": ["/Users/ada/.l/w-abc", "/private/tmp/semio-fence-1", "/Users/ada/checkout/.cache/scratch", "/Users/ada/checkout/.cache/vitest-selection", "/Users/ada/checkout/.🧬semio/🦑️repo/⚡️cache/implementation/leases", "/Users/ada/Library/Caches/semio/host-capacity", "/Users/ada/Library/Caches/semio/runtimes"],
+   "changed": ["/Users/ada/checkout/a b/\"quoted\".ts", "/Users/ada/checkout/🧰️framework/🧪️x.ts", "/Volumes/other disk/linked/y.ts", "/Users/ada/checkout/back\\slash.ts"],
+   "identities": ["/Users/ada/checkout/.cache/f/identity"],
+   "lines": ["(literal \"/Users/ada/checkout/a b/\\\"quoted\\\".ts\")", "(subpath \"/Users/ada/vault/ssh\")", "(with send-signal SIGKILL)", "(deny process-exec* (literal \"/bin/launchctl\") (literal \"/usr/bin/security\"))"]
+  },
+  {
+   "id": "a test file in the checkout, verdict below /var, state outside the checkout",
+   "input": {"kind": "file", "checkout": "/Users/ada/checkout", "state": "/Users/ada/Library/Caches/semio/state/ab12", "home": "/Users/ada", "capacity": "/Users/ada/Library/Caches/semio/host-capacity", "temporary": "/private/tmp/semio-fence-2", "verdict": "/var/folders/q/T/semio-checkout-verdict-1", "changed": []},
+   "writable": ["/private/tmp/semio-fence-2", "/private/var/folders/q/T/semio-checkout-verdict-1", "/Users/ada/Library/Caches/semio/state/ab12/scratch", "/Users/ada/Library/Caches/semio/state/ab12/vitest-selection", "/Users/ada/checkout/.🧬semio/🦑️repo/⚡️cache/implementation/leases", "/Users/ada/Library/Caches/semio/host-capacity", "/Users/ada/Library/Caches/semio/runtimes"],
+   "changed": [],
+   "identities": ["/Users/ada/Library/Caches/semio/state/ab12/f/identity", "/Users/ada/checkout/.cache/f/identity"],
+   "lines": ["(allow process-exec* (with no-sandbox) (literal \"/bin/ps\"))"]
+  },
+  {
+   "id": "a type check writes its build information and no selection cache",
+   "input": {"kind": "typecheck", "checkout": "/Users/ada/checkout", "state": "/Users/ada/checkout/.cache", "home": "/Users/ada", "capacity": "/Users/ada/Library/Caches/semio/host-capacity", "temporary": "/private/tmp/semio-fence-3", "copy": "/Users/ada/.l/w-def", "changed": ["a.ts"]},
+   "writable": ["/Users/ada/.l/w-def", "/private/tmp/semio-fence-3", "/Users/ada/checkout/.cache/scratch", "/Users/ada/checkout/.cache/b/p/m", "/Users/ada/checkout/.🧬semio/🦑️repo/⚡️cache/implementation/leases", "/Users/ada/Library/Caches/semio/host-capacity", "/Users/ada/Library/Caches/semio/runtimes"],
+   "changed": ["/Users/ada/checkout/a.ts"],
+   "identities": ["/Users/ada/checkout/.cache/f/identity"],
+   "lines": ["(literal \"/Users/ada/checkout/a.ts\") (with send-signal SIGKILL))"]
+  }
+ ],
+ "environment": [
+  {
+   "id": "only listed names, never a secret",
+   "environment": {"PATH": "/usr/bin", "HOME": "/Users/ada", "TMPDIR": "/var/x", "SEMIO_LANGUAGE": "de", "SEMIO_TEST_LEVEL": "quick", "LC_ALL": "C", "SEMIO_FLEET_TOKEN": "t", "SEMIO_SIGNING_KEY_FILE": "k", "NX_CLOUD_ACCESS_TOKEN": "t", "LC_SECRET": "s", "SEMIO_Credential_path": "c", "SEMIO_PASSWORD": "p", "ANTHROPIC_API_KEY": "a", "SSH_AUTH_SOCK": "/tmp/agent", "AWS_PROFILE": "p", "XDG_CACHE_HOME": "/c"},
+   "expected": {"PATH": "/usr/bin", "HOME": "/Users/ada", "TMPDIR": "/private/tmp/run", "SEMIO_LANGUAGE": "de", "SEMIO_TEST_LEVEL": "quick", "LC_ALL": "C", "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0", "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.fsmonitor", "GIT_CONFIG_VALUE_0": "false"}
+  }
+ ],
+ "kinds": [
+  {"id": "a test file", "request": {"file": "a.ts"}, "kind": "file"},
+  {"id": "tests of a changeset", "request": {"file": "a.ts", "overlay": {"gate": {"kind": "tests"}}}, "kind": "tests"},
+  {"id": "a type check", "request": {"file": "a.ts", "overlay": {"gate": {"kind": "typecheck"}}}, "kind": "typecheck"},
+  {"id": "a cargo gate compiles", "request": {"file": "a.rs", "overlay": {"gate": {"kind": "cargo"}}}, "kind": null},
+  {"id": "a remote operation", "request": {"kind": "operation", "file": "a.ts", "operation": {"id": "cargo carried"}}, "kind": null},
+  {"id": "no request", "request": null, "kind": null}
+ ],
+ "refusals": [
+  {"id": "mac with a sandbox", "platform": "darwin", "answer": "confines", "text": null},
+  {"id": "mac without sandbox-exec", "platform": "darwin", "answer": "refused", "text": "probe"},
+  {"id": "mac whose sandbox is slow", "platform": "darwin", "answer": "slow", "text": "probe"},
+  {"id": "linux", "platform": "linux", "answer": "confines", "text": "platform"},
+  {"id": "windows", "platform": "win32", "answer": "confines", "text": "platform"}
+ ],
+ "judgements": [
+  {"id": "a passed test is judged clean, whatever it printed", "exitCode": 0, "stdout": "{}", "stderr": "EPERM: operation not permitted, open '/Users/ada/checkout/b.ts'", "changed": ["a.ts"], "violations": [], "unjudged": null},
+  {"id": "a write into the checkout, named inside the verdict", "exitCode": 1, "stdout": "{\"files\":[{\"tail\":\"EPERM: operation not permitted, open '/Users/ada/checkout/b c.ts'\\n\"}]}", "stderr": "", "changed": [], "violations": [{"rule": "write", "paths": ["/Users/ada/checkout/b c.ts"]}], "unjudged": null},
+  {"id": "a shell names a secret through a link, the service manager and a write by a relative path", "exitCode": 1, "stdout": "", "stderr": "cat: /Users/ada/.ssh/id: Operation not permitted\n/bin/sh: /bin/launchctl: Operation not permitted\nzsh: operation not permitted: /Users/ada/checkout/c.ts\ntouch: ../../checkout/d.ts: Operation not permitted", "changed": [], "violations": [{"rule": "secret", "paths": ["/Users/ada/vault/ssh/id"]}, {"rule": "service-manager", "paths": ["/bin/launchctl"]}, {"rule": "write", "paths": ["/Users/ada/checkout/c.ts", "/Users/ada/checkout/d.ts"]}], "unjudged": null},
+  {"id": "a refusal inside the copy is not the fence", "exitCode": 1, "stdout": "", "stderr": "EPERM: operation not permitted, unlink 'x/y'", "changed": [], "violations": [], "unjudged": null},
+  {"id": "a killed program while live files are closed", "exitCode": 1, "stdout": "", "stderr": "sh: line 1: 7 Killed: 9  cat a.ts", "changed": ["a.ts", "linked/y.ts"], "violations": [{"rule": "live-text", "paths": ["/Users/ada/checkout/a.ts", "/Volumes/other disk/linked/y.ts"], "ended": true}], "unjudged": null},
+  {"id": "a killed program without changed files is no refusal", "exitCode": 137, "stdout": "", "stderr": "Killed: 9", "changed": [], "violations": [], "unjudged": null},
+  {"id": "a test that needs a sandbox of its own", "exitCode": 1, "stdout": "", "stderr": "sandbox-exec: sandbox_apply: Operation not permitted", "changed": ["a.ts"], "violations": [], "unjudged": "own-sandbox"}
+ ],
+ "answers": [
+  {"id": "an older worker says nothing", "entry": null, "read": false, "official": false},
+  {"id": "fenced and clean", "entry": "{\"version\":1,\"fenced\":true,\"violations\":[]}", "read": true, "official": true},
+  {"id": "fenced with a refusal", "entry": "{\"version\":1,\"fenced\":true,\"violations\":[{\"rule\":\"write\",\"paths\":[\"/x\"]}]}", "read": true, "official": false},
+  {"id": "cannot be judged", "entry": "{\"version\":1,\"fenced\":true,\"violations\":[],\"unjudged\":\"own-sandbox\"}", "read": true, "official": false},
+  {"id": "not fenced is no shape", "entry": "{\"version\":1,\"fenced\":false,\"violations\":[]}", "read": false, "official": false},
+  {"id": "not JSON", "entry": "fenced", "read": false, "official": false}
+ ]
+}
+

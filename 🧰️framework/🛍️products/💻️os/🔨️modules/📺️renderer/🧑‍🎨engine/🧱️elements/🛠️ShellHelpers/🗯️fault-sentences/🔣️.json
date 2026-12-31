@@ -4,6 +4,14 @@
    "en": "The program is still busy with the previous step. Wait a moment, then try again.",
    "de": "Das Programm ist noch mit dem vorigen Schritt beschäftigt. Warte kurz und versuche es erneut."
   },
+  "responseMemoryUnavailable": {
+    "en": "There was not enough memory to receive the response. Close another drawing or try a smaller file.",
+    "de": "Der Speicher reichte für die Antwort nicht aus. Schließen Sie eine andere Zeichnung oder versuchen Sie es mit einer kleineren Datei."
+  },
+  "editorWindowUnavailable": {
+    "en": "The editor window is no longer available. Reopen it and try again.",
+    "de": "Das Bearbeitungsfenster ist nicht mehr verfügbar. Öffnen Sie es erneut und versuchen Sie es noch einmal."
+  },
   "changed": {
    "en": "The document or view changed while this was running, so it was not applied. Try again.",
    "de": "Dokument oder Ansicht haben sich währenddessen geändert, daher wurde nichts angewendet. Versuche es erneut."
@@ -346,6 +354,7 @@
   "plugin.reactor-turn-deadline": "stalled",
   "plugin.request-registry": "internal",
   "plugin.request-registry.answer-too-large": "tooLarge",
+  "plugin.request-registry.body-allocation": "responseMemoryUnavailable",
   "plugin.request-registry.body-too-large": "tooLarge",
   "plugin.request-registry.capacity": "tooLarge",
   "plugin.request-registry.continuation": "internal",
@@ -504,6 +513,9 @@
   "window-transient.mutation-type": "internal",
   "window-transient.owner": "internal",
   "window-transient.publication-type": "internal",
+  "window-transient.render-kind": "editorWindowUnavailable",
+  "window-transient.render-owner": "editorWindowUnavailable",
+  "window-transient.render-target": "editorWindowUnavailable",
   "window-transient.window-context": "internal"
  }
 }

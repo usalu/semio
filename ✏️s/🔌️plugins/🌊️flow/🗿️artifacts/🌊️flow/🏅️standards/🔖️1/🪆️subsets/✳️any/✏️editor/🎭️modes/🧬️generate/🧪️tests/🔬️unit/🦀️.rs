@@ -19,10 +19,13 @@ use crate::editor::flow::modes::generate::*;
 
 #[semio_framework_async_macros::async_test]
 async fn the_named_layout_lists_all_three_generate_windows() {
-    let json = serde_json::to_string(&layout()).expect("layout json");
-    for window in [FLOW_PLAY_WINDOW_GENERATIONS, FLOW_PLAY_WINDOW_GENERATE_FORM, FLOW_PLAY_WINDOW_GENERATE_PREVIEW] {
-        assert!(json.contains(window), "layout must reference {window}: {json}");
-    }
+    let profile = layout();
+    assert_eq!(definition().layout_id.as_deref(), Some(profile.id.as_str()));
+    let root = serde_json::to_value(&profile.layout).unwrap();
+    assert_eq!(root["root"]["axis"], "horizontal");
+    let panes = root["root"]["children"].as_array().unwrap();
+    let declared: Vec<_> = panes.iter().map(|pane| (pane["children"][0]["windowKindId"].as_str().unwrap(), pane["size"].as_f64().unwrap())).collect();
+    assert_eq!(declared, [(FLOW_PLAY_WINDOW_GENERATIONS, 0.22), (FLOW_PLAY_WINDOW_GENERATE_FORM, 0.43), (FLOW_PLAY_WINDOW_GENERATE_PREVIEW, 0.35)]);
 }
 
 #[semio_framework_async_macros::async_test]

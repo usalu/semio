@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "maximumFiles": 64,
+  "maximumBytes": 8388608,
+  "maximumTurnBytes": 65536,
+  "owner": {
+    "plugin": "p",
+    "app": "a",
+    "instance": 7,
+    "window": "window",
+    "bindingGeneration": 9,
+    "actorGeneration": 11,
+    "document": "doc",
+    "operation": 13,
+    "operationGeneration": 17,
+    "pickSequence": "19",
+    "windowGeneration": 5,
+    "controller": "controller",
+    "action": "import",
+    "actorUri": "actor://doc",
+    "documentKey": "key"
+  },
+  "valid": [
+    "model/scene.obj",
+    "model/surface.mtl",
+    "model/image.png"
+  ],
+  "invalid": [
+    "",
+    "/absolute.obj",
+    "../parent.obj",
+    "x/../y.obj",
+    "x\\y.obj",
+    "x//y.obj",
+    "CON.obj",
+    "a:.obj",
+    "x./y.obj"
+  ],
+  "cases": [
+    "denied-grant",
+    "foreign-owner",
+    "revoke-before-open",
+    "revoke-after-read",
+    "changed-size",
+    "duplicate",
+    "outside-root",
+    "source-order",
+    "exact-cap",
+    "over-cap"
+  ],
+  "deferredNfc": [
+    "é.obj"
+  ]
+}

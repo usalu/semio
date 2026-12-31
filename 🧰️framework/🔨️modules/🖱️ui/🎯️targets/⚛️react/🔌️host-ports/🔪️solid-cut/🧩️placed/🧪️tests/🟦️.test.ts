@@ -5,9 +5,16 @@ import polygonClipping from "polygon-clipping";
 import * as THREE from "three";
 import { prepareCutModels, type PlacedCutModel } from "../🟦️.ts";
 import { Slices } from "../../../🖋️drawing/⏱️slices/🟦️.ts";
+import { ICON_CUTTER_SOURCE } from "../../../🖋️drawing/🗂️layers/🟦️.ts";
+import { cutSection } from "../../../✂️section-cut/🟦️.ts";
+import { bakeModel, collectPrimitives } from "../../../🖋️drawing/🧊️model/🟦️.ts";
+import { sectionModel } from "../../../🖋️drawing/✂️section/🟦️.ts";
+import { analyticSectionBodies } from "../../../🖋️drawing/✂️section/📐️analytic/🟦️.ts";
+import type { View } from "../../../🖋️drawing/🔭️view/🟦️.ts";
 import fixture from "./cases.json";
 import schema from "./cases.schema.json";
 import tripleCases from "../../🌐️sphere-cut/triple-cut-cases.json";
+import interactions from "../../🌐️sphere-cut/interacting-cut-cases.json";
 import transverseCases from "../../🌐️sphere-cut/transverse-overlap-cases.json";
 
 const foreign = createRequire(import.meta.url)("three") as typeof THREE;
@@ -186,12 +193,15 @@ test("a stale skinned bounding box cannot hide the current pose", async () => {
   result[0]!.dispose?.();
 });
 
-const triple = tripleCases.cases[0]!;
+const triple = tripleCases[0]!;
+const transverse = transverseCases[0]!;
+const cavity = { center: [-1.5, 0, 0], radius: 0.3 };
 const placedSphereCases = [
-  { name: "placed triple cuts emit the three exposed analytic arcs", subject: triple.stock, cutters: triple.cutters, endpoints: triple.triplePoints },
-  { name: "placed triple cuts preserve an enclosed cavity", subject: triple.stock, cutters: [...triple.cutters, tripleCases.cavity], endpoints: triple.triplePoints },
-  { name: "placed exterior overlap preserves two full rims and an enclosed cavity", subject: transverseCases.subject, cutters: [...transverseCases.exteriorOverlap, transverseCases.cavity], endpoints: [], rimCount: 2 },
-  { name: "placed interior overlap emits the full cutter junction", subject: transverseCases.subject, cutters: transverseCases.interiorSeam, endpoints: [], rimCount: 3 },
+  { name: "placed triple cuts emit the three exposed analytic arcs", subject: triple.subject, cutters: triple.cutters, endpoints: triple.triplePoints },
+  { name: "placed triple cuts preserve an enclosed cavity", subject: triple.subject, cutters: [...triple.cutters, cavity], endpoints: triple.triplePoints },
+  { name: "placed exterior overlap preserves two full rims and an enclosed cavity", subject: transverse.subject,
+    cutters: [...transverse.cutters.map(tool => ({ ...tool, center: [3.8, tool.center[1]!, 0] })), cavity], endpoints: [], rimCount: 2 },
+  { name: "placed interior overlap emits the full cutter junction", subject: transverse.subject, cutters: transverse.cutters, endpoints: [], rimCount: 3 },
 ];
 for (const { name, subject, cutters, endpoints, rimCount = 3 } of placedSphereCases) test(name, async () => {
   const material = new THREE.MeshBasicMaterial();
@@ -225,6 +235,136 @@ for (const { name, subject, cutters, endpoints, rimCount = 3 } of placedSphereCa
     }
   } finally {
     for (const model of result) model.dispose?.();
+    for (const input of inputs) (input.model.children[0] as THREE.Mesh).geometry.dispose();
+    material.dispose();
+  }
+});
+
+
+test("placed native-source triple cut and cavity preserve independent section and volume", async () => {
+  const material = new THREE.MeshBasicMaterial();
+  const sources = [triple.subject, ...triple.cutters, cavity];
+  const inputs = sources.map(({ center, radius }, index): PlacedCutModel => {
+    const model = new THREE.Group(), mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 8), material);
+    model.position.fromArray(center); model.add(mesh); model.updateMatrixWorld(true);
+    return { model, role: index ? "cutter" : "subject", hasBrep: true, exactGlb: Uint8Array.of(index, 71, 76, 66),
+      sphere: { frame: mesh, band: { radius, frame: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] } } } };
+  });
+  const sectionArea = (z: number) => {
+    const circle = ({ center, radius }: typeof triple.subject) => {
+      const squared = radius * radius - (z - center[2]!) ** 2;
+      if (squared <= 0) return undefined;
+      const r = Math.sqrt(squared), ring = Array.from({ length: 129 }, (_, index): [number, number] => {
+        const angle = 2 * Math.PI * index / 128;
+        return [center[0]! + r * Math.cos(angle), center[1]! + r * Math.sin(angle)];
+      });
+      ring[128] = ring[0]!;
+      return [ring];
+    };
+    const stock = circle(sources[0]!)!;
+    const holes = sources.slice(1).flatMap(source => { const ring = circle(source); return ring ? [ring] : []; });
+    return polygonClipping.difference(stock, ...holes).reduce((sum, polygon) => sum + area(polygon[0]!) - polygon.slice(1).reduce((total, ring) => total + area(ring), 0), 0);
+  };
+  const steps = 80, dz = 2 * triple.subject.radius / steps;
+  let referenceVolume = 0;
+  for (let index = 0; index < steps; index++) referenceVolume += sectionArea(-triple.subject.radius + (index + 0.5) * dz) * dz;
+  let pixels = 0;
+  const grid = 400, span = 2 * triple.subject.radius;
+  for (let x = 0; x < grid; x++) for (let y = 0; y < grid; y++) {
+    const point = [triple.subject.center[0]! - span / 2 + (x + 0.5) * span / grid, triple.subject.center[1]! - span / 2 + (y + 0.5) * span / grid, 0];
+    const inside = (sphere: typeof triple.subject) => point.reduce((sum, value, axis) => sum + (value - sphere.center[axis]!) ** 2, 0) < sphere.radius ** 2;
+    if (inside(sources[0]!) && sources.slice(1).every(sphere => !inside(sphere))) pixels++;
+  }
+  expect(Math.abs(sectionArea(0) - pixels * (span / grid) ** 2)).toBeLessThan(0.03);
+  const result = await prepareCutModels(inputs, new Slices());
+  try {
+    expect(result).toHaveLength(1);
+    expect(result[0]!.sphereCavities?.crossingUnion).toHaveLength(2);
+    expect(result[0]!.sphereCavities?.shells).toHaveLength(2);
+    const model = result[0]!.model;
+    expect(Math.abs(volume(model) - referenceVolume) / referenceVolume).toBeLessThan(0.06);
+    const corners: number[] = [];
+    model.updateMatrixWorld(true);
+    model.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const positions = object.geometry.getAttribute("position"), indices = object.geometry.getIndex();
+      for (let index = 0; index < (indices?.count ?? positions.count); index++) {
+        corners.push(...new THREE.Vector3().fromBufferAttribute(positions, indices?.getX(index) ?? index).applyMatrix4(object.matrixWorld).toArray());
+      }
+    });
+    const section = cutSection({ origin: [0, 0, 0], normal: [0, 0, 1] }, corners, Array<number>(corners.length / 9).fill(0));
+    const measured = section.bodies.flatMap(body => body.triangles).reduce((sum, [a, b, c]) => sum + new THREE.Triangle(new THREE.Vector3(...a), new THREE.Vector3(...b), new THREE.Vector3(...c)).getArea(), 0);
+    expect(Math.abs(measured - sectionArea(0))).toBeLessThan(0.8);
+    const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 100), slices = new Slices();
+    scene.add(model); camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
+    const primitives = collectPrimitives(scene, camera), whole = await bakeModel(primitives, slices);
+    const plane = { origin: [0, 0, 0], normal: [0, 0, 1], hatch: "solid" } as const;
+    const cut = await sectionModel(whole, plane, slices);
+    const view = { model: cut, section: plane, camera, primitives, slices, width: 800, height: 800,
+      breps: [{ source: model, payload: result[0]!.cutLinework!, sphereCavities: result[0]!.sphereCavities, matrixWorld: () => model.matrixWorld.elements }] } as unknown as View;
+    const refined = await analyticSectionBodies(view, whole);
+    const precise = [...refined.values()].flatMap(body => body.triangles).reduce((sum, [a, b, c]) => sum + new THREE.Triangle(new THREE.Vector3(...a), new THREE.Vector3(...b), new THREE.Vector3(...c)).getArea(), 0);
+    expect(Math.abs(precise - sectionArea(0))).toBeLessThan(0.05);
+  } finally {
+    result[0]?.dispose?.();
+    for (const input of inputs) (input.model.children[0] as THREE.Mesh).geometry.dispose();
+    material.dispose();
+  }
+});
+
+
+test("placed transverse cut with an overlapping and an independent cavity", async () => {
+  const fixture = interactions[0]!, independent = { center: [2.4, -2, 3], radius: 0.3 };
+  const material = new THREE.MeshBasicMaterial();
+  const sources = [fixture.subject, fixture.crossing, fixture.enclosed, independent];
+  const inputs = sources.map(({ center, radius }, index): PlacedCutModel => {
+    const model = new THREE.Group(), mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 8), material);
+    model.position.fromArray(center); model.add(mesh); model.updateMatrixWorld(true);
+    return { model, role: index ? "cutter" : "subject", hasBrep: true,
+      sphere: { frame: mesh, band: { radius, frame: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] } } } };
+  });
+  let result: readonly PlacedCutModel[] = [];
+  try {
+    result = await prepareCutModels(inputs, new Slices());
+    const expected = Math.PI * fixture.volumeOverPi - 4 * Math.PI * independent.radius ** 3 / 3;
+    expect(Math.abs(volume(result[0]!.model) - expected) / expected).toBeLessThan(0.06);
+    expect(result[0]!.sphereCavities?.crossingUnion).toHaveLength(2);
+    expect(result[0]!.sphereCavities?.shells).toHaveLength(2);
+    expect(result[0]!.model.children).toHaveLength(4);
+    const model = result[0]!.model, scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 100), slices = new Slices();
+    scene.add(model); camera.position.set(4, -2, 13); camera.lookAt(4, -2, 3); camera.updateMatrixWorld(true);
+    const primitives = collectPrimitives(scene, camera), whole = await bakeModel(primitives, slices);
+    const plane = { origin: [4, -2, 3], normal: [0, 0, 1], hatch: "solid" } as const;
+    const cut = await sectionModel(whole, plane, slices);
+    const view = { model: cut, section: plane, camera, primitives, slices, width: 800, height: 800,
+      breps: [{ source: model, payload: result[0]!.cutLinework!, sphereCavities: result[0]!.sphereCavities, matrixWorld: () => model.matrixWorld.elements }] } as unknown as View;
+    const refined = await analyticSectionBodies(view, whole);
+    const measured = [...refined.values()].flatMap(body => body.triangles).reduce((sum, [a, b, c]) => sum + new THREE.Triangle(new THREE.Vector3(...a), new THREE.Vector3(...b), new THREE.Vector3(...c)).getArea(), 0);
+    const circle = ({ center, radius }: typeof fixture.subject) => {
+      const ring = Array.from({ length: 257 }, (_, index): [number, number] => [center[0]! + radius * Math.cos(2 * Math.PI * index / 256), center[1]! + radius * Math.sin(2 * Math.PI * index / 256)]);
+      ring[256] = ring[0]!; return [ring];
+    };
+    const expectedSection = polygonClipping.difference(circle(sources[0]!), ...sources.slice(1).map(circle))
+      .reduce((sum, polygon) => sum + area(polygon[0]!) - polygon.slice(1).reduce((total, ring) => total + area(ring), 0), 0);
+    expect(Math.abs(measured - expectedSection)).toBeLessThan(0.08);
+    const marks: number[] = [];
+    const reversed = await prepareCutModels([inputs[0]!, inputs[1]!, inputs[3]!, inputs[2]!], new Slices(), completed => marks.push(completed));
+    try {
+      expect(Math.abs(volume(reversed[0]!.model) - expected) / expected).toBeLessThan(0.06);
+      expect(reversed[0]!.model.children.slice(1).map(child => child.userData[ICON_CUTTER_SOURCE])).toEqual([1, 3, 2]);
+      expect(marks.at(-1)).toBe(1);
+      expect(marks.every((mark, index) => !index || mark >= marks[index - 1]!)).toBe(true);
+    } finally { reversed[0]!.dispose?.(); }
+    const controller = new AbortController();
+    class ReportingSlices extends Slices { override spent() { return true; } }
+    let last = 0;
+    await expect(prepareCutModels(inputs, new ReportingSlices(controller.signal), completed => {
+      last = completed;
+      if (completed > 0.96) controller.abort();
+    })).rejects.toThrow();
+    expect(last).toBeGreaterThan(0.96);
+  } finally {
+    result[0]?.dispose?.();
     for (const input of inputs) (input.model.children[0] as THREE.Mesh).geometry.dispose();
     material.dispose();
   }

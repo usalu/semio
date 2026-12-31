@@ -28,6 +28,8 @@ export type StaticSitePublicationInput = Readonly<{
   image: Uint8Array;
   /** 📑️ Known checkout bytes to verify when admitting an existing installation without a receipt. */
   baseline?: StaticSiteReceipt;
+  /** 🧷️ Pins the checkout receipt seen before an external proof, or requires no receipt when null. */
+  expectedPreviousReceiptSha256?: string | null;
   verifiedPreview?: Readonly<{ scope: "distribution" | "publication"; receipt: StaticSiteReceipt }>;
   /** 📌️ Independently confirmed deployed release to retain until a later publication advances it. */
   deployedRelease?: string;
@@ -259,7 +261,12 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
   else if (await exists(join(`${target}.publishing`, "journal.json"))) fail("An interrupted publication has to be recovered first", "Eine unterbrochene Veröffentlichung muss zuerst wiederhergestellt werden");
   const receiptPath = join(target, applied.receipt), receiptStatus = await exists(receiptPath);
   if (receiptStatus && (!receiptStatus.isFile() || input.baseline)) fail("The checkout already has a publication receipt", "Die Arbeitskopie hat bereits einen Veröffentlichungsbeleg");
-  const evidence = receiptStatus ? JSON.parse(await readFile(receiptPath, "utf8")) : input.baseline;
+  const receiptBytes = receiptStatus ? await readFile(receiptPath, { signal: input.signal }) : undefined;
+  if (input.expectedPreviousReceiptSha256 !== undefined) {
+    const actual = receiptBytes === undefined ? null : createHash("sha256").update(receiptBytes).digest("hex");
+    if (actual !== input.expectedPreviousReceiptSha256) fail("Pages checkout receipt changed after verification", "Der Beleg der Pages-Arbeitskopie hat sich nach der Prüfung geändert");
+  }
+  const evidence = receiptBytes === undefined ? input.baseline : JSON.parse(receiptBytes.toString("utf8"));
   const previous = evidence === undefined ? undefined : requireDefinition<StaticSiteReceipt>(evidence, "Receipt");
   if (previous && previous.host !== site.host) fail(`The receipt belongs to ${previous.host}`, `Der Beleg gehört zu ${previous.host}`);
   const owned = new Set(previous?.files.map(file => file.path));

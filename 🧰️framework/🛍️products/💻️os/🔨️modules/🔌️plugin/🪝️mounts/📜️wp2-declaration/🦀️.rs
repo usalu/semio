@@ -53,7 +53,7 @@ pub(crate) mod tool_contract {
     pub use semio_plugin_decl_app::tool_contract::*;
     pub use semio_plugin_decl_tool_records::*;
     pub use semio_plugin_decl_original_read::*;
-    pub use semio_plugin_decl_tool_contract::{ArtifactInstanceOperationOwner, InstanceInferenceSessions, original_inference_close_demands, original_inference_close_step, ArtifactInstanceOperationOwnerHandle, ArtifactInferenceSessionAccess, ArtifactInstanceOperationOwnerAliasRetirement, EmptyArtifactInstanceOperationOwner};
+    pub use semio_plugin_decl_tool_contract::{ArtifactInstanceOperationOwner, InstanceInferenceSessions, original_inference_close_demands, original_inference_close_step, ArtifactInstanceOperationOwnerHandle, ArtifactInferenceSessionAccess, PublishedAccess, ArtifactInstanceOperationOwnerAliasRetirement, EmptyArtifactInstanceOperationOwner};
 }
 //#endregion 📜️DeclarationFacet
 //#region 📬️PublicationFacet

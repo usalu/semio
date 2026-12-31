@@ -6,7 +6,7 @@ import laws from "../🧫️fixtures/🔢️wgpu-u64-seam/🔣️.json";
 
 const engineRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const rustText = readFileSync(join(engineRoot, laws.rustSource), "utf8");
-const sources: Record<string, string> = { workerSource: readFileSync(join(engineRoot, laws.workerSource), "utf8"), originalSource: readFileSync(join(engineRoot, laws.originalSource), "utf8") };
+const sources: Record<string, string> = { workerSource: readFileSync(join(engineRoot, laws.workerSource), "utf8"), originalSource: readFileSync(join(engineRoot, laws.originalSource), "utf8"), receiveSource: readFileSync(join(engineRoot, laws.receiveSource), "utf8"), frameSource: readFileSync(join(engineRoot, laws.frameSource), "utf8") };
 
 /** 🦀️ The Rust signature is the ABI authority — the TypeScript handle type is its twin, never its source. */
 function rustParameters(rustFn: string): readonly { readonly name: string; readonly type: string }[] {

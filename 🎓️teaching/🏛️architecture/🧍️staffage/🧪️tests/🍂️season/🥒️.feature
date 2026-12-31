@@ -309,3 +309,19 @@ Feature: A plant goes through its year as a plain asset
     Given a flat blade lying along an axis and turned
     When its width is measured
     Then it is half the surface over the diagonal of its box as numpy measures them, however it lies
+
+  @id-laced
+  @level-quick
+  @mode-differential
+  Scenario: A wide core under narrow leaves of its material takes their line
+    Given a core outline under no leaves, under a single leaf at its edge and under a fringe of narrow leaves
+    When the hidden share of its edge is measured
+    Then it is that of the shapely intersection and the fringed core alone is laced
+
+  @id-split
+  @level-quick
+  @mode-differential
+  Scenario: One drawn mass of wood and leaves wears both materials
+    Given a body shape without a material that names a stem and a leaf mass, in a season that changes nothing
+    When the plant is drawn
+    Then the shape is split by the materials of its solids as the asset file says

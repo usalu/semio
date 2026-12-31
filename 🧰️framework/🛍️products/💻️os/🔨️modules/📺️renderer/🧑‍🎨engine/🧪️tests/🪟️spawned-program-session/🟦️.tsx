@@ -15,10 +15,18 @@ import { type WindowLayoutDropZone, type WindowLayoutNode, collectWindowIds } fr
 import { createNamedLayout } from "@semio-tech/framework";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Ajv from "ajv";
+import Ajv2020 from "ajv/dist/2020";
+import paneLifetime from "./mode-pane-lifetime.json" with { type: "json" };
+import { createWindowMountRegistryV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/mount.ts";
 import { manifestUtilitiesInitialFixture as initialUtilityCases, manifestViewContextSchema as viewContextSchema } from "@semio-tech/framework-manifest/testing/fixtures";
 import { parseResolvedPluginViewState } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { bindingRosterKeyV1, retiredBindingsV1 } from "../../🧱️elements/🐚️Shell/🗃️state-shapes/program-owner.ts";
+import { ownedByReplacedInstanceV1, staleAfterReplacementV1, windowKeyRetiredV1 } from "../../🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts";
+import ownerRows from "./🧫️program-owner.json" with { type: "json" };
+import bindingRows from "./🧫️binding-roster.json" with { type: "json" };
 import { replaceSpawnedSurfaceV1 } from "../../🧱️elements/🏛️ShellHost/🛫️spawned-session/👁️switch-spawned-role/🟦️.ts";
 import { windowDocumentScopeV1, windowIdentityAttributesV1 } from "../../🧱️elements/🏛️ShellHost/📋️panel-hosting/🪪️window-identity/🟦️.ts";
 import { prepareDocumentSurfaceV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🟦️.ts";
@@ -48,7 +56,6 @@ import {
   spawnedLayoutRenameV1,
   spawnedProgramWindowInstancesV1,
   spawnedWindowInstanceIdV1,
-  treeWindowViewFieldsOfProgramV1,
   spawnedWindowKindOfInstanceV1,
   spawnProgramRefusalCodeV1,
   spawnProgramRefusalNoticeTextV1,
@@ -73,6 +80,7 @@ import { useApplyNamedLayoutState } from "../../🧱️elements/🏛️ShellHost
 import { useHandleTemplateDropState } from "../../🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🟠️handle-template-drop/🟦️.ts";
 import { SpawnedWorkspaceStoreV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🗂️workspace/🟦️.ts";
 import workspaceFixture from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🗂️workspace/🧪️tests/🔣️.json";
+import modeToolTransitions from "./mode-tool-transitions.json";
 
 afterEach(cleanup);
 beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe(): void {} unobserve(): void {} disconnect(): void {} }));
@@ -189,14 +197,6 @@ describe("🪟️ spawned window identity", () => {
     expect(guestWindowIdV1("draw-1::draw-main", ["draw-1"])).toBe("draw-main");
     expect(guestWindowIdV1("s-home-main", ["draw-1"])).toBe("s-home-main");
     expect(guestWindowIdV1(null, ["draw-1"])).toBe(undefined);
-  });
-
-  it("addresses tree-window state to the program that owns the window, under the guest's own body key", () => {
-    const fields = { treeViewportRows: 9, treeWindows: [{ bodyKey: "panel:outliner", nodeKey: "a" }, { bodyKey: "office-1::main", nodeKey: "b" }, { bodyKey: "office-2::main", nodeKey: "c" }] };
-    const guestBodyKeyOf = (guestWindowId: string) => (guestWindowId === "main" ? "framework.window.table" : undefined);
-    expect(treeWindowViewFieldsOfProgramV1(fields, null, ["office-1", "office-2"], guestBodyKeyOf).treeWindows).toEqual([{ bodyKey: "panel:outliner", nodeKey: "a" }]);
-    expect(treeWindowViewFieldsOfProgramV1(fields, "office-1", ["office-1", "office-2"], guestBodyKeyOf)).toEqual({ treeViewportRows: 9, treeWindows: [{ bodyKey: "framework.window.table", nodeKey: "b" }] });
-    expect("treeWindows" in treeWindowViewFieldsOfProgramV1(fields, "office-3", ["office-1", "office-2", "office-3"], guestBodyKeyOf)).toBe(false);
   });
 
   const presentEntries = (entries: Readonly<Record<string, string | null | undefined>>): Record<string, string | null> => {
@@ -386,9 +386,9 @@ describe("🪟️ the ShellHost decision sites route through the focused program
 
   it("retires the spawned instance when its LAST window closes", () => {
     expect(shellHostSource).toContain("const closedSpawnedId = hostMode && panel ? spawnedIdOfWindowInstanceV1(windowId, panel.spawnedApps.map((entry) => entry.id)) : null;");
-    expect(shellHostSource).toContain("if (closedSpawned && remaining.length === 0) {");
+    expect(shellHostSource).toContain("if (closedSpawned && ownsLastPane()) {");
     expect(shellHostSource).toContain("retirement = await admitProgramRetirementRef.current(");
-    expect(shellHostSource).toContain("await retirement.retire()");
+    expect(shellHostSource).toContain("await retirement.retire(() => {");
   });
 
   it("subscribes operation completions per spawned instance, not only for the session", () => {
@@ -676,7 +676,8 @@ describe("🧩️ contributions receiver session", () => {
   });
 
   it("the live shell dispatches an install's effects through the receiver, never a primary-derived target", () => {
-    expect(shellHostSource).toContain("const target = contributionsReceiverSessionV1(receiver, live, workspace);");
+    expect(shellHostSource).toContain("const target = lease ? receiver : contributionsReceiverSessionV1(receiver, live, workspace);");
+    expect(shellHostSource).toContain("applyHostEffects(deferredEffects, target, { kind: \"full\" }, captureProgramEffectOwner(target))");
     expect(shellHostSource).not.toContain("{ ...live, pluginId: deferredPluginId, instanceId: deferredInstanceId }");
     expect(shellHostSource).not.toMatch(/dispatchDeferredEffects[\s\S]{0,600}\.catch\(\(error\) => undefined\)/u);
   });
@@ -739,12 +740,62 @@ it("retargets a Workflow node through both roles while keeping its single docume
 });
 
 
-it("changes the focused spawned mode from the control and keyboard without touching primary", () => {
+it.each(modeToolTransitions)("preserves the primary app tool through a mode change for $name", ({ active, destination }) => {
+  const app = { id: "drawing", controllerId: "drawing", modes: [{ id: "edit", tools: ["brush"] }, { id: "view", tools: ["inspect"] }], windowKinds: [] };
+  let current = { pluginId: "draw", instanceId: 7, app, viewState: { activeModeId: "edit", activeToolId: active ?? undefined } };
+  const sessionRef = { current };
+  const toolRegisters = createToolRegistersV1();
+  const tool = toolRegisters.forApp(focusedProgramKeyV1(focusedProgramV1({ pluginId: current.pluginId, appId: app.id, instanceId: current.instanceId }, null)));
+  tool.write(active, null);
+  const dispatch = vi.fn((event: { type: string; value?: unknown }) => {
+    if (event.type === "SET_SESSION" && typeof event.value === "function") {
+      current = event.value(current);
+      sessionRef.current = current;
+    }
+  });
+  const writeToolRegister = vi.fn();
+  const core = { scope: { rootRef: { current: null } }, toolRegisters, writeToolRegister,
+    shellStateRef: { get current() { return { pluginRuntime: { session: sessionRef.current }, layout: { extraWindowInstances: [] } }; } },
+  };
+  const props = { core, session: current, sessionRef, loadedPluginsRef: { current: [] }, focusedSpawnedId: null, dispatch, refreshUi: vi.fn(async () => {}), reportRefreshFault: vi.fn(), appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en", uiKeybindingOverrides: {}, extraWindowInstancesRef: { current: [] }, extraWindowCounterRef: { current: 0 }, canGoForward: false, canGoUp: false, goForward: vi.fn(), goUp: vi.fn() };
+  function Harness() { const { applyModeChange } = useApplyNamedLayoutState(props as never); return <button onClick={() => applyModeChange(destination)}>Switch mode</button>; }
+  const view = render(<Harness />);
+  fireEvent.click(view.getByRole("button", { name: "Switch mode" }));
+  expect(current.viewState.activeModeId).toBe(destination);
+  expect(new Ajv().validate({ const: active }, tool.read().value)).toBe(true);
+  expect(current.viewState.activeToolId ?? null).toBe(active);
+  expect(writeToolRegister).not.toHaveBeenCalled();
+});
+
+it("uses the current app tool when a queued primary mode update is applied", () => {
+  const app = { id: "drawing", controllerId: "drawing", modes: [{ id: "edit", tools: ["brush"] }, { id: "view", tools: ["inspect"] }], windowKinds: [] };
+  const session = { pluginId: "draw", instanceId: 7, app, viewState: { activeModeId: "edit", activeToolId: "brush" } };
+  const toolRegisters = createToolRegistersV1();
+  const tool = toolRegisters.forApp(focusedProgramKeyV1(focusedProgramV1({ pluginId: session.pluginId, appId: app.id, instanceId: session.instanceId }, null)));
+  tool.write("brush", null);
+  const dispatch = vi.fn();
+  const core = { scope: { rootRef: { current: null } }, toolRegisters, writeToolRegister: vi.fn(),
+    shellStateRef: { current: { pluginRuntime: { session }, layout: { extraWindowInstances: [] } } },
+  };
+  const props = { core, session, sessionRef: { current: session }, loadedPluginsRef: { current: [] }, focusedSpawnedId: null, dispatch, refreshUi: vi.fn(async () => {}), reportRefreshFault: vi.fn(), appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en", uiKeybindingOverrides: {}, extraWindowInstancesRef: { current: [] }, extraWindowCounterRef: { current: 0 }, canGoForward: false, canGoUp: false, goForward: vi.fn(), goUp: vi.fn() };
+  function Harness() { const { applyModeChange } = useApplyNamedLayoutState(props as never); return <button onClick={() => applyModeChange("view")}>Switch mode</button>; }
+  const view = render(<Harness />);
+  fireEvent.click(view.getByRole("button", { name: "Switch mode" }));
+  const update = dispatch.mock.calls.find(([event]) => event.type === "SET_SESSION")![0].value;
+  tool.write("inspect", null);
+  const result = update(session);
+  expect(result.viewState.activeModeId).toBe("view");
+  expect(result.viewState.activeToolId).toBe("inspect");
+  expect(tool.read().value).toBe("inspect");
+  expect(core.writeToolRegister).not.toHaveBeenCalled();
+});
+
+it("changes the focused spawned mode from the control and keyboard without touching either app tool", () => {
   const first = { ...workspaceFixture.binding, label: "First", breadcrumb: [] };
   const second = { ...first, id: "second", instanceId: 4 };
   const layout = workspaceFixture.layout as WindowLayoutNode;
   if (layout.kind === "window") throw new Error("Expected a panel layout");
-  const app = { id: first.appId, defaultModeId: "view", modes: [{ id: "view" }, { id: "edit" }], windowKinds: workspaceFixture.kinds.map(kind => ({ ...kind, label: kind.id })), defaultLayout: { root: layout }, namedLayouts: [] };
+  const app = { id: first.appId, defaultModeId: "view", modes: [{ id: "view", tools: ["inspect"] }, { id: "edit", tools: ["fill"] }], windowKinds: workspaceFixture.kinds.map(kind => ({ ...kind, label: kind.id })), defaultLayout: { root: layout }, namedLayouts: [] };
   const store = new SpawnedWorkspaceStoreV1();
   store.seed(first, { kind: "ephemeral", slotId: first.id }, layout, app.windowKinds, "view");
   store.seed(second, { kind: "ephemeral", slotId: second.id }, layout, app.windowKinds, "view");
@@ -755,9 +806,17 @@ it("changes the focused spawned mode from the control and keyboard without touch
   const secondTool = toolRegisters.forApp(focusedProgramKeyV1(focusedProgramV1(null, second)));
   firstTool.write("fill", null);
   secondTool.write("brush", null);
-  const core = { toolRegisters, activeToolIdRef: { current: "fill" }, spawnedWorkspacesRef: { current: store }, world3dWindowViewRegistry: { retireWindow: vi.fn() }, writeUtilityRegister: vi.fn(), writeToolRegister: vi.fn((id: string | null, generation: number | null, cell = firstTool) => cell.write(id, generation)) };
+  const core = { scope: { rootRef: { current: null } }, toolRegisters, activeToolIdRef: { current: "fill" }, spawnedWorkspacesRef: { current: store }, world3dWindowViewRegistry: { retireWindow: vi.fn() }, writeUtilityRegister: vi.fn(), writeToolRegister: vi.fn((id: string | null, generation: number | null, cell = firstTool) => cell.write(id, generation)) };
   const props = { core, session: primary, sessionRef: { current: primary }, loadedPluginsRef: { current: [{ handle: { pluginId: first.pluginId }, manifest: { apps: [app] } }] }, focusedSpawnedId: first.id, dispatch, refreshUi, reportRefreshFault: vi.fn(), appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en", uiKeybindingOverrides: { "ui.shell.mode.next": "ctrl+shift+9" }, extraWindowInstancesRef: { current: [] }, extraWindowCounterRef: { current: 0 }, canGoForward: false, canGoUp: false, goForward: vi.fn(), goUp: vi.fn() };
-  function Harness() { const { applyModeChange } = useApplyNamedLayoutState(props as never); return <><button onClick={() => applyModeChange("edit")}>Edit</button><button onClick={() => applyModeChange("edit", second.id)}>Other</button></>; }
+  const modeResult = vi.fn();
+  function Harness() {
+    const { applyModeChange } = useApplyNamedLayoutState(props as never);
+    return <>
+      <button onClick={() => modeResult(applyModeChange("edit"))}>Edit</button>
+      <button onClick={() => modeResult(applyModeChange("edit", second.id))}>Other</button>
+      <button onClick={() => modeResult(applyModeChange("edit", "closed"))}>Closed</button>
+    </>;
+  }
   const view = render(<Harness />);
   fireEvent.click(view.getByRole("button", { name: "Edit" }));
   expect(store.read(first)?.activeModeId).toBe("edit");
@@ -767,10 +826,99 @@ it("changes the focused spawned mode from the control and keyboard without touch
   expect(refreshUi).not.toHaveBeenCalled();
   fireEvent.keyDown(document, { key: "9", code: "Digit9", ctrlKey: true, shiftKey: true });
   expect(store.read(first)?.activeModeId).toBe("view");
-  expect(firstTool.read().value).toBeNull();
-  firstTool.write("fill", null);
+  expect(firstTool.read().value).toBe("fill");
   fireEvent.click(view.getByRole("button", { name: "Other" }));
   expect(store.read(second)?.activeModeId).toBe("edit");
-  expect(secondTool.read().value).toBeNull();
+  const generation = store.read(second)?.generation;
+  fireEvent.click(view.getByRole("button", { name: "Other" }));
+  expect(store.read(second)?.generation).toBe(generation);
+  fireEvent.click(view.getByRole("button", { name: "Closed" }));
+  const admission = { type: "array", items: false, prefixItems: [{ const: true }, { const: true }, { const: true }, { const: false }], minItems: 4, maxItems: 4 };
+  expect(new Ajv2020().compile(admission)(modeResult.mock.calls.map(([result]) => result))).toBe(true);
+  expect(secondTool.read().value).toBe("brush");
   expect(firstTool.read().value).toBe("fill");
+  expect(core.writeToolRegister).not.toHaveBeenCalled();
+});
+
+it.each(paneLifetime.targets)("refreshes its own panes during a primary mode switch for %s", async (target) => {
+  const layout = (windows: readonly string[]): WindowLayoutNode => ({
+    kind: "split", axis: "horizontal", children: windows.map(windowKindId => ({ kind: "stack", activeWindowId: windowKindId, children: [{ kind: "window", windowKindId }] })),
+  });
+  const firstLayout = layout(paneLifetime.first);
+  const secondLayout = layout(paneLifetime.second);
+  const authored = !target.endsWith("without-authored-layout");
+  const app = {
+    id: "document", controllerId: "document", defaultModeId: "edit",
+    modes: [{ id: "edit" }, { id: "inspect", layoutId: authored ? "inspection" : undefined }],
+    defaultLayout: authored ? { root: firstLayout } : undefined,
+    namedLayouts: authored ? [{ id: "inspection", layout: { root: secondLayout } }] : [],
+    windowKinds: paneLifetime.first.map(id => ({ id, label: id, bodyKey: id })),
+  };
+  const initial = { pluginId: "draw", instanceId: 7, app, viewState: { activeModeId: "edit" } };
+  const sessionRef = { current: initial };
+  const hosted = target.startsWith("primary-in-background");
+  const displayed = { current: hosted ? layout(["another", "program"]) : firstLayout };
+  const parked = { current: { layout: firstLayout, activeWindowId: paneLifetime.first[0] } };
+  const retired: string[] = [];
+  const mounts = createWindowMountRegistryV1();
+  mounts.reconcile(new Set(collectWindowIds(displayed.current)));
+  const mountBefore = mounts.current;
+  const dispatch = vi.fn((event: { type: string; value?: unknown; windowIds?: readonly string[] }) => {
+    if (event.type === "SET_SESSION" && typeof event.value === "function") sessionRef.current = event.value(sessionRef.current);
+    if (event.type === "WINDOWS_RETIRED") retired.push(...event.windowIds!);
+    if (event.type === "SET_SHELL_LAYOUT") displayed.current = event.value as WindowLayoutNode;
+  });
+  const core = {
+    scope: { rootRef: { current: null } }, toolRegisters: createToolRegistersV1(),
+    effectiveModeLayoutRef: displayed, sessionLayoutBeforeSpawnRef: parked, mountedWindowOwnersRef: mounts,
+    shellStateRef: { get current() { return { pluginRuntime: { session: sessionRef.current }, layout: { shellLayout: displayed.current, extraWindowInstances: [] } }; } },
+    world3dWindowViewRegistry: { retireWindow: vi.fn() }, writeUtilityRegister: vi.fn(),
+  };
+  const refreshUi = vi.fn(async () => {});
+  const props = { core, session: initial, sessionRef, loadedPluginsRef: { current: [] }, focusedSpawnedId: hosted ? "other" : null, dispatch, refreshUi, reportRefreshFault: vi.fn(), appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en", uiKeybindingOverrides: {}, extraWindowInstancesRef: { current: [] }, extraWindowCounterRef: { current: 0 }, canGoForward: false, canGoUp: false, goForward: vi.fn(), goUp: vi.fn() };
+  function Harness() { const { applyModeChange } = useApplyNamedLayoutState(props as never); return <button onClick={() => applyModeChange("inspect", null)}>Inspect</button>; }
+  const view = render(<Harness />);
+  fireEvent.click(view.getByRole("button", { name: "Inspect" }));
+  expect(sessionRef.current.viewState.activeModeId).toBe("inspect");
+  const expectedRetirements = authored ? paneLifetime.retired : [];
+  expect(new Ajv().validate({ const: expectedRetirements }, retired)).toBe(true);
+  expect(core.world3dWindowViewRegistry.retireWindow.mock.calls.flat()).toEqual(expectedRetirements);
+  expect([...mounts.current]).toEqual([...mountBefore].filter(([id]) => !expectedRetirements.includes(id)));
+  const result = hosted ? parked.current.layout : displayed.current;
+  expect([...collectWindowIds(result)]).toEqual(authored ? paneLifetime.second : paneLifetime.first);
+  if (hosted) expect([...collectWindowIds(displayed.current)]).toEqual(["another", "program"]);
+  await Promise.resolve();
+  expect(refreshUi).toHaveBeenCalledExactlyOnceWith(sessionRef.current, { kind: "full" }, []);
+});
+
+type OwnerCase = readonly [string, string, string[], string | null, string, string[], string[], boolean, boolean, boolean];
+type BindingRow = readonly [string, string, string, number, string];
+const ownerCases = ownerRows as unknown as OwnerCase[];
+const ownerBinding = ([id, pluginId, appId, instanceId, label]: BindingRow) => ({ id, pluginId, appId, instanceId, label });
+
+describe("program owner identity laws", () => {
+  it.each(ownerCases)("matches the SQL longest-owner oracle: %s", (_name, key, roster, expected, programId, removed, liveWindowIds, retired, replaced, stale) => {
+    const db = new DatabaseSync(":memory:");
+    try {
+      const longest = db.prepare("select value as id from json_each(?) where substr(?, 1, length(value) + 2) = (value || '::') order by length(value) desc limit 1").get(JSON.stringify(roster), key) as { id: string } | undefined;
+      expect(longest?.id ?? null).toBe(expected);
+      expect(spawnedIdOfWindowInstanceV1(key, roster)).toBe(expected);
+      expect(windowKeyRetiredV1(key, { windowIds: removed, programIds: [programId], roster })).toBe(retired);
+      expect(ownedByReplacedInstanceV1(key, { programId, liveWindowIds, roster })).toBe(replaced);
+      expect(staleAfterReplacementV1(key, { programId, liveWindowIds, roster })).toBe(stale);
+    } finally { db.close(); }
+  });
+
+  it.each(bindingRows)("matches the SQL binding retirement oracle: $name", ({ prior: before, next: after, expired, sameKey }) => {
+    const prior = (before as unknown as BindingRow[]).map(ownerBinding), next = (after as unknown as BindingRow[]).map(ownerBinding);
+    const db = new DatabaseSync(":memory:");
+    try {
+      const found = db.prepare(`select previous.key as position from json_each(?) as previous where not exists (select 1 from json_each(?) as live where live.value -> '$.id' = previous.value -> '$.id' and live.value -> '$.pluginId' = previous.value -> '$.pluginId' and live.value -> '$.appId' = previous.value -> '$.appId' and live.value -> '$.instanceId' = previous.value -> '$.instanceId') order by previous.key`).all(JSON.stringify(prior), JSON.stringify(next)) as { position: number }[];
+      expect(found.map(row => row.position)).toEqual(expired);
+      const retired = retiredBindingsV1(prior, next);
+      expect(retired).toEqual(expired.map(index => prior[index]));
+      retired.forEach((value, index) => expect(value).toBe(prior[expired[index]!]));
+      expect(bindingRosterKeyV1(prior) === bindingRosterKeyV1(next)).toBe(sameKey);
+    } finally { db.close(); }
+  });
 });

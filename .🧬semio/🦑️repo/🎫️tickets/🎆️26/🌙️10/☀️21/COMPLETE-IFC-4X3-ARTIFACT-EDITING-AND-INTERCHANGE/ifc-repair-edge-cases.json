@@ -1,0 +1,13 @@
+[
+  {"name":"integer-diagonal","a":[0,0,0],"b":[2,2,2],"points":[[1,1,1],[1,1,2]],"exact":false},
+  {"name":"integer-reversed","a":[2,2,2],"b":[0,0,0],"points":[[1,1,1],[1,1,2]],"exact":false},
+  {"name":"fractional-axis","a":[0.5,1.25,2.5],"b":[3.5,1.25,2.5],"points":[[2,1.25,2.5],[2,1.5,2.5]],"exact":false},
+  {"name":"fractional-axis-reversed","a":[3.5,1.25,2.5],"b":[0.5,1.25,2.5],"points":[[2,1.25,2.5],[2,1.5,2.5]],"exact":false},
+  {"name":"fractional-diagonal","a":[0.5,0.5,0],"b":[2.5,2.5,0],"points":[[1.5,1.5,0],[1.5,1.75,0]],"exact":false},
+  {"name":"fractional-diagonal-reversed","a":[2.5,2.5,0],"b":[0.5,0.5,0],"points":[[1.5,1.5,0],[1.5,1.75,0]],"exact":false},
+  {"name":"owned-exact","a":[0.5,0.5,0],"b":[2.5,2.5,0],"points":[[1.5,1.5,0],[1.5,1.75,0]],"exact":true},
+  {"name":"owned-exact-reversed","a":[2.5,2.5,0],"b":[0.5,0.5,0],"points":[[1.5,1.5,0],[1.5,1.75,0]],"exact":true},
+  {"name":"zero-edge","a":[1.5,1.5,0],"b":[1.5,1.5,0],"points":[[1,1,0],[2,2,0]],"exact":false},
+  {"name":"malformed-infinity","a":["Infinity",0,0],"b":[2,2,0],"points":[[1,1,0]],"exact":false},
+  {"name":"malformed-nan","a":["NaN",0,0],"b":[2,2,0],"points":[[1,1,0]],"exact":false}
+]

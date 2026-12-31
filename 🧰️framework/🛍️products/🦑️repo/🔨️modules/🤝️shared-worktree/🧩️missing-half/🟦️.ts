@@ -98,12 +98,16 @@ export function rustCodeV1(text:string):{code:string;strings:string[]}{
  return{code,strings};
 }
 
-/** 🦀️ The files a Rust source takes in by name: `include!`, `include_str!`, `include_bytes!` of a literal and `#[path]` modules; none of the latter in a source with an inline module, whose folder they would depend on. */
+/** 🦀️ The files a Rust source takes in by name: `include!`, `include_str!`, `include_bytes!` of a literal and `#[path]` modules; none of the latter inside an inline module, whose folder they would depend on. */
 export function rustReferencesV1(text:string):string[]{
- const{code,strings}=rustCodeV1(text),named=(pattern:RegExp)=>[...code.matchAll(pattern)].map(match=>strings[Number(match[1])]!);
+ const{code,strings}=rustCodeV1(text),named=(pattern:RegExp,taken:(at:number)=>boolean=()=>true)=>[...code.matchAll(pattern)].filter(match=>taken(match.index)).map(match=>strings[Number(match[1])]!);
  const included=named(/\binclude(?:_str|_bytes)?\s*!\s*[([{]\s*"(\d+)"\s*,?\s*[)\]}]/gu);
- if(/\bmod\s+(?:r#)?[\p{L}\p{N}_]+\s*\{/u.test(code))return included;
- return[...included,...named(/#\s*\[\s*path\s*=\s*"(\d+)"\s*\]\s*(?:#\s*\[[^\]]*\]\s*)*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+(?:r#)?[\p{L}\p{N}_]+\s*;/gu)];
+ const inline=[...code.matchAll(/\bmod\s+(?:r#)?[\p{L}\p{N}_]+\s*\{/gu)].map(match=>{
+  let at=match.index+match[0].length,depth=1;
+  for(;depth>0&&at<code.length;at++)depth+=code[at]==="{"?1:code[at]==="}"?-1:0;
+  return[match.index,at] as const;
+ });
+ return[...included,...named(/#\s*\[\s*path\s*=\s*"(\d+)"\s*\]\s*(?:#\s*\[[^\]]*\]\s*)*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+(?:r#)?[\p{L}\p{N}_]+\s*;/gu,at=>!inline.some(([from,to])=>at>from&&at<to))];
 }
 
 function manifestV1(text:string|undefined):Record<string,any>|undefined{

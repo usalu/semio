@@ -12,7 +12,7 @@ class WorkerStub{
  terminate(){}
  postMessage(data:any){
   sent.push(data);
-  const response=data.kind==="open"?{kind:"opened",state:{revision:"r0",canUndo:false,canRedo:false},preview:{entities:[],meshes:[],findings:[],limited:false}}:data.kind==="column-depth-inspection"?{kind:"column-depth-inspection",revision:mode==="revision"?"r1":data.revision,requestId:mode==="request"?"other":data.requestId,product:mode==="product"?513n:data.product,solid:509n,representation:510n,value:mode==="inch"?"120.":"3000.",unit:mode==="inch"||mode==="invalid-unit"?{kind:"conversion",symbol:"in",numerator:"127",denominator:mode==="inch"?"5000":"5001"}:{kind:"si",scale10:-3}}:undefined;
+  const response=data.kind==="open"?{kind:"opened",state:{revision:"r0",canUndo:false,canRedo:false},preview:{entities:[],meshes:[],findings:[],limited:false}}:data.kind==="column-depth-inspection"?{kind:"column-depth-inspection",revision:mode==="revision"?"r1":data.revision,requestId:mode==="request"?"other":data.requestId,product:mode==="product"?513n:data.product,solid:509n,representation:510n,editScope:mode==="invalid-scope"?"invalid":"depth",value:mode==="inch"?"120.":"3000.",unit:mode==="inch"||mode==="invalid-unit"?{kind:"conversion",symbol:"in",numerator:"127",denominator:mode==="inch"?"5000":"5001"}:{kind:"si",scale10:-3}}:undefined;
   if(response)queueMicrotask(()=>this.onmessage?.({data:response}));
  }
 }
@@ -25,16 +25,17 @@ test("read is fenced to revision, request and product and leaves history and exp
  try{
   await session.open({});
   const result=await session.inspectColumnDepthAtRevision("r0",512n,"one",{});
-  expect([result.value,result.unit]).toEqual(["3000.",{kind:"si",scale10:-3}]);
+  expect([result.value,result.unit,result.editScope]).toEqual(["3000.",{kind:"si",scale10:-3},"depth"]);
   mode="inch";
   const inches=await session.inspectColumnDepthAtRevision("r0",512n,"one",{});
   expect([inches.value,inches.unit]).toEqual(["120.",{kind:"conversion",symbol:"in",numerator:"127",denominator:"5000"}]);
+  mode="invalid-scope";await expect(session.inspectColumnDepthAtRevision("r0",512n,"one",{})).rejects.toThrow("ifc.depth.scope");
   mode="invalid-unit";
   await expect(session.inspectColumnDepthAtRevision("r0",512n,"one",{})).rejects.toThrow("ifc.depth.unit");
   expect([session.revision,session.canUndo,session.canRedo]).toEqual(["r0",false,false]);
   expect(session.draftCommands()).toEqual([]);
   expect(await(await session.save({})).text()).toBe("original");
   for(mode of ["revision","request","product"])await expect(session.inspectColumnDepthAtRevision("r0",512n,"one",{})).rejects.toThrow("ifc.depth.stale");
-  expect(sent.map(x=>x.kind)).toEqual(["open",...Array(6).fill("column-depth-inspection")]);
+  expect(sent.map(x=>x.kind)).toEqual(["open",...Array(7).fill("column-depth-inspection")]);
  }finally{session.close();globalThis.Worker=prior;(globalThis as any).document=priorDocument}
 });

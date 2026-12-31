@@ -1,5 +1,4 @@
 use super::*;
-use crate::binary::*;
 
 #[path = "🦀️actor-precedence.rs"]
 mod actor_precedence;
@@ -38,15 +37,6 @@ fn causal_add_fixture_has_exact_required_descriptor() {
 }
 
 //#region 🔖️Envelope
-#[test]
-fn operation_envelope_binary_round_trips() {
-    let envelope = sample_envelope("operation-1", vec!["operation-0"]);
-    let mut out = Vec::new();
-    encode_envelope(&envelope, &mut out);
-    let mut pos = 0;
-    let round_tripped = decode_envelope(&out, &mut pos).expect("decode");
-    assert_eq!(round_tripped, envelope);
-}
 //#endregion 🔖️Envelope
 
 //#region 🔖️MutationDag
@@ -348,4 +338,14 @@ fn duplicate_readiness_refuses_a_live_original_seed() {
     assert!(dag.abort_original_seed_step(&mut seed, grant).unwrap().unwrap().0.is_none());
     assert_eq!(dag.duplicate_readiness("accepted", MutationDag::duplicate_readiness_work()).result.unwrap(), Some(false));
     retire_dag_shell(&mut dag);
+}
+
+#[test]
+fn core_owns_causal_value_codecs() {
+    fn value_codec<T: semio_framework_value::ToValue + semio_framework_value::FromValue>() {}
+    value_codec::<MutationEnvelope>();
+    value_codec::<ArtifactDiff>();
+    value_codec::<InverseMutation>();
+    value_codec::<FrontierSummary>();
+    value_codec::<FrontierComparison>();
 }

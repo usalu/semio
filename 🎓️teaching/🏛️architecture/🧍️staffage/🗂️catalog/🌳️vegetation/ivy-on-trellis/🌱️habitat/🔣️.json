@@ -430,7 +430,7 @@
         "reference": "infoflora-hedera"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -441,13 +441,10 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.naturalised-north-america",
-      "regions.naturalised-eastern-usa",
-      "regions.naturalised-australia",
-      "regions.naturalised-new-zealand",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -479,6 +476,16 @@
         "id": "asu-hedera",
         "citation": "Arizona State University, Hedera helix plant profile",
         "url": "https://www.asu.edu/lib/camartin/plants/Plant%20html%20files/hederahelix.html"
+      },
+      {
+        "id": "wp-ivy-range",
+        "citation": "Wikipedia, Hedera helix. Read: invasive in British Columbia, Oregon, Washington, Australia and New Zealand.",
+        "url": "https://en.wikipedia.org/wiki/Hedera_helix"
+      },
+      {
+        "id": "ncsu-hedera-range",
+        "citation": "NC State Extension Gardener Plant Toolbox, Hedera helix. Read: invasive in North Carolina.",
+        "url": "https://plants.ces.ncsu.edu/plants/hedera-helix/"
       }
     ]
   }

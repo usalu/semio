@@ -323,6 +323,8 @@ impl RequestRegistry {
     /// 🏷️ Returns the actor instance whose requests this handle allocates.
     pub fn instance_id(&self) -> u32 { self.instance }
 
+    pub(crate) fn scope_identity(&self) -> Option<(u64, u32)> { self.inner.try_borrow().ok().map(|inner| (inner.identity, self.instance)) }
+
     /// 🧵️ A handle over the SAME underlying queue/slots (ids stay globally unique — there is still
     /// only one counter), but every request IT allocates is tagged as belonging to `instance`. See
     /// the struct doc for why this exists instead of a per-request `instance` parameter on

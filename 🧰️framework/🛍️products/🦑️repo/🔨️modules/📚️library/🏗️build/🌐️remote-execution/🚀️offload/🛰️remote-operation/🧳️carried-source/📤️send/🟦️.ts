@@ -1,6 +1,6 @@
 import{createHash}from"node:crypto";
-import{lstat,mkdir,open,readFile,readdir,rename,writeFile}from"node:fs/promises";
-import{dirname,join,resolve}from"node:path";
+import{lstat,mkdir,open,readFile,readdir,readlink,rename,writeFile}from"node:fs/promises";
+import{dirname,isAbsolute,join,relative,resolve,sep}from"node:path";
 import{promisify}from"node:util";
 import{zstdCompress}from"node:zlib";
 import type{RemoteExecutionContentV1}from"../../../../🗄️content/🟦️.ts";
@@ -30,6 +30,15 @@ async function hashOf(path:string):Promise<string>{
  return hash.digest("hex");
 }
 
+/** 🔗️ Omits declared advisory aliases and links into excluded source paths without following them. */
+export function carriedExcludedLinkV1(source:string,path:string,target:string):boolean{
+ const root=resolve(source),at=relative(root,resolve(dirname(join(root,path)),target));
+ if(at===""||at===".."||at.startsWith(".."+sep)||isAbsolute(at))return false;
+ const normalized=at.split(sep).join("/");
+ return policy.exclude.advisoryAliases.some(alias=>alias.path===path&&alias.target===normalized)
+  ||normalized.split("/").some(name=>policy.exclude.names.includes(name))||policy.exclude.paths.some(path=>normalized===path||normalized.startsWith(path+"/"));
+}
+
 /** 📤️ Sends a folder to the content store by content: hashes its files (a file whose identity is unchanged since the last call keeps its hash), builds only the packs the store lacks and returns what a request carries. A file that changes while it is sent refuses the call. */
 export async function sendCarriedSourceV1(input:Readonly<{source:string;ledger:string;content:RemoteExecutionContentV1;instance:string;signal:AbortSignal;onProgress?:(progress:CarriedSendProgressV1)=>void}>):Promise<CarriedSourceRequestV1>{
  const{content,instance,signal}=input,source=resolve(input.source),ledgerPath=join(input.ledger,`${sha(source).slice(0,16)}.json`),started=Date.now(),limits=policy.limits;
@@ -43,6 +52,7 @@ export async function sendCarriedSourceV1(input:Readonly<{source:string;ledger:s
    const path=at===""?entry.name:`${at}/${entry.name}`;
    if(policy.exclude.names.includes(entry.name)||policy.exclude.paths.includes(path))continue;
    if(entry.isDirectory())below.push(path);
+   else if(entry.isSymbolicLink()&&carriedExcludedLinkV1(source,path,await readlink(join(source,path))))continue;
    else if(!entry.isFile()||!carriedPathIsV1(path))throw new CarriedSourceErrorV1("unsupported",{path});
    else if(paths.push(path)>limits.files)throw new CarriedSourceErrorV1("limit",{name:"files",value:paths.length,maximum:limits.files});
   }

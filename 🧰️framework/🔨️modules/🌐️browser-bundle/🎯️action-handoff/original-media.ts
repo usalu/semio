@@ -25,7 +25,7 @@ export function parseOriginalTextDraftV1(value: unknown, baseRevision: string): 
 export type SignedOriginalMediaFrame =
   | { readonly phase: "begin"; readonly extent: number; readonly name: string; readonly mediaType: string }
   | { readonly phase: "page"; readonly index: number; readonly bytes: readonly number[] }
-  | { readonly phase: "complete" }
+  | { readonly phase: "complete"; readonly preview?: true }
   | { readonly phase: "cancel" };
 
 export type SignedOriginalMediaInput = Readonly<{
@@ -35,11 +35,14 @@ export type SignedOriginalMediaInput = Readonly<{
 }>;
 
 export type SignedOriginalMediaResult = "retry" | "pending" | "accepted" | "stale" | "refused";
+export const ORIGINAL_MEDIA_PREVIEW_MAXIMUM_BYTES = 4 * 1024 * 1024;
+export type SignedOriginalMediaPreview = Readonly<{ extent: number; offset: number; bytes: readonly number[] }>;
 export type SignedOriginalMediaReceipt = Readonly<{
   operationId: string;
   phase: SignedOriginalMediaFrame["phase"];
   pageIndex?: number;
   result: SignedOriginalMediaResult;
+  preview?: SignedOriginalMediaPreview;
 }>;
 
 function boundedText(value: unknown, maximum: number): value is string {
@@ -68,10 +71,28 @@ export function parseSignedOriginalMediaInput(value: unknown, documentId: string
       }
     }
   }
+  if (frame?.phase === "complete" && frame.preview === true && exact(frame, ["phase", "preview"])) {
+    return { kind: "original-media", issued, frame: { phase: "complete", preview: true } };
+  }
   if ((frame?.phase === "complete" || frame?.phase === "cancel") && exact(frame, ["phase"])) {
     return { kind: "original-media", issued, frame: { phase: frame.phase } };
   }
   throw new Error("signed-original-media.invalid-frame");
+}
+
+/** 📄️ Owns one validated, page-aligned span of a provisional GLB from the exact picked source. */
+export function parseSignedOriginalMediaPreview(value: unknown): SignedOriginalMediaPreview {
+  const page = record(value);
+  if (!page || !exact(page, ["extent", "offset", "bytes"])) throw new Error("signed-original-media.invalid-preview");
+  const { extent, offset, bytes } = page;
+  if (typeof extent !== "number" || !Number.isInteger(extent) || extent < 1 || extent > ORIGINAL_MEDIA_PREVIEW_MAXIMUM_BYTES ||
+      typeof offset !== "number" || !Number.isInteger(offset) || offset < 0 || offset >= extent || offset % ACTOR_BYTE_PAGE_BYTES !== 0 ||
+      !Array.isArray(bytes) || bytes.length !== Math.min(ACTOR_BYTE_PAGE_BYTES, extent - offset)) throw new Error("signed-original-media.invalid-preview");
+  const owned: unknown[] = Array.from(bytes);
+  if (!owned.every((byte): byte is number => typeof byte === "number" && Number.isInteger(byte) && byte >= 0 && byte <= 255)) {
+    throw new Error("signed-original-media.invalid-preview");
+  }
+  return { extent, offset, bytes: owned };
 }
 
 export function parseSignedOriginalMediaReceipt(value: unknown): SignedOriginalMediaReceipt {
@@ -79,6 +100,9 @@ export function parseSignedOriginalMediaReceipt(value: unknown): SignedOriginalM
   if (!ack || !hex(ack.operationId, 16)) throw new Error("signed-original-media.invalid-receipt");
   const { phase, operationId, result, pageIndex } = ack;
   if (result !== "retry" && result !== "pending" && result !== "accepted" && result !== "stale" && result !== "refused") throw new Error("signed-original-media.invalid-receipt");
+  if (phase === "complete" && result === "pending" && exact(ack, ["operationId", "phase", "result", "preview"])) {
+    return { operationId, phase, result, preview: parseSignedOriginalMediaPreview(ack.preview) };
+  }
   if (phase === "page" && exact(ack, ["operationId", "phase", "result", "pageIndex"]) && typeof pageIndex === "number" && Number.isInteger(pageIndex) && pageIndex >= 0 && pageIndex <= 0xffffffff) {
     return { operationId, phase, result, pageIndex };
   }

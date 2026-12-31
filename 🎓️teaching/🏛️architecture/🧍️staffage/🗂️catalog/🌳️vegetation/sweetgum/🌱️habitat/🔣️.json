@@ -740,7 +740,7 @@
         "reference": "naturadb-liquidambar-styraciflua"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -757,7 +757,8 @@
       "regions.south-eastern-australia",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {

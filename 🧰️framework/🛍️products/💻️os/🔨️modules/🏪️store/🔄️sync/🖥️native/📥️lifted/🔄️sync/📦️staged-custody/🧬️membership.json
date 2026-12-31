@@ -1,0 +1,101 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "scope",
+      "claim",
+      "allowed",
+      "present",
+      "expect"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "scope": {
+        "type": "object",
+        "required": [
+          "document",
+          "generation",
+          "plugin",
+          "instance",
+          "pick",
+          "operation",
+          "operation_generation"
+        ],
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "integer"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "integer"
+          },
+          "pick": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "integer"
+          },
+          "operation_generation": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "claim": {
+        "type": "object",
+        "required": [
+          "document",
+          "generation",
+          "plugin",
+          "instance",
+          "pick",
+          "operation",
+          "operation_generation"
+        ],
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "integer"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "integer"
+          },
+          "pick": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "integer"
+          },
+          "operation_generation": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "allowed": {
+        "type": "boolean"
+      },
+      "present": {
+        "type": "boolean"
+      },
+      "expect": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  }
+}

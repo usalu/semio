@@ -1,20 +1,21 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, firefox, type Browser, type BrowserContext, type Page } from "playwright";
+import { chromium, firefox, webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import { traceRasterReopenV1 } from "./raster-reopen-timeline.ts";
 import { createRasterLargeTimingV1 } from "./raster-r12-phases.ts";
 import sharp from "sharp";
 import { dismissIntroduction } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
 import { browserArgs, readDownload } from "../🔬️raster-check-driver.ts";
 import { verifyRasterContrast } from "../release-contrast-preview-workflow.ts";
+import { launchRasterFirefox } from "./raster-firefox-launch.ts";
 import { verifyRasterArchive } from "./raster-archive-gate.ts";
 import { verifyRasterFileDropPage } from "./raster-file-drop-gate.ts";
 import { verifyRasterLocalCatalog } from "./raster-local-catalog-gate.ts";
 import { verifyRasterBitmapExports } from "./raster-bitmap-export-gate.ts";
 import { verifyRasterDocumentExports } from "./raster-document-export-gate.ts";
 import { verifyRasterDrawing } from "./raster-drawing-gate.ts";
-import { verifyDocumentRoundTrip, verifyFormats, verifyImportNotice, verifyMarqueeClick, verifyNewDocument, verifyReloadKeepsSaving, verifyThemeAndLayout, verifyImportSize } from "./raster-followup-gate.ts";
+import { verifyDocumentRoundTrip, verifyFormats, verifyImportNotice, verifyMarqueeClick, verifyNewDocument, verifyNewAfterStorageRefusal, verifyRasterConnectionInterruption, verifyReloadKeepsSaving, verifyThemeAndLayout, verifyImportSize } from "./raster-followup-gate.ts";
 import { verifyRasterOpacity } from "./raster-opacity-gate.ts";
 import { verifyRasterLayerDelete, verifyRasterSelection } from "./raster-selection-gate.ts";
 import { verifyRasterWebpImport } from "./raster-webp-gate.ts";
@@ -41,7 +42,7 @@ const navigator = '[data-view-mode="navigator"][data-layers-json]';
 let pngExportAttempt = 0;
 
 /** 🖼️ Reads an editor export using an independent PNG decoder. */
-export async function exportPixels(page: Page, openFileMenu?: () => Promise<void>) {
+export async function exportPixels(page: Page, touchMenu?: Readonly<{ open(): Promise<void>; name: string }>) {
   const attempt = ++pngExportAttempt;
   let phase = "prepare";
   await page.evaluate("window.__h.out.length = 0; window.__h.nativeDownload = true");
@@ -61,16 +62,23 @@ export async function exportPixels(page: Page, openFileMenu?: () => Promise<void
   const control = PNG_EXPORT_EXECUTE_SELECTOR;
   const trigger = async () => {
     phase = "file menu";
-    if(openFileMenu)await openFileMenu();
+    if (touchMenu) await touchMenu.open();
     else {
       const fileMenu = page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true });
       if (await fileMenu.getAttribute("aria-expanded") !== "true") await fileMenu.click({ timeout: bootLimit });
     }
-    await page.getByRole("menu").getByRole("menuitem", { name: /\bExport PNG\b/u }).first().click({ timeout: bootLimit });
+    const command = page.getByRole("menu").getByRole("menuitem", { name: touchMenu?.name ?? /\bExport PNG\b/u }).first();
+    if (touchMenu) await command.tap({ timeout: bootLimit });
+    else await command.click({ timeout: bootLimit });
     phase = "waiting for enabled Execute or download";
     const execute = page.locator(control).filter({ visible: true }).first();
     const staged = await Promise.race([pending.then(() => false), execute.waitFor({ timeout: bootLimit }).then(() => true)]);
-    if (staged) { phase = "clicking Execute"; await execute.click({ timeout: bootLimit }); phase = "waiting for download"; }
+    if (staged) {
+      phase = "executing export";
+      if (touchMenu) await execute.tap({ timeout: bootLimit });
+      else await execute.click({ timeout: bootLimit });
+      phase = "waiting for download";
+    }
   };
   try {
     const [download] = await Promise.all([pending, trigger()]);
@@ -706,7 +714,54 @@ async function withReleasePage(browser: Browser, origin: string, locale: string,
     assert.ok(response?.ok(), "Raster did not return a successful entry response");
     await prepare(page);
     console.log(`Proof measurement: started in ${Math.round(performance.now() - started)} ms`);
-    await body(page);
+    try {
+      await body(page);
+    } catch (failure) {
+      let diagnosticTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const state = await Promise.race([
+          page.evaluate(selector => {
+            const visible = (element: Element) => Boolean(element.getClientRects().length);
+            const summary = (element: Element) => ({
+              id: element.id.slice(0, 180),
+              label: (element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "").slice(0, 120),
+              visible: visible(element),
+              selected: element.getAttribute("aria-selected"),
+              pressed: element.getAttribute("aria-pressed"),
+              expanded: element.getAttribute("aria-expanded"),
+            });
+            const surfaces = [...document.querySelectorAll(selector)].slice(0, 4).map(element => ({
+              id: element.getAttribute("data-surface-id"),
+              visible: visible(element),
+              tool: element.getAttribute("data-scene-utility"),
+              layers: (JSON.parse(element.getAttribute("data-layers-json") ?? "[]") as { id?: string; name?: string; imageKey?: string }[])
+                .slice(0, 10).map(({ id, name, imageKey }) => ({ id, name, hasImage: Boolean(imageKey) })),
+            }));
+            const health = (window as unknown as { __h?: { faults(): { stopped: boolean; log: string[] } } }).__h?.faults();
+            return {
+              focus: document.activeElement ? summary(document.activeElement) : null,
+              health: health && { stopped: health.stopped, log: health.log.slice(-8).map(line => line.slice(0, 360)) },
+              surfaces,
+              layers: [...document.querySelectorAll('[role="treeitem"]')].slice(0, 12).map(summary),
+              windows: [...document.querySelectorAll("[data-tree-window-key]")].slice(0, 8).map(element => ({
+                key: element.getAttribute("data-tree-window-key"), total: element.getAttribute("data-tree-window-total"),
+                length: element.getAttribute("data-tree-window-length"), height: element.getBoundingClientRect().height,
+              })),
+              panels: [...document.querySelectorAll('[role="tab"],button')].map(summary)
+                .filter(row => /^(Artifact|Artefakt|Layers|Ebenen)$/u.test(row.label)).slice(0, 8),
+              notices: [...document.querySelectorAll("[data-notice-code]")].slice(-8).map(element => ({
+                code: element.getAttribute("data-notice-code"), label: element.textContent?.trim().slice(0, 150),
+              })),
+            };
+          }, composite).catch(() => undefined),
+          new Promise<undefined>(resolve => { diagnosticTimer = setTimeout(resolve, 4_000); }),
+        ]);
+        console.log("Raster release failure snapshot", JSON.stringify({ state, errors: errors.slice(-8) }));
+      } finally {
+        clearTimeout(diagnosticTimer);
+      }
+      throw failure;
+    }
     const health = await page.evaluate("window.__h.faults()") as { stopped: boolean; log: string[] };
     assert.equal(health.stopped, false);
     assert.deepEqual(health.log.filter((line) => line !== "uncaught ResizeObserver loop completed with undelivered notifications."), []);
@@ -770,17 +825,21 @@ async function withReleasePage(browser: Browser, origin: string, locale: string,
 }
 
 /** 🖼️ Proves PNG import, drawing and exact history on the mounted candidate. */
-export async function verifyRasterSmoke(folder: string, signal?: AbortSignal, engine: "chromium" | "firefox" = "chromium"): Promise<void> {
+export async function verifyRasterSmoke(folder: string, signal?: AbortSignal, engine: "chromium" | "firefox" | "webkit" = "chromium"): Promise<void> {
   signal?.throwIfAborted();
   const { server, origin } = await serveStaticSite(resolve(folder));
   try {
-    const browser = engine === "firefox" ? await firefox.launch({ headless: true }) : await chromium.launch(chromiumOptions);
+    const browser = engine === "firefox"
+      ? await launchRasterFirefox(options => firefox.launch(options))
+      : await (engine === "chromium" ? chromium.launch(chromiumOptions) : webkit.launch({ headless: true }));
+    console.log(`Raster smoke browser ${engine} ${browser.version()}`);
     const stop = () => { void browser.close().catch(() => undefined); };
     signal?.addEventListener("abort", stop, { once: true });
     try {
+      signal?.throwIfAborted();
       await withReleasePage(browser, origin, "en-US", page => verifyRasterDrawing(page, { emptyExample, exportPixels, menu, waitForImport }, "Enter", "settled"));
       signal?.throwIfAborted();
-      console.log("Passed Raster proof: startup, PNG import, drawing and exact undo/redo.");
+      console.log(`Passed Raster proof in ${engine}: startup, PNG import, drawing and exact undo/redo.`);
     } finally {
       signal?.removeEventListener("abort", stop);
       await browser.close();
@@ -845,6 +904,8 @@ type RasterPageScenario = { name: string; locale?: string; nativeChooser?: boole
 function rasterPageScenariosV1(fullRelease: boolean): readonly RasterPageScenario[] {
   return [
     { name: "New document", run: page => verifyNewDocument(page, drawing) },
+    { name: "New document after browser storage refusal", run: page => verifyNewAfterStorageRefusal(page, drawing) },
+    { name: "Editing through a brief connection interruption", run: page => verifyRasterConnectionInterruption(page, drawing) },
     { name: "Import 2000x2000, cancel startup and reload", run: page => verifyImportSize(page, drawing, 2000, 2000) },
     { name: "Placeholder while importing", run: page => verifyPendingPicture(page, drawing) },
     { name: "Enter drawing and history", run: page => verifyRasterDrawing(page, drawing, "Enter") },
@@ -871,6 +932,14 @@ function rasterPageScenariosV1(fullRelease: boolean): readonly RasterPageScenari
     const { verifyRasterPsdFlattenedV1 } = await import("./raster-psd-gate.ts");
     await verifyRasterPsdFlattenedV1(page, drawing, format);
   } })) : []),
+  ...(fullRelease || process.env.RASTER_PSD_GATE === "1" ? [{ name: "Editable layered PSD import and visibility history", nativeChooser: true, run: async (page: Page) => {
+    const { verifyRasterEditablePsdV1 } = await import("./raster-editable-psd-gate.ts");
+    await verifyRasterEditablePsdV1(page, drawing);
+  } }] : []),
+  ...(fullRelease || process.env.RASTER_CANVAS_ORIENTATION_GATE === "1" ? [{ name: "Canvas rotation, flips and exact history", nativeChooser: true, run: async (page: Page) => {
+    const { verifyRasterCanvasOrientationV1 } = await import("./raster-canvas-orientation-gate.ts");
+    await verifyRasterCanvasOrientationV1(page, drawing);
+  } }] : []),
   { name: "Native file drop", run: page => verifyRasterFileDropPage(page, drawing) },
     { name: "File drop with a browser MIME alias", run: page => verifyRasterFileDropPage(page, drawing, true) },
     ...([{ orientation: 2, name: "EXIF-mirrored PNG chooser" }, { orientation: 6, name: "EXIF-oriented PNG chooser" }] as const).map(({ orientation, name }) => ({
@@ -952,7 +1021,7 @@ function rasterPageScenariosV1(fullRelease: boolean): readonly RasterPageScenari
 /** 📋️ Lists the editor scenarios scheduled for a full packed release run. */
 function rasterReleaseBrowserScenariosV1(fullRelease: boolean): readonly { name: string; run: (browser: Browser, origin: string, folder: string) => Promise<void> }[] {
   return [
-    { name: "Editable project archive", run: verifyRasterArchive },
+    { name: "Editable project archive", run: (browser, origin) => verifyRasterArchive(browser, origin, fullRelease) },
     {
       name: "Large editable project archive and JSON-size guidance",
       run: async (browser, origin) => {
@@ -963,6 +1032,13 @@ function rasterReleaseBrowserScenariosV1(fullRelease: boolean): readonly { name:
     { name: "Recent Documents after reload", run: verifyRasterLocalCatalog },
     { name: "JPEG and WebP downloads", run: verifyRasterBitmapExports },
     { name: "PDF and SVG downloads", run: verifyRasterDocumentExports },
+    ...(fullRelease || process.env.RASTER_PSD_GATE === "1" ? [{
+      name: "Layered PSD Open, export and reopen",
+      run: async (browser: Browser, origin: string) => {
+        const { verifyRasterPsdOpenAndExportV1 } = await import("./raster-psd-mounted-gate.ts");
+        await verifyRasterPsdOpenAndExportV1(browser, origin);
+      },
+    }] : []),
     ...(fullRelease || process.env.RASTER_SCALED_EXPORT === "1" ? [{
       name: "Scaled PNG and JPEG exports",
       run: async (browser: Browser, origin: string) => {
@@ -1059,6 +1135,7 @@ if (import.meta.main) {
   process.once("SIGTERM", stop);
   try {
     if (mode === "firefox-smoke") await verifyRasterSmoke(folder, controller.signal, "firefox");
+    else if (mode === "webkit-smoke") await verifyRasterSmoke(folder, controller.signal, "webkit");
     else {
       const only = process.env.RASTER_SCENARIOS, repeat = Number(process.env.RASTER_REPEAT ?? 1);
       assert.ok(Number.isSafeInteger(repeat) && repeat > 0, "RASTER_REPEAT must be a positive integer");

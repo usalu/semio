@@ -46,7 +46,8 @@ impl Ui {
         let section = owner.sections.first()?;
         let metrics = TreeRowMetrics::from_theme(&self.theme).with_presentation(owner.presentation);
         let (rows, pitch) = section.window.as_ref().map_or((section.items.len() as u32, metrics.row_height), |w| (w.total, tree_window_row_extent_px(w.row_extent)));
-        let (x, y) = node.state.scroll_offset;
+        let (x, y) = node.content_scroll_offset();
+        let (horizontal, vertical) = node.content_scroll_axes();
         let fixed_rows = props.frozen_rows.unwrap_or(0);
         let fixed = props.frozen_columns.unwrap_or(0);
         let local = props.columns.len() as u32;
@@ -62,7 +63,10 @@ impl Ui {
             None if columns.is_some() => 0.,
             None => return None,
         };
-        let next = (if rtl { max_x - left } else { left }, if reversed { -top } else { top });
+        let next = (
+            if !horizontal { x } else if rtl { max_x - left } else { left },
+            if !vertical { y } else if reversed { -top } else { top },
+        );
         let scrolled = next != (x, y);
         if scrolled {
             tree.node_mut(id)?.state.scroll_offset = next;

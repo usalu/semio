@@ -6,7 +6,7 @@ pub use semio_os_history_codec::*;
 pub use semio_os_history_record_decode::*;
 #[path="🛬️decode/🗂️file/📚️frames/🦀️.rs"]
 mod retained_history_source_frames;
-pub use retained_history_source_frames::{RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep};
+pub use retained_history_source_frames::{RetainedHistorySourceFrames,RetainedHistorySourceFrame,RetainedHistorySourceFramesStep,RetainedAtomicHistoryFrame,AtomicHistoryBody};
 #[path="🛬️decode/🗂️file/🦀️.rs"]
 mod retained_history_source;
 pub use retained_history_source::{RetainedHistorySourceBirth,RetainedHistorySourceDecode,RetainedHistorySourcePartial,RetainedHistorySourceStep};

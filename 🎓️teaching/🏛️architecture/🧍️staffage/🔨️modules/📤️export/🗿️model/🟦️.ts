@@ -12,7 +12,7 @@ import type { Asset, Slug } from "../../../🧬️schema/🟦️.ts";
 import { featureEdges, type ModelDocument } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { VIEWS, type JobControl, type View } from "../../🔗️contracts/🟦️.ts";
 import { type AssetModelOptions, type SharedModelOptions, type StyleOptions, ModelRequestError, authoredAt, authoredScales, edgeMaterialOf, modeOf, modelOfAsset, seamsOf, styledAt } from "../../🧊️volume/🟦️.ts";
-import { PHASES, cancellable, jobOf, qualityOf, type Job } from "../../🧊️volume/⏱️job/🟦️.ts";
+import { PHASES, cancellable, jobOf, qualityOf, sceneBudget, type Job } from "../../🧊️volume/⏱️job/🟦️.ts";
 import { fbxName, glbName, modelName, zipName } from "./🏷️names/🟦️.ts";
 import { resolveScenes } from "./🧩️scenes/🟦️.ts";
 import { exportQuality, type ModelGeometryQuality } from "./🎚️quality/🟦️.ts";
@@ -44,7 +44,7 @@ export const trianglesOf = (document: ModelDocument): number => document.meshes.
 
 /** 🏭️ The resolved multi-scene document of one pose or clip: every scene tessellated at the quality of its scale, then the feature edges (the weighted phases tessellate and edges of `job`, which starts them at `first`). */
 export async function resolvedOf(asset: Asset, document: ModelDocument, job: Job, first: number, options: { readonly shareVertices?: boolean; readonly geometryQuality?: ModelGeometryQuality } = {}): Promise<ModelDocument> {
-  const resolved = await resolveScenes(document, (scale) => exportQuality(qualityOf(asset, scale), options.geometryQuality), job.operation(first));
+  const resolved = await resolveScenes(document, (scale) => exportQuality(qualityOf(asset, scale), options.geometryQuality), job.operation(first), options.geometryQuality === "fine" ? undefined : sceneBudget);
   return featureEdges(resolved, EDGE_ANGLE_RAD, { shareVertices: options.shareVertices, material: edgeMaterialOf(document), seams: seamsOf(document) }, job.operation(first + 1));
 }
 

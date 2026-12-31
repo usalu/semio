@@ -1,0 +1,785 @@
+{
+ "description": "EN: which idle lane images are detached when many are attached. `attached` counts every image of the machine, `needed` those of the next job, `from` the number at which lanes begin to go. DE: Welche Abbilder ungenutzter Spuren gelöst werden, wenn viele angehängt sind. `attached` zählt alle Abbilder der Maschine, `needed` die des nächsten Auftrags, `from` die Zahl, ab der Spuren gehen.",
+ "cases": [
+  {
+   "name": "below the threshold nothing goes",
+   "attached": 23,
+   "needed": 0,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 100,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 300,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p3",
+     "lastUseMs": 200,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p4",
+     "lastUseMs": 600,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p5",
+     "lastUseMs": 500,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p6",
+     "lastUseMs": 400,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [],
+   "missing": 0
+  },
+  {
+   "name": "below the threshold nothing goes, whatever the next job needs",
+   "attached": 23,
+   "needed": 6,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 100,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 300,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p3",
+     "lastUseMs": 200,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p4",
+     "lastUseMs": 600,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p5",
+     "lastUseMs": 500,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p6",
+     "lastUseMs": 400,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [],
+   "missing": 0
+  },
+  {
+   "name": "at the threshold one lane goes, the longest unused",
+   "attached": 24,
+   "needed": 0,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 100,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 300,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p3",
+     "lastUseMs": 200,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p4",
+     "lastUseMs": 600,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p5",
+     "lastUseMs": 500,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p6",
+     "lastUseMs": 400,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "p1"
+   ],
+   "missing": 0
+  },
+  {
+   "name": "a job that needs two images makes room for them as well",
+   "attached": 24,
+   "needed": 2,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 100,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 300,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p3",
+     "lastUseMs": 200,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p4",
+     "lastUseMs": 600,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p5",
+     "lastUseMs": 500,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p6",
+     "lastUseMs": 400,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "p1",
+    "p3",
+    "p2"
+   ],
+   "missing": 0
+  },
+  {
+   "name": "the threshold is a value of the case",
+   "attached": 10,
+   "needed": 0,
+   "from": 10,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 100,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 300,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p3",
+     "lastUseMs": 200,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p4",
+     "lastUseMs": 600,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p5",
+     "lastUseMs": 500,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p6",
+     "lastUseMs": 400,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "p1"
+   ],
+   "missing": 0
+  },
+  {
+   "name": "claimed, live, held, on restart hold and reserved lanes never go",
+   "attached": 28,
+   "needed": 0,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 1,
+     "claimed": true,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 2,
+     "claimed": false,
+     "live": true,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p3",
+     "lastUseMs": 3,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": true,
+     "attached": true
+    },
+    {
+     "id": "p4",
+     "lastUseMs": 4,
+     "claimed": false,
+     "live": false,
+     "restartHold": true,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "d",
+     "lastUseMs": 5,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": true,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p6",
+     "lastUseMs": 900,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p7",
+     "lastUseMs": 800,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "p7",
+    "p6"
+   ],
+   "missing": 3
+  },
+  {
+   "name": "a lane whose image is not attached is no candidate",
+   "attached": 24,
+   "needed": 0,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 1,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": false
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 2,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "p2"
+   ],
+   "missing": 0
+  },
+  {
+   "name": "a lane of unknown last use stays",
+   "attached": 24,
+   "needed": 0,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": null,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p2",
+     "lastUseMs": 50,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "p2"
+   ],
+   "missing": 0
+  },
+  {
+   "name": "without a candidate all that is missing is said",
+   "attached": 26,
+   "needed": 1,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p1",
+     "lastUseMs": 1,
+     "claimed": true,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [],
+   "missing": 4
+  },
+  {
+   "name": "equal last use goes by id",
+   "attached": 25,
+   "needed": 0,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "pb",
+     "lastUseMs": 7,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "pa",
+     "lastUseMs": 7,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "pc",
+     "lastUseMs": 7,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "pa",
+    "pb"
+   ],
+   "missing": 0
+  },
+  {
+   "name": "g1-m21 on 31 December: 32 attached, 19 idle lanes, a job of two images",
+   "attached": 32,
+   "needed": 2,
+   "from": 24,
+   "lanes": [
+    {
+     "id": "p00",
+     "lastUseMs": 1000,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p01",
+     "lastUseMs": 1001,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p02",
+     "lastUseMs": 1002,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p03",
+     "lastUseMs": 1003,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p04",
+     "lastUseMs": 1004,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p05",
+     "lastUseMs": 1005,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p06",
+     "lastUseMs": 1006,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p07",
+     "lastUseMs": 1007,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p08",
+     "lastUseMs": 1008,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p09",
+     "lastUseMs": 1009,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p10",
+     "lastUseMs": 1010,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p11",
+     "lastUseMs": 1011,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p12",
+     "lastUseMs": 1012,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p13",
+     "lastUseMs": 1013,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p14",
+     "lastUseMs": 1014,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p15",
+     "lastUseMs": 1015,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p16",
+     "lastUseMs": 1016,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p17",
+     "lastUseMs": 1017,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    },
+    {
+     "id": "p18",
+     "lastUseMs": 1018,
+     "claimed": false,
+     "live": false,
+     "restartHold": false,
+     "reserved": false,
+     "held": false,
+     "attached": true
+    }
+   ],
+   "go": [
+    "p00",
+    "p01",
+    "p02",
+    "p03",
+    "p04",
+    "p05",
+    "p06",
+    "p07",
+    "p08",
+    "p09",
+    "p10"
+   ],
+   "missing": 0
+  }
+ ]
+}

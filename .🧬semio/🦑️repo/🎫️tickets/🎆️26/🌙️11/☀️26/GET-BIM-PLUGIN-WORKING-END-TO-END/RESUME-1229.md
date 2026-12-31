@@ -578,3 +578,33 @@ At 07:27 UTC the [guarded packaging handoff](bim-suite-custody-speed-0725.md) no
 ## 07:38 UTC, Dec 30 continuation
 
 Use the superseding 59-file release input `sheet-draft-0737.json` (SHA-256 `a12797eef747bd8ecff55c8e30de1b6ce1941ef92b8ed8e87bb059587f9e1429`). [Sheet preview and icon cache evidence](bim-sheet-projection-and-icon-cache-0738.md) records the new projection bound, exact cache-only rebase, 135 passing fixtures and uncompiled native work. Frozen resolution reached 10/254, waiting for capacity. Browser acceptance and the Pages install await the native candidate.
+
+## 31 December release recovery
+
+See [recovered native lock and active watcher](bim-frozen-lock-recovery-1231.md), [selected Plan outline source review and verification](bim-plan-outline-release-1231.md), and [Section retention boundary](bim-section-retained-pick-boundary.md). The latest local owned batch is `20261231T160934492Z-52946-eoa579`. The prior run is terminal and superseded. The candidate source runner already selects the current Plan review. The locally installed Pages descriptor still refers to the previous release.
+
+The later [Section publication, pick ordering and bilingual gate checkpoint](bim-section-publication-and-latency-1231.md) supersedes the earlier selected Plan review pin. The native resolver identity is unchanged.
+
+The [Section provenance and cold scheduling checkpoint](bim-section-warm-provenance-1231.md) records the verified 57-row trial and the distinct 39-row release input.
+
+The [typed Section background work and evidence watchers](bim-section-cold-and-evidence-watch-1231.md) supersede the warm-only Section checkpoint for the unregistered trial.
+
+The [current native validation selection](bim-outline-section-validation-selection-1231.md) seals the 76-row trial and links the live native, artifact and evidence observers.
+
+The [paid Section key and close follow-up](bim-section-paid-key-close-follow-up-1231.md) is verified for custody and syntax and remains outside the currently selected native validation input.
+
+The [native handoff and bounded Section key checkpoint](bim-native-handoff-bounded-section-keys-1231.md) records the verified historical baselines and the unselected long-ID and retirement rearm fixes.
+
+The [paid Section retirement and selection rendering checkpoint](bim-section-retirement-and-selection-1231.md) records the verified 82-row follow-up and the live native release status.
+
+The [outline keyboard search and watcher recovery checkpoint](bim-outline-typeahead-and-watch-recovery-1231.md).
+
+The [outline paging and Section request checkpoint](bim-outline-paging-and-request-1231.md) records the bilingual Chromium component regression and current release status.
+
+The [Viewer startup and corrected release handoff](bim-viewer-baseline-and-release-successor-1231.md) records the reproduced baseline crash and the active successor selection.
+
+The [release revision r02 checkpoint](bim-release-r02-source-validation-1231.md) records the Viewer single-table contract, native fixture corrections and the active versioned release handoff.
+
+The [release revision r03 checkpoint](bim-release-r03-sheet-preview-and-close-1231.md) records the Section close import repair, Sheet preview changes and the active release handoff.
+
+The [release revision r04 checkpoint](bim-release-r04-browser-proof-and-placement-1231.md) records actual baseline draw evidence, the corrected browser gates and placement cancellation fix.

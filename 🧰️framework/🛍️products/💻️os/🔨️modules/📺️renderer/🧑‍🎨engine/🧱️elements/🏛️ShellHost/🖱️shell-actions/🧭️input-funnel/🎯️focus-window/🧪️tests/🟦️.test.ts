@@ -1,11 +1,12 @@
 import { expect, test, vi } from "vitest";
 import fixture from "./🔣️.json";
-import { applyFocusWindowV1 } from "../🟦️.ts";
+import { applyFocusWindowV1 } from "../../../../🎯️focus-window/application.ts";
 
 test("focus opens a spawned window when no default layout is declared", () => {
   const replace = vi.fn(), dispatch = vi.fn(), notice = vi.fn();
   const app = { id: fixture.entry.appId, windowKinds: fixture.kinds, namedLayouts: [] };
   const core = {
+    scope: { rootRef: { current: null } },
     shellStateRef: { current: { uiPrefs: { uiLayout: "desktop" }, windowUi: { appLabelsOverlay: {} } } },
     uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: "native" }, measuredDevice: "desktop",
     panel: { spawnedApps: [fixture.entry] }, loadedPlugins: [{ handle: { pluginId: fixture.entry.pluginId }, manifest: { apps: [app] } }],
@@ -30,6 +31,7 @@ test("an already mounted spawned window is raised without resolving a new layout
   const replace = vi.fn(), dispatch = vi.fn();
   const app = { id: fixture.entry.appId, windowKinds: fixture.kinds, namedLayouts: [] };
   const core = {
+    scope: { rootRef: { current: null } },
     shellStateRef: { current: { uiPrefs: { uiLayout: "desktop" } } }, uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: "native" }, measuredDevice: "desktop",
     panel: { spawnedApps: [fixture.entry] }, loadedPlugins: [{ handle: { pluginId: fixture.entry.pluginId }, manifest: { apps: [app] } }],
     spawnedWorkspacesRef: { current: { read: () => fixture.workspace, replace } }, showTransientNoticeRef: { current: vi.fn() }, dispatch,

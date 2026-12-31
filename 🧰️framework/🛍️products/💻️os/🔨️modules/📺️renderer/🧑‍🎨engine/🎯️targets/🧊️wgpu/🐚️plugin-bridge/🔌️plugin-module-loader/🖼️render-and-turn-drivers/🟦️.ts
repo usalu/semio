@@ -1,3 +1,6 @@
+import { serializeWgpuCommandIngressV1 } from "../../📥️natural-action-lane/📡️ingress.ts";
+import { createWgpuNaturalLaneV1 } from "../../📥️natural-action-lane/⚙️driver.ts";
+import { createWgpuNaturalLaneOwnerV1, wgpuNaturalBackgroundLiveV1 } from "../../📥️natural-action-lane/🟦️.ts";
 import type { ShardActorActivationLease } from "@semio-tech/framework-actor/shard-client";
 import { offerWgpuLinkedRead } from "../../🔗️linked-read/🟦️.ts";
 /** 🖼️ The serialized surface render, the spawned job and typed operation drains and the queued turn driver.
@@ -179,13 +182,14 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
           continue;
         }
         const started = performance.now();
+        const jobActivation = requireUiRoute(instanceId).lifecycle.activation;
         let completion: SpawnedJobCompletion;
         try {
           completion = await driveSpawnedJob({
-            job: job.job, kind: job.kind, input: job.input, port: portFor(requireUiRoute(instanceId).lifecycle.activation),
+            job: job.job, kind: job.kind, input: job.input, port: portFor(jobActivation),
             continueAfterAdmission: job.kind === FRAMEWORK_RESERVED_JOB_KIND ? async () => {
               await yieldWgpuUi();
-              if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) throw new Error("wgpu-job.owner-retired");
+              if (!currentActivation(instanceId, actorId, jobActivation)) throw new Error("wgpu-job.owner-retired");
             } : undefined,
           });
         } catch (error) {
@@ -208,7 +212,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
    * arrives. Frames a poll uncovers are published on this instance's own outcome stream, where
    * `AppChannelClient`'s pump routes them exactly as a command reply's. */
   const currentActivation = (instanceId: number, actorId: string, activation: ShardActorActivationLease): boolean => {
-    if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false;
+    if (!wgpuNaturalBackgroundLiveV1(actorIdByInstance.get(instanceId) === actorId, state.disposing, closingInstances.has(instanceId), naturalLanes.retiring(instanceId))) return false;
     try {
       activation.assertActive();
       return requireUiRoute(instanceId).lifecycle.activation === activation;
@@ -235,13 +239,13 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
   const pendingWakes = new Set<number>();
   const pendingAcknowledgements = new Map<number, TypedOperationAckEvent[]>();
   const drainTypedOperations = async (instanceId: number, acknowledgements: readonly TypedOperationAckEvent[] = []): Promise<void> => {
-    const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.has(instanceId);
+    const drainActorId = actorIdByInstance.get(instanceId);
+    const live = (): boolean => drainActorId !== undefined && wgpuNaturalBackgroundLiveV1(actorIdByInstance.get(instanceId) === drainActorId, state.disposing, closingInstances.has(instanceId), naturalLanes.retiring(instanceId));
     if (!live()) return;
     if (acknowledgements.length) pendingAcknowledgements.set(instanceId, [...(pendingAcknowledgements.get(instanceId) ?? []), ...acknowledgements]);
     if (drainingInstances.has(instanceId)) { pendingWakes.add(instanceId); return; }
     drainingInstances.add(instanceId);
     const drive = new WgpuTypedOperationDrive(instanceId);
-    const drainActorId = actorIdByInstance.get(instanceId);
     let drainActivation: ShardActorActivationLease | undefined;
     try {
       const activation = requireUiRoute(instanceId).lifecycle.activation;
@@ -249,8 +253,9 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
       const outcome = await drainTypedOperationBatches(
         WGPU_TYPED_OPERATION_DRAIN_BUDGET,
         live,
-        async () => serializeWgpuActorCall(requireActorId(instanceId), async () => {
-          const actorId = requireActorId(instanceId);
+        async () => serializeWgpuActorCall(drainActorId!, async () => {
+          const actorId = drainActorId!;
+          if (!currentActivation(instanceId, actorId, activation)) throw new Error("wgpu-job.owner-retired");
           const route = requireUiRoute(instanceId);
           const execute = executeFor(actorId);
           const owed = [...(pendingAcknowledgements.get(instanceId) ?? []), ...drive.takeAcknowledgements()];
@@ -333,6 +338,30 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
     if (drive.owesASettle(turns.at(-1))) void drainTypedOperations(instanceId, drive.takeAcknowledgements());
   };
+  const naturalLanes = createWgpuNaturalLaneOwnerV1({
+    capture: (instance: number) => {
+      const actorId = requireActorId(instance), route = requireUiRoute(instance), activation = route.lifecycle.activation;
+      if (!Number.isSafeInteger(state.eventSeq + 1)) throw new Error("natural-source.sequence");
+      const seq = BigInt(++state.eventSeq);
+      return { instance, actorId, route, activation, seq, assertCurrent: () => {
+        if (actorIdByInstance.get(instance) !== actorId || requireUiRoute(instance) !== route) throw new Error("natural-source.owner-retired");
+        activation.assertActive();
+      } };
+    },
+    serialize: (actor, work) => serializeWgpuCommandIngressV1(actor, work),
+    lane: scope => createWgpuNaturalLaneV1(scope, {
+      actor: work => serializeWgpuActorCall(scope.actorId, work),
+      submit: (events, page) => submitTurn(scope.actorId, events, page, scope.activation),
+      accept: turn => scope.route.accept(turn, executeFor(scope.actorId)),
+      drive: new WgpuTypedOperationDrive(scope.instance),
+      publish: effects => {
+        const frames = absorbHostEffects(scope.instance, effects);
+        if (frames.length) turnOutcomes.push({ instanceId: scope.instance, frames });
+      },
+      drain: () => { void drainTypedOperations(scope.instance); },
+      limit: WGPU_TYPED_OPERATION_SETTLE_LIMIT,
+    }),
+  });
   /** 🤝️ Delivers one host outcome to its guest and settles it only once the guest's exact receipt page is acknowledged; a mismatching page stays unacknowledged and the outcome stays owned for retry. */
   const acknowledgeHostDocumentOutcome = async (instanceId: number, bytes: Uint8Array): Promise<boolean> => {
     const receipt = decodeHostReceipt(bytes);
@@ -469,7 +498,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
   const runQueuedTurn = async (instanceId: number, events: readonly Uint8Array[], dispatch?: PluginDispatchHintV1): Promise<void> => {
     try {
       const actorId = requireActorId(instanceId);
-      await serializeWgpuActorCall(actorId, () => runQueuedTurnSerialized(instanceId, actorId, events), dispatch?.order);
+      await serializeWgpuCommandIngressV1(actorId, () => serializeWgpuActorCall(actorId, () => runQueuedTurnSerialized(instanceId, actorId, events), dispatch?.order), dispatch?.order);
     } catch (error) {
       turnOutcomes.push({ instanceId, error });
     }
@@ -480,5 +509,5 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     },
     outcomes: turnOutcomes.stream,
   };
-  return { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects };
+  return { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, naturalLanes };
 }

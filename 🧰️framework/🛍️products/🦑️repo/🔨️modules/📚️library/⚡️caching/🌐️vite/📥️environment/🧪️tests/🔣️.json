@@ -72,5 +72,83 @@
         }
       ]
     }
+  ],
+  "buildCases": [
+    {
+      "name": "release unset",
+      "request": {
+        "version": 1,
+        "mode": "release",
+        "platform": "linux",
+        "environment": {
+          "KEEP": "yes"
+        }
+      },
+      "expected": {
+        "KEEP": "yes",
+        "NODE_ENV": "production"
+      }
+    },
+    {
+      "name": "release inherited development",
+      "request": {
+        "version": 1,
+        "mode": "release",
+        "platform": "darwin",
+        "environment": {
+          "NODE_ENV": "development"
+        }
+      },
+      "expected": {
+        "NODE_ENV": "production"
+      }
+    },
+    {
+      "name": "release inherited production",
+      "request": {
+        "version": 1,
+        "mode": "release",
+        "platform": "linux",
+        "environment": {
+          "NODE_ENV": "production"
+        }
+      },
+      "expected": {
+        "NODE_ENV": "production"
+      }
+    },
+    {
+      "name": "windows release duplicate case",
+      "request": {
+        "version": 1,
+        "mode": "release",
+        "platform": "win32",
+        "environment": {
+          "Node_Env": "development",
+          "node_env": "test",
+          "KEEP": "yes"
+        }
+      },
+      "expected": {
+        "KEEP": "yes",
+        "NODE_ENV": "production"
+      }
+    },
+    {
+      "name": "prototype unchanged",
+      "request": {
+        "version": 1,
+        "mode": "prototype",
+        "platform": "win32",
+        "environment": {
+          "node_env": "development",
+          "KEEP": "yes"
+        }
+      },
+      "expected": {
+        "node_env": "development",
+        "KEEP": "yes"
+      }
+    }
   ]
 }

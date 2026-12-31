@@ -1,4 +1,5 @@
 import Ajv2020 from "ajv/dist/2020.js";
+import iconDiagnosticSchema from "../../../../../../../../../🔨️modules/🖱️ui/🎨️styling/🌓️theme/🧊️icon-render/🧬️diagnostic.schema.json";
 /** 🖋️ The shared clean-drawing fixture, order independence, smooth and tessellated solids and a sharp raster oracle for the React exporter. */
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
@@ -355,6 +356,35 @@ test("a GLB with the original binary BRep source still renders its tessellated d
     expect(withSource.svgMarkup).toEqual(mesh.svgMarkup);
     expect(parse(withSource.svgMarkup!).querySelector("path")).toBeTruthy();
     await expect(iconRenderPort.render(requestOf({ assetUrl: glbUrl(bytes.subarray(0, -1)) }))).rejects.toThrow();
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+test("source-backed mesh cuts report approximation without changing ordinary drawing results", async () => {
+  const carrier = await nativeBrepCarrier();
+  const positions = exactSolid.vertices.flatMap(({ position }) => position);
+  const faces = [0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5];
+  const url = (source?: Uint8Array) => "data:model/gltf-binary;base64," + glb(positions, [faces], source).toString("base64");
+  const scene = (assetUrl: string): IconRenderRequest => ({
+    sources: [{ id: "stock", assetUrl }, { id: "tool", assetUrl, role: "cutter", transform: { position: [0.5, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] } }],
+    width: 160, height: 160, format: "svg", camera: { projection: "orthographic", position: [2, -4, 2], target: [0, 0, 0], up: [0, 0, 1], zoom: 30 },
+    drawing: { background: false },
+  });
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: new JSDOM("", { url: "http://localhost/" }).window.document });
+  try {
+    const ordinary = await iconRenderPort.render(scene(url()));
+    const sourced = await iconRenderPort.render(scene(url(carrier)));
+    expect(ordinary.diagnostics).toBeUndefined();
+    expect(sourced.diagnostics).toEqual([{ code: "source-mesh-approximation" }]);
+    const validate = new Ajv2020().compile(iconDiagnosticSchema);
+    expect(validate(sourced.diagnostics![0])).toBe(true);
+    expect(validate({ code: "unknown" })).toBe(false);
+    expect(sourced.svgMarkup).toEqual(ordinary.svgMarkup);
+    const untouched = await iconRenderPort.render(requestOf({ assetUrl: url(carrier) }));
+    expect(untouched.diagnostics).toBeUndefined();
   } finally {
     if (previous) Object.defineProperty(globalThis, "document", previous);
     else Reflect.deleteProperty(globalThis, "document");

@@ -55,17 +55,25 @@ function AppNavbar({ mobile, multipleModes, roleSwitcher, role, mode }: Scenario
 
 for (const scenario of cases) {
   it(`groups the ${scenario.name} app navbar controls on a shared border`, () => {
-    const dom = new JSDOM(renderToStaticMarkup(<AppNavbar {...scenario} />));
+    const dom = new JSDOM(renderToStaticMarkup(<AppNavbar {...scenario} />), { url: "https://example.test/" });
     const { document } = dom.window;
     try {
       const controls = scenario.selectors.map((selector) => document.querySelector(selector));
       expect(controls.every(Boolean)).toBe(true);
       if (!scenario.mobile) expect(document.getElementById("playground.navbar.fixture")?.getAttribute("data-commit-sequence")).toBe("42");
-      const row = controls[0]?.closest("[data-shared-border-cells]");
-      expect(row).toBeTruthy();
-      expect(row?.hasAttribute("data-shared-border-frame")).toBe(false);
-      expect(row?.className).not.toMatch(/(?:^| )gap-/);
-      expect(Array.from(row?.children ?? [])).toEqual(controls.map((control) => control?.closest("[data-shared-border-cell], [data-shared-border-frame]")));
+      if (scenario.mobile) {
+        const band = document.querySelector("[data-slot=navbar-band] > [data-shared-border-group]")!;
+        const items = controls.map(control => control?.closest("[data-slot=navbar-item]"));
+        expect(items.every(item => item?.parentElement === band)).toBe(true);
+        expect(items[0]?.nextElementSibling).toBe(items[1]);
+        expect(band.className).not.toMatch(/(?:^| )gap-/);
+      } else {
+        const row = controls[0]?.closest("[data-shared-border-cells]");
+        expect(row).toBeTruthy();
+        expect(row?.hasAttribute("data-shared-border-frame")).toBe(false);
+        expect(row?.className).not.toMatch(/(?:^| )gap-/);
+        expect(Array.from(row?.children ?? [])).toEqual(controls.map((control) => control?.closest("[data-shared-border-cell], [data-shared-border-frame]")));
+      }
     } finally {
       dom.window.close();
     }

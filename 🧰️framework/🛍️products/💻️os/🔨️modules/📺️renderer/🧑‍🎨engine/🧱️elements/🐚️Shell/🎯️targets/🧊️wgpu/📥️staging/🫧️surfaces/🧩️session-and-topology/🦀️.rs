@@ -11,7 +11,7 @@ impl SettleState {
 
     /// 🪟️ Admits a close once per mounted owner and wakes the ordinary settle lane.
     pub fn reserve_window_close(&mut self, close: DeferredWindowClose) -> bool {
-        if self.deferred_window_closes.iter().any(|entry| entry.window_id == close.window_id && entry.window_kind_id == close.window_kind_id && entry.owner == close.owner) {
+        if self.deferred_window_closes.iter().any(|entry| entry.window_id == close.window_id && entry.window_kind_id == close.window_kind_id && entry.owner == close.owner && entry.mount_id == close.mount_id) {
             return true;
         }
         if self.deferred_window_closes.len() >= Self::MAX_DEFERRED_WINDOW_CLOSES { return false; }

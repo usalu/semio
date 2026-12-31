@@ -1,13 +1,14 @@
 import { publishBimProofV1 } from "./bim-proof-publication.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { Database } from "bun:sqlite";
 import { scenariosV1, optionalScenariosV1, houseExportPhasesV1, pagesBrowserProofV1 } from "./bim-acceptance-runner.mjs";
 import { verifyPagesPendingVisualV1, verifyPagesVisualVerdictV1 } from "./bim-pages-visual-verdict.mjs";
+import { preparePagesVisualChecklistV1 } from "./bim-pages-visual-authoring.mjs";
 import { writeGapReportFixtureV1 } from "./bim-gap-report-fixture.mjs";
 
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -67,9 +68,9 @@ test("rejects changed candidate, proof, manifest, screenshot, path and cancellat
     await assert.rejects(verify({...verdict, checks: verdict.checks.map((row, i) => i ? row : {...row, sha256: "f".repeat(64)})}));
     const incompleteProof = bytes({...proof, scenarios: proof.scenarios.slice(1)});
     await assert.rejects(verify({...verdict, browserProofSha256: hash(incompleteProof)}, {browserProofBytes: incompleteProof}));
-    await writeFile(rows[0].screenshot, Buffer.from("changed"));
+    await writeFile(join(dir, rows[0].screenshot), Buffer.from("changed"));
     await assert.rejects(verify());
-    await writeFile(rows[0].screenshot, png);
+    await writeFile(join(dir, rows[0].screenshot), png);
     const controller = new AbortController(); controller.abort();
     await assert.rejects(verify(verdict, {signal: controller.signal}));
     await writeFile(join(dir, "visual-review.json"), "changed");
@@ -77,8 +78,8 @@ test("rejects changed candidate, proof, manifest, screenshot, path and cancellat
     const outside = join(generated, "outside.png");
     await writeFile(outside, png);
     try {
-      await rm(rows[0].screenshot);
-      await symlink(outside, rows[0].screenshot);
+      await rm(join(dir, rows[0].screenshot));
+      await symlink(outside, join(dir, rows[0].screenshot));
       const manifestBytes = bytes({status: "pending", checks: rows, reports});
       await writeFile(join(dir, "visual-review.json"), manifestBytes);
       const newProof = bytes({...proof, visualManifestSha256: hash(manifestBytes)});
@@ -107,11 +108,11 @@ test("refuses a stale browser suite even if every enclosing digest is reissued",
 
 test("reissued verdict cannot bless a truncated or corrupt PNG", async () => {
  await fixture(async ({dir,rows,reports,proof,verdict,verify})=>{
-  const original=await readFile(rows[0].screenshot);
+  const original=await readFile(join(dir, rows[0].screenshot));
   const bad=[original.subarray(0,8),original.subarray(0,30),Buffer.from(original)];
   bad[2][bad[2].length-5]^=1;
   for(const image of bad){
-   await writeFile(rows[0].screenshot,image);
+   await writeFile(join(dir, rows[0].screenshot),image);
    const checks=rows.map((row,index)=>index?row:{...row,sha256:hash(image)});
    const manifest=bytes({status:"pending",checks,reports});
    await writeFile(join(dir,"visual-review.json"),manifest);
@@ -128,7 +129,64 @@ test("browser proof publication remains inside a live scope and rechecks visual 
   const verify=async()=>{assert.equal(active,true);checks++;await verifyPagesPendingVisualV1({evidenceDir:dir,candidateSha256:pin,browserProofBytes:proofBytes,signal});};
   const withdraw=await publishBimProofV1(path,proofBytes,verify,signal);assert.equal(checks,2);assert.deepEqual(await readFile(path),proofBytes);
   active=false;await withdraw();await assert.rejects(readFile(path),{code:"ENOENT"});active=true;checks=0;
-  await assert.rejects(publishBimProofV1(path,proofBytes,async()=>{if(++checks===2)await writeFile(rows[0].screenshot,"forged");await verifyPagesPendingVisualV1({evidenceDir:dir,candidateSha256:pin,browserProofBytes:proofBytes,signal});},signal));
+  await assert.rejects(publishBimProofV1(path,proofBytes,async()=>{if(++checks===2)await writeFile(join(dir, rows[0].screenshot),"forged");await verifyPagesPendingVisualV1({evidenceDir:dir,candidateSha256:pin,browserProofBytes:proofBytes,signal});},signal));
   await assert.rejects(readFile(path),{code:"ENOENT"});
+ });
+});
+
+test("byte-identical visual proof remains valid after evidence relocation", async () => {
+ await fixture(async ({dir,pin,proofBytes,verdict}) => {
+  const parent = await mkdtemp(join(generated,"move-")), moved = join(parent,"evidence");
+  try {
+   await cp(dir,moved,{recursive:true});
+   const result = await verifyPagesVisualVerdictV1({evidenceDir:moved,candidateSha256:pin,browserProofBytes:proofBytes,verdictBytes:bytes(verdict)});
+   assert.deepEqual(result,verdict);
+   const checklist = await preparePagesVisualChecklistV1({evidenceDir:moved,candidateSha256:pin,browserProofBytes:proofBytes});
+   assert.equal(checklist.checks[0].screenshotPath,join(moved,verdict.checks[0].screenshot));
+   assert.deepEqual(await readFile(checklist.checks[0].screenshotPath),png);
+  } finally { await rm(parent,{recursive:true,force:true}); }
+ });
+});
+
+test("relocated visual inventory refuses noncanonical screenshot paths even when repinned", async () => {
+ const paths = JSON.parse(await readFile(new URL("./bim-visual-relative-path.cases.json", import.meta.url)));
+ const db = new Database(":memory:");
+ try {
+  const oracle = db.query("select (?1 = ?2) as valid");
+  await fixture(async ({dir,rows,reports,pin,proof}) => {
+   for (const row of paths) {
+    assert.equal(Boolean(oracle.get(row.path, "gaps-views/1-outliner-open-view.png").valid), row.valid);
+    const checks=rows.map((entry,index)=>index?entry:{...entry,screenshot:row.path});
+    const manifest=bytes({status:"pending",checks,reports});
+    await writeFile(join(dir,"visual-review.json"),manifest);
+    const issued=bytes({...proof,visualManifestSha256:hash(manifest)});
+    const verify=verifyPagesPendingVisualV1({evidenceDir:dir,candidateSha256:pin,browserProofBytes:issued});
+    if(row.valid) await verify;
+    else await assert.rejects(verify);
+   }
+  });
+ } finally { db.close(); }
+});
+
+test("a symlinked scenario directory is rejected after relocation", async () => {
+ await fixture(async ({dir,pin,proofBytes}) => {
+  const parent=await mkdtemp(join(generated,"move-")),moved=join(parent,"evidence");
+  try {
+   await cp(dir,moved,{recursive:true});
+   const scenario=join(moved,"gaps-views"),alias=join(moved,"views-copy");
+   await rename(scenario,alias);
+   await symlink(alias,scenario,"dir");
+   await assert.rejects(verifyPagesPendingVisualV1({evidenceDir:moved,candidateSha256:pin,browserProofBytes:proofBytes}),/symlink/i);
+  } finally { await rm(parent,{recursive:true,force:true}); }
+ });
+});
+
+test("the evidence root itself must be physical", async () => {
+ await fixture(async ({dir,pin,proofBytes}) => {
+  const parent=await mkdtemp(join(generated,"alias-")),alias=join(parent,"evidence");
+  try {
+   await symlink(dir,alias,"dir");
+   await assert.rejects(verifyPagesPendingVisualV1({evidenceDir:alias,candidateSha256:pin,browserProofBytes:proofBytes}),/symlink/i);
+  } finally { await rm(parent,{recursive:true,force:true}); }
  });
 });

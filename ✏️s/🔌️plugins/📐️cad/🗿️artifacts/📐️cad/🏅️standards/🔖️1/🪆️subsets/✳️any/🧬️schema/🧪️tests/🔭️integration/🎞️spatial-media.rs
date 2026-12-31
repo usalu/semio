@@ -35,7 +35,7 @@ async fn media_in(runtime: &PluginRuntime<SqliteApps>, state: Pin<&ReactorTurnSt
     for _ in 0..MAXIMUM_TURNS {
         let turn = native_host_turn_with_page(runtime, state, None, &mut carried, host);
         for effect in &turn.effects {
-            let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } = effect else { continue; };
+            let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload  , .. } = effect else { continue; };
             if instance.0 != "1" { continue; }
             let answer = match semio_os_kernel::channel::decode_app_frame(payload).await {
                 Ok(AppFrame::DocumentArchiveLoad { in_reply_to, status }) if in_reply_to == seq => Ok(status),

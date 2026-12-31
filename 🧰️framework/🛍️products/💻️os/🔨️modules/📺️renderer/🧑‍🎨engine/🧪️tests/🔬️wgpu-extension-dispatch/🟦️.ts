@@ -281,3 +281,13 @@ describe("wgpu document-backbone effect projection", () => {
     });
   }
 });
+
+it("preserves full u64 backbone effect origin through the WIT reader", () => {
+  const effect = wgpuBackboneMessageEffect({ tag: "send-message", val: { target: { tag: "backbone", val: "actor://doc-1" }, payload: [1, 2], origin: { operation: 18446744073709551615n, admissionGeneration: 9007199254740993n, disposition: "message" } } });
+  expect(effect).toEqual({ sendMessage: { target: { backbone: { uri: "actor://doc-1" } }, payload: "AQI=", origin: { operation: "18446744073709551615", admissionGeneration: "9007199254740993", disposition: "message" } } });
+});
+
+it("preserves a drained fence without making it a mutation", () => {
+  const effect = wgpuBackboneMessageEffect({ tag: "send-message", val: { target: { tag: "backbone", val: "actor://doc-1" }, payload: [], origin: { operation: 9n, admissionGeneration: 2n, disposition: "drained" } } });
+  expect(effect).toEqual({ sendMessage: { target: { backbone: { uri: "actor://doc-1" } }, payload: "", origin: { operation: "9", admissionGeneration: "2", disposition: "drained" } } });
+});

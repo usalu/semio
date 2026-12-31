@@ -16,20 +16,19 @@
         0
       ]
     ],
-    "matrix": [
-      1,
-      0,
-      0,
-      1,
-      0,
-      0
-    ],
     "expected": [
       0,
       0,
       20,
       20
     ]
+  },
+  {
+    "name": "a quadratic arch with a partial transform",
+    "kind": "quad",
+    "points": [[0, 0], [10, 40], [20, 0]],
+    "matrix": [2],
+    "expected": [0, 0, 40, 20]
   },
   {
     "name": "a reflected and stretched cubic",

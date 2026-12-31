@@ -253,22 +253,22 @@ fn a_real_activation_arms_the_shell_window_activate_history_note() {
 /// session's controller, React's pane `onBlur` twin — while the first observation only seeds the witness.
 #[test]
 fn a_pane_losing_the_activation_is_blurred_once() {
-    let mut shell = shell_with_keybindings(Vec::new());
-    shell.windows.active_window_id = Some("main".into());
-    shell.windows.arm_window_blur_host_event(&mut shell.settle, &shell.plugins, &shell.docs);
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    shell.windows.active_window_id = Some("pane-top".into());
+    SessionCtx::of(&mut shell).arm_window_blur_host_event();
     assert!(shell.settle.deferred_actions.is_empty(), "the first observation seeds the witness without a blur");
 
-    shell.windows.active_window_id = Some("second".into());
-    shell.windows.arm_window_blur_host_event(&mut shell.settle, &shell.plugins, &shell.docs);
+    shell.windows.active_window_id = Some("pane-perspective".into());
+    SessionCtx::of(&mut shell).arm_window_blur_host_event();
     assert_eq!(shell.settle.deferred_actions.len(), 1);
     let blur = shell.settle.deferred_actions.first().expect("one blur");
     assert_eq!(blur.action, semio_framework::HOST_EVENT_ACTION_ID);
     let args = blur.args.as_ref().expect("the blur names its window");
-    assert_eq!(args.get(semio_framework::HOST_EVENT_ARG_WINDOW_ID).and_then(DslValue::as_str), Some("main"));
+    assert_eq!(args.get(semio_framework::HOST_EVENT_ARG_WINDOW_ID).and_then(DslValue::as_str), Some("pane-top"));
     assert_eq!(args.get(semio_framework::HOST_EVENT_ARG_KIND).and_then(DslValue::as_str), Some(semio_framework::HOST_EVENT_KIND_BLUR));
 
     shell.settle.deferred_actions.clear();
-    shell.windows.arm_window_blur_host_event(&mut shell.settle, &shell.plugins, &shell.docs);
+    SessionCtx::of(&mut shell).arm_window_blur_host_event();
     assert!(shell.settle.deferred_actions.is_empty(), "re-observing the same active window blurs nothing");
 }
 
@@ -367,3 +367,29 @@ fn the_role_chips_and_their_chords_name_the_same_two_verbs() {
 }
 
 //#endregion 📚️ExamplePickerAndRole
+
+/// 🪟️ Hosted focus transitions retain the old program and reject a replaced mount.
+#[test]
+fn hosted_sibling_blur_retains_its_window_owner() {
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    let mut guest = shell.docs.session.as_ref().unwrap().clone();
+    guest.instance_id += 1;
+    guest.view_state.window_instances = ["guest::first", "guest::second"].into_iter().map(|id| semio_framework::ViewWindowInstance { id: id.into(), window_kind_id: "main".into() }).collect();
+    let owner = (guest.plugin_id.clone(), guest.instance_id);
+    shell.plugins.space_mode = true;
+    shell.docs.replace_spawned_session(Some(guest));
+    for id in ["guest::first", "guest::second"] { shell.windows.window_control_mounts.admit(id); }
+    shell.windows.active_window_id = Some("guest::first".into());
+    SessionCtx::of(&mut shell).arm_window_blur_host_event();
+    shell.windows.active_window_id = Some("guest::second".into());
+    SessionCtx::of(&mut shell).arm_window_blur_host_event();
+    let entries = shell.settle.deferred_actions.take_ready();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].owner.as_ref(), Some(&owner));
+    let witness = entries[0].window_blur.as_ref().unwrap();
+    assert_eq!(witness.window_id, "guest::first");
+    assert!(SessionCtx::of(&mut shell).window_blur_witness_is_live(witness));
+    shell.windows.window_control_mounts.retire("guest::first");
+    shell.windows.window_control_mounts.admit("guest::first");
+    assert!(!SessionCtx::of(&mut shell).window_blur_witness_is_live(witness));
+}

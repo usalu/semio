@@ -167,7 +167,3 @@ pub fn install_native_extension(root: &Path, record: &NativeExtensionRecord, exp
 }
 
 //#endregion 🔌️Admission
-
-#[cfg(test)]
-#[path = "../../../🧪️tests/🧰️native-extension-store/🦀️.rs"]
-mod native_extension_store_tests;

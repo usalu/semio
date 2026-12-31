@@ -7,7 +7,7 @@ test("switch admission drops automatic focus loss but refuses deliberate actions
  using db=new Database(":memory:");
  const oracle=db.query<{count:number},[string]>("select count(*) as count from json_each(?1) where json_extract(value,'$.admission')='refuse'");
  let refused=0;
- for(const row of automatic.inputs){const result=documentSwitchAdmissionV1({action:row.action,origin:"user",cancellation:false,args:row.args});expect(result).toBe(row.admission);if(result==="refuse")refused++;}
+ for(const row of automatic.inputs){const result=documentSwitchAdmissionV1({action:row.action,origin:"user",cancellation:false,args:row.args});expect<string>(result).toBe(row.admission);if(result==="refuse")refused++;}
  expect(refused).toBe(oracle.get(JSON.stringify(automatic.inputs))!.count);
 });
 test.each(cases)("$id", async row=>{

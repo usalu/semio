@@ -1,0 +1,43 @@
+{
+  "nodes": [
+    {
+      "id": "a",
+      "inputs": [
+        "shared"
+      ],
+      "outputs": [
+        "shared"
+      ]
+    },
+    {
+      "id": "b",
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    },
+    {
+      "id": "c",
+      "inputs": [
+        "in"
+      ],
+      "outputs": [
+        "out"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "ba",
+      "source": "r1:bout",
+      "target": "s1:ashared"
+    },
+    {
+      "id": "ac",
+      "source": "r1:ashared",
+      "target": "r1:cin"
+    }
+  ]
+}

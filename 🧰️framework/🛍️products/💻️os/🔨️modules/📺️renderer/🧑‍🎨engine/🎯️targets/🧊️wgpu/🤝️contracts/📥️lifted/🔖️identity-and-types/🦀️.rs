@@ -3,6 +3,24 @@
 //! Lifted verbatim out of the Shell (RENDERER-WP4, plan 5.2): visibility widened to `pub`, bodies unchanged. `contracts` mounts it with one `mod` line and the Shell re-exports it from `contracts`; the thread-bound binding cell exists once, here.
 
 
+/// 🪪️ The concrete app and pane mount that published a Find row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShellFindOwner {
+    pub pane_id: String,
+    pub mount: String,
+    pub plugin_id: String,
+    pub app_id: String,
+    pub instance_id: u32,
+    pub controller_id: String,
+}
+
+impl ShellFindOwner {
+    /// 🎯️ Matches only the captured app and concrete window mount.
+    pub fn matches(&self, pane_id: &str, mount: &str, plugin_id: &str, app_id: &str, instance_id: u32, controller_id: &str) -> bool {
+        self.pane_id == pane_id && self.mount == mount && self.plugin_id == plugin_id && self.app_id == app_id && self.instance_id == instance_id && self.controller_id == controller_id
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct ShellFindItem {
     pub id: String,
@@ -11,6 +29,17 @@ pub struct ShellFindItem {
     pub category: Option<String>,
     pub surface_id: String,
     pub node_id: String,
+    pub window_id: String,
+    pub window_generation: u64,
+    pub host_id: String,
+    pub owner: Option<ShellFindOwner>,
+}
+
+impl ShellFindItem {
+    /// 🪪️ Captures the program and control mount that own this scene row.
+    pub fn bind_owner(&mut self, pane_id: &str, mount: &str, plugin_id: &str, app_id: &str, instance_id: u32, controller_id: &str) {
+        self.owner = Some(ShellFindOwner { pane_id: pane_id.into(), mount: mount.into(), plugin_id: plugin_id.into(), app_id: app_id.into(), instance_id, controller_id: controller_id.into() });
+    }
 }
 
 pub const SHELL_FIND_ITEM_CAPACITY: usize = 256;
@@ -40,7 +69,10 @@ impl ShellFindItems {
             .checked_add(item.description.as_ref().map_or(0, String::capacity))?
             .checked_add(item.category.as_ref().map_or(0, String::capacity))?
             .checked_add(item.surface_id.capacity())?
-            .checked_add(item.node_id.capacity())
+            .checked_add(item.node_id.capacity())?
+            .checked_add(item.window_id.capacity())?
+            .checked_add(item.host_id.capacity())?
+            .checked_add(item.owner.as_ref().map_or(0, |owner| owner.pane_id.capacity().saturating_add(owner.mount.capacity()).saturating_add(owner.plugin_id.capacity()).saturating_add(owner.app_id.capacity()).saturating_add(owner.controller_id.capacity())))
     }
 
     pub fn try_push_at(&mut self, generation: u64, item: ShellFindItem) -> Result<(), ShellFindItem> {

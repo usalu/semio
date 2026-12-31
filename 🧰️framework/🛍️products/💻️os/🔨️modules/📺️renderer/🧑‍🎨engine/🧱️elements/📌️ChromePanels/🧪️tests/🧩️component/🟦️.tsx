@@ -6,6 +6,8 @@ import { buildSettingsGeneralTree, type SettingsHostApi } from "../../⚙️sett
 import { openArtifactWithRoleText, syncShellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import openWithFixture from "../🧫️fixtures/📂️open-with-sections/🔣️.json";
 import { fallbackArtifactPanelTab } from "../../../🏛️ShellHost/📤️document-transfer-tabs/🟠️workbench-left-tabs/🟦️.tsx";
+import { ShellProductContext, WHOLE_SHELL_PRODUCT_V1 } from "../../../🏛️ShellHost/🛍️product/🟦️.ts";
+import { useSettingsHost } from "../../../🏛️ShellHost/🎨️theme-driver-settings/🛍️settings-and-marketplace-hosts/🟦️.tsx";
 import selectorNames from "../🧫️fixtures/🔽️selector-names/🔣️.json";
 import { themeAlphaInput, themeContrastBadgeText, themeContrastRatioFormatter, themeNumberInputRow, themeTextInputRow } from "../../🎨️settings-theme/🟦️.tsx";
 import { buildSettingsKeybindingsTree, keybindingCaptureStepV1, settingsShortcutRowsV1, useShortcutOverviewKey, type KeybindingCaptureKeyV1 } from "../../⌨️settings-keybindings/🟦️.tsx";
@@ -17,7 +19,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import userEvent from "@testing-library/user-event";
-import { Tree, buildKeysByActionId, isElementId, type PanelTabLeaf } from "@semio-tech/ui-react";
+import { DEFAULT_UI_DRIVER, Tree, buildKeysByActionId, isElementId, type PanelTabLeaf } from "@semio-tech/ui-react";
 import type { Rgba8 } from "@semio-tech/ui-styling";
 import type { ReactElement } from "react";
 import { inlineTreeControlsFixtureUrl } from "@semio-tech/ui/testing/fixtures";
@@ -28,6 +30,29 @@ afterEach(() => {
 });
 
 describe("Settings selector names", () => {
+  it("uses the current shell distribution's settings visibility", () => {
+    const settingsHostRef = { current: null as SettingsHostApi | null };
+    const inputs = {
+      settingsHostRef, uiLocale: "en", locks: {}, uiDriverList: [DEFAULT_UI_DRIVER],
+      uiDriverBase: DEFAULT_UI_DRIVER, uiDriverId: DEFAULT_UI_DRIVER.id, driverSaveLabel: "",
+      uiLayout: "desktop", uiAppearance: "system", uiTerminology: "native",
+      displayHostRef: { current: null }, defaultAppsHostRef: { current: null }, conflictsHostRef: { current: null },
+    } as unknown as Parameters<typeof useSettingsHost>[0];
+    function GeneralSettings() {
+      useSettingsHost(inputs);
+      const { sections } = buildSettingsGeneralTree(settingsHostRef.current!);
+      return <Tree sections={sections.map((section) => ({ ...section, defaultOpen: true }))} />;
+    }
+    const { hidden, kept } = selectorNames.distribution;
+    const app = (ids: readonly string[]) => <ShellProductContext.Provider value={{ ...WHOLE_SHELL_PRODUCT_V1, hidden: ids }}><GeneralSettings /></ShellProductContext.Provider>;
+    const view = render(app(hidden));
+    const present = (id: string) => view.container.querySelector(`[id="${id}"]`) !== null;
+    expect(hidden.map(present)).toEqual([false, false]);
+    expect(kept.map(present)).toEqual([true, true]);
+    view.rerender(app([]));
+    expect(hidden.map(present)).toEqual([true, true]);
+  });
+
   it("exposes each visible setting label as its combobox name in both locales", () => {
     try {
       for (const locale of selectorNames.locales) {

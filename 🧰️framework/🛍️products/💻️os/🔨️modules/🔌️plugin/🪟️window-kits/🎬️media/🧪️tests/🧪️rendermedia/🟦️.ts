@@ -15,7 +15,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     mediaType: "video/mp4",
     revision: "9007199254740993",
     locale: "de" as const,
-    resource: { kind: "artifact-media-export" as const, controllerId: "stdio.mp4.editor", appInstanceId: 23, parentDocumentId: "document-mp4-1", outputPort: "playback:out" as const, revision: "9007199254740993", generation: "9007199254740995" },
+    resource: { kind: "artifact-media-export" as const, controllerId: "stdio.mp4.editor", appInstanceId: 23, parentDocumentId: "document-mp4-1", outputPort: "playback:out" as const, revision: "9007199254740993", generation: "9007199254740995", variant: 0 },
     capability: { status: "loading" as const, reason: null },
     hostContentHeight: 360, trim: null,
   };
@@ -45,6 +45,14 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       if (node.component.type !== "extension") throw new Error("expected extension");
       const validate = new Ajv2020({ strict: true }).compile(schema);
       expect(validate(node.component.props), JSON.stringify(validate.errors)).toBe(true);
+      for (const variant of [-1, 0.5, 4_294_967_296, "0"]) {
+        const props = { ...node.component.props, resource: { ...view.resource, variant } };
+        expect(validate(props)).toBe(false);
+        expect(() => parseMediaTransportProps(props)).toThrow();
+      }
+      const props = { ...node.component.props, resource: { ...view.resource, variant: 4_294_967_295 } };
+      expect(validate(props)).toBe(true);
+      expect(parseMediaTransportProps(props).resource?.variant).toBe(4_294_967_295);
     });
   });
 }

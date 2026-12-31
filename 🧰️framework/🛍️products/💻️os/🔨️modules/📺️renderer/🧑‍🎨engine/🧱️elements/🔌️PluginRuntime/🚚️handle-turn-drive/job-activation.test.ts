@@ -9,7 +9,7 @@ const sources = {
   },
   wgpuTurnDrivers: {
     path: "../../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts",
-    leaseSource: /portFor\(requireUiRoute\(instanceId\)\.lifecycle\.activation\)/,
+    leaseSource: /const jobActivation = requireUiRoute\(instanceId\)\.lifecycle\.activation;[\s\S]*?portFor\(jobActivation\)/,
   },
 };
 

@@ -1,0 +1,7 @@
+# Board catalogue drop and sphere linkage
+
+Rewriting catalogue `✏️editor/📌️panels/📚️catalogue/🦀️.rs` emitted `{kind,neuronKind}` while shared Board2d parser requires `kindId`. Its node rows now emit `{kindId,catalogSlice}`. Board host’s existing `addNode` dispatch maps through `🌉️args-bridge/🦀️.rs` and `🎮️command/🦀️.rs` into retained `🧵️retained-document-commands/🦀️.rs`. `🎮️commands/🎲️board-events/🦀️.rs` routes working graph drops to child node creation and rule drops to rule mutation and world position, refusing preview and unknown surfaces. Manifest and publication contract declare the action. The Ajv and actual board parser fixture passed (20261231T170714407Z-8775-bmmt2b); Rust position and target isolation acceptance was added but has not compiled. `repo limits` reported zero over on both editor crates. Full TS typecheck and repo test-file are waiting on capacity.
+
+Sphere owner `🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🌐️sphere/🟦️.ts` now supplies the missing validated certificate with the original frame. Public recognition validates then delegates to the same predicate. Existing independent Three.js sphere tests and the Rewriting factory resolution test passed: 4 tests, 338 assertions (20261231T170903538Z-27533-s6y7yk).
+
+Added live working-child `catalogue_drop_places_working_node_and_undoes` acceptance through actual action dispatch: asserts child publication, world coordinates and exact undo. This test remains unrun pending the coordinated native check.

@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { parseRange } from "./range.mjs";
-import { oldRootPinsV1, readCommittedRootV1 } from "./upgrade-custody.mjs";
+import { committedCohortHeadV1, oldRootPinsV1, readCommittedRootV1 } from "./upgrade-custody.mjs";
 import { createHash } from "node:crypto";
 import { readdir, lstat, realpath } from "node:fs/promises";
 
@@ -113,7 +113,7 @@ async function serve(request) {
       if (requested.includes("/")) throw Error("Unapproved old path");
       let expected = union.rootPins.get(requested);
       if (!expected && union.cohort === "committed") {
-        const bytes = await readCommittedRootV1(union.baseline.root, union.baseline.head, requested);
+        const bytes = await readCommittedRootV1(union.baseline.root, committedCohortHeadV1(union.baseline), requested);
         expected = { path: requested, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
       } else if (!expected) {
         const rows = union.baseline.files.filter(entry => entry.path === requested);
@@ -189,4 +189,10 @@ const server = createServer(async (request, response) => {
     else response.end();
   } catch { if (response.headersSent) response.destroy(); else response.writeHead(500).end(); }
 });
-server.listen(Number(port), "127.0.0.1", () => console.log(`pages ${root} on ${port} at ${mbit || "unlimited"} Mbit/s`));
+server.listen(Number(port), "127.0.0.1", () => {
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Missing bound Pages address");
+  if (process.send) process.send({ schema: "semio.pages-host-ready/v1", pid: process.pid, root, host: "127.0.0.1", port: address.port });
+  console.log(`pages ${root} on ${address.port} at ${mbit || "unlimited"} Mbit/s`);
+});
+if (process.send) process.once("disconnect", () => server.close());

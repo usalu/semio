@@ -114,6 +114,11 @@ async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extensi
     settle_extension_answer(answer, extension_id, capability, instance_id, |bytes| wasm_program_exchange::fault_from_pack(bytes))
 }
 
-#[cfg(test)]
-#[path = "../../../🧪️tests/🔀️extension-invoke/🦀️.rs"]
-mod extension_invoke_tests;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn stale_invoke_answer_returns_the_exact_fault_without_reusing_the_answer() {
+    let result = guard_extension_answer(false, ExtensionAnswer::Ok(b"{\"old\":true}".to_vec()), "fixture", 7);
+    let Err(fault) = result else { panic!("a stale answer must be refused") };
+    assert_eq!((fault.code.0.as_str(), fault.message.as_str(), fault.scope.plugin_id.as_deref(), fault.scope.instance_id.as_deref()), ("extension.invoke-failed", "extension registration changed during invocation", Some("fixture"), Some("7")));
+    assert!(matches!(guard_extension_answer(true, ExtensionAnswer::Ok(b"{}".to_vec()), "fixture", 7), Ok(ExtensionAnswer::Ok(_))));
+}

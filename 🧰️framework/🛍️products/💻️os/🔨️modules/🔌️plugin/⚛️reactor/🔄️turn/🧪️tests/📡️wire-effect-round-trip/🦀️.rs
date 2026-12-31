@@ -139,7 +139,7 @@ fn all_effect_wire_fixtures() -> Vec<Effect> {
         Effect::DispatchAction { req, action: "act".into(), args: None, delay_ms: 0 },
         Effect::ReplayShellCommand { action_id: "panelTab".into(), args: None },
         Effect::invoke_extension(req, "ext".into(), "cap".into(), "{}".into()),
-        Effect::SendMessage { target: MessageEndpoint::Topic { name: "t".into() }, payload: vec![1] },
+        Effect::SendMessage { target: MessageEndpoint::Topic { name: "t".into() }, payload: vec![1] , origin: None },
         Effect::PublishEvent { topic: "t".into(), payload: vec![1] },
         Effect::BlobWrite { req, media_type: media, bytes: vec![1] },
         Effect::BlobLoad { req, hash: "h".into() },
@@ -216,4 +216,11 @@ fn typed_load_origin_matches_language_neutral_json() {
     let effect = all_effect_wire_fixtures().into_iter().find(|effect| matches!(effect, Effect::LoadOperationDocument { .. })).unwrap();
     assert_eq!(serde_json::to_value(&effect).unwrap(), expected);
     assert_eq!(serde_json::from_value::<Effect>(expected).unwrap(), effect);
+}
+
+#[test]
+fn backbone_origin_survives_effect_wire_round_trip() {
+    let effect = Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri: "actor://same".into() }, payload: vec![0, 1, 255], origin: Some(semio_framework::kernel::BackboneEffectOrigin { operation: u64::MAX, admission_generation: 9_007_199_254_740_993, disposition: semio_framework::kernel::BackboneEffectDisposition::Message }) };
+    let bytes = store::pack_rt::encode_wire_value(&effect.to_value());
+    assert_eq!(decode_wire_effect(&bytes).unwrap(), effect);
 }

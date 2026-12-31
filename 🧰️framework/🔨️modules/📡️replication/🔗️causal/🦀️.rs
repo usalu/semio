@@ -9,6 +9,9 @@
 //! This crate's `FrontierSummary`/`frontier_delta` are the runtime/wire twin of
 //! `protocol_history`'s durable-log-derived pair — deliberately kept separate, see `🔖️Frontier`.
 
+#[cfg(test)]
+use semio_framework_value_testing_allocator as _;
+
 /// 🪪️ Resolves the envelope author in its canonical source order.
 pub fn canonical_envelope_actor<'a>(metadata: Option<&'a str>, operation: impl FnOnce() -> Option<&'a str>, edit: Option<&'a str>) -> &'a str {
     metadata.or_else(operation).or(edit).unwrap_or("unknown")
@@ -1008,3 +1011,6 @@ pub mod original_seeds;
 #[cfg(test)]
 #[path="🧬️clone/🧪️tests/🦀️.rs"]
 mod original_clone_tests;
+
+#[path = "../🚪️io/📝️text/🔗️causal/🦀️.rs"]
+mod text;

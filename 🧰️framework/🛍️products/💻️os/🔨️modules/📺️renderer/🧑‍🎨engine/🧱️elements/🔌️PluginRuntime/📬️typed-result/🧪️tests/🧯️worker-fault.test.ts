@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { expect, test } from "vitest";
 import { typedOperationFaultError, TYPED_OPERATION_UNDECODABLE_FAULT } from "../🟦️.ts";
 
-const source = readFileSync(new URL("../../../../../../../../../🔨️modules/🧵️job/📬️outcome/👷️worker/🧬️schema/🧯️terminal-fault.json", import.meta.url), "utf8");
-const schema = JSON.parse(readFileSync(new URL("../../../../../../../../../🔨️modules/⚠️diagnostic/🧬️schema/🎛️controlled/🔣️.json", import.meta.url), "utf8"));
+const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../../../🔨️modules/🧵️job/📬️outcome/👷️worker/🧬️schema/🧯️terminal-fault.json"), "utf8");
+const schema = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../../../🔨️modules/⚠️diagnostic/🧬️schema/🎛️controlled/🔣️.json"), "utf8"));
 
 test("the pre-admitted worker fault is canonical and preserves its typed code", () => {
   const validate = new Ajv({ strict: false }).addSchema(schema).compile({ $ref: schema.$id + "#/$defs/Fault" });

@@ -52,6 +52,21 @@ test("a segment of another format or one that cannot be written is never seeded 
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
+test("interleaved writers never replace another publication at the same sequence",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"segments-interleaved-"));
+ const writers=[0,1].map(()=>createPartialSegmentWriterV1({directory,scope,format,maximumBytes:1<<20}));
+ using db=new Database(":memory:");
+ try{
+  const {appends,retained}=fixture.interleavedWriters;
+  for(const [index,row] of appends.entries())expect((await writers[row.writer]!.append([entry(row.owner,index)])).published).toBe(true);
+  const expected=db.query<{owner:string},[string]>("select distinct json_extract(value,'$.owner') owner from json_each(?) order by owner").all(JSON.stringify(appends));
+  const seeded:string[]=[];
+  await seedPartialSegmentsV1({directory,format,known:new Set(),seed:suffix=>seeded.push(suffix.split("\0")[0]!)});
+  expect(seeded.sort()).toEqual(retained);
+  expect(seeded).toEqual(expected.map(row=>row.owner));
+ }finally{await Promise.all(writers.map(writer=>writer.release()));rmSync(directory,{recursive:true,force:true});}
+});
+
 test("a later oversized batch retains already published owners for replay and retry",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"segments-")),database=new Database(":memory:");
  try{

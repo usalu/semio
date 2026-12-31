@@ -48,9 +48,11 @@ pub fn status_band_layout(text: &str, action_label: &str, width: f32, max_width:
     StatusBandLayout { rect: Rect::new(((width - band_w) * 0.5).max(0.0), top, band_w, band_h), lines, line_h }
 }
 
-/// 📐️ The banner, top-centre at `top-workbench` (`navbar_height + 8px`), sized like React's `absolute left-1/2 -translate-x-1/2` box: it shrink-wraps its copy and the close control, up to the half of the workbench `left-1/2` leaves it (`toast.maxWidthFraction` of the shared schema).
+/// 📐️ The centered banner shrink-wraps its copy and close control within the shared toast width limits.
 pub fn transient_notice_layout(notice: &ShellTransientNotice, close_label: &str, width: f32, theme: &Theme) -> StatusBandLayout {
-    status_band_layout(&notice.message, close_label, width, width * semio_renderer_wgpu_shell_chrome_state::chrome_parity_constants().toast.max_width_fraction, theme.navbar_height + TRANSIENT_NOTICE_TOP_GAP, theme)
+    let constants = semio_renderer_wgpu_shell_chrome_state::chrome_parity_constants();
+    let max_width = (width * constants.toast.max_width_fraction).min(constants.toast.max_width_rem * constants.status_stacks.rem_px);
+    status_band_layout(&notice.message, close_label, width, max_width, theme.navbar_height + TRANSIENT_NOTICE_TOP_GAP, theme)
 }
 
 /// 📐️ The banner's rect — [`transient_notice_layout`]'s box.
@@ -238,7 +240,7 @@ pub fn status_stack_layout(kind: StatusStackKind, cells: &[StatusCell], viewport
     let top = theme.navbar_height + TRANSIENT_NOTICE_TOP_GAP;
     let left_double = pad_x;
     let max_w = match kind {
-        StatusStackKind::Bootstrap | StatusStackKind::ExecutionTarget => width * constants.toast.max_width_fraction,
+        StatusStackKind::Bootstrap | StatusStackKind::ExecutionTarget => width * constants.status_stacks.centered_max_width_fraction,
         StatusStackKind::ArtifactCreation | StatusStackKind::SessionAuthority => (constants.status_stacks.artifact_creation_max_width_rem * constants.status_stacks.rem_px).min((width - left_double).max(1.0)),
         StatusStackKind::RouteAdmission => width * constants.status_stacks.route_admission_max_width_fraction,
     };

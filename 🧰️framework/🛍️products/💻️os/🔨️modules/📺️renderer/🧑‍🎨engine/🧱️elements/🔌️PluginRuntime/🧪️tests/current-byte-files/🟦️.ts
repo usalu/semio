@@ -101,12 +101,45 @@ test("a current root authorizes only the requested extent and only while its rec
   expect(reads).toEqual([root, digest(second)]);
   expect(progress).toEqual([[rangeLaw.expected.length, rangeLaw.expected.length]]);
 
+  branch.fill(0);
+  await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes)).resolves.toEqual(Uint8Array.from(rangeLaw.expected));
+  expect(reads).toEqual([root, digest(second), digest(second)]);
+
   invalidate = true;
   await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes)).rejects.toThrow("changed");
   await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes)).rejects.toThrow("changed");
-  expect(reads).toEqual([root, digest(second), root, digest(second)]);
+  expect(reads).toEqual([root, digest(second), digest(second), digest(second)]);
   controller.abort();
   await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes)).rejects.toMatchObject({ name: "AbortError" });
+});
+
+test("the verified branch cache evicts older branches without retaining leaf data", async () => {
+  const { orders, expectedBranchReads } = rangeLaw.branchCycle;
+  const first = new Uint8Array(rangeLaw.chunkBytes).fill(rangeLaw.untouchedFill);
+  const firstHash = digest(first);
+  const members = [...new Set(orders)].map(index => {
+    const tail = Uint8Array.of(...rangeLaw.tail, index);
+    const leaf = digest(tail);
+    const branch = Buffer.concat([Buffer.from(firstHash, "hex"), Buffer.from(leaf, "hex")]);
+    const root = digest(branch);
+    return { tail, leaf, branch, root, reference: root + ":" + (first.length + tail.length) + "b" };
+  });
+  const reads: string[] = [];
+  const scope = await beginCurrentByteFileReadV1(async request => {
+    if (request === fixture.identityRequest) return JSON.stringify(fixture.identityReceipt);
+    const member = members.find(row => request === "semio-blob:" + row.reference);
+    return member === undefined ? undefined : JSON.stringify({ ...fixture.rootReceipt, references: [member.reference] });
+  }, async hash => {
+    reads.push(hash);
+    const member = members.find(row => row.leaf === hash || row.root === hash);
+    return member?.root === hash ? member.branch : member?.tail;
+  }, { signal: new AbortController().signal, active: () => true }, fixture.receipt.revision);
+  for (const index of orders) {
+    const { reference, tail } = members[index]!;
+    await expect(scope.readRange("semio-blob:" + reference, first.length, first.length + tail.length, tail.length)).resolves.toEqual(tail);
+  }
+  expect(reads.filter(hash => members.some(row => row.root === hash))).toEqual(expectedBranchReads.map(index => members[index]!.root));
+  expect(reads.filter(hash => members.some(row => row.leaf === hash))).toEqual(orders.map(index => members[index]!.leaf));
 });
 
 test("the WIT range decoder preserves u64 authority and enforces the shared envelope and extent", () => {

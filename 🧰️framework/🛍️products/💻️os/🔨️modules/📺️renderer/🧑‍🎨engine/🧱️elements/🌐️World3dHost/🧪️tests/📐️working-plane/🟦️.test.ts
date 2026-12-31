@@ -1,6 +1,7 @@
+import type { World3dWorkingPlane } from "../../🔭️scene-schema/🟦️.ts";
 import { expect, test } from "bun:test";
 import { OrthographicCamera, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
-import { raycastWorkingPlane, type World3dWorkingPlane } from "../../📐️working-plane/🟦️.ts";
+import { raycastWorkingPlane } from "../../📐️working-plane/🟦️.ts";
 import fixture from "../🧫️fixtures/working-plane.json";
 
 const { width, height } = fixture.viewport;

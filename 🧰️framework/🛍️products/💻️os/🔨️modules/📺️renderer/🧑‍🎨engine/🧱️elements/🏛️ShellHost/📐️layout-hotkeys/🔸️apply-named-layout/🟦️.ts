@@ -1,14 +1,14 @@
 /** 🔸️ The apply named layout phase of useDirectoryLaneAndLayout. */
-import { activeToolForModeV1 } from "./mode-tools.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { declaredAppFindV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { installAppFindEscapeV1 } from "../../🔎️app-find/🟦️.ts";
 import { type AppRole, resolveLayoutForMode, type WindowLayout } from "@semio-tech/framework";
 import { SURFACE_ROLE_CONTROL_IDS, roleSwitchRequestV1, stepModeIdV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { useActionHotkey } from "@semio-tech/ui-react";
+import { windowIdOf } from "@semio-tech/ui-layout";
 import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { applyFrameworkLayoutSeed, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { applyFrameworkLayoutSeed, layoutWindows, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { replayRefusalCodeV1, replayRefusalNoticeTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
 import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
@@ -61,91 +61,104 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
   }, [core.scope.rootRef, appFind && "panelTabId" in appFind ? appFind.panelTabId : null, appFind && "fieldKey" in appFind ? appFind.fieldKey : null]);
 
   const modeRefreshSequence = useRef(0);
-  const applyNamedLayout = useCallback(
-    (layout: WindowLayout) => {
-      if (!session) return;
-      modeRefreshSequence.current += 1;
-      const seeded = applyFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
-      extraWindowInstancesRef.current = seeded.extraInstances;
-      extraWindowCounterRef.current = seeded.extraInstances.length;
-      dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: seeded.extraInstances });
+  const retireLayoutPanes = useCallback((ids: ReadonlySet<string>) => {
+    if (ids.size === 0) return;
+    const mounts = core.mountedWindowOwnersRef;
+    mounts.reconcile(new Set([...mounts.current.keys()].filter(id => !ids.has(id))));
+    for (const id of ids) {
+      clearPendingWorldProjection(id);
+      core.world3dWindowViewRegistry.retireWindow(id);
+    }
+    dispatch({ type: "WINDOWS_RETIRED", windowIds: [...ids], programIds: [] });
+  }, [core.mountedWindowOwnersRef, core.world3dWindowViewRegistry, dispatch]);
+  const publishPrimaryLayout = useCallback((owner: ActiveSession, layout: WindowLayout, visible: boolean) => {
+    const previous = visible ? core.shellStateRef.current.layout.shellLayout ?? core.effectiveModeLayoutRef.current : core.sessionLayoutBeforeSpawnRef.current?.layout;
+    if (previous) {
+      const remainingKinds = new Map(layoutWindows(layout.root).map(window => [windowIdOf(window), window.windowKindId]));
+      retireLayoutPanes(new Set(layoutWindows(previous).filter(window => remainingKinds.get(windowIdOf(window)) !== window.windowKindId).map(windowIdOf)));
+    }
+    const seeded = applyFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(owner.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
+    extraWindowInstancesRef.current = seeded.extraInstances;
+    extraWindowCounterRef.current = seeded.extraInstances.length;
+    dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: seeded.extraInstances });
+    const activeWindowId = seededActiveWindowId(seeded.modeLayout);
+    if (visible) {
       dispatch({ type: "SET_SHELL_LAYOUT", value: seeded.modeLayout });
-      dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seeded.modeLayout) });
-      void refreshUi(session, { kind: "full" }, seeded.extraInstances).catch((error: unknown) => reportRefreshFault(session.pluginId, error));
-    },
-    [session, appLabelsOverlay, refreshUi, uiTerminology, uiLocale],
-  );
+      dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: activeWindowId });
+    } else {
+      core.sessionLayoutBeforeSpawnRef.current = { layout: seeded.modeLayout, activeWindowId };
+    }
+    return seeded;
+  }, [core.shellStateRef, core.effectiveModeLayoutRef, core.sessionLayoutBeforeSpawnRef, appLabelsOverlay, uiTerminology, uiLocale, extraWindowInstancesRef, extraWindowCounterRef, dispatch, retireLayoutPanes]);
+  const applyNamedLayout = useCallback((layout: WindowLayout) => {
+    if (!session) return;
+    modeRefreshSequence.current += 1;
+    const seeded = publishPrimaryLayout(session, layout, true);
+    void refreshUi(session, { kind: "full" }, seeded.extraInstances).catch((error: unknown) => reportRefreshFault(session.pluginId, error));
+  }, [session, publishPrimaryLayout, refreshUi, reportRefreshFault]);
 
   const applyModeChange = useCallback(
     (modeId: string, targetSpawnedId: string | null = focusedSpawnedId) => {
-      const toolForMode = (program: Parameters<typeof focusedProgramKeyV1>[0], modes: Parameters<typeof activeToolForModeV1>[0]) => {
-        const cell = core.toolRegisters.forApp(focusedProgramKeyV1(program));
-        const active = cell.read().value;
-        const next = activeToolForModeV1(modes, modeId, active);
-        if (next !== active) core.writeToolRegister(next, null, cell);
-        return next;
-      };
       const focused = targetSpawnedId === focusedSpawnedId;
       if (targetSpawnedId !== null) {
         const live = sessionRef.current;
         const binding = live ? parsePanelState(live.viewState)?.spawnedApps.find(entry => entry.id === targetSpawnedId && (!focused || entry.id === parsePanelState(live.viewState)?.activeSpawnedId)) : undefined;
         const app = binding ? loadedPluginsRef.current.find(entry => entry.handle.pluginId === binding.pluginId)?.manifest.apps.find(candidate => candidate.id === binding.appId) : undefined;
         const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
-        if (!binding || !app || !workspace || !app.modes.some(mode => mode.id === modeId) || workspace.activeModeId === modeId) return;
+        if (!binding || !app || !workspace || !app.modes.some(mode => mode.id === modeId)) return false;
+        if (workspace.activeModeId === modeId) return true;
         const layout = resolveLayoutForMode(app, modeId);
         const seed = layout ? resolveFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : null;
         const guestLayout = seed?.modeLayout ?? workspace.layout;
         const guestActive = seed ? seededActiveWindowId(guestLayout) : workspace.activeWindowId;
         const shellLayout = spawnedGuestLayoutToShellV1(binding.id, guestLayout, app.windowKinds);
-        if (!shellLayout) return;
+        if (!shellLayout) return false;
         const next = core.spawnedWorkspacesRef.current.changeMode(binding, workspace.generation, modeId, guestLayout, guestActive);
-        const liveIds = new Set(next.windows.map(window => window.id));
-        const retired = workspace.windows.filter(window => !liveIds.has(window.id)).map(window => spawnedWindowInstanceIdV1(binding.id, window.id));
-        for (const id of retired) { clearPendingWorldProjection(id); core.world3dWindowViewRegistry.retireWindow(id); core.writeUtilityRegister(id, null, null); }
-        if (retired.length) dispatch({ type: "WINDOWS_RETIRED", windowIds: retired, programIds: [] });
+        const remainingKinds = new Map(next.windows.map(window => [window.id, window.windowKindId]));
+        retireLayoutPanes(new Set(workspace.windows.filter(window => remainingKinds.get(window.id) !== window.windowKindId)
+          .map(window => spawnedWindowInstanceIdV1(binding.id, window.id))));
         for (const pending of seed?.pendingProjections ?? []) {
           const projection = decodeWorldProjectionTemplateId(pending.templateId);
           if (projection) registerPendingWorldProjection(spawnedWindowInstanceIdV1(binding.id, pending.windowId), projection);
         }
-        toolForMode(focusedProgramV1(null, binding), app.modes);
-        if (!focused) return;
-        dispatch({ type: "SET_SHELL_LAYOUT", value: shellLayout });
-        dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: guestActive === null ? null : spawnedWindowInstanceIdV1(binding.id, guestActive) });
-        return;
+        if (focused) {
+          dispatch({ type: "SET_SHELL_LAYOUT", value: shellLayout });
+          dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: guestActive === null ? null : spawnedWindowInstanceIdV1(binding.id, guestActive) });
+        }
+        return true;
       }
       const owner = sessionRef.current;
-      if (!owner || !owner.app.modes.some(mode => mode.id === modeId)) return;
-      const nextTool = toolForMode(focusedProgramV1({ ...owner, appId: owner.app.id }, null), owner.app.modes);
+      if (!owner || !owner.app.modes.some(mode => mode.id === modeId)) return false;
+      if ((owner.viewState.activeModeId ?? owner.app.defaultModeId) === modeId) return true;
+      const layout = resolveLayoutForMode(owner.app, modeId);
       dispatch({
         type: "SET_SESSION",
         value: (current) => {
           if (!current || current.pluginId !== owner.pluginId || current.app.id !== owner.app.id || current.instanceId !== owner.instanceId) return current;
-          const layout = resolveLayoutForMode(current.app, modeId);
-          const nextSession: ActiveSession = { ...current, viewState: { ...current.viewState, activeModeId: modeId, activeToolId: nextTool ?? undefined } };
-          if (layout) {
-            const seeded = applyFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(current.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
-            extraWindowInstancesRef.current = seeded.extraInstances;
-            extraWindowCounterRef.current = seeded.extraInstances.length;
-            dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: seeded.extraInstances });
-            if (focused) {
-              dispatch({ type: "SET_SHELL_LAYOUT", value: seeded.modeLayout });
-              dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seeded.modeLayout) });
-            } else {
-              core.sessionLayoutBeforeSpawnRef.current = { layout: seeded.modeLayout, activeWindowId: seededActiveWindowId(seeded.modeLayout) };
-            }
-            const sequence = ++modeRefreshSequence.current;
-            queueMicrotask(() => {
-              if (sequence !== modeRefreshSequence.current) return;
-              const { pluginRuntime: { session: live }, layout: { extraWindowInstances } } = core.shellStateRef.current;
-              if (!live || live.pluginId !== owner.pluginId || live.app.id !== owner.app.id || live.instanceId !== owner.instanceId || live.viewState.activeModeId !== modeId) return;
-              void refreshUi(live, { kind: "full" }, extraWindowInstances).catch((error: unknown) => reportRefreshFault(live.pluginId, error));
-            });
-          }
-          return nextSession;
+          const activeTool = core.toolRegisters.forApp(focusedProgramKeyV1(focusedProgramV1({ ...owner, appId: owner.app.id }, null))).read().value;
+          return { ...current, viewState: { ...current.viewState, activeModeId: modeId, activeToolId: activeTool ?? undefined } };
         },
       });
+      const appliedSession = () => {
+        const live = core.shellStateRef.current.pluginRuntime.session;
+        return live && live.pluginId === owner.pluginId && live.app.id === owner.app.id && live.instanceId === owner.instanceId && live.viewState.activeModeId === modeId ? live : null;
+      };
+      if (layout) {
+        const live = appliedSession();
+        if (!live) return false;
+        publishPrimaryLayout(live, layout, focused);
+      }
+      const sequence = ++modeRefreshSequence.current;
+      queueMicrotask(() => {
+        if (sequence !== modeRefreshSequence.current) return;
+        const live = appliedSession();
+        if (!live) return;
+        const { extraWindowInstances } = core.shellStateRef.current.layout;
+        void refreshUi(live, { kind: "full" }, extraWindowInstances).catch((error: unknown) => reportRefreshFault(live.pluginId, error));
+      });
+      return true;
     },
-    [appLabelsOverlay, refreshUi, uiTerminology, uiLocale, focusedSpawnedId, core],
+    [appLabelsOverlay, refreshUi, uiTerminology, uiLocale, focusedSpawnedId, core, loadedPluginsRef, sessionRef, dispatch, reportRefreshFault, publishPrimaryLayout, retireLayoutPanes],
   );
 
   /** 🎛️⌨️ Keyboard half of the navbar mode group: cycles `session.app.modes` by one step, wrapping.

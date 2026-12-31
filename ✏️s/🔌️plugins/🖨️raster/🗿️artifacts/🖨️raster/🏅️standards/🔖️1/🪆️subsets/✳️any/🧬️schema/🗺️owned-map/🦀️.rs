@@ -296,17 +296,11 @@ impl<V> Default for RasterOwnedMap<V> {
 
 /// 🔒️ A bare drop of a map with content is a bug of its owner. A build with debug assertions, as every test is, fails on
 /// it (silently while another panic unwinds, where a second panic would abort the process); a release build hands the
-/// content back to the allocator and says so once, because a lost owner must not take the whole guest down.
+/// content back to the allocator to keep the guest available.
 impl<V> Drop for RasterOwnedMap<V> {
     fn drop(&mut self) {
         let retired = self.length == 0 && self.pages.iter().all(Option::is_none);
-        debug_assert!(retired || std::thread::panicking(), "Raster owned map reached Drop before every entry and page backing was explicitly retired");
-        if !retired && !std::thread::panicking() {
-            static REPORTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-            if !REPORTED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                eprintln!("Raster owned map dropped with {} entries before it was retired; they were freed (reported once)", self.length);
-            }
-        }
+        debug_assert!(retired || std::thread::panicking(), "Raster owned map reached Drop with {} entries and unretired page backing", self.length);
         unsafe { std::mem::ManuallyDrop::drop(&mut self.pages) };
     }
 }

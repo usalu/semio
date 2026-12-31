@@ -36,6 +36,7 @@
       "de": "Der Export wurde nicht abgeschlossen, weil sich das Dokument währenddessen geändert hat. Bitte exportiere noch einmal."
     },
     "stillOpening": {"en": "The drawing is still opening. Please do that again in a moment.", "de": "Die Zeichnung wird noch geöffnet. Bitte mach das gleich noch einmal."}, "soon": {"en": "Opening…", "de": "Wird geöffnet…"}, "opening": { "en": "Opening {name}… Nothing can be edited until it is shown.", "de": "{name} wird geöffnet… Bearbeiten ist erst wieder möglich, sobald es angezeigt wird." },
+    "cancelling": { "en": "Cancelling opening…", "de": "Öffnen wird abgebrochen…" },
     "cancel": { "en": "Cancel opening", "de": "Öffnen abbrechen" }
   }
 }

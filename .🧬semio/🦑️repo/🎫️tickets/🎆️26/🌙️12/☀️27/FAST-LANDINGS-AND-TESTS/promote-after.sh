@@ -4,4 +4,4 @@ T=${0:A:h}; id=$1; shift; J=$HOME/.local/share/semio/light-turns/jobs; free() { 
 [ "$id" = - ] || until [ -e $J/$id.result ]; do sleep 3; done
 b=$(free); [ $b -ge 23552 ] || { echo "$(date +%T) NOT STARTED: $b MiB free"; exit 3; }
 /bin/zsh $T/promote-together.sh "$@" & p=$!; low=$b; told=; while kill -0 $p 2>/dev/null; do f=$(free); [ $f -lt $low ] && low=$f; [ $f -lt 23040 ] && [ -z "$told" ] && { echo "$(date +%T) BELOW 22.5 GiB: $f MiB free, call $p"; told=1; }; sleep 2; done; wait $p; r=$?
-echo "$(date +%T) would-promote exit $r | before $b, lowest $low, at the end $(free)"; sleep 60; echo "$(date +%T) DONE exit $r | free 60 s after: $(free) MiB"; exit $r
+echo "$(date +%T) would-promote exit $r | before $b, lowest $low, at the end $(free)"; sleep ${AFTER:-60}; echo "$(date +%T) DONE exit $r | free 60 s after: $(free) MiB"; exit $r

@@ -958,6 +958,7 @@ pub fn requested(rows: u32) -> ViewModel {
                 output_port: MEDIA_PLAYBACK_OUTPUT_PORT.into(),
                 revision: "9007199254740993".into(),
                 generation: "9007199254740995".into(),
+                variant: u32::MAX,
             }),
             capability: MediaCapabilityStatus::Loading,
             capability_reason: None,
@@ -974,5 +975,6 @@ pub fn requested(rows: u32) -> ViewModel {
         assert_eq!(props["resource"]["revision"], "9007199254740993");
         assert_eq!(props["resource"]["parentDocumentId"], "document-mp4-1");
         assert_eq!(props["resource"]["generation"], "9007199254740995");
+        assert_eq!(props["resource"]["variant"], u32::MAX);
     }
 }

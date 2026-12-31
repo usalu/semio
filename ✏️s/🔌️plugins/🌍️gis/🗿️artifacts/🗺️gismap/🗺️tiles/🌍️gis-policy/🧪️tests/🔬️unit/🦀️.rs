@@ -526,6 +526,7 @@ fn gis_hits_marquees_and_selection_keep_their_position_and_route_shapes() {
     assert_eq!(host.overlay_feature("positions", "p").and_then(|feature| feature.link.as_deref()), Some("https://example.org"));
     host.sync_interaction_json(r#"{"positions":["p"],"routes":["r"]}"#, r#"{"kind":"route","id":"r"}"#);
     assert_eq!((host.selected_ids("route").collect::<Vec<_>>(), host.hovered_id()), (vec!["r"], Some("r")), "routes win over positions, as before");
+    assert_eq!(host.selected_ids("position").collect::<Vec<_>>(), vec!["p"]);
 }
 
 /// 🎨️ Overlay features carry their caption and valid styles, region rings are open, and the editing descriptor names the tool.

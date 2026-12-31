@@ -1,10 +1,10 @@
-import { chromium } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
 
 const [url] = process.argv.slice(2);
 if (!url) throw new Error("Usage: network-startup.ts <url>");
 const origin = new URL(url).origin;
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "en-US", serviceWorkers: "block" });
 const page = await context.newPage();
 const errors: string[] = [], external: string[] = [];

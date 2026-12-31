@@ -60,6 +60,19 @@ test("followers share a flight, separate identities do not, and cancelled work s
  expect(started).not.toContain("never");
 });
 
+test("unknown inputs reserve separate flights and report late cancellation",async()=>{
+ const pending=new AbortController(),keys=new Set<string>();
+ await expect(runMcpPreparationFlightV1(async()=>undefined,async(key,work,signal)=>{
+  keys.add(key);
+  await work(signal);
+  pending.abort(Error("cancelled after preparation"));
+ },async()=>{},pending.signal,()=>{})).rejects.toThrow("cancelled after preparation");
+ await runMcpPreparationFlightV1(async()=>undefined,async(key,work,signal)=>{
+  keys.add(key);
+  await work(signal);
+ },async()=>{},new AbortController().signal,()=>{});
+ expect(keys.size).toBe(2);
+});
 
 test("separate launchers share scheduler work and a cancelled follower leaves the leader running",async()=>{
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"mcp-flight-")),worker=fileURLToPath(new URL("./flight-worker.ts",import.meta.url));

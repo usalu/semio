@@ -104,11 +104,7 @@
                 "directivity"
               ],
               "properties": {
-                "id": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 128
-                },
+                "id": { "$ref": "scene.schema.json#/definitions/pointId" },
                 "position": {
                   "type": "object",
                   "additionalProperties": false,
@@ -155,11 +151,7 @@
             "type": {
               "const": "moveSource"
             },
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            },
+            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
             "position": {
               "type": "object",
               "additionalProperties": false,
@@ -197,11 +189,7 @@
             "type": {
               "const": "setSourcePower"
             },
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            },
+            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
             "power": {
               "type": "number",
               "minimum": 0.01,
@@ -215,7 +203,7 @@
           "required": ["type", "id", "heading", "directivity"],
           "properties": {
             "type": { "const": "setSourceDirectivity" },
-            "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
             "heading": { "type": "number", "minimum": -180, "maximum": 180 },
             "directivity": { "enum": ["omni", "cardioid"] }
           }
@@ -231,11 +219,7 @@
             "type": {
               "const": "removeSource"
             },
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
+            "id": { "$ref": "scene.schema.json#/definitions/pointId" }
           }
         },
         {
@@ -258,11 +242,7 @@
                 "heading"
               ],
               "properties": {
-                "id": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 128
-                },
+                "id": { "$ref": "scene.schema.json#/definitions/pointId" },
                 "heading": {
                   "$ref": "scene.schema.json#/properties/receivers/items/properties/heading"
                 },
@@ -305,11 +285,7 @@
             "type": {
               "const": "moveReceiver"
             },
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            },
+            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
             "position": {
               "type": "object",
               "additionalProperties": false,
@@ -341,7 +317,7 @@
           "required": ["type", "id", "heading"],
           "properties": {
             "type": { "const": "setReceiverHeading" },
-            "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "id": { "$ref": "scene.schema.json#/definitions/pointId" },
             "heading": { "$ref": "scene.schema.json#/properties/receivers/items/properties/heading" }
           }
         },
@@ -356,11 +332,7 @@
             "type": {
               "const": "removeReceiver"
             },
-            "id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
+            "id": { "$ref": "scene.schema.json#/definitions/pointId" }
           }
         },
         {

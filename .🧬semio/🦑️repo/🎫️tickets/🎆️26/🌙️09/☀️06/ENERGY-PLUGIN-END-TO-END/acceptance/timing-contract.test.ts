@@ -34,3 +34,11 @@ test("core measurements follow the neutral contract and independent Ajv and SQLi
   expect(validCoreTimings({})).toBe(false);
   db.close();
 });
+
+test("release timing evidence includes large-model open, edits and reload", () => {
+  const measures = contract.required.map(row => ({...row, value: 42}));
+  expect(validCoreTimings({measures})).toBe(true);
+  for (const name of ["large model open", "large model edit to visible", "large model reload"]) {
+    expect(validCoreTimings({measures: measures.filter(row => row.name !== name)})).toBe(false);
+  }
+});

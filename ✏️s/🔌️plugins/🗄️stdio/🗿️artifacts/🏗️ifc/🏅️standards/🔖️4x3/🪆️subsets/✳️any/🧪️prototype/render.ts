@@ -6,7 +6,7 @@ export type Point = [number, number, number];
 type Texel = [number, number];
 type FacePaint = { fill: string; opacity: number };
 type MeshColour = NonNullable<IfcTriangleMesh["rgba"]>;
-export type ViewTexture = { image: HTMLCanvasElement; corners: Texel[] };
+export type ViewTexture = { image: HTMLCanvasElement; corners: Texel[]; repeatBoth?: true };
 export type PreviewFace = { points: [Point, Point, Point]; paint: FacePaint; depth: number; target?: string; texture?: ViewTexture; cornerOffset: number; uv?: [Texel, Texel, Texel] };
 export type Camera = { yaw: number; pitch: number; zoom: number; panX: number; panY: number };
 export type MeshBounds = { min: Point; max: Point };
@@ -94,7 +94,16 @@ function paintColour(rgba: MeshColour, colors: Map<MeshColour, FacePaint>): Face
 }
 
 /** 🖼️ Map the original texels exactly onto an orthographically projected triangle. */
-function paintTexture(context: CanvasRenderingContext2D, points: [Point, Point, Point], texture: ViewTexture, offset: number, uv?: [Texel, Texel, Texel]): boolean {
+const repeatPatterns=new WeakMap<ViewTexture,WeakMap<CanvasRenderingContext2D,CanvasPattern>>();
+function repeatPattern(context:CanvasRenderingContext2D,texture:ViewTexture):CanvasPattern|undefined {
+ let contexts=repeatPatterns.get(texture);
+ if(!contexts){contexts=new WeakMap();repeatPatterns.set(texture,contexts);}
+ const existing=contexts.get(context);
+ if(existing)return existing;
+ const pattern=context.createPattern(texture.image,"repeat");
+ if(pattern){contexts.set(context,pattern);return pattern;}
+}
+export function paintTexture(context: CanvasRenderingContext2D, points: [Point, Point, Point], texture: ViewTexture, offset: number, uv?: [Texel, Texel, Texel]): boolean {
   const [a, b, c] = points;
   const [u0, v0] = uv?.[0] ?? texture.corners[offset]!;
   const [u1, v1] = uv?.[1] ?? texture.corners[offset + 1]!;
@@ -105,11 +114,19 @@ function paintTexture(context: CanvasRenderingContext2D, points: [Point, Point, 
   const dx1 = b[0] - a[0], dx2 = c[0] - a[0], dy1 = b[1] - a[1], dy2 = c[1] - a[1];
   const x = (dx1 * dv2 - dx2 * dv1) / determinant, y = (dy1 * dv2 - dy2 * dv1) / determinant;
   const s = (dx2 * du1 - dx1 * du2) / determinant, t = (dy2 * du1 - dy1 * du2) / determinant;
+  const offsetX=a[0]-x*u0-s*v0,offsetY=a[1]-y*u0-t*v0;
+  if(![x,y,s,t,offsetX,offsetY].every(Number.isFinite))return false;
+  const pattern=texture.repeatBoth?repeatPattern(context,texture):undefined;
+  if(texture.repeatBoth&&!pattern)return false;
   context.save();
   context.clip();
-  context.setTransform(x, y, s, t, a[0] - x * u0 - s * v0, a[1] - y * u0 - t * v0);
+  context.setTransform(x,y,s,t,offsetX,offsetY);
   context.imageSmoothingEnabled = false;
-  context.drawImage(texture.image, 0, 0);
+  if(pattern){
+    const lowU=Math.min(u0,u1,u2),lowV=Math.min(v0,v1,v2);
+    context.fillStyle=pattern;
+    context.fillRect(lowU,lowV,Math.max(u0,u1,u2)-lowU,Math.max(v0,v1,v2)-lowV);
+  }else context.drawImage(texture.image,0,0);
   context.restore();
   return true;
 }

@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "intervalSeconds": 600,
+ "fullSeconds": 86400,
+ "confirmSeconds": 60,
+ "quietSeconds": 300,
+ "minimumFreeGiB": 25,
+ "cargoSeconds": 300,
+ "recycleMiB": 160,
+ "priority": 10,
+ "linesPerRow": 20,
+ "stageId": "lock-watch-locks",
+ "indexUrl": "https://index.crates.io",
+ "indexSeconds": 3600,
+ "fetchSeconds": 30
+}

@@ -95,8 +95,25 @@ export function worldKeyboardEligibleV1(input: { readonly bound: boolean; readon
   return !input.bound && !input.prevented && !input.composing;
 }
 
+type WorldViewportKeyRouteV1 =
+  | { readonly kind: "none" | "editor" | "camera" }
+  | { readonly kind: "nudge"; readonly delta: readonly [number, number, number] };
+
+/** 🎹️ Resolves the focused viewport's keyboard edit or camera gesture. */
+export function routeWorldViewportKeyV1(event: KeyboardEvent, viewport: HTMLElement, canvas: HTMLCanvasElement | null, bound: boolean, selectionMovable: boolean, step?: number): WorldViewportKeyRouteV1 {
+  if (bound) return { kind: "editor" };
+  const onViewport = event.target === viewport || (canvas !== null && viewport.contains(canvas) && (event.target === canvas || event.target === canvas.parentElement));
+  if (!onViewport || event.ctrlKey || event.metaKey || !worldKeyboardEligibleV1({ bound, prevented: event.defaultPrevented, composing: event.isComposing })) return { kind: "none" };
+  if (selectionMovable && !event.altKey) {
+    const delta = worldNudgeDeltaV1(event.key, event.shiftKey, step);
+    if (delta) return { kind: "nudge", delta };
+  }
+  if ((!event.altKey || event.key.startsWith("Arrow")) && worldKeyboardNavigationV1(event.key, event.shiftKey)) return { kind: "camera" };
+  return { kind: "none" };
+}
+
 /** 🚶️ Collects a run of arrow keys and hands the whole move over once, so that it is one step to undo. */
-export function createNudgeBurstV1<Target>(send: (target: Target, delta: readonly [number, number, number]) => void, ms: number = NUDGE_BURST_MS) {
+export function createNudgeBurstV1<Target>(send: (target: Target, delta: readonly [number, number, number]) => void, owns: () => boolean = () => true, ms: number = NUDGE_BURST_MS) {
   let pending: { readonly target: Target; readonly delta: [number, number, number] } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const cancel = (): void => {
@@ -106,9 +123,10 @@ export function createNudgeBurstV1<Target>(send: (target: Target, delta: readonl
   const flush = (): void => {
     const due = pending;
     cancel();
-    if (due !== null && due.delta.some((value) => value !== 0)) send(due.target, due.delta);
+    if (due !== null && owns() && due.delta.some((value) => value !== 0)) send(due.target, due.delta);
   };
   return {
+    canContinue: () => pending !== null && owns(),
     flush,
     cancel,
     add: (target: Target, delta: readonly [number, number, number]): void => {

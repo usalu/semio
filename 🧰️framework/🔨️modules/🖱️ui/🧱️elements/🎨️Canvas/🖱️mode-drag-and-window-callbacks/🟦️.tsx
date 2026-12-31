@@ -16,7 +16,7 @@ import { applyAxisGroupLayoutDelta, modeAxisGroupLayout, readModeAxis, readModeA
 import type { useModeLayoutState } from "../🧭️mode-layout-state-and-sync/🟦️.tsx";
 
 /** 🪟 Builds the stack drop registration, the window activation, close and maximize callbacks and the pointer drag callbacks. */
-export function useModeWindowCallbacks({ stackDropElementsRef, activeWindowId, setLayoutState, onActiveWindowChange, onWindowClose, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag }: Pick<ReturnType<typeof useModeLayoutState>, "stackDropElementsRef" | "setLayoutState" | "setMaximizedStackPath" | "modeBodyRef" | "dropZoneRef" | "setDropZone" | "setPendingDrag"> & { readonly activeWindowId: string | null; readonly onActiveWindowChange: ((windowId: string | null) => void) | undefined; readonly onWindowClose: WindowCloseRequestV1 | undefined }) {
+export function useModeWindowCallbacks({ stackDropElementsRef, activeWindowId, layoutState, windowsById, setLayoutState, onActiveWindowChange, onWindowClose, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag }: Pick<ReturnType<typeof useModeLayoutState>, "stackDropElementsRef" | "layoutState" | "windowsById" | "setLayoutState" | "setMaximizedStackPath" | "modeBodyRef" | "dropZoneRef" | "setDropZone" | "setPendingDrag"> & { readonly activeWindowId: string | null; readonly onActiveWindowChange: ((windowId: string | null) => void) | undefined; readonly onWindowClose: WindowCloseRequestV1 | undefined }) {
   const registerStackDropTargets = reactHostPort.useCallback((path: WindowLayoutPath, corner: WindowStackCorner, tabBarElement: HTMLElement | null, bodyElement: HTMLElement | null) => {
     const key = modePathKey(path);
     if (!tabBarElement && !bodyElement) {
@@ -66,7 +66,7 @@ export function useModeWindowCallbacks({ stackDropElementsRef, activeWindowId, s
   const closeOwnerRef = reactHostPort.useRef({ activeWindowId, onActiveWindowChange, onWindowClose });
   closeOwnerRef.current = { activeWindowId, onActiveWindowChange, onWindowClose };
   const closeAdmissionRef = reactHostPort.useRef<ReturnType<typeof createWindowCloseAdmissionV1> | null>(null);
-  reactHostPort.useEffect(() => {
+  reactHostPort.useLayoutEffect(() => {
     const admission = createWindowCloseAdmissionV1({
       request: windowId => closeOwnerRef.current.onWindowClose?.(windowId),
       commit: windowId => setLayoutState(prev => {
@@ -79,6 +79,9 @@ export function useModeWindowCallbacks({ stackDropElementsRef, activeWindowId, s
     closeAdmissionRef.current = admission;
     return () => { admission.dispose(); if (closeAdmissionRef.current === admission) closeAdmissionRef.current = null; };
   }, []);
+  reactHostPort.useLayoutEffect(() => {
+    closeAdmissionRef.current?.retainMounted(new Set(collectWindowIds(layoutState).filter(id => windowsById.has(id))));
+  }, [layoutState, windowsById]);
   const closeWindow = reactHostPort.useCallback((windowId: string) => {
     void closeAdmissionRef.current?.close(windowId);
   }, []);

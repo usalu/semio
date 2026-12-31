@@ -4,14 +4,13 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { testCacheDirectoryV1 } from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧪️vitest/🟦️.ts";
 
-const testRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../📦️packages/🟦️typescript");
 // #endregion 🔌️Adapters
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../📦️packages/🟦️typescript");
 
 /** 🧪️ Vitest for `@semio-tech/ui-react` and its owned React modules. */
 export default defineConfig({
-  root: testRoot,
+  root,
   cacheDir: testCacheDirectoryV1(process.env, "ui-react"),
   resolve: {
     alias: [
@@ -20,7 +19,7 @@ export default defineConfig({
     ],
   },
   test: {
-    root: testRoot,
+    root,
     name: "@semio-tech/ui-react",
     environment: "jsdom",
     include: [
@@ -87,6 +86,36 @@ export default defineConfig({
       "../../../../🧱️elements/🎨️Canvas/🪟️template-drag/template-transfer.test.tsx",
       "../../../../🧱️elements/🎨️Canvas/🧪️tests/app-mode-nav.test.tsx",
       "../../../../🧱️elements/🎨️Canvas/🧪️tests/🚪️close/🟦️.tsx",
+      "../../../../🎯️targets/⚛️react/bars.test.tsx",
+      "../../../../🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts",
+      "../../../../🔨️modules/🐚️shell-input/🧪️tests/🟦️.test.ts",
+      "../../../../🔨️modules/🛟️chrome-safe-area/leading.test.ts",
+      "../../../../🔨️modules/🛟️chrome-safe-area/🧪️tests/🟦️coalesce.test.tsx",
+      "../../../../🔨️modules/🪟️window-pane-exclusivity/chrome-inset.test.ts",
+      "../../../../🧱️elements/⌨️Command/scroll.test.tsx",
+      "../../../../🧱️elements/🌳️Tree/🔢️window-measures/🧪️tests/🟦️.test.tsx",
+      "../../../../🧱️elements/🌳️Tree/🧪️tests/♿️empty-state-roles/🟦️.tsx",
+      "../../../../🧱️elements/🌳️Tree/🧪️tests/✏️rename/🟦️focus.tsx",
+      "../../../../🧱️elements/🌳️Tree/🧪️tests/✏️rename/🟦️pristine.tsx",
+      "../../../../🧱️elements/🌳️Tree/🧪️tests/🪟️header-seam/seam.test.ts",
+      "../../../../🧱️elements/🎨️Canvas/⚓️dock/🧪️tests/navbar-band.test.tsx",
+      "../../../../🧱️elements/🎨️ColourPicker/🧪️tests/🟦️.tsx",
+      "../../../../🧱️elements/📐️Layout/🧪️tests/🧩️component/band-clearance.test.tsx",
+      "../../../../🧱️elements/📜️Scrollable/focus.test.tsx",
+      "../../../../🧱️elements/📜️Scrollable/overflow-focus.test.tsx",
+      "../../../../🧱️elements/🔝️Navbar/rail.test.tsx",
+      "../../../../🧱️elements/🔝️Navbar/🧪️tests/geometry.test.tsx",
+      "../../../../🧱️elements/🔝️Navbar/🧪️tests/📏️compact-labels/🟦️.tsx",
+      "../../../../🧱️elements/🖱️ContextMenu/🧪️tests/⌨️shortcuts/🟦️.tsx",
+      "../../../../🧱️elements/🖼️Panel/⌨️keyboard-open/keyboard-open.test.tsx",
+      "../../../../🧱️elements/🖼️Panel/🧪️tests/keyboard-open.test.tsx",
+      "../../../../🧱️elements/🖼️Panel/🧪️tests/⌨️keyboard-open/🟦️.tsx",
+      "../../../../🧱️elements/🖼️Panel/🧪️tests/⎋️shell-nesting/🟦️.tsx",
+      "../../../../🧱️elements/🧭️PanelTabBar/overflow.test.tsx",
+      "../../../../🧱️elements/🧭️PanelTabBar/🧪️tests/🫳️grip-press/🟦️.tsx",
+      "../../../../🧱️elements/🪟️Window/🧪️tests/pane-frame-sync.test.ts",
+      "../../../../🧱️elements/🪟️Window/🧪️tests/pane-mutation.test.ts",
+      "../../../../🧱️elements/🪟️Window/🧪️tests/quick-actions-resize.test.tsx",
       "../../../../🧱️elements/🏷️Label/🧪️tests/📛️naming/🟦️.tsx",
       "../../../../🧱️elements/🏷️Label/🧪️tests/🟦️.test.tsx",
       "../../../../🧱️elements/👥️PresenceBar/🧪️tests/🧩️component/🟦️.tsx",

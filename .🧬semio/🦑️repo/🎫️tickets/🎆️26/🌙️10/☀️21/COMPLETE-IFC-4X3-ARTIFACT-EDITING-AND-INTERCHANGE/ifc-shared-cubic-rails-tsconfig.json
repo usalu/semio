@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-shared-cubic-rails.ts","ifc-shared-cubic-rails.test.ts"]}

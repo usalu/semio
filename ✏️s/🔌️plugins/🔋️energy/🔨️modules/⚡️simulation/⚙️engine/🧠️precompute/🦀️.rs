@@ -23,9 +23,10 @@ extern crate semio_s_plugin_energy_engine_schedule as schedule;
 
 use crate::envelope::{ConductionLayer, NodeChain};
 use crate::fenestration::{rated_coefficient_adjustment, Gap, GlazingSystem, Pane};
-use crate::geometry::{polygon_normal, surface_area_m2, surface_tilt_azimuth};
+use crate::geometry::{ApertureProjection, planar_surface_area_m2, polygon_normal, surface_tilt_azimuth};
+pub use crate::model::{ModelRefusal, ModelRule};
 use crate::model::{EntityId, FixedTable, Model, OutsideBoundary, SurfaceClass};
-use crate::solar::{dot, sky_diffuse_shading_ratios};
+use crate::solar::{dot, prepare_ring, try_prepared_sky_diffuse_shading_ratios, PreparedRing};
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 use serde::{Deserialize, Serialize};
 

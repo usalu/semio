@@ -179,7 +179,9 @@
             "unsettled",
             "broken",
             "still-broken",
-            "unseen"
+            "unseen",
+            "importing",
+            "invoking"
           ],
           "properties": {
             "captured": {
@@ -196,7 +198,9 @@
             },
             "unseen": {
               "$ref": "#/definitions/Text"
-            }
+            },
+            "importing": {"$ref": "#/definitions/Text"},
+            "invoking": {"$ref": "#/definitions/Text"}
           }
         }
       }

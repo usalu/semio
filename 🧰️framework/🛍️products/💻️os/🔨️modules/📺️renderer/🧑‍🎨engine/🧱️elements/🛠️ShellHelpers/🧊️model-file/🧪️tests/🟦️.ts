@@ -246,3 +246,27 @@ test("OBJ external material library is required by the independent readers", () 
   expect(() => converted("material.obj", encode(materialFixture.obj.replace("mtllib surface.mtl", "mtllib \\\n surface.mtl")))).toThrow("model.external");
   expect(converted("material.obj", encode(materialFixture.obj.replace("mtllib surface.mtl", "# mtllib surface.mtl"))).length).toBeGreaterThan(0);
 });
+
+
+test("pending model preview receives the verified GLB even when the import keeps a small OBJ", async () => {
+  const row = (fixtures.models as Row[]).find((candidate) => candidate.format === "obj")!;
+  const original = new File([bytes(row)], row.name, { type: "text/plain" });
+  const previews: File[] = [];
+  const result = await modelFilesV1([original], MAXIMUM, MAXIMUM, { signal: new AbortController().signal, progress() {}, preview: file => previews.push(file) });
+  expect(result).toEqual([{ name: row.name, file: original }]);
+  expect(previews).toHaveLength(1);
+  expect(previews[0]!.type).toBe("model/gltf-binary");
+  const loaded = await new GLTFLoader().parseAsync(await previews[0]!.arrayBuffer(), "");
+  const reference = await READERS.obj!(bytes(row));
+  expect(scene(loaded.scene).objects.length).toBe(reference.objects.length);
+  expect(new Box3().setFromObject(loaded.scene).min.toArray()).toEqual(new Box3().setFromObject(new OBJLoader().parse(row.text!)).min.toArray());
+});
+
+test("an aborted or invalid model never publishes a preview", async () => {
+  const previews: File[] = [];
+  const cancelled = new AbortController();
+  cancelled.abort();
+  await expect(modelFilesV1([new File(["v 0 0 0"], "invalid.obj")], MAXIMUM, MAXIMUM, { signal: cancelled.signal, progress() {}, preview: file => previews.push(file) })).rejects.toBeDefined();
+  await modelFilesV1([new File(["not a mesh"], "invalid.obj")], MAXIMUM, MAXIMUM, { signal: new AbortController().signal, progress() {}, preview: file => previews.push(file) });
+  expect(previews).toEqual([]);
+});

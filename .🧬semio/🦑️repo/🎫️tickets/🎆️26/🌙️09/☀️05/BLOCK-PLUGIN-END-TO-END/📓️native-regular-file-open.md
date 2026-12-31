@@ -1,0 +1,9 @@
+# Native picker regular-file guard
+
+The shared native-archive opener checks that the path resolves to a regular file, opens it with nonblocking flags on the supported Unix targets, then checks the opened descriptor. Unix also compares device and inode against the preflight metadata. Ordinary symlinks to regular files remain accepted. The catalog and the generic guarded picker now share this opener; both map refusal to the existing localized `import-failed` notice. The generic caller is compiled only outside wasm, matching the native-archive dependency gate.
+
+The language-neutral fixture covers regular files, symlinks, directories and FIFOs. A separate `fs-extra` oracle matched all four cases in `20261231T165359240Z-93000-q73773`. The helper tests additionally call the opened-descriptor check directly on a FIFO and on a swapped regular file. Managed Rust run `20261231T165233118Z-88162-km8hdc` reached its Cargo lane but is waiting for host memory admission, so it has not compiled or run the tests at this checkpoint.
+
+The Unix descriptor check prevents a FIFO type swap from waiting at open and rejects a different regular-file identity. Windows uses regular-file preflight and descriptor type checks but has no stable standard-library descriptor identity API; a regular-file replacement between those checks remains possible. Synchronous filesystem metadata and device opens can still stall on a remote or unresponsive filesystem. Unix targets outside the explicitly configured Linux, Android, Apple and BSD families have preflight/type checks only. The JSON fixture and Python/fs-extra check do not prove a Windows or Linux compiled runtime; those targets require their own managed test runs.
+
+The repository syntax parser accepted the five native files in `20261231T165445536Z-95515-41tyso`. The coordinator requested leaving the managed Rust run queued; it remains uncompiled while the host is under memory pressure.

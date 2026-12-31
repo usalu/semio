@@ -10,20 +10,76 @@ pub fn optional_dsl_value_as_json(value: Option<DslValue>) -> Option<Value> {
 
 //#region ShellTypes
 //#region 🔖️NativeSyncChannel
+pub(super) fn document_backbone_matches(
+    plugin: &str, instance: u32, binding: u64, owner: Option<&(String, u32)>, queued_binding: Option<u64>,
+) -> bool {
+    queued_binding == Some(binding) &&
+        owner.is_none_or(|(emitter, mounted_instance)| emitter == plugin && *mounted_instance == instance)
+}
+
+#[cfg(test)]
+#[path = "🧪️backbone-owner/🦀️.rs"]
+mod backbone_owner_tests;
+
+pub(super) fn try_route_document_backbone(
+    actor_uri: &str, cmd_tx: &ArtifactMailboxSender, uri: &str, payload: Vec<u8>,
+) -> Result<Option<Vec<u8>>, String> {
+    use store_sync::sync::{ArtifactMailboxSendError, decode_document_backbone_message_exact};
+    use store_sync::os_store::backbone::{BackboneMessage, decode_hot_backbone_message_exact};
+    if uri != actor_uri {
+        return Err("plugin document-backbone effect targeted a different actor owner".into());
+    }
+    match decode_hot_backbone_message_exact(&payload).map_err(|error| error.to_string())? {
+        BackboneMessage::Mutations { .. } => match cmd_tx.send(ArtifactActorMsg::DocumentBackbone { message: payload }) {
+            Ok(()) => Ok(None),
+            Err(ArtifactMailboxSendError::Full { message: ArtifactActorMsg::DocumentBackbone { message } }) => Ok(Some(message)),
+            Err(ArtifactMailboxSendError::Bytes { message: ArtifactActorMsg::DocumentBackbone { message } })
+                if decode_document_backbone_message_exact(&message).is_ok() => Ok(Some(message)),
+            Err(_) => Err("document-backbone mailbox refused the canonical mutation message".into()),
+        },
+        BackboneMessage::Ack { .. } => Ok(None),
+        BackboneMessage::Genesis { .. } => Err("hot document-backbone egress cannot publish genesis".into()),
+        BackboneMessage::Member { .. } => Err("a composed member requires its exact member transport lane".into()),
+        BackboneMessage::Retract { .. } => Err("a retraction flows from the actor to its store, never back".into()),
+    }
+}
+
+pub(super) fn try_route_bound_document_backbone(
+    channel: &semio_renderer_wgpu_shell_sync::ShellSyncChannel, uri: &str, payload: Vec<u8>,
+) -> Result<Option<Vec<u8>>, String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if store_sync::os_store::backbone::atomic_transport::AtomicBackboneInbox::recognizes_hot(&payload) {
+        use store_sync::sync::{AtomicFrameSendRefusal, AtomicMailboxFrame};
+        if uri != channel.actor_uri { return Err("atomic document-backbone effect targeted a different actor owner".into()); }
+        let Some(port) = channel.atomic_port.as_ref().filter(|_| channel.cmd_tx.atomic_available()) else {
+            return Err("document-backbone atomic receiver is unavailable".into());
+        };
+        let frame = AtomicMailboxFrame { port: port.clone(), catalog: None, source: None, allowed: Vec::new(), message: payload };
+        return match channel.cmd_tx.send_atomic(frame) {
+            Ok(()) => Ok(None),
+            Err(error) if matches!(error.reason, AtomicFrameSendRefusal::Full | AtomicFrameSendRefusal::Busy | AtomicFrameSendRefusal::Bytes) => Ok(Some(error.frame.message)),
+            Err(_) => Err("document-backbone mailbox refused the atomic frame".into()),
+        };
+    }
+    try_route_document_backbone(&channel.actor_uri, &channel.cmd_tx, uri, payload)
+}
+
+pub(super) fn document_backbone_drain(
+    actor_uri: &str, uri: &str, payload: &[u8], origin: Option<&semio_framework::kernel::BackboneEffectOrigin>,
+) -> Result<bool, String> {
+    use semio_framework::kernel::BackboneEffectDisposition;
+    if origin.is_none_or(|origin| origin.disposition != BackboneEffectDisposition::Drained) { return Ok(false); }
+    if actor_uri == uri && payload.is_empty() { Ok(true) } else { Err("invalid document-backbone operation drain".into()) }
+}
+
 pub fn route_document_backbone_effects(actor_uri: &str, cmd_tx: &ArtifactMailboxSender, effects: Vec<semio_framework::kernel::Effect>) -> Result<Vec<semio_framework::kernel::Effect>, String> {
     let mut remaining = Vec::new();
     for effect in effects {
         match effect {
-            semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload } => {
-                if uri != actor_uri {
-                    return Err("plugin document-backbone effect targeted a different actor owner".into());
-                }
-                match store_sync::os_store::backbone::decode_hot_backbone_message_exact(&payload).map_err(|error| error.to_string())? {
-                    store_sync::os_store::backbone::BackboneMessage::Mutations { .. } => cmd_tx.send(ArtifactActorMsg::DocumentBackbone { message: payload }).map_err(|_| "document-backbone mailbox refused the canonical mutation message".to_string())?,
-                    store_sync::os_store::backbone::BackboneMessage::Ack { .. } => {}
-                    store_sync::os_store::backbone::BackboneMessage::Genesis { .. } => return Err("hot document-backbone egress cannot publish genesis".into()),
-                    store_sync::os_store::backbone::BackboneMessage::Member { .. } => return Err("a composed member requires its exact member transport lane".into()),
-                    store_sync::os_store::backbone::BackboneMessage::Retract { .. } => return Err("a retraction flows from the actor to its store, never back".into()),
+            semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload, origin } => {
+                if document_backbone_drain(actor_uri, &uri, &payload, origin.as_ref())? { continue; }
+                if try_route_document_backbone(actor_uri, cmd_tx, &uri, payload)?.is_some() {
+                    return Err("document-backbone mailbox is saturated".into());
                 }
             }
             other => remaining.push(other),

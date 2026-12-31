@@ -15,6 +15,7 @@ const shell = (mobile = false) => {
   const anchors = Object.fromEntries(ANCHORS.map((anchor) => [anchor, []])) as Record<string, unknown[]>;
   anchors["top-left"] = [{ kind: "branch", id: "root", children: [{ kind: "leaf", id: "tab" }] }];
   const dispatch = vi.fn();
+  const rootRef = { current: null as HTMLDivElement | null };
   const editor = (id: string, tool: string, utility: string, action: string, arg: string) => ({
     id, controllerId: "note", dialogs: [{ id: "rename" }], tools: [{ id: tool }], utilities: [{ id: utility }],
     windowKinds: [{ id: "main", utilities: [utility], actions: [{ id: action, inPalette: true, args: [{ id: arg }] }, { id: "history", kind: "history", inPalette: true, args: [] }] }, { id: "closed" }],
@@ -22,7 +23,7 @@ const shell = (mobile = false) => {
   const session = { app: editor("page", "draw", "inspect", "rename", "name"), pluginId: "note", instanceId: 1 };
   const spawned = { id: "other", pluginId: "cad", appId: "model", instanceId: 2 };
   const core = {
-    dispatch, mobile, mobilePanelTabs: [], dock: { anchors }, shellState: {}, shellStateRef: { current: {} }, effectiveModeLayoutRef: { current: null }, openingPreferences: { defaults: [] }, controlKeybindings: new Map(),
+    scope: { rootRef }, dispatch, mobile, mobilePanelTabs: [], dock: { anchors }, shellState: {}, shellStateRef: { current: {} }, effectiveModeLayoutRef: { current: null }, openingPreferences: { defaults: [] }, controlKeybindings: new Map(),
     mountedWindowIdsRef: { current: new Set(["main", "other::main"]) }, extraWindowInstancesRef: { current: [{ id: "copy", windowKindId: "main" }] }, spawnedIdsRef: { current: [spawned.id] }, spawnedAppsRef: { current: [spawned] },
     spawnedWorkspacesRef: { current: { read: () => ({ windows: [{ id: "main", windowKindId: "main" }] }) } },
     loadedPlugins: [{ handle: { pluginId: "cad" }, manifest: { apps: [editor("model", "measure", "orbit", "rotate", "angle")] } }],
@@ -37,17 +38,22 @@ const shell = (mobile = false) => {
   };
   render(createElement(function Port() {
     useAgentShellPortV1(core as never);
-    return null;
+    return createElement("div", { ref: rootRef, "data-shell-id": "test-shell" },
+      createElement("section", { "data-slot": "mode-dock-stack" },
+        createElement("div", { "data-slot": "mode-dock-tab", "data-window-id": "main", "data-stack-active": "true" }),
+        createElement("div", { role: "tabpanel", "data-dock-window-host": "", tabIndex: 0 },
+          createElement("input", { "aria-label": "Main input" }))));
   }));
   return { core, dispatch, execute: (command: unknown, notice?: unknown, approved?: boolean) => core.applyAgentShellCommandRef.current!.execute(command, notice, approved) };
 };
 
 test("a window that is not there and a panel path that is not there are refused", () => {
-  const { execute, dispatch } = shell();
+  const { execute, dispatch, core } = shell();
   expect(execute({ type: "focusWindow", windowId: "gone" })).toBe(AGENT_SHELL_TARGET_FAULT);
   expect(execute({ type: "setPanelPath", anchor: "top-left", path: ["root", "gone"] })).toBe(AGENT_SHELL_TARGET_FAULT);
   expect(dispatch).not.toHaveBeenCalled();
   expect(execute({ type: "focusWindow", windowId: "main" })).toBeNull();
+  expect(document.activeElement).toBe(core.scope.rootRef.current?.querySelector("input"));
   expect(execute({ type: "setPanelPath", anchor: "top-left", path: ["root", "tab"] })).toBeNull();
 });
 

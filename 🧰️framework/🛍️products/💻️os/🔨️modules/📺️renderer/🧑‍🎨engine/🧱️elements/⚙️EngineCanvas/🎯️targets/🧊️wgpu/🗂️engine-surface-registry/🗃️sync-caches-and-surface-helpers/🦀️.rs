@@ -39,6 +39,7 @@ pub struct BoardSyncCache {
     /// only when the snapshot changes.
     pub granularity_by_id: HashMap<String, String>,
     pub snapshot_json: Option<String>,
+    pub snapshot_rejected: bool,
     pub glyph_catalogs_json: Option<String>,
     /// 🏷️ `Board2dScene.placement_naming` — the owning domain's brush id prefixes, so a placement on this lane mints the domain's ids.
     pub placement_naming: Option<String>,

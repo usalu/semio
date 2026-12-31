@@ -4,12 +4,10 @@ import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refus
 import { Ray as ThreeRay, Vector3, type Camera as ThreeCamera } from "three";
 import { contextPickV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, worldVortexHitProxy } from "../🔗️instance-selection/🟦️.ts";
-import type { WorldVortexRecord } from "../🔭️scene-schema/🟦️.ts";
+import type { World3dWorkingPlane, WorldVortexRecord } from "../🔭️scene-schema/🟦️.ts";
 import type { World3dSection } from "@semio-tech/framework";
 import { resolveClickInstanceId, worldRayFromNdc } from "../🎯️marquee-and-bridges/🟦️.tsx";
 
-export type World3dVector = readonly [number, number, number];
-export type World3dWorkingPlane = { readonly origin: World3dVector; readonly xAxis: World3dVector; readonly yAxis: World3dVector };
 export type World3dPlanePick = { readonly position: [number, number, number]; readonly unitsPerPixel: number };
 
 /** 🌍️ The plane of a scene that states none: the world ground z=0. */

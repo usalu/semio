@@ -404,10 +404,15 @@ describe("declarative forms parity", () => {
         },
       ],
     });
-    expect(markup).toContain(">Origin</h2>");
-    expect(markup).toContain(">X</label>");
-    expect(markup).toContain(">Y</label>");
-    expect(markup).toContain('data-slot="stepper-group"');
+    const rendered = new DOMParser().parseFromString(markup, "text/html");
+    const section = rendered.querySelector("section[aria-labelledby]");
+    const heading = rendered.getElementById(section?.getAttribute("aria-labelledby") ?? "");
+    const trigger = heading?.querySelector("button");
+    expect(trigger?.textContent?.trim().endsWith("Origin")).toBe(true);
+    expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+    const childControls = rendered.getElementById(trigger?.getAttribute("aria-controls") ?? "");
+    expect(childControls?.querySelectorAll('[data-slot="stepper-group"]')).toHaveLength(2);
+    expect([...childControls!.querySelectorAll("label")].map(label => label.textContent)).toEqual(["X", "Y"]);
   });
 
   it("resolves stack gap/padding through the closed SpaceToken scale as inline CSS, and keeps separators off raw border-border", () => {

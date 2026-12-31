@@ -19,12 +19,21 @@ class Line:
     """🎟️ The waiting copies as files `<place>-<waiting since>-<pid>` beside the lock, and the lock itself. A file of a dead program does not count."""
     def __init__(self, lock, order, names):
         self.lock, self.order, self.names, self.folder, self.held, self.since = open(lock, "a"), order, names, lock + ".line", False, time.time_ns(); self.earned = False; self.idle, self.last, self.guard = IDLE, time.monotonic(), threading.Lock(); os.makedirs(self.folder, exist_ok=True)
+    def members(self):
+        """🚌️ The names this copy is laid for; a shared turn counts with every stage it holds (named in the title of its stage.json), so it has the place of the most important one."""
+        found = []
+        for a in self.names:
+            n = os.path.basename(a.rstrip("/")); found.append(n)
+            if n.startswith("shared-"):
+                try: found += [m.strip() for m in json.load(open(os.path.join(a, "stage.json"), encoding="utf8"))["title"].split("share a turn: ", 1)[1].split(",")]
+                except (OSError, ValueError, KeyError, IndexError): pass
+        return found
     def place(self):
         """🥇️ The place in the order file, 999 when the program lays for no stage named there; read anew each time. A would-promote is always first: one runs at a time, and all others wait for it at a lock of their own."""
         if any(os.path.basename(a) == "would-promote.py" for a in (sys.argv[0], *self.names)): return 0
         try: rows = [n for n in (l.split("#")[0].strip() for l in open(self.order, encoding="utf8")) if n]
         except OSError: return 999
-        return next((i for i, n in enumerate(rows) if any(os.path.basename(a.rstrip("/")).startswith(n) for a in self.names)), 999)
+        return next((i for i, n in enumerate(rows) if any(a.startswith(n) for a in self.members())), 999)
     def name(self):
         """🏷️ This copy's file in the line."""
         return f"{self.folder}/{self.place()}-{self.since}-{os.getpid()}"
@@ -248,6 +257,13 @@ with g.laying(lock=d+'/lock',order=d+'/order',names=['/x/'+name+('' if name.ends
     assert play(order, "first", "second", ("other", 1600)) == ["first", "other", "second"], "who has waited too long goes before a place and lays to its end"
     print("ok: the line follows the order file, a running copy gives way, never two at once")
 
+def test_shared():
+    """🚌️ A shared turn stands where its most important stage stands, also when `shared-` itself is named further back."""
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(d + "/shared-1-CHECK-ONLY-stage"); open(d + "/order", "w").write("first # word\nsecond\nshared-\n"); json.dump({"title": "CHECK ONLY, never landed: runs that share a turn: other-stage, second-stage"}, open(d + "/shared-1-CHECK-ONLY-stage/stage.json", "w"))
+        at = lambda *n: Line(d + "/lock", d + "/order", list(n)).place()
+        assert [at(d + "/shared-1-CHECK-ONLY-stage", "/x/turn-0"), at("/x/first-stage"), at("/x/shared-2-CHECK-ONLY-stage"), at("/x/none")] == [1, 0, 2, 999]
+    print("ok: a shared turn has the place of its most important stage")
 def test_idle():
     """⏳️ A holder that only computes loses the lock to the next one, says so, and lays on after it has stood in the line again; never do two hold it."""
     program = f"""import importlib.util as u,sys,time,os
@@ -299,7 +315,7 @@ def test_writes(files=20000, past_quiet=False):
     print("ok")
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--test"]: test(); test_line(); test_idle()
+    if sys.argv[1:] == ["--test"]: test(); test_line(); test_shared(); test_idle()
     elif sys.argv[1:2] == ["--test-writes"] and sys.argv[2:] in ([], ["--past-quiet"]): test_writes(past_quiet=bool(sys.argv[2:]))
     elif len(sys.argv) == 3 and not sys.argv[1].startswith("-"):
         a, b = sys.argv[1:]

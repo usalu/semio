@@ -1,0 +1,37 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "after": "94983e9366708ae93701d7abe45614a67244b788ad47e6d232783ff608d80758",
+    "bytes": 434611
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "after": "dd0b4ac7a91cf2a1bdad116a438287a4b5193579c7e9e9cea13b515ef9361135",
+    "bytes": 47390
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "after": "0d666d9c8e67871f730c0daf12d3d7ec11cace87a711d2b5d1e65d6ef4b1c5bb",
+    "bytes": 81079
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "after": "a85e3850401afe2ce813365c1a47e632ff8bb8e04d0d723557f614fc327ab3c9",
+    "bytes": 67031
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+    "after": "9d758e48600287d1c9438412aff26805d75e13a55a025001707896e6e99887e3",
+    "bytes": 63932
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/selected-owned.ts",
+    "after": "19438fdc192e8177bed794cbf582e260e8f55b00f901a1ff5d84f36469e85655",
+    "bytes": 3750
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/owned-bucket.ts",
+    "after": "5ba9a1a0a004354d066549d538f57239bb5d18f57876184f23e5235aed6df82d",
+    "bytes": 6911
+  }
+]

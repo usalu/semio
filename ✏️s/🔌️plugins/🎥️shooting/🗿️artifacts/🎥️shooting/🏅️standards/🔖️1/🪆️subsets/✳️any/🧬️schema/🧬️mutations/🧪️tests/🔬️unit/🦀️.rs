@@ -602,3 +602,17 @@ fn shot_auto_fit_retains_inheritance_and_isolates_other_shots() {
     assert_eq!(enabled.shots[0].auto_fit, Some(true));
     assert_eq!(round_trip(&enabled, &set(None)), base);
 }
+
+#[test]
+fn absolute_asset_axes_preserve_values_and_undo(){
+ use crate::standards::v1::subsets::any::schema::mutations::set_asset_transform_axis::SetAssetTransformAxis;
+ use protocol::{OpBinary,OpText};
+ let mut base=representative_snapshot();base.assets[0].origin[0]=1e16;base.assets[0].scale=Some([0.3,1.0,1.0]);
+ let make=|axis:&str,value:f64|ShootingMutation::SetAssetTransformAxis(SetAssetTransformAxis{id:"a1".into(),axis:axis.into(),value,restore_implicit:false});
+ let event=make("positionX",1.0);assert_eq!(ShootingMutation::parse_op(&event.print_op()).unwrap(),event);assert_eq!(ShootingMutation::decode_op(&event.encode_op().unwrap()).unwrap(),event);
+ assert_eq!(round_trip(&base,&event).assets[0].origin,[1.0,2.0,3.0]);
+ assert_eq!(round_trip(&base,&make("scaleX",0.7)).assets[0].scale,Some([0.7,1.0,1.0]));
+ base.assets[0].scale=None;assert_eq!(round_trip(&base,&make("scaleX",0.5)).assets[0].scale,Some([0.5,1.0,1.0]));
+ assert!(store::apply_mutation(&base,&make("scaleX",0.0)).is_err());assert!(store::apply_mutation(&base,&make("positionX",f64::INFINITY)).is_err());
+ let op=make("scaleX",0.5);let inverse=op.inverse(&base).unwrap();let mut changed=store::apply_mutation(&base,&op).unwrap().0;changed.assets[0].scale=Some([0.5,2.0,1.0]);assert_eq!(store::apply_mutation(&changed,&inverse[0]).unwrap().0.assets[0].scale,Some([1.0,2.0,1.0]));
+}

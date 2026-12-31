@@ -288,7 +288,7 @@
         "reference": "ncsu-winter-houseplants"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -297,9 +297,10 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.naturalised-hawaii",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -330,6 +331,11 @@
       {
         "id": "wiki-monstera",
         "citation": "Wikipedia, Monstera deliciosa",
+        "url": "https://en.wikipedia.org/wiki/Monstera_deliciosa"
+      },
+      {
+        "id": "wp-monstera-range",
+        "citation": "Wikipedia, Monstera deliciosa. Read: invasion risk in Hawaii.",
         "url": "https://en.wikipedia.org/wiki/Monstera_deliciosa"
       }
     ]

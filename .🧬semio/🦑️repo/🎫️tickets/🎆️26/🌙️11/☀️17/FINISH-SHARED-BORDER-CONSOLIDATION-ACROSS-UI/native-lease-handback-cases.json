@@ -1,0 +1,29 @@
+[
+  {
+    "released": false,
+    "claimed": true,
+    "expected": [
+      "alias",
+      "claim"
+    ]
+  },
+  {
+    "released": false,
+    "claimed": false,
+    "expected": [
+      "alias"
+    ]
+  },
+  {
+    "released": true,
+    "claimed": true,
+    "expected": [
+      "claim"
+    ]
+  },
+  {
+    "released": true,
+    "claimed": false,
+    "expected": []
+  }
+]

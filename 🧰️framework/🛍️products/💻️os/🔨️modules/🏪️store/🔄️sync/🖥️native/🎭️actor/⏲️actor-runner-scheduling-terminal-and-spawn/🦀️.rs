@@ -341,6 +341,7 @@ pub(in super::super) async fn spawn_actor(
     let io_reactor = document_socket_io_reactor();
     let mailbox = cmd_rx.close_handle();
     let mut actor = ArtifactActor::new(pool.clone(), config, remote, cmd_rx, events, credential, socket_grant_source, document_execution_target_lease, operation_cancel).await;
+    actor.catalog_sources = Some(semio_os_store_sync_folder::CatalogSourceCustody::new(actor.document_id.clone(), generation));
     if let Some(pair) = seed {
         actor.seed_hub_document(pair).await;
     }

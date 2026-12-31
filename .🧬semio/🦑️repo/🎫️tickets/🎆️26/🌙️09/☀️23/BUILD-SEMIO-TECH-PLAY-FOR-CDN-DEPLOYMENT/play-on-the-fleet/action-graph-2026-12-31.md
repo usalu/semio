@@ -330,3 +330,42 @@ Open for way 1:
 - Measure with stdio-media (568 own crates), then cad-extension-aec-building-structure (539, 537 shared, 2 new), if needed stdio-binary (594, 41 new).
 - From the manifests: 72 components need 4,068 different own crates; after stdio-media 3,500 remain. Without the cache the other 71 would compile 57,512.
 - Generators inside the source folder, not on live: stdio `prepare-catalog-definition`, flow `graph-generate`; TypeScript only, by reading.
+
+**Third attempt, 14:36:41 to 14:37:45, g1-m10:** a source that prints which cache settings a carried compile gets (64d0bb33…). Not taken by the machine for about 50 s although the mark was off; nothing compiled. Hub load 100 to 107. By `remote-exec`'s counters the units of run 1 were neither asked for in the shared cache nor stored there; g1-m21, whose Rust store lies in an image, very probably did use it with carried jobs, g1-m10 and g1-m17 (plain folder) did not. Until this is settled, no large component on a plain-folder machine.
+
+## Are the generated files fresh? (measured on the hub, 31 December; nothing written to live)
+
+By the list of `lean-builds` (17 generators behind the 57 hub components) and stdio's two preparations. `generated-files-fresh.ts` and `stdio-generated-fresh.ts` compare live with what the generators would write today.
+
+| | |
+|---|---|
+| Fresh | 14: actor-typegen, assets, schema-entity-catalog, styling-tokens, ui-axes, and the graph catalogues of jack, rewriting, drawing, flow, writer, wires, puzzle 2d, 3d, 5d |
+| **Stale** | **stdio**: 3 files changed, 15 missing, all below `🗄️stdio/🤖️generated`; ui-contract: 1 TypeScript file (matters for the bundle, not for a component) |
+| Not judged | the mutation schema index (tracked; the glTF rename changes it), stdio-format-claims |
+
+- An old date says little: jack's and drawing's files go back to October and are right.
+- Cost: seconds each, no compile.
+- For the carried source only stdio's files have to be written anew, inside the source folder.
+- A generator's script cannot be started without the graph: "Original parent Script process invocation required", even for the preview. The planning functions can be called as a library.
+
+## 14:47 How the first two real components will be measured
+
+- Not with the rings: `build.units.*` stays 0 for carried jobs (g1-m10, 08:00 to 14:46: 0, although it built two crates at 14:24). `remote-exec` found the same and has the reader (`units-in-window.ts`).
+- With the job's own log: `carried-logs-compared.py <first log> <second log>` gives crates, how many the first job already had, Cargo's seconds and the time on the worker. Tried on the 14:24 job (2 crates, 0.94 s) and on the refused one (exit 2, no crates).
+- Limit: Cargo calls a crate "not fresh" also when the compiler wrapper restored it. So the count does not show compiling. The second job (cad, 537 of 539 crates in common with the first) decides: if the machine keeps the crates, its seconds per crate fall far below those of the first; if they do not, stop and tell `remote-exec`.
+- Peak memory and free disk come from `memory-of-one-machine.py` and the machine's own figures before and after.
+
+## 15:21 The plug-in catalogue against live after the glTF rename
+
+- The name check passes. The generator refuses 74 descriptors and nothing before them: 58 of channel 25, 1 of 26, 4 of 27, 6 of 28 (host: 29), 5 missing.
+- Behind them (same generator, old descriptors left out): it runs to its end, exit 0, no further fault. One more plugin is left out there only because it depends on one of the 74.
+- Limit: what the generator checks ACROSS plugins has not seen the 74. New descriptors can still bring faults of their own.
+- `norm` stands in play's release list, but no crate `semio-hub-norm-component` exists, only those of its extensions. To be corrected with the new list.
+
+## 16:35 One source for all of play's components
+
+`~/.local/share/semio/play-whole-folder`: 30 workspaces, 83 components and the describing tool, 4,458 own crates, 91,885 files copied. Made by four scripts in this order: `whole-source.py` (15:30 to 16:33, most of it waiting for the copy line), `finish-source.py` (nothing on live had changed among these files; 18 stdio files written fresh), `lto-off-in-source.py` (29 workspaces), `overlay-in-source.py` (three unlanded stages, 12 files). Not covered: files that came NEW on live after 15:45; a missing one would show as a compile error. The older `play-media-folder` is removed; the two tiny test sources (48 KB each) stay.
+
+## 17:33 g1-m02's unsent texts against `several-passes-share-a-workspace-stage`
+
+Read at `~/.local/share/semio/own-texts-secured/g1-m02/` (7fa3a6a4…, 9c9c15d4…). `release-jobs`: three added functions for a standalone site of selected panes; no contradiction, can be laid over my text. Test `release-job-graph`: calls `./pass-aggregation.ts`, which is not among the secured texts, and lets an uncached task have no outputs. My stage may land over both (`ownTextsReason` in its stage.json). To take over: the idea that the declared tasks cover each planned pass exactly once and that a cached task has outputs, written anew with play's component list (pending task: two-way test against the planner).

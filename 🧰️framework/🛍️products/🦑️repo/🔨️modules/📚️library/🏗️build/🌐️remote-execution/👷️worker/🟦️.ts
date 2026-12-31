@@ -1,7 +1,9 @@
 import {spawn,spawnSync} from "node:child_process";
 import {createWorkerPropertyRefreshV1,workerPropertyBaseV1} from "./🔁️properties/🟦️.ts";
+import {schedulerDrainPassWorkerV1} from "../🗓️scheduler/🚰️drain/🎟️pass/🟦️.ts";
 import processReadinessSchema from "../🚀️offload/🛰️remote-operation/🧾️process-matrix/🚦️readiness/🔣️.json" with {type:"json"};
 import remoteOperationSchema from "../🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json" with {type:"json"};
+import {lowerBuildChildV1,realBuildPriorityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🪜️priority/🟦️.ts";
 import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import {createHash,randomBytes,randomUUID} from "node:crypto";
 import {accessSync,constants,createReadStream,createWriteStream,statSync} from "node:fs";
@@ -12,7 +14,8 @@ import {delimiter,dirname,isAbsolute,join,normalize,sep} from "node:path";
 import {pipeline} from "node:stream/promises";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1,type ProtobufMessageV1} from "../📡️wire/📦️protobuf/🟦️.ts";
 import {httpRemoteExecutionContentV1,retryRemoteExecutionContentOutageV1,RemoteExecutionContentErrorV1,type RemoteExecutionContentV1} from "../🗄️content/🟦️.ts";
-import {placeRemoteExecutionLinkV1,remoteExecutionLinkEscapesV1,selectRemoteExecutionSandboxV1,type RemoteExecutionSandboxStrategyV1} from "../🔒️sandbox/🟦️.ts";
+import {awaitRemoteExecutionSandboxV1,placeRemoteExecutionLinkV1,remoteExecutionLinkEscapesV1,remoteExecutionSandboxLostV1,remoteExecutionSandboxUnitTextV1,type RemoteExecutionSandboxSeamsV1,type RemoteExecutionSandboxStrategyV1} from "../🔒️sandbox/🟦️.ts";
+import {remoteExecutionSandboxWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {expandRemoteExecutionRootV1,remoteExecutionCommandProgramV1,remoteExecutionNativePathV1,remoteExecutionToolOfProgramV1,validateRemoteExecutionCommandActionV1,validateRemoteExecutionRustcActionV1,type RemoteExecutionActionPolicyV1} from "../🧱️actions/🟦️.ts";
 import {COMMAND_POLICY_V1,commandTextV1,commandToolKeyV1,commandToolSourceV1,parseCommandProgramV1} from "../🚀️offload/🧰️command/📐️policy/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadCrateTypesOfV1} from "../🚀️offload/📐️policy/🟦️.ts";
@@ -40,6 +43,7 @@ import type {NativeDirectorySharedReaderV1} from "../../../../../../../🔨️mo
 import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {createWorkerMaintenanceV1} from "./🧹️maintenance/🟦️.ts";
 import {remoteExecutionHomeBlobLimitV1} from "./🏠️home/🟦️.ts";
+import {remoteExecutionBlobShareBytesV1} from "./🥧️blob-share/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import {readRemoteCachePolicyV1} from "../../🌐️remote-cache/🟦️.ts";
 
@@ -71,12 +75,17 @@ export type RemoteExecutionThreadsAskV1=Readonly<{others:number;peakMegabytes:nu
 /** 🪪️ The task's live host reservation, established process capability and revocation signal. */
 export type RemoteExecutionReservationV1=Readonly<{id:string;environment:Readonly<Record<string,string>>;preempted?:AbortSignal;megabytes?:number}>;
 
+/** 🪜️ Puts a process that runs work of another machine, by its pid, behind the work of the machine itself; every process it starts inherits that. */
+export type RemoteExecutionLowerV1=(pid:number)=>void;
+const lowerLentWorkV1:RemoteExecutionLowerV1=pid=>{lowerBuildChildV1(realBuildPriorityPortsV1(pid));};
+
 /** 🎟️ Acquires the task's host reservation before running its preparation and holds it through terminal cleanup. */
 export type RemoteExecutionReserveV1=(task:Readonly<{megabytes:number;needClass?:RemoteExecutionNeedClassV1;observedMegabytes:()=>number|null}>,run:(reservation?:RemoteExecutionReservationV1)=>Promise<void>)=>Promise<Readonly<{admit:true;finished:Promise<void>}>|Extract<RemoteExecutionAdmissionV1,{admit:false}>>;
 
 export type RemoteExecutionWorkerOptionsV1=Readonly<{
+ sandboxSeams?:RemoteExecutionSandboxSeamsV1;
  scheduler:string;token?:string|undefined;cacheToken?:string|undefined;fetch?:typeof fetch|undefined;cacheFetch?:typeof fetch|undefined;actions?:RemoteExecutionActionPolicyV1;unconfinedForTests?:boolean;name?:string;concurrency:number;directory:string;sandbox:"auto"|RemoteExecutionSandboxV1;materialize:"clone"|"copy";maximumBlobBytes:number;inlineOutputBytes:number;
- properties?:readonly RemoteExecutionPropertyV1[];platform?:string;signal:AbortSignal;onEvent?:(event:RemoteExecutionWorkerEventV1)=>void;content?:RemoteExecutionContentV1;keepWork?:boolean;
+ properties?:readonly RemoteExecutionPropertyV1[];platform?:string;signal:AbortSignal;lower?:RemoteExecutionLowerV1;onEvent?:(event:RemoteExecutionWorkerEventV1)=>void;content?:RemoteExecutionContentV1;keepWork?:boolean;
  origin?:string;capacity?:Readonly<{cores:number;memoryMegabytes:number}>;network?:"deny"|"allow";tools?:RemoteExecutionToolsV1;commands?:RemoteExecutionToolsV1;checkoutTests?:RemoteExecutionCheckoutTestsV1;confinement?:"required"|"best-effort";admit?:(running:number,unit:RemoteExecutionUnitAskV1)=>Promise<RemoteExecutionAdmissionV1>;reserve?:RemoteExecutionReserveV1;observe?:(state:RemoteExecutionWorkerStateV1)=>void;onContent?:(endpoint:string)=>void;onDemand?:(demand:RemoteExecutionDemandV1|undefined)=>void;admitRetryMilliseconds?:number;threads?:(ask:RemoteExecutionThreadsAskV1)=>Promise<number>;host?:()=>Promise<RemoteExecutionSupervisedHostV1>;
 }>;
 
@@ -88,11 +97,11 @@ export type RemoteExecutionCommandToolsV1=RemoteExecutionToolsV1;
 
 /** 🎬️ What executing one action needs besides the store. */
 export type RemoteExecutionExecutionV1=Readonly<{
- properties?:readonly RemoteExecutionPropertyV1[];instance:string;action:RemoteExecutionDigestV1;timeoutSeconds:number;content:RemoteExecutionContentV1;directory:string;work?:string;workerName:string;sandbox:RemoteExecutionSandboxStrategyV1;materialize:"clone"|"copy";inlineOutputBytes:number;signal:AbortSignal;keepWork?:boolean;blobs?:RemoteExecutionBlobCacheV1;network?:boolean;tools?:RemoteExecutionToolsV1;commands?:RemoteExecutionCommandToolsV1;checkoutTests?:RemoteExecutionCheckoutTestsV1;reservation?:RemoteExecutionReservationV1;actions?:RemoteExecutionActionPolicyV1;meter?:Readonly<{attach(pid:number):void;peak():number|undefined}>;threads?:()=>Promise<number>;wardenCancels?:(sinceMs:number)=>Promise<readonly Readonly<{pid:number;command:string}>[]>;
+ properties?:readonly RemoteExecutionPropertyV1[];instance:string;action:RemoteExecutionDigestV1;timeoutSeconds:number;content:RemoteExecutionContentV1;directory:string;work?:string;workerName:string;sandbox:RemoteExecutionSandboxStrategyV1;materialize:"clone"|"copy";inlineOutputBytes:number;signal:AbortSignal;keepWork?:boolean;blobs?:RemoteExecutionBlobCacheV1;network?:boolean;tools?:RemoteExecutionToolsV1;commands?:RemoteExecutionCommandToolsV1;checkoutTests?:RemoteExecutionCheckoutTestsV1;reservation?:RemoteExecutionReservationV1;actions?:RemoteExecutionActionPolicyV1;lower?:RemoteExecutionLowerV1;meter?:Readonly<{attach(pid:number):void;peak():number|undefined}>;threads?:()=>Promise<number>;wardenCancels?:(sinceMs:number)=>Promise<readonly Readonly<{pid:number;command:string}>[]>;
 }>;
 
 /** 🏁️ How executing one action ended. */
-export type RemoteExecutionExecutionResultV1=Readonly<{outcome:"completed"|"failed"|"cancelled"|"refused";status:RemoteExecutionTaskStatusV1;actionResult:Uint8Array|null;refusal?:RemoteExecutionRefusalV1;momentary?:true}>;
+export type RemoteExecutionExecutionResultV1=Readonly<{outcome:"completed"|"failed"|"cancelled"|"refused";status:RemoteExecutionTaskStatusV1;actionResult:Uint8Array|null;refusal?:RemoteExecutionRefusalV1;momentary?:true;sandboxLost?:string}>;
 
 class MissingBlob extends Error{readonly digest:RemoteExecutionDigestV1; constructor(digest:RemoteExecutionDigestV1){super(`Missing blob ${digest.hash}/${digest.size}`);this.digest=digest;}}
 
@@ -371,7 +380,7 @@ function resolveExecutable(first:string,env:Readonly<Record<string,string>>,root
  return undefined;
 }
 
-type Collected={exitCode:number;stdout:Uint8Array;stderr:Uint8Array;timedOut:boolean;cancelled:boolean;signal?:string|null;capture?:RemoteCaptureV1};
+type Collected={exitCode:number;stdout:Uint8Array;stderr:Uint8Array;timedOut:boolean;cancelled:boolean;signal?:string|null;capture?:RemoteCaptureV1;auxiliary?:readonly Readonly<{type_url:string;value:Uint8Array}>[]};
 const LIMIT=64*1048576;
 
 function execute(argv:readonly string[],env:Readonly<Record<string,string>>,cwd:string,timeoutMilliseconds:number,signal:AbortSignal,onSpawn?:(pid:number)=>void,onStderr?:(chunk:Buffer)=>void,retainedRust?:Readonly<{stdin:Uint8Array;snapshotDescriptor:number}>):Promise<Collected>{
@@ -566,23 +575,26 @@ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecut
   }
   const first=args[0]!,executable=checkoutRun===undefined?resolveExecutable(first,env,root,cwd):undefined,executionStart=Date.now();
   const linked=executable!==undefined&&toolName==="rustc"&&offloadCrateTypesOfV1(args).includes("cdylib"),asked=linked&&!remoteExecutionCodegenSerialRequestedV1(args)?Math.max(1,Math.floor(await run.threads?.().catch(()=>1)??1)):1;
-  let granted=1,taskPid:number|undefined;
+  let granted=1,taskPid:number|undefined,launcher:string|undefined;
   const chunks=checkoutRun===undefined||retainedRust?undefined:early??createCheckoutTestChunkWriterV1({nonce:checkoutRun.nonce,origin:checkoutRun.origin,write:(index,chunk)=>run.content.writeActionResult(run.instance,checkoutTestChunkKeyV1(chunk.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(chunk),exit_code:0}),run.signal)});
   const finishCheckout=async(raw:Collected):Promise<Collected>=>{
    if(raw.cancelled||raw.timedOut||run.signal.aborted)return raw;
    try{return {...raw,...await checkoutRun!.finish(raw)};}
    catch(error){if(!run.signal.aborted)throw error;return raw;}
   };
-  const collected:Collected=checkoutRun?.answer!==undefined?{...checkoutRun.answer,timedOut:false,cancelled:false}:checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRunEnvironmentV1(checkoutRun,run.reservation?.environment),checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);checkoutRun!.onSpawn?.(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);checkoutRun!.onOutput?.(chunk);},checkoutRun.retainedRust).then(finishCheckout).finally(()=>{checkoutRun!.dispose();}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
+  const collected:Collected=checkoutRun?.answer!==undefined?{...checkoutRun.answer,timedOut:false,cancelled:false}:checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRunEnvironmentV1(checkoutRun,run.reservation?.environment),checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{(run.lower??lowerLentWorkV1)(pid);taskPid=pid;run.meter?.attach(pid);checkoutRun!.onSpawn?.(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);checkoutRun!.onOutput?.(chunk);},checkoutRun.retainedRust).then(finishCheckout).finally(()=>{checkoutRun!.dispose();}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
    granted=pool===undefined?1:asked;
    const wrapped=run.sandbox.wrap({argv:[executable,...(linked?remoteExecutionCodegenArgumentsV1(args.slice(1),granted):args.slice(1))],env:{...pool===undefined?env:{...env,...pool},[OFFLOAD_POLICY_V1.fleetFirst.receivedEnvironment]:OFFLOAD_POLICY_V1.fleetFirst.received},cwd,root,network:run.network===true,...(readable.length>0?{readable}:{})});
-   return execute(wrapped.argv,wrapped.env,wrapped.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);});
+   launcher=wrapped.argv[0];
+   return execute(wrapped.argv,wrapped.env,wrapped.cwd,run.timeoutSeconds*1000,run.signal,pid=>{(run.lower??lowerLentWorkV1)(pid);taskPid=pid;run.meter?.attach(pid);});
   }),executionEnd=Date.now();
   await chunks?.close();
   await checkoutRun?.onEnd?.(collected.cancelled||run.signal.aborted?"cancelled":collected.timedOut?"timeout":"ended");
   if(collected.cancelled||run.signal.aborted)return stopped();
   if(collected.timedOut)return fail(4,`Action exceeded its timeout of ${run.timeoutSeconds}s`);
   if(collected.exitCode===137&&remoteExecutionWardenCancelledV1({exitCode:collected.exitCode,cancels:await(run.wardenCancels??wardenCancelsV1)(executionStart).catch(()=>[]),work,...taskPid===undefined?{}:{pid:taskPid}}))return {outcome:"refused",status:{code:8,message:`${commandTextV1("en","refusal.warden-cancelled")} / ${commandTextV1("de","refusal.warden-cancelled")}`},actionResult:null,refusal:"warden-cancelled"};
+  const lost=launcher===undefined?undefined:remoteExecutionSandboxLostV1(run.sandbox.name,launcher,collected.exitCode,collected.stderr);
+  if(lost!==undefined)return {outcome:"refused",status:{code:8,message:remoteExecutionSandboxUnitTextV1(lost)},actionResult:null,refusal:"not-ready",sandboxLost:lost};
   const uploadStart=Date.now(),uploads=new Map<string,{digest:RemoteExecutionDigestV1;source:Uint8Array|string}>();
   const stage=(digest:RemoteExecutionDigestV1,source:Uint8Array|string)=>{if(digest.size>0&&!uploads.has(digest.hash))uploads.set(digest.hash,{digest,source});};
   const hashFile=(path:string):Promise<string>=>new Promise((resolve,reject)=>{const hash=createHash("sha256");createReadStream(path).on("data",chunk=>hash.update(chunk)).on("error",reject).on("end",()=>{resolve(hash.digest("hex"));});});
@@ -637,7 +649,7 @@ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecut
   const end=Date.now(),result=encodeProtobufV1(REAPI_V1.actionResult,{
    output_files:outputFiles.sort((left,right)=>left.path<right.path?-1:1),output_directories:outputDirectories,output_symlinks:outputSymlinks,
    exit_code:collected.exitCode,...(inlineOut?{stdout_raw:collected.stdout}:{stdout_digest:wire(stdoutDigest)}),...(inlineErr?{stderr_raw:collected.stderr}:logRefusal===undefined?{stderr_digest:wire(stderrDigest)}:{}),
-   execution_metadata:{worker:run.workerName,auxiliary_metadata:[...measured===undefined?[]:[remoteExecutionPeakEntryV1(measured)],...linked?[remoteExecutionThreadsEntryV1(granted)]:[],remoteExecutionInputFetchEntryV1(inputs),...(logRefusal===undefined?[]:[logRefusal])],worker_start_timestamp:timestamp(started),input_fetch_start_timestamp:timestamp(fetchStart),input_fetch_completed_timestamp:timestamp(executionStart),execution_start_timestamp:timestamp(executionStart),execution_completed_timestamp:timestamp(executionEnd),output_upload_start_timestamp:timestamp(uploadStart),output_upload_completed_timestamp:timestamp(end),worker_completed_timestamp:timestamp(end)},
+   execution_metadata:{worker:run.workerName,auxiliary_metadata:[...measured===undefined?[]:[remoteExecutionPeakEntryV1(measured)],...linked?[remoteExecutionThreadsEntryV1(granted)]:[],remoteExecutionInputFetchEntryV1(inputs),...(logRefusal===undefined?[]:[logRefusal]),...collected.auxiliary??[]],worker_start_timestamp:timestamp(started),input_fetch_start_timestamp:timestamp(fetchStart),input_fetch_completed_timestamp:timestamp(executionStart),execution_start_timestamp:timestamp(executionStart),execution_completed_timestamp:timestamp(executionEnd),output_upload_start_timestamp:timestamp(uploadStart),output_upload_completed_timestamp:timestamp(end),worker_completed_timestamp:timestamp(end)},
   });
   return {outcome:"completed",status:{code:0,message:""},actionResult:result};
  }catch(error){
@@ -706,7 +718,14 @@ function schedulerClient(base:string,token:string|undefined,call:typeof fetch=fe
 export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOptionsV1):Promise<void>{
  const policy=readRemoteExecutionPolicyV1(),workerPolicy=policy.worker;
  const call=schedulerClient(options.scheduler,options.token,options.fetch),say=(stage:RemoteExecutionWorkerEventV1["stage"],detail:string)=>options.onEvent?.({stage,detail});
- const sandbox=selectRemoteExecutionSandboxV1(options.sandbox),name=options.name??`${hostname()}-${process.pid}`,platform=options.platform??`${osPlatform()}-${process.arch}`;let properties=options.properties??remoteExecutionHostPropertiesV1(),registeredProperties:string|undefined;
+ let lost:RemoteExecutionWorkerWhyV1|undefined,waited=false;const sandboxLoss=():RemoteExecutionWorkerWhyV1|undefined=>lost;
+ const withheld=(why:RemoteExecutionWorkerWhyV1):void=>{say("refused",`${why.en} / ${why.de}`);};
+ const sandbox=await awaitRemoteExecutionSandboxV1({requested:options.sandbox,signal:options.signal,seams:options.sandboxSeams,refused:(kind,detail,seconds)=>{
+  const why=remoteExecutionSandboxWhyV1(kind,detail,seconds);waited=true;withheld(why);
+  options.observe?.({state:"absent",concurrency:options.concurrency,running:0,sandbox:null,confinement:null,network:null,why});
+ }});
+ if(sandbox===undefined)return;
+ const name=options.name??`${hostname()}-${process.pid}`,platform=options.platform??`${osPlatform()}-${process.arch}`;let properties=options.properties??remoteExecutionHostPropertiesV1(),registeredProperties:string|undefined;
  const confinement:RemoteExecutionConfinementV1=sandbox.name==="isolated-root"?"none":"full",network:RemoteExecutionNetworkV1=options.network==="allow"?"allowed":confinement==="full"?"denied":"unenforced",origin=options.origin??(name.replace(/[^A-Za-z0-9._-]/gu,"-").replace(/^[^A-Za-z0-9]+/u,"").slice(0,64)||"worker");
  if(options.confinement==="required"&&confinement==="none")throw refuseBuildV1("invalid","remote-execution.confinement-required-but-this-host-has-no",{name:String(sandbox.name)});
  const actions:RemoteExecutionActionPolicyV1=options.actions??"rustc";
@@ -720,7 +739,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  const registerOnce=async(signal:AbortSignal):Promise<void>=>{
   for(let delay=250,ceiling=5000;!signal.aborted;delay=Math.min(delay*2,ceiling)){
    try{
-    const sent=properties,answer=await call<RemoteExecutionWorkerRegisteredV1>("POST","/v1/workers",{version:1,name,host:hostname(),platform,properties:sent,concurrency:options.concurrency,sandbox:sandbox.name,runtime:`${runtimeIdentityV1().id} ${runtimeIdentityV1().version}`,origin,startedMs:Math.round(Date.now()-process.uptime()*1000),...resumable.size>0?{resumed:[...resumable].map(([task,row])=>({task,instance:row.instance,action:row.action}))}:{},capacity:options.capacity??{cores:Math.max(1,availableParallelism()),memoryMegabytes:Math.max(1,Math.floor(totalmem()/1048576))},confinement,network},signal);
+    const sent=properties,answer=await call<RemoteExecutionWorkerRegisteredV1>("POST","/v1/workers",{version:1,name,host:hostname(),platform,properties:schedulerDrainPassWorkerV1(sent),concurrency:options.concurrency,sandbox:sandbox.name,runtime:`${runtimeIdentityV1().id} ${runtimeIdentityV1().version}`,origin,startedMs:Math.round(Date.now()-process.uptime()*1000),...resumable.size>0?{resumed:[...resumable].map(([task,row])=>({task,instance:row.instance,action:row.action}))}:{},capacity:options.capacity??{cores:Math.max(1,availableParallelism()),memoryMegabytes:Math.max(1,Math.floor(totalmem()/1048576))},confinement,network},signal);
     requireRemoteExecutionShapeV1("WorkerRegistered",answer,"Closed registration answer required");
     registered=answer!;registeredProperties=JSON.stringify(sent);
     if(!options.content){
@@ -743,7 +762,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  const unsubscribe=renewal?checkout!.subscribe?.(()=>{void renewal.settled().then(()=>renewal.refresh()).catch(()=>{});}):undefined;
  const renewalTimer=renewal?setInterval(()=>{void renewal.refresh().catch(()=>{});},processReadinessSchema.policy.refreshMilliseconds):undefined;renewalTimer?.unref?.();
  const local=casRootV1(),keepWorkBytes=remoteExecutionDiskNeedBytesV1(workerPolicy.disk,options.concurrency);
- const room=(cacheBytes:number):number=>{const work=measureCasPartitionV1(options.directory),host=measureCasPartitionV1(local);return remoteExecutionBlobBoundBytesV1({maximumBytes:options.maximumBlobBytes,cacheBytes,workFreeBytes:work?.freeBytes,keepWorkBytes,hostFreeBytes:host?.freeBytes,hostReserveBytes:host===undefined?0:casReserveBytesV1(CAS_POLICY_V1,{totalBytes:host.totalBytes,role:"worker"})});};
+ const room=(cacheBytes:number):number=>{const work=measureCasPartitionV1(options.directory),host=measureCasPartitionV1(local);return remoteExecutionBlobBoundBytesV1({maximumBytes:Math.min(options.maximumBlobBytes,remoteExecutionBlobShareBytesV1({cacheBytes,freeBytes:[work?.freeBytes,host?.freeBytes]})),cacheBytes,workFreeBytes:work?.freeBytes,keepWorkBytes,hostFreeBytes:host?.freeBytes,hostReserveBytes:host===undefined?0:casReserveBytesV1(CAS_POLICY_V1,{totalBytes:host.totalBytes,role:"worker"})});};
  const store=new RemoteExecutionBlobCacheV1(join(options.directory,"blobs"),content,options.maximumBlobBytes,{room,local}),workDirectory=join(options.directory,"work",remoteExecutionWorkNameV1(name));
  await rm(workDirectory,{recursive:true,force:true}).catch(()=>{});
  await claimRemoteExecutionWorkV1(workDirectory).catch(()=>{});
@@ -761,7 +780,8 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  heartbeat.unref();
  void maintenance.tick();
  let wake:(()=>void)|undefined,refusing=false;
- const publish=():void=>{options.observe?.({state:refusing?"refusing":running.size>0?"busy":"idle",concurrency:options.concurrency,running:running.size,sandbox:sandbox.name,confinement,network});};
+ const publish=():void=>{options.observe?.({state:lost!==undefined||refusing?"refusing":running.size>0?"busy":"idle",concurrency:options.concurrency,running:running.size,sandbox:sandbox.name,confinement,network,...lost===undefined?{}:{why:lost}});};
+ if(waited)publish();
  const send=async(task:string,report:RemoteExecutionTaskResultV1):Promise<boolean>=>{
   const outage=workerPolicy.outage,until=Date.now()+outage.seconds*1000;let told=false;
   for(let attempt=0;!options.signal.aborted;attempt++){
@@ -784,7 +804,8 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
   const limit=setTimeout(()=>{controller.abort();},(task.timeoutSeconds+policy.server.cancelGraceSeconds)*1000);
   let over:RemoteExecutionOverGrantSampleV1|undefined;
   const grant=reservation?.megabytes,unwatch=grant===undefined||options.host===undefined?undefined:superviseRemoteExecutionGrantV1({grantMegabytes:grant,usedMegabytes:()=>meter.usage().find(row=>row.task===task.id)?.megabytes,host:options.host,stop:sample=>{over=sample;say("refused",`${task.id} ${remoteExecutionOverGrantTextV1("en",sample)} / ${remoteExecutionOverGrantTextV1("de",sample)}`);controller.abort();}});
-   const result=await executeRemoteExecutionActionV1({properties,instance:task.instance,action:task.action,timeoutSeconds:task.timeoutSeconds,content:content!,directory:options.directory,work:workDirectory,workerName:name,sandbox,network:network==="allowed",actions,materialize:options.materialize,inlineOutputBytes:options.inlineOutputBytes,signal:controller.signal,meter:{attach:pid=>{meter.attach(task.id,pid);},peak:()=>meter.finish(task.id)},...(options.threads?{threads:async()=>{const others=[...running.keys()].filter(id=>id!==task.id),count=await options.threads!({others:others.reduce((sum,id)=>sum+(grants.get(id)??1),0),peakMegabytes:task.peakMegabytes??0,held:heldUnits(others),...reservation===undefined?{}:{reservation:reservation.id}});grants.set(task.id,count);return count;}}:{}),...(options.keepWork?{keepWork:true}:{}),...(options.tools?{tools:options.tools}:{}),...(options.commands?{commands:options.commands}:{}),...(options.checkoutTests?{checkoutTests:options.checkoutTests}:{}),reservation,blobs:store}).finally(()=>{clearTimeout(limit);unwatch?.();meter.finish(task.id);});
+   const result=await executeRemoteExecutionActionV1({properties,instance:task.instance,action:task.action,timeoutSeconds:task.timeoutSeconds,content:content!,directory:options.directory,work:workDirectory,workerName:name,sandbox,network:network==="allowed",actions,materialize:options.materialize,inlineOutputBytes:options.inlineOutputBytes,signal:controller.signal,...options.lower?{lower:options.lower}:{},meter:{attach:pid=>{meter.attach(task.id,pid);},peak:()=>meter.finish(task.id)},...(options.threads?{threads:async()=>{const others=[...running.keys()].filter(id=>id!==task.id),count=await options.threads!({others:others.reduce((sum,id)=>sum+(grants.get(id)??1),0),peakMegabytes:task.peakMegabytes??0,held:heldUnits(others),...reservation===undefined?{}:{reservation:reservation.id}});grants.set(task.id,count);return count;}}:{}),...(options.keepWork?{keepWork:true}:{}),...(options.tools?{tools:options.tools}:{}),...(options.commands?{commands:options.commands}:{}),...(options.checkoutTests?{checkoutTests:options.checkoutTests}:{}),reservation,blobs:store}).finally(()=>{clearTimeout(limit);unwatch?.();meter.finish(task.id);});
+  if(result.sandboxLost!==undefined){lost=remoteExecutionSandboxWhyV1("lost",result.sandboxLost);withheld(lost);publish();}
   return over!==undefined&&result.outcome!=="completed"?{version:1,outcome:"refused",status:{code:8,message:`${remoteExecutionOverGrantTextV1("en",over)} / ${remoteExecutionOverGrantTextV1("de",over)}`},actionResult:null,refusal:"memory",refusalMegabytes:{measured:Math.max(0,Math.round(over.availableMegabytes-over.floorMegabytes)),needed:Math.round(over.usedMegabytes)}}:{version:1,outcome:result.outcome,status:result.status,actionResult:result.actionResult?Buffer.from(result.actionResult).toString("base64"):null,...result.outcome==="refused"?{refusal:result.refusal??"warden-cancelled",...result.momentary===true?{momentary:true}:{}}:{}};
  };
  const deliverReport=async(task:RemoteExecutionTaskV1,report:RemoteExecutionTaskResultV1):Promise<void>=>{
@@ -801,6 +822,11 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  };
  try{
   while(!options.signal.aborted){
+   if(lost!==undefined){
+    publish();
+    if(await awaitRemoteExecutionSandboxV1({requested:"auto",signal:options.signal,seams:options.sandboxSeams,refused:(kind,detail,seconds)=>{lost=remoteExecutionSandboxWhyV1(kind,detail,seconds);withheld(lost);publish();}})===undefined)break;
+    lost=undefined;publish();continue;
+   }
    if(running.size>=options.concurrency){refusing=false;publish();await sleepUnlessAborted(Infinity,options.signal,woken=>{wake=woken;});continue;}
    if(options.admit){
      const verdict=await admit({stage:"poll",held:heldUnits([...demands.keys()])});
@@ -814,7 +840,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
    if(!answer.known){await register();continue;}
    cancel(answer.cancel);
    if(answer.task){
-     const task=answer.task,megabytes=task.peakMegabytes??0,active=await admit({stage:"task",megabytes,...task.needClass===undefined?{}:{needClass:task.needClass},held:heldUnits([...demands.keys()])});
+     const task=answer.task,megabytes=task.peakMegabytes??0,loss=sandboxLoss(),active=loss!==undefined?{admit:false as const,reason:"not-ready" as const,why:`${loss.en} / ${loss.de}`,megabytes:undefined}:await admit({stage:"task",megabytes,...task.needClass===undefined?{}:{needClass:task.needClass},held:heldUnits([...demands.keys()])});
      let report:RemoteExecutionTaskResultV1={version:1,outcome:"failed",status:{code:14,message:"The reservation of the task ended before it ran"},actionResult:null};
      const run=async(reservation?:RemoteExecutionReservationV1):Promise<void>=>{
       const controller=new AbortController();

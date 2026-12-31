@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** 🗯️ Every refusal a program can report has a sentence in English and German that says what happened and what to do, without
  * its code: a code the sources declare and the table does not name fails here. */
 import { readdirSync, readFileSync, statSync } from "node:fs";

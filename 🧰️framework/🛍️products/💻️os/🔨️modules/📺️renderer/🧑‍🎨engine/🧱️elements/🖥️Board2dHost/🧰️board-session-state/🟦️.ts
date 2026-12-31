@@ -52,6 +52,7 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
   const [localSelectionJson, setLocalSelectionJson] = useState<string | null>(null);
   const [sessionEpoch, setSessionEpoch] = useState(0);
   const [sessionError, setSessionError] = useState<Error | null>(null);
+  const [snapshotRefused, setSnapshotRefused] = useState(false);
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number; readonly suggestTarget: string | null }) | null>(null);
   /** 🔦️ The trace record of the suggestion row under the pointer — the board paints only that placement. */
   const [suggestionFocus, setSuggestionFocus] = useState<bigint | null>(null);
@@ -140,7 +141,7 @@ export function useBoardSessionState({ node, onAction, requestContextMenu }: Com
       },
     });
   }, [windowInstanceId, readContainerSize]);
-  return { board2dHostShellScope, boardStatusRef, bootSyncedRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, canvasRef, containerRef, readUtility, syncUtility, contextMenu, contextMenuTitleLabel, dispatch, dispatchSettled, dispatchSuggestion, emptySceneLabel, factory, gestureRecognizer, hoverActiveRef, localSelectionJson, mapContextMenu, mapSuggestionMenu, node, onPeerGestureEndedRef, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, rawSessionRef, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, schedulerRef, sessionEpoch, sessionError, sessionRef, setContextMenu, setLocalSelectionJson, setSessionEpoch, setSessionError, setSuggestionFocus, shellContextMenuFallback, suggestionCheckingPlacementLabel, suggestionFocus, suggestionMenuTitleLabel, suggestionNoPlacementLabel, vitalsPendingRef, windowInstanceId };
+  return { snapshotRefused, setSnapshotRefused, board2dHostShellScope, boardStatusRef, bootSyncedRef, cameraInteractionActiveRef, cameraSettleTimeoutRef, canvasRef, containerRef, readUtility, syncUtility, contextMenu, contextMenuTitleLabel, dispatch, dispatchSettled, dispatchSuggestion, emptySceneLabel, factory, gestureRecognizer, hoverActiveRef, localSelectionJson, mapContextMenu, mapSuggestionMenu, node, onPeerGestureEndedRef, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, pendingSelectionJsonRef, pendingSnapshotSceneRef, publishBoardVitals, publishBoardVitalsRef, rawSessionRef, readContainerSize, requestContextMenu, scene, sceneRef, scheduleRender, schedulerRef, sessionEpoch, sessionError, sessionRef, setContextMenu, setLocalSelectionJson, setSessionEpoch, setSessionError, setSuggestionFocus, shellContextMenuFallback, suggestionCheckingPlacementLabel, suggestionFocus, suggestionMenuTitleLabel, suggestionNoPlacementLabel, vitalsPendingRef, windowInstanceId };
 }
 
 export type BoardCore1 = ReturnType<typeof useBoardSessionState>;

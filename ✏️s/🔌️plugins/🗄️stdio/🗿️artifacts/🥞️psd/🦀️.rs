@@ -6,13 +6,8 @@
 mod schema;
 pub use schema::*;
 
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/⚠️errors/🦀️.rs"]
-mod errors;
-pub use errors::*;
-
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️compression/🦀️.rs"]
-mod compression;
-pub use compression::PsdCompression;
+use semio_s_artifact_stdio_psd_compression as compression;
+pub use compression::{PsdCompression, PsdError, PsdLanguage, PsdNotice, PSD_NOTICES};
 
 #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️decode/🦀️.rs"]
 mod decode;

@@ -127,25 +127,18 @@ export class PickedFileRefusedV1 extends Error {
   }
 }
 
-/** 💾️ Awaits admission before publishing opened; cancellation retires the caller even if storage is still settling. */
+/** 💾️ Keeps the opened instance until publication returns, while forwarding cancellation before adoption. */
 async function commitPickedFileV1<TOwner, TPicked extends Readonly<{ name: string }>>(port: PickedFileFlowPortV1<TOwner, TPicked>, owner: TOwner, instanceId: number, task: PickedFileTaskV1, adopt: () => void): Promise<boolean> {
   task.signal.throwIfAborted();
   const controller = new AbortController();
-  let adopted = false, abort!: () => void;
-  const cancelled = new Promise<never>((_resolve, reject) => {
-    abort = () => {
-      if (adopted) return;
-      controller.abort(task.signal.reason);
-      reject(task.signal.reason ?? new DOMException("The operation was aborted", "AbortError"));
-    };
-    task.signal.addEventListener("abort", abort, { once: true });
-  });
+  let adopted = false;
+  const abort = () => { if (!adopted) controller.abort(task.signal.reason); };
+  task.signal.addEventListener("abort", abort, { once: true });
   try {
-    const commit = Promise.resolve().then(() => {
-      controller.signal.throwIfAborted();
-      return port.commit(owner, instanceId, { ...task, signal: controller.signal }, () => { adopted = true; adopt(); });
+    const committed = await port.commit(owner, instanceId, { ...task, signal: controller.signal }, () => {
+      adopted = true;
+      adopt();
     });
-    const committed = await Promise.race([commit, cancelled]);
     if (!adopted) controller.signal.throwIfAborted();
     return committed;
   } finally {

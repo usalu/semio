@@ -1,0 +1,32 @@
+[
+  {
+    "bytes": 1,
+    "frontier": 1,
+    "nodes": 1
+  },
+  {
+    "bytes": 65536,
+    "frontier": 1,
+    "nodes": 1
+  },
+  {
+    "bytes": 65537,
+    "frontier": 2,
+    "nodes": 3
+  },
+  {
+    "bytes": 134217728,
+    "frontier": 2048,
+    "nodes": 2049
+  },
+  {
+    "bytes": 134217729,
+    "frontier": 2049,
+    "nodes": 2052
+  },
+  {
+    "bytes": 1073741824,
+    "frontier": 4095,
+    "nodes": 16393
+  }
+]

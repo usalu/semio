@@ -9,23 +9,28 @@
   "cases": [
     {
       "end": "ready",
-      "previewTriangles": 4
+      "previewTriangles": 4,
+      "preview": true
     },
     {
       "end": "cancel",
-      "turn": 4
+      "turn": 4,
+      "preview": false
     },
     {
       "end": "foreignRevision",
-      "turn": 4
+      "turn": 4,
+      "preview": false
     },
     {
       "end": "cancel",
-      "afterReady": true
+      "afterReady": true,
+      "preview": false
     },
     {
       "end": "foreignRevision",
-      "afterReady": true
+      "afterReady": true,
+      "preview": false
     }
   ]
 }

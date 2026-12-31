@@ -5,6 +5,8 @@ import { readBimReleaseEvidenceFileV1 } from "./bim-candidate-evidence.ts";
 import { assemblePagesAcceptanceBundleV1,readPagesAcceptanceBundleV1 } from "./bim-pages-acceptance-bundle.mjs";
 import { installBimPages } from "./pages-install.ts";
 
+import { bimPagesDestinationV1 } from "./bim-pages-destination.ts";
+
 const digest=/^[a-f0-9]{64}$/u;
 const sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
 const kinds=["browser","visual","speed","upgrade"] as const;
@@ -96,9 +98,8 @@ async function main(args:string[]){
   const [reviewPath,reviewPin,visualPath,visualPin,mode,...extra]=args;
   assert.ok(reviewPath&&reviewPin&&visualPath&&visualPin&&(mode==="--check"||mode==="--apply")&&extra.length===0,
     "Provide pending review path and pin, completed visual verdict path and pin, and --check or --apply");
-  const root=join(import.meta.dirname,"🗑️generated"),baseline=join(root,"pages-resume-baseline-1229.json");
-  const baselinePin="f9b8589c06436fa4e9a3011ca18ebb8cabf39abaf583c41d68a1bc24c960e97a";
-  const checkout="/Users/ueli/Documents/bim.semio-tech.com";
+  const root=join(import.meta.dirname,"🗑️generated");
+  const {baseline,baselinePin,checkout}=bimPagesDestinationV1(root);
   const controller=new AbortController(),{signal}=controller,stop=()=>controller.abort(new Error("BIM Pages promotion interrupted"));
   process.once("SIGINT",stop);process.once("SIGTERM",stop);
   try{

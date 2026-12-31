@@ -7,7 +7,8 @@
         "width": 390,
         "height": 844
       },
-      "deviceScaleFactor": 2
+      "deviceScaleFactor": 2,
+      "locale": "en-US"
     },
     {
       "name": "tablet",
@@ -15,11 +16,59 @@
         "width": 768,
         "height": 1024
       },
-      "deviceScaleFactor": 2
+      "deviceScaleFactor": 2,
+      "locale": "en-US"
+    },
+    {
+      "name": "German phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2,
+      "locale": "de-DE"
     }
   ],
-  "editorRole": "Image editor",
-  "addLayer": "Add pixel layer",
   "layerKind": "pixel",
-  "retouchDevice": "tablet"
+  "retouchDevices": [
+    "phone",
+    "tablet",
+    "German phone"
+  ],
+  "labels": {
+    "en-US": {
+      "editor": "Image editor",
+      "addLayer": "Add pixel layer",
+      "menu": "Menu",
+      "file": "File",
+      "edit": "Edit",
+      "artifact": "Artifact",
+      "importImage": "Import Image",
+      "exportPng": "Export PNG",
+      "size": "Size",
+      "strength": "Strength",
+      "hardness": "Hardness",
+      "chooseSource": "Choose source point",
+      "sourceSet": "Source point set",
+      "undo": "Undo",
+      "redo": "Redo"
+    },
+    "de-DE": {
+      "editor": "Bildeditor",
+      "addLayer": "Pixelebene hinzufügen",
+      "menu": "Menü",
+      "file": "Datei",
+      "edit": "Bearbeiten",
+      "artifact": "Artefakt",
+      "importImage": "Bild importieren",
+      "exportPng": "PNG exportieren",
+      "size": "Größe",
+      "strength": "Stärke",
+      "hardness": "Härte",
+      "chooseSource": "Quellpunkt wählen",
+      "sourceSet": "Quellpunkt gesetzt",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen"
+    }
+  }
 }

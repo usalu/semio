@@ -1,0 +1,3 @@
+# Catalogue board drop acceptance
+
+The release feature and Playwright suite now cover dragging the Piece catalogue row to the Before board and rule find board at world coordinate (20,20). The test checks the new position and target-only node counts, undo/redo of the working edit, undo of the rule edit, and retained state after reload. It uses actual mouse dragTo and the board camera/position probes. A light Bun discovery run 20261231T171849666Z-28231-wicgjw exited 0 with all 19 tests skipped because no candidate URL was set. No browser was started and the scenario awaits candidate verification, including drag event and pane selector behavior.

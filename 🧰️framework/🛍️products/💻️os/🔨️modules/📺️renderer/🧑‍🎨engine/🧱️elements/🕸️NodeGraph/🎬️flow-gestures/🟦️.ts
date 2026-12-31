@@ -17,8 +17,7 @@ import { nodeGraphViewportActionArgs, parseNodeGraphSessionViewport, resolveHost
 import { useGraphSliderLanes } from "../🖼️dag-overlays/🟦️.tsx";
 import { createGraphCameraDriver, createGraphWheelClassifier, graphWheelCamera, type GraphWheelSample, type GraphScreenPoint } from "../🎥️camera/🟦️.ts";
 import { issueFlowGestureStep, observeFlowTask, readFlowTask } from "../🔄️flow-session-sync/🟦️.ts";
-import { tidyFlowSelection } from "../🪟️view-tools/🟦️.ts";
-import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
+import { tidyFlowSelection } from "../🧹️flow-tidy/🟦️.ts";
 import { createFlowCameraGesture } from "../🧷️flow-canvas-contract/🟦️.ts";
 import type { FlowCoreAfterFlowSurfaceState } from "../🧱️flow-surface-state/🟦️.ts";
 //#region 🔖️NodeGraphHost
@@ -69,11 +68,10 @@ export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) 
         return;
       }
       if (action === "reorganize" && Array.isArray(args?.path)) {
-        const later = core as FlowCoreAfterFlowSurfaceState & FlowCoreAfterFlowPickAndSpotlight;
-        const session = later.sessionRef.current;
+        const session = core.sessionRef.current;
         if (!session) return;
         observeFlowTask(session, "setSelection", session.setSelection(JSON.stringify({ nodes: (scene.nodes ?? []).map((node) => node.id), edges: [], handles: [] })));
-        tidyFlowSelection(later);
+        tidyFlowSelection({ ...core, dispatch });
         return;
       }
       dispatch(action, action === "openInstance" ? { ...args, instanceId: resolveHostSnapshotWidgetInstanceId(scene.hostSnapshotJson, widgetId) } : args);

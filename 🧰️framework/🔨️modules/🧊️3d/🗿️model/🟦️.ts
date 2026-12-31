@@ -12,6 +12,7 @@ export { revolveClosure, revolveOutline, type RevolveClosure } from "./🔺️te
 export { taperFault } from "./🔺️tessellation/🏗️extrude/🟦️.ts";
 export { loftFault, loftFrames } from "./🔺️tessellation/🧵️loft/🟦️.ts";
 export { tessellate, ModelInvalidError } from "./🔺️tessellation/🟦️.ts";
+export { meshingWithin, type Meshing, type TriangleBudget } from "./🔺️tessellation/💰️budget/🟦️.ts";
 export { tessellateSolid, restWorldMatrices } from "./🔺️tessellation/🧱️solid/🟦️.ts";
 export { shellOf, smoothedNormals } from "./🔺️tessellation/🟦️.ts";
 export { poseModel, sampleMaterials, type PoseSelector, type PoseResult, type LocalTransform } from "./🦴️mechanism/🟦️.ts";

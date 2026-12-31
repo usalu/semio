@@ -129,9 +129,16 @@ fn unknown(given:&DslValue,stated:&DslValue,at:&str)->Option<String>{
 
 /// 🛬️ Receives one document value into its persistent owner. The plain model reads it first, so an invalid or unknown field is refused by name before any sealed row exists.
 fn received(document:DslValue)->Result<EnergyModelSnapshot,ValueError>{
- if document.get("portableWeather").is_none(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"the energy model lacks its portableWeather field"));}
+ for field in ["schema", "model", "referencedModel", "weatherLink", "portableWeather"] {
+  if document.get(field).is_none() {
+   return Err(ValueError::new(ValueRefusalKind::InvalidValue, format!("the energy model lacks its {field} field")));
+  }
+ }
  let null=DslValue::Null;let given=|name:&str|document.get(name).unwrap_or(&null);
  let schema=String::from_value(given("schema").clone())?;
+ if schema != crate::ENERGY_MODEL_DOCUMENT_SCHEMA {
+  return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "the native JSON schema must identify an Energy model"));
+ }
  let model=crate::model::Model::from_value(given("model").clone())?.to_value();
  let link=|name:&str|Option::<crate::store::ArtifactLink>::from_value(given(name).clone());
  let(referenced_model,weather_link)=(link("referencedModel")?,link("weatherLink")?);

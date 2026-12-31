@@ -51,6 +51,31 @@ fn shooting_shot_field_values_match_the_json_oracle() {
 }
 
 #[test]
+fn shooting_camera_near_zero_round_trips_through_the_actor() {
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/📷️shot/🧪️tests/🧫️fixtures/camera-coordinate-edits.json")).expect("neutral camera edits");
+    for vector in vectors.as_array().expect("camera cases") {
+        let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+        snapshot.shots[0].camera_id = None;
+        let mut config = ShootingConfig::default();
+        config.camera.position[0] = vector["stored"].as_f64().expect("initial position");
+        let history = semio_plugin::HistoryView::empty();
+        let cfg = ConfigView { snapshot: &config, window: None };
+        let payload = patch_shots::PatchShots {
+            shot_ids: vec![snapshot.shots[0].id.clone()],
+            field: "eyeX".into(),
+            value: vector["input"].as_str().expect("entered value").into(),
+        };
+        let emit = patch_shots::handle(&payload, &ArtifactView::new(&snapshot, &history), &cfg, &mut ShootingDispatchCtx::default()).expect("valid camera edit");
+        assert_eq!(emit.artifact_mutations.len(), vector["mutations"].as_u64().expect("mutation count") as usize);
+        for mutation in &emit.artifact_mutations {
+            snapshot = store::apply_mutation(&snapshot, mutation).expect("apply camera edit").0;
+        }
+        let camera = crate::shooting_resolve_shot_camera(&snapshot, &snapshot.shots[0], &config.camera);
+        assert_eq!(camera.position[0], vector["expected"].as_f64().expect("persisted position"));
+    }
+}
+
+#[test]
 fn shooting_drawing_values_are_applied_or_refused_with_a_localized_notice() {
     let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/📷️shot/🧪️tests/🧫️fixtures/🔢️field-values.json")).expect("neutral input vectors");
     let snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();

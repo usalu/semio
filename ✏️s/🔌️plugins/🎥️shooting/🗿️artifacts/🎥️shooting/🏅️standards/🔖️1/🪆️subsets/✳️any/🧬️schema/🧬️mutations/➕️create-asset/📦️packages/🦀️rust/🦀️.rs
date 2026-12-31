@@ -56,6 +56,16 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod set_asset_transform_axis {
+                            #[path = "../../../📍️set-asset-transform-axis/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../📍️set-asset-transform-axis/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../📍️set-asset-transform-axis/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod set_shot_sources {
                             #[path = "../../../🧩️set-shot-sources/🦀️.rs"]
                             mod component;

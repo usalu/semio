@@ -1,0 +1,9 @@
+{
+  "host": "raster-proof.example",
+  "releases": [
+    "First checked Raster page",
+    "Concurrent Raster page",
+    "Verified Raster successor"
+  ],
+  "refusal": "Pages checkout receipt changed after verification"
+}

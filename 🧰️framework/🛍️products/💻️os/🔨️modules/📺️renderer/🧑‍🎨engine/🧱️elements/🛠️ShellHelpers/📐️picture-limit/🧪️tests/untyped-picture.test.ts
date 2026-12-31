@@ -1,8 +1,11 @@
+import { Blob, File } from "node:buffer";
 /** 🖼️ Byte-identified pictures get a bounded resize offer without reliable MIME metadata. */
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import sharp from "sharp";
 import { oversizedPictureV1 } from "../🟦️.ts";
 import fixture from "./📄️untyped-picture.json";
+beforeEach(() => { vi.stubGlobal("Blob", Blob); vi.stubGlobal("File", File); });
+afterEach(() => vi.unstubAllGlobals());
 
 for (const row of fixture.cases) test(`${row.format} with ${row.declared || "empty"} MIME`, async () => {
   const encoded = await sharp({create:{width:fixture.width,height:fixture.height,channels:3,background:"#406080"}}).toFormat(row.format as "png"|"jpeg"|"webp").toBuffer();

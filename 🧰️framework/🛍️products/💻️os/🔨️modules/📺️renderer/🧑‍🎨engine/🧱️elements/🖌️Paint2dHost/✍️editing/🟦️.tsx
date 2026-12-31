@@ -6,7 +6,7 @@ import { maskCoverage } from "../../../../../../../../🔨️modules/🔲️pixe
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
 import { GestureRecognizer, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import { canvasPinchCamera, type CanvasCamera } from "../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
-import { useShellScopeOptional, useTranslation, sharedBorderlessBoxProps ,SHELL_KEYBINDINGS,formatKeybindingShortcut,resolveControlKeybindingRaw,useUiKeybindingsByControlId} from "@semio-tech/ui-react";
+import { useShellScopeOptional, useTranslation, SharedBorderRow, sharedBorderlessBoxProps ,SHELL_KEYBINDINGS,formatKeybindingShortcut,resolveControlKeybindingRaw,useUiKeybindingsByControlId} from "@semio-tech/ui-react";
 import { keyboardEventMatchesChord } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { validateExtent, type PixelImage, type PixelPoint, type SelectionMerge } from "@semio-tech/framework/pixels/editing";
 import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardMarquee, keyboardStampPath, rolloverStroke, stepKeyboardCursor, strokeLimitState, type PixelCursor ,keyboardLinePath} from "./⌨️keyboard/🟦️.ts";
@@ -1203,8 +1203,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
           }else if(hint===text.stillWorking)setHint("");
         }
       }}/>
-    {usesSource(tool)&&<button type="button" data-surface-control="" aria-pressed={!!sourcePick} disabled={!ready} className="absolute right-2 top-2 z-40 min-h-11 rounded border bg-background px-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring" onClick={()=>{sourcePointer.current=null;setSourcePick(sourcePick?null:active?{layerId:active.id,tool,target,version:utilityVersion()}:null);setHint("");setAnnouncement("");}} onKeyDown={event=>{if(event.key==="Escape"&&sourcePick){event.preventDefault();event.stopPropagation();sourcePointer.current=null;setSourcePick(null);setAnnouncement(text.cancelled);}}}>{text.chooseSource}</button>}
-    {sourcePick&&<p role="status" className="pointer-events-none absolute right-2 top-14 z-40 rounded bg-background px-2 text-sm text-foreground">{text.sourcePicking}</p>}
+    {usesSource(tool)&&<SharedBorderRow orientation="vertical" className="absolute right-0 top-0 z-40 bg-background text-foreground"><button type="button" data-shared-border-cell="" {...sharedBorderlessBoxProps} data-surface-control="" aria-pressed={!!sourcePick} disabled={!ready} className="min-h-11 px-single focus-visible:outline-2 focus-visible:outline-ring" onClick={()=>{sourcePointer.current=null;setSourcePick(sourcePick?null:active?{layerId:active.id,tool,target,version:utilityVersion()}:null);setHint("");setAnnouncement("");}} onKeyDown={event=>{if(event.key==="Escape"&&sourcePick){event.preventDefault();event.stopPropagation();sourcePointer.current=null;setSourcePick(null);setAnnouncement(text.cancelled);}}}>{text.chooseSource}</button>{sourcePick&&<p data-shared-border-cell="" role="status" className="pointer-events-none m-0 px-single text-sm">{text.sourcePicking}</p>}</SharedBorderRow>}
     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
     {pending && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{text.pending}</p>}
     {!pending && (progress!==null || restoreProgress!==null) && (

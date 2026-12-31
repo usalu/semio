@@ -1,0 +1,1729 @@
+{
+ "$schema": "../../../../🧬️schema/🍂️season/🔣️.json",
+ "version": "semio.staffage-season/v1",
+ "season": {
+  "asset": "lavender-bush",
+  "provenance": {
+   "author": "semio",
+   "method": "handcrafted",
+   "created": "2026-12-30",
+   "notes": {
+    "en": "Test fixture of the season transform, not catalog content.",
+    "de": "Testfixtur der Jahreszeitentransformation, kein Kataloginhalt."
+   }
+  },
+  "poses": {
+   "calm": {
+    "en": "Calm",
+    "de": "Windstill"
+   },
+   "windy": {
+    "en": "Fresh breeze",
+    "de": "Frische Brise"
+   },
+   "storm": {
+    "en": "Storm",
+    "de": "Sturm"
+   }
+  },
+  "summary": {
+   "en": "A mature English lavender (Lavandula angustifolia): a dense, grey-green cushion of linear leaves on a woody root crown.",
+   "de": "Ein ausgewachsener Echter Lavendel (Lavandula angustifolia): ein dichtes, graugrünes Polster schmaler Blätter auf verholztem Wurzelstock."
+  },
+  "materials": [
+   {
+    "id": "lavender-leaf-winter",
+    "title": {
+     "en": "Winter lavender leaf",
+     "de": "Winterliches Lavendelblatt"
+    },
+    "emissivity": 0.95,
+    "solarAbsorptivity": 0.6,
+    "colour": "#8d948a",
+    "source": "authored-estimate"
+   },
+   {
+    "id": "lavender-seed",
+    "title": {
+     "en": "Dry lavender seed head",
+     "de": "Trockener Lavendelfruchtstand"
+    },
+    "emissivity": 0.95,
+    "solarAbsorptivity": 0.6,
+    "colour": "#8a7256",
+    "source": "authored-estimate"
+   },
+   {
+    "id": "season-snow",
+    "title": {
+     "en": "Snow",
+     "de": "Schnee"
+    },
+    "emissivity": 0.95,
+    "solarAbsorptivity": 0.6,
+    "colour": "#f4f7fa",
+    "source": "authored-estimate"
+   }
+  ],
+  "colours": {
+   "lavender-leaf": "#7f8f72",
+   "lavender-flower": "#7a5ea8",
+   "lavender-bark": "#75634f",
+   "lavender-wood": "#8b7355"
+  },
+  "tissues": [
+   {
+    "id": "foliage",
+    "title": {
+     "en": "Grey foliage",
+     "de": "Graues Laub"
+    },
+    "materials": [
+     "lavender-leaf"
+    ],
+    "strokes": [
+     "leaf-mark"
+    ],
+    "pivot": "centre"
+   },
+   {
+    "id": "spikes",
+    "title": {
+     "en": "Flower spikes and stalks",
+     "de": "Blütenähren und Stiele"
+    },
+    "materials": [
+     "lavender-flower"
+    ],
+    "strokes": [
+     "stalk-"
+    ],
+    "pivot": "base"
+   }
+  ],
+  "parts": [
+   {
+    "id": "seed-heads",
+    "title": {
+     "en": "Seed heads",
+     "de": "Fruchtstände"
+    },
+    "pivot": "base",
+    "massKg": 0.02,
+    "scales": {
+     "500": {
+      "body": []
+     },
+     "200": {
+      "body": []
+     },
+     "100": {
+      "body": [
+       {
+        "id": "stalk-front-1",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-front-1",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         -0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-front-2",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-front-2",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-back-1",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-back-1",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         -0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-back-2",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-back-2",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-left-1",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-left-1",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         -0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-left-2",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-left-2",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-right-1",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-right-1",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         -0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-right-2",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-right-2",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-centre-1",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-centre-1",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         -0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         -0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       },
+       {
+        "id": "stalk-centre-2",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-centre-2",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1674,
+         0.0296,
+         0
+        ],
+        "p1": [
+         0.2117,
+         0.0374,
+         0
+        ],
+        "r0": 0.011,
+        "r1": 0.011
+       }
+      ]
+     },
+     "50": {
+      "body": [
+       {
+        "id": "stalk-front-1",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-front-1",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         -0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-front-2",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.17,
+         0.0,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-front-2",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.17,
+         0.0,
+         0
+        ],
+        "p1": [
+         0.215,
+         0.0,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-front-3",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-front-3",
+        "bone": "spikes-front",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-back-1",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-back-1",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         -0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-back-2",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.17,
+         0.0,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-back-2",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.17,
+         0.0,
+         0
+        ],
+        "p1": [
+         0.215,
+         0.0,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-back-3",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-back-3",
+        "bone": "spikes-back",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-left-1",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-left-1",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         -0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-left-2",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.17,
+         0.0,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-left-2",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.17,
+         0.0,
+         0
+        ],
+        "p1": [
+         0.215,
+         0.0,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-left-3",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-left-3",
+        "bone": "spikes-left",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-right-1",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-right-1",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         -0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-right-2",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.17,
+         0.0,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-right-2",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.17,
+         0.0,
+         0
+        ],
+        "p1": [
+         0.215,
+         0.0,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-right-3",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-right-3",
+        "bone": "spikes-right",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-centre-1",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-centre-1",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         -0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         -0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-centre-2",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.17,
+         0.0,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-centre-2",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.17,
+         0.0,
+         0
+        ],
+        "p1": [
+         0.215,
+         0.0,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       },
+       {
+        "id": "stalk-centre-3",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "detail",
+        "tone": 0.5,
+        "slender": true,
+        "kind": "capsule",
+        "p0": [
+         0,
+         0,
+         0
+        ],
+        "p1": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "r0": 0.0015,
+        "r1": 0.0015
+       },
+       {
+        "id": "head-centre-3",
+        "bone": "spikes-centre",
+        "material": "lavender-seed",
+        "role": "body",
+        "tone": 0.6,
+        "kind": "capsule",
+        "p0": [
+         0.1597,
+         0.0583,
+         0
+        ],
+        "p1": [
+         0.202,
+         0.0737,
+         0
+        ],
+        "r0": 0.0055,
+        "r1": 0.0055
+       }
+      ],
+      "strokes": {
+       "elevation": [
+        {
+         "id": "mark-front-1",
+         "bone": "spikes-front",
+         "kind": "poly",
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.17,
+           0
+          ]
+         ],
+         "closed": false,
+         "role": "detail",
+         "z": 1,
+         "filled": false,
+         "tone": 0.3
+        }
+       ],
+       "front": [],
+       "plan": []
+      }
+     }
+    },
+    "decisions": {
+     "en": "Below the printable feature at 1:500.",
+     "de": "Bei 1:500 unter der druckbaren Grösse."
+    },
+    "region": "flower-spikes"
+   },
+   {
+    "id": "snow-cap",
+    "title": {
+     "en": "Snow cap",
+     "de": "Schneehaube"
+    },
+    "pivot": "centre",
+    "massKg": 0.0,
+    "scales": {
+     "500": {
+      "body": []
+     },
+     "200": {
+      "body": [
+       {
+        "id": "snow-front",
+        "bone": "cushion-front",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-back",
+        "bone": "cushion-back",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-left",
+        "bone": "cushion-left",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-right",
+        "bone": "cushion-right",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-centre",
+        "bone": "cushion-centre",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       }
+      ]
+     },
+     "100": {
+      "body": [
+       {
+        "id": "snow-front",
+        "bone": "cushion-front",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-back",
+        "bone": "cushion-back",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-left",
+        "bone": "cushion-left",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-right",
+        "bone": "cushion-right",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-centre",
+        "bone": "cushion-centre",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       }
+      ]
+     },
+     "50": {
+      "body": [
+       {
+        "id": "snow-front",
+        "bone": "cushion-front",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-back",
+        "bone": "cushion-back",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-left",
+        "bone": "cushion-left",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-right",
+        "bone": "cushion-right",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       },
+       {
+        "id": "snow-centre",
+        "bone": "cushion-centre",
+        "material": "season-snow",
+        "role": "body",
+        "tone": 0.95,
+        "kind": "ellipsoid",
+        "radii": [
+         0.035,
+         0.13,
+         0.13
+        ],
+        "transform": {
+         "translation": [
+          0.23,
+          0,
+          0
+         ]
+        }
+       }
+      ]
+     }
+    },
+    "decisions": {
+     "en": "Below the printable feature at 1:500.",
+     "de": "Bei 1:500 unter der druckbaren Grösse."
+    }
+   }
+  ],
+  "stages": [
+   {
+    "stage": "winter-rest",
+    "title": {
+     "en": "Winter rest",
+     "de": "Winterruhe"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 0.75,
+      "size": 1,
+      "material": "lavender-leaf-winter"
+     },
+     "spikes": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {
+     "seed-heads": {
+      "share": 0.5,
+      "size": 1
+     }
+    },
+    "notes": {
+     "en": "Compact grey cushion with a few old seed heads.",
+     "de": "Kompaktes graues Polster mit wenigen alten Fruchtständen."
+    }
+   },
+   {
+    "stage": "new-growth",
+    "title": {
+     "en": "New growth",
+     "de": "Neuaustrieb"
+    },
+    "tissues": {
+     "foliage": {
+      "share": [
+       0.8,
+       1
+      ],
+      "size": 1,
+      "material": [
+       "lavender-leaf-winter",
+       "lavender-leaf"
+      ]
+     },
+     "spikes": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "Fresh grey shoots.",
+     "de": "Frische graue Triebe."
+    }
+   },
+   {
+    "stage": "flower-stalks",
+    "title": {
+     "en": "Flower stalks rising",
+     "de": "Blütenstiele schieben"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1
+     },
+     "spikes": {
+      "share": [
+       0.4,
+       1
+      ],
+      "size": 1,
+      "material": "lavender-leaf"
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "Stalks rise.",
+     "de": "Die Stiele wachsen."
+    }
+   },
+   {
+    "stage": "flowering",
+    "title": {
+     "en": "Flowering",
+     "de": "Blüte"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1
+     },
+     "spikes": {
+      "share": 1,
+      "size": 1
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "The authored plant in full bloom.",
+     "de": "Die gezeichnete Pflanze in voller Blüte."
+    }
+   },
+   {
+    "stage": "seed-heads",
+    "title": {
+     "en": "Faded seed heads",
+     "de": "Verblühte Samenstände"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-leaf",
+       "lavender-leaf-winter"
+      ]
+     },
+     "spikes": {
+      "share": [
+       1,
+       0.2
+      ],
+      "size": 0.85,
+      "material": [
+       "lavender-flower",
+       "lavender-seed"
+      ]
+     }
+    },
+    "parts": {
+     "seed-heads": {
+      "share": [
+       0,
+       1
+      ],
+      "size": 1
+     }
+    },
+    "notes": {
+     "en": "Spikes fade and dry.",
+     "de": "Die Ähren verblassen und trocknen."
+    }
+   },
+   {
+    "stage": "pruned",
+    "title": {
+     "en": "Cut back",
+     "de": "Zurückgeschnitten"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 0.85,
+      "size": 1
+     },
+     "spikes": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "Cut back to the cushion.",
+     "de": "Auf das Polster zurückgeschnitten."
+    }
+   }
+  ],
+  "weather": {
+   "snow": {
+    "tissues": {
+     "spikes": {
+      "share": 0.6,
+      "size": 1
+     }
+    },
+    "parts": [
+     "snow-cap"
+    ],
+    "notes": {
+     "en": "Snow lies on the cushion.",
+     "de": "Schnee liegt auf dem Polster."
+    }
+   },
+   "drought": {
+    "tissues": {
+     "foliage": {
+      "share": 0.85,
+      "size": 0.9,
+      "material": "lavender-leaf-winter"
+     }
+    },
+    "parts": [],
+    "notes": {
+     "en": "Leaves curl.",
+     "de": "Die Blätter rollen sich ein."
+    }
+   }
+  },
+  "swatches": {
+   "aquarell": {
+    "lavender-leaf": "sap-green",
+    "lavender-flower": "ultramarine",
+    "lavender-leaf-winter": "sap-green-pale",
+    "lavender-seed": "burnt-sienna",
+    "season-snow": "shadow-blue",
+    "lavender-bark": "sepia"
+   }
+  }
+ }
+}

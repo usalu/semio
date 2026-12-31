@@ -25,6 +25,18 @@
     { "verb": "paste", "ids": ["grip:g0", "grip:g1"], "grips": ["grip-3", "grip-4"], "gripKinds": [] },
     { "verb": "grip", "ids": [], "grips": ["grip-3"], "gripKinds": [] }
   ],
+  "vectors": [
+    { "field": "position", "text": "1,5; 2,5; -3,5", "expected": [1.5, 2.5, -3.5] },
+    { "field": "direction", "text": "0; 1,25; -2,5", "expected": [0, 1.25, -2.5] },
+    { "field": "position", "text": "1, 2, 3", "expected": [1, 2, 3] },
+    { "field": "position", "text": "1 2 3", "expected": [1, 2, 3] },
+    { "field": "position", "text": "1.5; 2.5; 3.5", "expected": [1.5, 2.5, 3.5] },
+    { "field": "position", "text": "1,,2,3", "expected": null },
+    { "field": "position", "text": "1,5; 2,5;", "expected": null },
+    { "field": "position", "text": "1,5; 2.5,3; 4", "expected": null },
+    { "field": "position", "text": "1; NaN; 3", "expected": null },
+    { "field": "direction", "text": "0; 0; 0", "expected": null }
+  ],
   "patch": [
     { "entity": "grip", "id": "g0", "field": "angle", "value": "180", "refusal": null },
     { "entity": "grip", "id": "g0", "field": "position", "value": "1, 2, 3", "refusal": null },

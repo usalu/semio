@@ -38,7 +38,7 @@ export function registerExampleOffersAndSwitchingTests(): void {
         hook.rerender({ uiLocale });
         hook.result.current.onCommand(address, { exampleId: EMPTY_EXAMPLE_ID });
         expect(dispatched.at(-1)).toEqual({
-          action: { controllerId: "puzzle", action: row.command, commandAddress: address, args: { exampleId: EMPTY_EXAMPLE_ID } },
+          action: { controllerId: "puzzle", action: row.command, targetProgram: inputs.focusedProgram, commandAddress: address, args: { exampleId: EMPTY_EXAMPLE_ID } },
           title: row.trackCompletion ? label[uiLocale] : undefined,
         });
       }
@@ -124,7 +124,7 @@ export function registerExampleOffersAndSwitchingTests(): void {
     expect(back?.visibleExampleId).toBe("demo");
     expect(buildActiveExampleAction("c", EMPTY_EXAMPLE_ID).args).toEqual({ exampleId: EMPTY_EXAMPLE_ID });
     const scope = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx"), "utf8");
-    expect(scope).toMatch(/<NavbarExampleSelect[^>]*\bincludeNoExample\b/s);
+    expect(scope).toMatch(/<ShownDocumentPickerV1[^>]*\bincludeNoExample\b/s);
   });
   it("returns the picker and the committed memory to the example before the pick when its load ended without a document", () => {
     expect(exampleRestoredAfterUnappliedLoadV1("demo", { exampleId: "concrete-forest", inputSeq: 4 })).toEqual({ memory: { exampleId: "demo", inputSeq: 4 }, visibleExampleId: "demo" });

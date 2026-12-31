@@ -1,0 +1,188 @@
+[
+  {
+    "name": "exact",
+    "expected": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "persisted": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "same": true,
+    "releasable": true
+  },
+  {
+    "name": "target",
+    "expected": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "persisted": {
+      "id": "m1",
+      "target": [
+        "other"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "same": false,
+    "releasable": false
+  },
+  {
+    "name": "observed",
+    "expected": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "persisted": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": "m0",
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "same": false,
+    "releasable": false
+  },
+  {
+    "name": "inverse",
+    "expected": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "persisted": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        3
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "same": false,
+    "releasable": false
+  },
+  {
+    "name": "references",
+    "expected": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": null
+    },
+    "persisted": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": null,
+      "tool": null
+    },
+    "same": false,
+    "releasable": false
+  },
+  {
+    "name": "group-awaits-archive-proof",
+    "expected": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": "app#original-media"
+    },
+    "persisted": {
+      "id": "m1",
+      "target": [
+        "mesh"
+      ],
+      "observed": null,
+      "inverse": [
+        1,
+        2
+      ],
+      "references": "a",
+      "tool": "app#original-media"
+    },
+    "same": true,
+    "releasable": false
+  }
+]

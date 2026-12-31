@@ -46,7 +46,7 @@ export { crc32, withPngText, writeZip, type ZipEntry } from "../../🔨️module
 export { PRESENTATION, frontAzimuthDeg, sitePresentationOf, sunOf, type BuiltBox, type SitePresentation } from "../../🔨️modules/🧊️volume/🎥️presentation/🟦️.ts";
 export { FLOW_MODEL, FLOW_TAG, MODEL_REFUSALS, ModelRequestError, SCALE_KEYS, authoredAt, edgeMaterialOf, finishesOf, flowParts, seamsOf, frameTimes, listOf, modelNodePoseOf, modelOf, modelOfAsset, outOfPlaneBones, restPlacements, skeletonOf, surfacesOf } from "../../🔨️modules/🧊️volume/🟦️.ts";
 export type { AssetModelOptions, FlowMaterial, FlowParts, ModelOptions, ModelRefusal, SharedModelOptions } from "../../🔨️modules/🧊️volume/🟦️.ts";
-export { qualityOf } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
+export { MODEL_TRIANGLES, qualityOf, sceneBudget } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
 export { writeGlb, type GlbFileOptions, type ModelExportRange } from "../../🔨️modules/📤️export/🧊️glb/🟦️.ts";
 export { writeFbx, writeFbxDetailed, writeFbxViews, type FbxFileOptions } from "../../🔨️modules/📤️export/🎬️fbx/🟦️.ts";
 export { fbxName, glbClipName, glbName, modelName, zipName } from "../../🔨️modules/📤️export/🗿️model/🏷️names/🟦️.ts";

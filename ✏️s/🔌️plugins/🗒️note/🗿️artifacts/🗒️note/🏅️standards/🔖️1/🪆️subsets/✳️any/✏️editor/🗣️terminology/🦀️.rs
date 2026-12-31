@@ -9,6 +9,11 @@
 semio_ui_locale::app_labels! {
     pub struct NotePlayLabels {
         inspection: native_en "Inspection", native_de "Inspektion", reuse_en "Inspection", reuse_de "Inspektion";
+        engagement_block_name: native_en "Block name", native_de "Blockname", reuse_en "Block name", reuse_de "Blockname";
+        engagement_blocks: native_en "blocks", native_de "Blöcke", reuse_en "blocks", reuse_de "Blöcke";
+        engagement_zoom: native_en "zoom", native_de "Zoom", reuse_en "zoom", reuse_de "Zoom";
+        engagement_snap: native_en "snap", native_de "Fangen", reuse_en "snap", reuse_de "Fangen";
+        engagement_grid: native_en "grid", native_de "Raster", reuse_en "grid", reuse_de "Raster";
         summary_schema: native_en "Schema", native_de "Schema", reuse_en "Schema", reuse_de "Schema";
         summary_blocks: native_en "Blocks", native_de "Blöcke", reuse_en "Blocks", reuse_de "Blöcke";
         summary_canvas_mode: native_en "Canvas mode", native_de "Leinwandmodus", reuse_en "Canvas mode", reuse_de "Leinwandmodus";

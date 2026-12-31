@@ -34,6 +34,37 @@ pub struct OriginalGuestMediaInput<T, const N: usize> {
     source: OriginalSourceBinding,
     input: OriginalMediaFormatInput<T, N>,
     cancelled: bool,
+    pub(crate) preview: semio_framework_value::retirement::controlled::ControlledRetirement<PreviewSlot>,
+}
+
+/// 🖼️ One source-owned page shared only between the picker and its donated input.
+#[derive(Clone)]
+pub(crate) struct PreviewSlot(pub(crate) std::sync::Arc<std::sync::Mutex<Option<PreviewPage>>>);
+#[derive(semio_framework_value::RetireOwned)]
+pub(crate) struct PreviewPage { pub(crate) extent: u32, pub(crate) offset: u32, pub(crate) source: usize, pub(crate) bytes: Vec<u8>, pub(crate) complete: bool }
+impl semio_framework_value::retirement::RetireOwned for PreviewSlot {
+    type RetirementCursor = semio_framework_value::retirement::arc_custody::ArcLeaseRetirement<std::sync::Mutex<Option<PreviewPage>>>;
+    fn retirement_seed(self) -> Self::RetirementCursor { Self::RetirementCursor::lease(self.0) }
+    fn controlled_retirement_supported() -> bool { <std::sync::Mutex<Option<PreviewPage>> as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported() }
+}
+
+fn reserve_preview_page(
+    effect: &mut RetainedAllocationEffect<'_>, page: &mut Option<PreviewPage>, extent: u32, offset: u32, bytes: &[u8],
+    reserve: impl FnOnce(&mut Vec<u8>, usize) -> Result<(), std::collections::TryReserveError>,
+) -> Result<(bool, RetainedCloneProgress), ValueError> {
+    let demand = RetirementDemand { copy_bytes: size_of::<PreviewPage>() + size_of::<Option<PreviewPage>>(), capacity_bytes: bytes.len(), depth: 1, ..Default::default() };
+    if effect.grant().maximum_items == 0 || !retained_clone_grant_admits(effect.grant(), demand) { return Ok((false, Default::default())); }
+    if effect.actual().is_some() { return Err(ValueError::invariant("Original preview allocation marker occupied")); }
+    if !effect.performed(1)? { return Ok((false, Default::default())); }
+    *effect.actual() = Some(0);
+    let mut output = Vec::new();
+    reserve(&mut output, bytes.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Original preview page allocation refused"))?;
+    let capacity = output.capacity();
+    *effect.actual() = Some(capacity);
+    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: capacity, ..Default::default() };
+    *page = Some(PreviewPage { extent, offset, source: bytes.as_ptr() as usize, bytes: output, complete: false });
+    if capacity > effect.grant().maximum_capacity_bytes { return Err(ValueError::invariant("Original preview allocator exceeded its capacity grant").with_retained_progress(progress)); }
+    return Ok((false, progress));
 }
 
 pub(crate) fn validate_source(source: OriginalSourceBinding, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
@@ -93,6 +124,59 @@ impl<T: Copy> OriginalMediaPickerIntent<T> {
 }
 
 impl<T, const N: usize> OriginalGuestMediaInput<T, N> {
+    /// 🖼️ Whether the exact picker requested transient preview pages.
+    pub fn preview_requested(&self) -> bool { self.preview.original().is_some() && !self.cancelled }
+
+    /// 📄️ Whether the previously published page is still owned by the picker.
+    pub fn preview_page_pending(&mut self, current: OriginalMediaLoan<'_>, cx: &StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.current_input(current, cx)?.is_none() { return Ok(true); }
+        let Some(slot) = self.preview.original() else { return Ok(false); };
+        match slot.0.try_lock() {
+            Ok(page) => Ok(page.as_ref().is_some_and(|page| page.complete)),
+            Err(std::sync::TryLockError::WouldBlock) => Ok(true),
+            Err(std::sync::TryLockError::Poisoned(_)) => Err(ValueError::invariant("Original preview slot poisoned").into()),
+        }
+    }
+
+    /// 📤️ Copies one bounded preview page under the same live source and loan.
+    /// The caller retains the same immutable allocation and bytes until this returns true.
+    pub fn publish_preview_page(&mut self, current: OriginalMediaLoan<'_>, extent: u32, offset: u32, bytes: &[u8], cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.current_input(current, cx)?.is_none() { return Ok(false); }
+        let Some(slot) = self.preview.original() else { return Ok(false); };
+        let length = usize::try_from(extent).unwrap_or(usize::MAX);
+        let start = usize::try_from(offset).unwrap_or(usize::MAX);
+        if length == 0 || length > 4 * 1024 * 1024 || start >= length || start % 4096 != 0 || bytes.len() != (length - start).min(4096) {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Original preview page has an invalid extent").into());
+        }
+        let mut page = match slot.0.try_lock() {
+            Ok(page) => page,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(ValueError::invariant("Original preview slot poisoned").into()),
+        };
+        if page.as_ref().is_some_and(|page| page.complete) { return Ok(false); }
+        if let Some(partial) = page.as_ref() {
+            if partial.extent != extent || partial.offset != offset || partial.source != bytes.as_ptr() as usize || partial.bytes.len() > bytes.len() { return Err(ValueError::invariant("Original preview page changed during publication").into()); }
+        }
+        run(cx, |effect| {
+            if page.is_none() {
+                return reserve_preview_page(effect, &mut page, extent, offset, bytes, Vec::try_reserve_exact);
+            }
+            let partial = page.as_mut().expect("funded preview page");
+            if partial.bytes.len() == bytes.len() {
+                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
+                if effect.grant().maximum_depth == 0 || !progress.fits(effect.grant()) || !effect.performed(1)? { return Ok((false, Default::default())); }
+                partial.complete = true;
+                return Ok((true, progress));
+            }
+            let count = (bytes.len() - partial.bytes.len()).min(effect.grant().maximum_copy_bytes).min(usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX));
+            let demand = RetirementDemand { copy_bytes: count, depth: 1, ..Default::default() };
+            if count == 0 || effect.grant().maximum_items == 0 || !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(count as u64)? { return Ok((false, Default::default())); }
+            let from = partial.bytes.len();
+            partial.bytes.extend_from_slice(&bytes[from..from + count]);
+            Ok((false, RetainedCloneProgress { copied_items: 1, copied_bytes: count, ..Default::default() }))
+        }).map(|result| result.unwrap_or(false))
+    }
+
     /// 🪪 Lends the immutable request coordinates while its format owner holds the source.
     pub fn loan(&self) -> OriginalMediaLoan<'_> { self.input.loan() }
 
@@ -110,17 +194,25 @@ impl<T, const N: usize> OriginalGuestMediaInput<T, N> {
 
     pub fn close_demand(&self, body: usize) -> Result<Option<RetirementDemand>, ValueError> {
         let owner = &self.input.bytes;
-        if owner.terminal_is_empty() { return Ok(None); }
-        owner.next_demand(body).map(Some)
+        if !owner.terminal_is_empty() { return owner.next_demand(body).map(Some); }
+        if !self.preview.terminal_is_empty() { return self.preview.next_demand(body).map(Some); }
+        Ok(None)
     }
 
     pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
         validate_source(self.source, cx)?;
         self.cancelled = true;
-        let owner = &mut self.input.bytes;
-        if owner.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
         let body = cx.retained_grant().maximum_copy_bytes;
-        close_original_effect_step(cx, owner.next_demand(body)?, |effect| owner.step(body, effect))
+        if !self.input.bytes.terminal_is_empty() {
+            let owner = &mut self.input.bytes;
+            let step = close_original_effect_step(cx, owner.next_demand(body)?, |effect| owner.step(body, effect))?;
+            return Ok(if owner.terminal_is_empty() && self.preview.terminal_is_empty() { step } else { InteractiveJobCloseStep::Pending { progress: step.progress() } });
+        }
+        if !self.preview.terminal_is_empty() {
+            let owner = &mut self.preview;
+            return close_original_effect_step(cx, owner.next_demand(body)?, |effect| owner.step(body, effect));
+        }
+        Ok(InteractiveJobCloseStep::Complete { progress: Default::default() })
     }
 }
 
@@ -193,7 +285,7 @@ impl<T: Copy, const N: usize> OriginalMediaGuest<T, N> {
             let mut output = None;
             let receipt = command.complete_with_metadata(current, &mut output, size_of::<Option<OriginalGuestMediaInput<T, N>>>(), effect)?;
             let Some(input) = output else { return Ok((false, receipt)); };
-            *slot = Some(OriginalGuestMediaInput { source, input, cancelled: false });
+            *slot = Some(OriginalGuestMediaInput { source, input, cancelled: false, preview: semio_framework_value::retirement::controlled::ControlledRetirement::empty() });
             Ok((true, receipt))
         }).map(|value| value.unwrap_or(false))
     }

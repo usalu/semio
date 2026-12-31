@@ -28,7 +28,7 @@ it("rejects a foreign instance and surfaces failed cancellation", async () => {
   await expect(refuseUnboundOriginalText(request, { current: () => true, cross: async () => { throw new Error("retirement-failed"); } })).rejects.toThrow("retirement-failed");
 });
 
- it("retires an unbound draft before opening the file picker", async () => {
+it("retires an unbound draft before opening the file picker", async () => {
   const request = originalMediaRequest({ loan, kind: 1, maximumFileBytes: 4096, source: law.cases[1]!.source }, 1);
   const frames: string[] = []; let selected = false;
   await expect(pickOriginalMedia(request, { current: () => true, cross: async frame => { frames.push(frame.kind); } }, async () => { selected = true; return []; }, () => true, () => { throw new Error("unexpected transfer"); })).rejects.toThrow("original-media.draft-unavailable");

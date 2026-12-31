@@ -2,6 +2,19 @@
 
 use super::*;
 
+#[semio_framework_async_macros::async_test]
+async fn addressed_activations_keep_the_dispatched_override_key() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/addressed-activation.json")).unwrap();
+    let app = crate::testkit::app_with(Vec::new(), Vec::new()).await;
+    for row in rows.as_array().unwrap() {
+        let action = row["action"].as_str().unwrap();
+        let args = DslValue::object(row["args"].as_object().unwrap().iter().map(|(key, value)| (key.clone(), DslValue::String(value.as_str().unwrap().to_string()))));
+        let shortcut = action_row(&app, action, Some(&args), "p");
+        assert_eq!(shortcut.control_id, row["expected"].as_str().unwrap());
+        assert_eq!(shortcut.control_id, keybinding_control_id(action, Some(&args)));
+    }
+}
+
 #[test]
 fn control_ids_chords_and_conflicts_follow_the_neutral_cases() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();

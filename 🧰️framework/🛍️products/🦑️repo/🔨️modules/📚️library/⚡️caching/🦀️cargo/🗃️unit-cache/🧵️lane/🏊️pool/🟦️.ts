@@ -62,6 +62,11 @@ export function planPoolAcquireV1(lanes:readonly PoolLaneV1[],request:Readonly<{
  return counted.length<bounds.maximumLiveLanes?{kind:"new"}:{kind:"busy"};
 }
 
+/** ♻️ Orders ordinary idle lanes that may be retired to make room for a saturated acquisition. Each removal must still claim and recheck the lane. */
+export function planPoolRecycleV1(lanes:readonly PoolLaneV1[],unavailable?:ReadonlySet<string>):string[]{
+ return lanes.filter(lane=>!lane.claimed&&lane.held!==true&&lane.retained!==true&&lane.product!==true&&!unavailable?.has(lane.id)).sort(oldest).map(lane=>lane.id);
+}
+
 /** 🤲️ Plans the lane one acquisition will take and, when it is an existing idle one, holds it at once (`renewLaneHoldV1`): the headroom admission runs before the lane is claimed, and its shortfall makes the native collector remove every idle lane nobody holds. Entering the lane ends the hold. */
 export function holdPlannedLaneV1(root:string,request:Parameters<typeof planPoolAcquireV1>[1],bounds:PoolBoundsV1,nowMs:number):PoolChoiceV1{
  const choice=planPoolAcquireV1(readPoolV1(root,nowMs),request,bounds);
@@ -249,14 +254,15 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
   try{reapOrphanLanesV1(root,now(),options.report);}catch{}
   try{if(process.platform==="darwin")for(const path of swapSchema.definitions.Swap.const.darwin.volumes){const host=freeSpaceSyncV1(path),device=poolDeviceV1(path);if(host?.totalBytes===undefined||device===null)continue;await evictIdleLanesForSpaceV1(root,{gateBytes:repositoryHostFloorBytesV1(host.totalBytes),hostFreeBytes:()=>freeSpaceSyncV1(path)?.availableBytes??Infinity,eligible:id=>samePoolFilesystemV1(device,poolDeviceV1(lanePathsV1(root,id).base)),...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);break;}}catch(error){options.signal?.throwIfAborted();}
   const pool=readPoolV1(root,now());
-  const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin},...request.share===undefined?{}:{share:request.share}},bounds,unavailable);
+  const lanes=[...boundedPoolV1(pool),...pool.filter(lane=>lane.retained===true&&lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin},...request.share===undefined?{}:{share:request.share}},bounds,unavailable);
   if(choice.kind==="busy"){
+   if(choice.id===undefined){for(const id of planPoolRecycleV1(pool,unavailable))if(removeIdleLaneV1(root,id,now(),options.report))return undefined;}
    if(firstFull!==undefined&&!lanes.some(lane=>lane.claimed&&!lane.product&&!unavailable.has(lane.id)))throw firstFull;
    if(choice.id!==undefined){
     twinSince??=now();
     if(!reported){reported=true;noticed=now();options.report?.("poolSameCrates",{lane:choice.id,holders:laneHoldersV1(root,[choice.id],now())});}
     else if(now()-noticed>=rules.twinNoticeMilliseconds){noticed=now();options.report?.("poolSameCratesWaiting",{lane:choice.id,holders:laneHoldersV1(root,[choice.id],now()),seconds:Math.round((now()-twinSince)/1000)});}
-   }else if(!reported){reported=true;options.report?.("poolBusy",{live:lanes.length,maximum:bounds.maximumLiveLanes,holders:laneHoldersV1(root,lanes.map(lane=>lane.id),now())});}
+   }else if(!reported){reported=true;options.report?.("poolBusy",{live:lanes.filter(lane=>lane.claimed).length,slots:lanes.filter(lane=>lane.held!==true).length,maximum:bounds.maximumLiveLanes,holders:laneHoldersV1(root,lanes.filter(lane=>lane.claimed).map(lane=>lane.id),now())});}
    return undefined;
   }
   const id=choice.id??"p"+randomBytes(3).toString("hex"),claim=tryClaimV1(locks,"lane-"+id);

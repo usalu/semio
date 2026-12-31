@@ -14,8 +14,8 @@ it.each(cases)("offers touch-sized localized mesh actions in $locale", ({ locale
   render(<WorldMeshLoadingPane loading={loading} locale={locale} glassClass="" />);
   for (const label of labels) {
     const button = screen.getByRole("button", { name: label });
-    expect(button.classList.contains("pointer-coarse:min-h-[44px]")).toBe(true);
-    expect(button.classList.contains("pointer-coarse:min-w-[44px]")).toBe(true);
+    expect(button.classList.contains("min-h-11")).toBe(true);
+    expect(button.classList.contains("min-w-11")).toBe(true);
     fireEvent.click(button);
   }
   expect(cancel).toHaveBeenCalledOnce(); expect(resume).toHaveBeenCalledOnce();

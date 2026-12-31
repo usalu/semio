@@ -216,6 +216,26 @@ fn a_first_press_before_the_first_layout_places_the_caret_once_the_layout_arrive
     assert_eq!(edit_snapshot(&tree, field), ("ab cd".into(), 3, 3), "and the press is spent");
 }
 
+/// 🛞️ A textarea consumes only the wheel movement that fits in its vertical viewport.
+#[test]
+fn textarea_wheel_shares_the_unused_delta_with_the_scroll_pane() {
+    for row in include_str!("wheel-chain.tsv").lines() {
+        let (name, columns) = row.split_once('\t').unwrap();
+        let values = columns.split('\t').map(|value| value.parse::<f32>().unwrap()).collect::<Vec<_>>();
+        let [text_y, pane_x, pane_y, dx, dy, next_text_y, next_pane_x, next_pane_y] = values[..] else { panic!("{name} has eight values") };
+        let (mut tree, root, field, mut router) = editing_field("longText", "abcd", 0, 0);
+        set_flag(&mut tree, root, NodeFlags::SCROLLABLE);
+        leaf(&mut tree, Some(root), 2, text_ui("overflow"), (200.0, 100.0, 200.0, 200.0));
+        tree.node_mut(root).unwrap().state.scroll_offset = (pane_x, pane_y);
+        let state = &mut tree.node_mut(field).unwrap().state;
+        state.scroll_offset = (0.0, text_y);
+        state.edit_layout = Some(laid_text("abcd", true, &[&[(0, 0.0)], &[(1, 0.0)], &[(2, 0.0)], &[(3, 0.0), (4, 5.0)]]));
+        router.dispatch(&mut tree, root, &UiEvent::Scroll { x: 15.0, y: 12.0, delta_x: dx, delta_y: dy, modifiers: Default::default() });
+        assert_eq!(tree.node(field).unwrap().state.scroll_offset, (0.0, next_text_y), "{name}: text offset");
+        assert_eq!(tree.node(root).unwrap().state.scroll_offset, (next_pane_x, next_pane_y), "{name}: pane offset");
+    }
+}
+
 /// 📜️ The layout's pure geometry: nearest stop, vertical neighbours, the scroll limits and the least scroll that reveals a caret.
 #[test]
 fn an_edit_layout_answers_nearest_stop_neighbours_and_scroll() {

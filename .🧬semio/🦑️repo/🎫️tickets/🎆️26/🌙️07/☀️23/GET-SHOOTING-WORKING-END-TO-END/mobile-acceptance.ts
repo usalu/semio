@@ -1,4 +1,5 @@
-import { chromium, type Page } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { type Page } from "playwright";
 import { strict as assert } from "node:assert";
 import { basename, join } from "node:path";
 import { mkdir, readFile, stat } from "node:fs/promises";
@@ -9,9 +10,10 @@ assert.equal((await stat(model)).size, 86112, "Expected the asymmetric forest fi
 const name = basename(model).replace(/\.glb$/i, "");
 const out = join(import.meta.dir, "🗑️generated", "mobile-acceptance");
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-US", acceptDownloads: true });
 const page = await context.newPage();
+await page.addInitScript(() => { Object.assign(window, { showOpenFilePicker: undefined, showSaveFilePicker: undefined }); });
 const worldSelector = "[data-world-geometry-revision][data-viewport-camera-json][data-instances-json]";
 const previewSelector = ".semio-icon-render-host img";
 const errors: string[] = [];
@@ -28,21 +30,21 @@ async function fileMenu(page: Page): Promise<void> {
   await page.getByRole("menuitem", { name: "File", exact: true }).tap();
 }
 
-async function openView(page: Page, name: "Model" | "Icon"): Promise<void> {
-  const tab = page.getByRole("tab", { name, exact: true });
+async function openView(page: Page, windowId: "shooting-scene" | "shooting-icon"): Promise<void> {
+  const tab = page.getByRole("tab").and(page.locator(`[id$="-${windowId}"]`));
   await tab.tap();
-  await page.waitForFunction(name => [...document.querySelectorAll('[role="tab"]')].some(tab => tab.textContent?.trim() === name && tab.getAttribute("aria-selected") === "true"), name, { timeout: 30000 });
+  await tab.and(page.locator('[aria-selected="true"]')).waitFor({ timeout: 30000 });
 }
 
 try {
   const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 }); assert(response?.ok());
   await page.getByRole("button", { name: "Menu", exact: true }).waitFor({ state: "visible", timeout: 120000 });
   await noHorizontalOverflow(page);
-  await openView(page, "Icon");
+  await openView(page, "shooting-icon");
   const preview = page.locator(previewSelector).first();
   await preview.waitFor({ state: "visible", timeout: 120000 });
   const initialPreview = await preview.evaluate(async element => { const image = element as HTMLImageElement; await image.decode(); if (!image.naturalWidth || !image.naturalHeight) throw new Error("Empty initial preview"); return image.src; });
-  await openView(page, "Model");
+  await openView(page, "shooting-scene");
   const world = page.locator(worldSelector).first(), canvas = world.locator("canvas").first();
   await canvas.waitFor({ state: "visible", timeout: 120000 });
   const before = await world.getAttribute("data-viewport-camera-json"); assert(before);
@@ -64,7 +66,7 @@ try {
   await page.getByRole("menuitem", { name: "Import 3D model…", exact: true }).tap();
   await (await chooser).setFiles(model);
   await page.waitForFunction(({ selector, name }) => (JSON.parse(document.querySelector(selector)?.getAttribute("data-instances-json") ?? "[]") as { label?: string }[]).some(row => row.label === name), { selector: worldSelector, name }, { timeout: 30000 });
-  await openView(page, "Icon");
+  await openView(page, "shooting-icon");
   await page.waitForFunction(({ selector, before }) => { const image = document.querySelector<HTMLImageElement>(selector); return !!image && image.src !== before && image.complete && image.naturalWidth > 0; }, { selector: previewSelector, before: initialPreview }, { timeout: 30000 });
   await noHorizontalOverflow(page);
   await fileMenu(page);

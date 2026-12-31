@@ -58,13 +58,40 @@ fn the_agent_tool_follows_app_focus_without_touching_the_primary_register() {
     let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
     let mut guest = shell.docs.session.as_ref().unwrap().clone();
     guest.instance_id += 1;
+    guest.view_state.window_id = Some("pane-detached".into());
+    guest.view_state.focused_window_id = Some("pane-detached".into());
+    guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "pane-detached".into(), window_kind_id: "main".into() }];
     shell.plugins.space_mode = true;
     shell.docs.spawned_session = Some(guest);
-    shell.windows.active_window_id = Some("spawned".into());
+    shell.windows.active_window_id = Some("pane-detached".into());
     let mut ctx = PointerCtx::of(&mut shell);
     let mut host = ctx.as_frame_pumps();
     semio_framework_async::block_on(host.execute_agent_shell_command(ShellCommand::SetActiveTool { tool_id: Some("paintBrush".into()) })).unwrap();
     assert_eq!(host.observed_shell_state().active_tool_id.as_deref(), Some("paintBrush"));
     assert_eq!(host.docs.session.as_ref().unwrap().view_state.active_tool_id, None);
     assert_eq!(host.docs.spawned_session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some("paintBrush"));
+}
+
+/// 🪟️ Focused input addresses follow the committed dock from initial mount to hosted retirement.
+#[test]
+fn mounted_input_owner_uses_concrete_dock_windows() {
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    let primary_id = shell.docs.session.as_ref().unwrap().instance_id;
+    assert_eq!(shell.dock.mounted_window(&shell.docs, &shell.plugins, "pane-top").map(|(owner, _)| owner.instance_id), Some(primary_id));
+    assert_eq!(shell.dock.input_session(&shell.docs, None, &shell.plugins).map(|owner| owner.instance_id), Some(primary_id));
+    assert_eq!(shell.dock.input_session(&shell.docs, Some("pane-top"), &shell.plugins).map(|owner| owner.instance_id), Some(primary_id));
+    let mut guest = shell.docs.session.as_ref().unwrap().clone();
+    guest.instance_id += 1;
+    guest.view_state.window_id = Some("pane-detached".into());
+    guest.view_state.focused_window_id = Some("pane-detached".into());
+    guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "pane-detached".into(), window_kind_id: "main".into() }];
+    let guest_id = guest.instance_id;
+    shell.plugins.space_mode = true;
+    shell.docs.replace_spawned_session(Some(guest));
+    assert_eq!(shell.dock.mounted_window(&shell.docs, &shell.plugins, "pane-detached").map(|(owner, _)| owner.instance_id), Some(guest_id));
+    assert!(shell.dock.mounted_window(&shell.docs, &shell.plugins, "spawned").is_none());
+    shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances.clear();
+    assert!(shell.dock.mounted_window(&shell.docs, &shell.plugins, "pane-detached").is_none());
+    assert!(shell.dock.input_session(&shell.docs, Some("pane-detached"), &shell.plugins).is_none());
+    assert_eq!(shell.dock.mounted_window(&shell.docs, &shell.plugins, "pane-top").map(|(owner, _)| owner.instance_id), Some(primary_id));
 }

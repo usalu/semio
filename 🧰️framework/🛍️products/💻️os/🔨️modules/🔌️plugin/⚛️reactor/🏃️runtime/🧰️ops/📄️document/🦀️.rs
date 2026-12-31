@@ -311,8 +311,13 @@ pub struct DocumentBackboneTurnOutputV1 {
 pub fn document_backbone_effects(owner: &store::os_store::backbone::ActorBackboneChannelOwner, uri: &str) -> Result<Vec<Effect>, Fault> {
     let mut effects = Vec::new();
     for _ in 0..store::os_store::backbone::BACKBONE_CHANNEL_MAXIMUM_MESSAGES {
-        let Some(payload) = owner.take_outbound().map_err(|error| plugin_internal_fault(error.to_string()))? else { break };
-        effects.push(Effect::SendMessage { target: MessageEndpoint::Backbone { uri: uri.into() }, payload });
+        let Some(wire) = owner.take_outbound().map_err(|error| plugin_internal_fault(error.to_string()))? else { break };
+        let origin = match wire.origin {
+            store::os_store::backbone::original_outbox::OriginalBackboneOrigin::Unscoped => None,
+            store::os_store::backbone::original_outbox::OriginalBackboneOrigin::Operation { operation, admission_generation, .. } => Some(semio_framework::kernel::BackboneEffectOrigin { operation, admission_generation, disposition: semio_framework::kernel::BackboneEffectDisposition::Message }),
+            store::os_store::backbone::original_outbox::OriginalBackboneOrigin::Drained { operation, admission_generation, .. } => Some(semio_framework::kernel::BackboneEffectOrigin { operation, admission_generation, disposition: semio_framework::kernel::BackboneEffectDisposition::Drained }),
+        };
+        effects.push(Effect::SendMessage { target: MessageEndpoint::Backbone { uri: uri.into() }, payload: wire.bytes, origin });
     }
     Ok(effects)
 }
@@ -328,7 +333,7 @@ fn live_document_backbone_for_uri<PA: PluginApp>(runtime: &PluginRuntime<PA>, ur
     Ok(None)
 }
 fn document_backbone_receipt_effect(receipt: &semio_plugin_actor_host::document_backbone_binding::DocumentBackboneBindingReceiptV1) -> Effect {
-    Effect::SendMessage { target: MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(receipt.instance_id.to_string()) }, payload: receipt.encode() }
+    Effect::SendMessage { target: MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(receipt.instance_id.to_string()) }, payload: receipt.encode(), origin: None }
 }
 /// 🔓️ Settles a matching retire command's paid ingress custody before the exact existing binding closes.
 pub fn prepare_atomic_document_detach<PA: PluginApp>(runtime: &PluginRuntime<PA>, source_instance: &str, payload: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
@@ -343,6 +348,25 @@ pub fn prepare_atomic_document_detach<PA: PluginApp>(runtime: &PluginRuntime<PA>
         matches!(decide_document_backbone_binding_v1(&state, &command), DocumentBackboneBindingDecisionV1::Retire(_))
     };
     if !valid { return Ok(true); }
+    let cell = runtime_instance_cell(runtime, command.instance_id)?;
+    let mut instance = match cell.instance.try_lock() {
+        Ok(instance) => instance,
+        Err(std::sync::TryLockError::WouldBlock) => return Ok(false),
+        Err(std::sync::TryLockError::Poisoned(_)) => return Err(plugin_internal_fault("document Port owner is poisoned").into()),
+    };
+    let owner = {
+        let mut bindings = runtime.document_backbones.try_borrow_mut().map_err(|_| plugin_internal_fault("document backbone binding authority is busy"))?;
+        let binding = bindings.get_mut(command.instance_id).ok_or_else(|| plugin_internal_fault("document backbone binding disappeared"))?;
+        let owner = binding.channel.clone().ok_or_else(|| plugin_internal_fault("document backbone channel disappeared"))?;
+        if binding.atomic.outbound.is_some() || instance.app.original_atomic_outbound_pending() {
+            let witness = store::os_store::backbone::atomic_transport::document_binding(binding.generation, command.instance_id);
+            instance.app.advance_original_atomic_outbound(&mut binding.atomic.outbound, witness, cx)?;
+            return Ok(false);
+        }
+        owner
+    };
+    drop(instance);
+    if !owner.queues_empty().map_err(|error| plugin_internal_fault(error.to_string()))? { return Ok(false); }
     retire_atomic_document_backbone(runtime, command.instance_id, cx)
 }
 pub async fn plugin_handle_document_backbone_binding<PA: PluginApp>(runtime: &PluginRuntime<PA>, source_instance: &str, payload: &[u8]) -> Result<Option<Vec<Effect>>, Fault> {
@@ -360,7 +384,7 @@ pub async fn plugin_handle_document_backbone_binding<PA: PluginApp>(runtime: &Pl
             if live_document_backbone_for_uri(runtime, &command.uri)?.is_some() {
                 return Ok(Some(vec![document_backbone_receipt_effect(&semio_plugin_actor_host::document_backbone_binding::DocumentBackboneBindingReceiptV1::refused(&command, "plugin.document-backbone.binding-collision"))]));
             }
-            let (channel, owner) = store::os_store::backbone::ActorBackboneChannelOwner::pair(&command.uri);
+            let (channel, owner) = store::os_store::backbone::ActorBackboneChannelOwner::pair_bound(&command.uri, store::os_store::backbone::atomic_transport::document_binding(command.binding_generation, command.instance_id));
             let backbone = store::os_store::backbone::Backbones::Port(store::os_store::backbone::PortBackbone::with_channel(&command.uri, channel).await);
             let attached = with_instances_mut(runtime, |list| {
                 let mut instance = find_instance(list, command.instance_id)?;
@@ -404,6 +428,13 @@ pub async fn plugin_handle_document_backbone_binding<PA: PluginApp>(runtime: &Pl
                 .get(command.instance_id)
                 .and_then(|binding| binding.channel.clone())
                 .ok_or_else(|| plugin_internal_fault("live document backbone channel is missing"))?;
+            let pending = with_instances_mut(runtime, |list| {
+                let instance = find_instance(list, command.instance_id)?;
+                Ok(instance.app.original_atomic_outbound_pending())
+            }).await?;
+            if pending || !owner.queues_empty().map_err(|error| plugin_internal_fault(error.to_string()))? {
+                return Ok(Some(vec![document_backbone_receipt_effect(&semio_plugin_actor_host::document_backbone_binding::DocumentBackboneBindingReceiptV1::refused(&command, "plugin.document-backbone.retirement-pending"))]));
+            }
             owner.begin_retire().map_err(|error| plugin_internal_fault(error.to_string()))?;
             plugin_detach_backbone(runtime, command.instance_id).await?;
             if !owner.terminal_is_empty().map_err(|error| plugin_internal_fault(error.to_string()))? {

@@ -47,12 +47,12 @@ try {
   const reject = (reason: string) => {const result = run(); assert.notEqual(result.status, 0, reason); assert.match(result.stderr, new RegExp(reason)); assert.deepEqual(snapshot(site), old);};
   reject("Missing Energy browser acceptance receipt");
   const receiptFiles = (hashes: Record<string, string>) => Object.fromEntries(stable.filter(name => name !== "CNAME").map(name => [name, hashes[name]]));
-  const gateReceipt = {version: 17, passed: ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "fileDrop", "offline", "resume"], files: receiptFiles(candidateHashes)};
-  writeFileSync(acceptance, JSON.stringify({...gateReceipt, version: 16}));
+  const gateReceipt = {version: 29, passed: ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "windowShade", "fileDrop", "offline", "resume"], files: receiptFiles(candidateHashes)};
+  writeFileSync(acceptance, JSON.stringify({...gateReceipt, version: 20}));
   reject("Energy browser acceptance does not match the candidate");
   writeFileSync(acceptance, JSON.stringify({...gateReceipt, passed: ["suite"]}));
   reject("Energy browser acceptance does not match the candidate");
-  for (const required of ["deferredWeather", "portableWeather", "centralAir", "timings", "mobileCamera"]) {
+  for (const required of ["deferredWeather", "portableWeather", "centralAir", "timings", "mobileCamera", "windowShade"]) {
     writeFileSync(acceptance, JSON.stringify({...gateReceipt, passed: gateReceipt.passed.filter(gate => gate !== required)}));
     reject("Energy browser acceptance does not match the candidate");
   }

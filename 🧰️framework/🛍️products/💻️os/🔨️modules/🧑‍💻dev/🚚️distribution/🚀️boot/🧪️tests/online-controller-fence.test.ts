@@ -30,7 +30,7 @@ for (const row of fixture) test(`an online startup after leaving ${row.exit} sti
     setInterval: (update: () => void) => { frame = update; return 1; }, clearInterval() {},
     programStartedV1: () => imports > 0, importEntry: async () => { imports++; },
     location: { reload() { reloads++; } },
-    show() {}, view: null, describe() {}, remember() {}, announce() {}, browserSupportV1: () => "full",
+    show() {}, view: null, describe() {}, remember() {}, announce() {}, offlineUnavailable() {}, browserSupportV1: () => "full",
     release: async () => ({
       entry: "draw.js", files: [], version: ++manifests > 1 && row.first === "different" ? "b" : "a",
     }),

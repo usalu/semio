@@ -197,7 +197,7 @@ pub const GEOMETRY_BUNDLE_FILE_LIMIT: usize = bundle::MAX_BYTES;
 
 /// 🧊️ Resolves archive members into the normal local representation carrier before editing.
 pub fn prepare_block5d_geometry_bundle(bytes: &[u8]) -> Result<Puzzle5dKindCatalogs, &'static str> {
-    let bundle = bundle::CatalogBundle::decode(bytes, codec::MAX_BYTES)?;
+    let bundle = bundle::CatalogBundle::decode_inline(bytes, codec::MAX_BYTES)?;
     prepare_geometry_catalog(bundle.catalog, bundle.meshes, BTreeMap::new())
 }
 

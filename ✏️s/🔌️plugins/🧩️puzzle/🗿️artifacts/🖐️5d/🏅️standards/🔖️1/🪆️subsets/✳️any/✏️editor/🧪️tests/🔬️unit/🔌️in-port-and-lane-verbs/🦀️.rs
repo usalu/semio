@@ -172,6 +172,31 @@ async fn block_catalog_geometry_file_merges_through_the_mounted_import_action() 
 }
 
 #[semio_framework_async_macros::async_test]
+async fn staged_large_geometry_catalog_retains_exact_root_and_undoes_atomically() {
+    use crate::editor::puzzle5d::session::geometry::geometry_bundle_fixture;
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    let (manifest, _, _) = geometry_bundle_fixture(1);
+    let url = format!("semio-blob:{}:1440388b", "a".repeat(64));
+    let assets = format!(r#"{{"1":"{url}"}}"#);
+    let args = semio_framework_pack_json::json!({"name": "bracket.puzzle-catalog.zip", "payload": manifest, "fileCatalog": "block5d.catalog.geometry.v2", "fileCatalogAssets": assets});
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let imported = dispatch_through_action(&mut app, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args)).expect("staged catalog import");
+    assert!(!imported.requested_effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. })));
+    let committed = projection_of(&app);
+    let snapshot = app.snapshot().expect("imported catalog");
+    let state = snapshot.typed();
+    let catalog = kind_catalogs_of(&state.kind_catalogs, &state.kind_catalogs_extra).expect("catalog");
+    let part = catalog.parts.iter().find(|row| row.id == "part-a").expect("imported part");
+    assert_eq!(part.representations[1].url, url);
+    drop(snapshot);
+    dispatch_through_action(&mut app, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args)).expect("idempotent staged import");
+    assert_eq!(projection_of(&app), committed);
+    dispatch(&mut app, "undo", None, None).expect("undo staged catalog");
+    assert_eq!(projection_of(&app), before);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn block_catalog_geometry_bundle_mounts_binary_mesh_into_the_catalog() {
     use crate::editor::puzzle5d::session::geometry::geometry_bundle_fixture;
     use crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;

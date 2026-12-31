@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withCheckoutSnapshotV1, withExistingCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
@@ -8,6 +8,8 @@ import { landLiveBytesV1 } from "../../../../../../../🧰️framework/🛍️pr
 import { landReplaceOverlayFileV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🪟️overlay/🟦️.ts";
 import { stageCargoIngressV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🦀️cargo/🟦️.ts";
 import { stageLockBatchV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/🟦️.ts";
+
+import { readLockCheckpoint } from "./bim-lock-resume";
 
 const generated = fileURLToPath(new URL("./🗑️generated/",import.meta.url));
 const sha = (bytes: Uint8Array) => Bun.SHA256.hash(bytes,"hex");
@@ -100,7 +102,14 @@ async function main() {
       if(resume)assert.equal(snapshot.digest,resume.sourceCut,"Frozen source generation changed");
       assert.equal(verifyFrozenLockInputsV1(snapshot.root,inputs,loadPlan(planPin!)),closure);
       const frozen = {schema:"semio.bim.frozen-lock-input/v1", snapshot:snapshot.root, sourceCut:snapshot.digest, planPin, closure, stage, output };
-      writeFileSync(join(generated,output+"-source.json"),JSON.stringify(frozen,null,2)+"\n",{flag:"wx"});
+      const receiptPath = join(generated, output + "-source.json");
+      const receipt = JSON.stringify(frozen, null, 2) + "\n";
+      if (resume && existsSync(receiptPath)) assert.equal(readFileSync(receiptPath, "utf8"), receipt, "Existing frozen receipt differs");
+      else writeFileSync(receiptPath, receipt, { flag: "wx" });
+      const checkpoint = environment.BIM_FROZEN_LOCK_CHECKPOINT;
+      const selection = checkpoint?.match(/^([a-z0-9-]{1,14}):([a-f0-9]{64})$/u);
+      assert.ok(!checkpoint || selection && resume && anchorPin, "Checkpoint requires a pinned frozen receipt and lock selection");
+      const retained = selection && anchorPin ? readLockCheckpoint(join(generated, selection[1]!), selection[2]!, anchorPin, snapshot.digest) : undefined;
       console.log(JSON.stringify({status:"frozen",...frozen}));
       const result = await stageLockBatchV1({
         root:snapshot.root, directory:join(generated,output!), inputs, files:[], language:"en", environment,
@@ -109,6 +118,16 @@ async function main() {
         journal:null,
         cargo:request=>{
           request.signal?.throwIfAborted();
+          const manifestAt = request.arguments.indexOf("--manifest-path");
+          const manifest = request.arguments[manifestAt + 1];
+          assert.ok(manifestAt >= 0 && manifest, "Governed Workspace lock manifest unavailable");
+          const previous = retained?.(manifest);
+          if (previous) {
+            const lockFile = join(request.overlay, dirname(manifest), "Cargo.lock");
+            if (!existsSync(lockFile) || !previous.equals(landLiveBytesV1(lockFile))) landReplaceOverlayFileV1(lockFile, previous);
+            notice("[stage] retained governed lock " + dirname(manifest));
+            return Promise.resolve({ status: 0, output: "Retained governed result from the frozen checkpoint" });
+          }
           prepareFrozenWorkspaceLockV1(request.overlay,request.arguments);
           return stageCargoIngressV1({...request,root:original});
         },

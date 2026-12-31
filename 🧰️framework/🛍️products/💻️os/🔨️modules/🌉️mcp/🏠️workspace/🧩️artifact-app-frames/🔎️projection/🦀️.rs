@@ -187,7 +187,7 @@ pub fn ingress_fault_text(status: &semio_framework::kernel::CommandIngressStatus
 /// apart by their own magic prefix rather than by a failed decode.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn shell_app_frame_payload(instance: u32, effect: &semio_framework::kernel::Effect) -> Option<&[u8]> {
-    let semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: addressed }, payload } = effect else {
+    let semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: addressed }, payload , .. } = effect else {
         return None;
     };
     if addressed.0 != instance.to_string() || payload.starts_with(TYPED_OPERATION_PAGE_MAGIC) || payload.starts_with(TYPED_OPERATION_ACK_MAGIC) {
@@ -203,7 +203,7 @@ pub fn shell_app_frame_payload(instance: u32, effect: &semio_framework::kernel::
 /// its bytes must not be relayed as if it did.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn document_backbone_payload<'a>(actor_label: &str, effect: &'a semio_framework::kernel::Effect) -> Option<&'a [u8]> {
-    let semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload } = effect else {
+    let semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload , .. } = effect else {
         return None;
     };
     (uri == actor_label).then(|| payload.as_slice())
@@ -213,7 +213,7 @@ pub fn document_backbone_payload<'a>(actor_label: &str, effect: &'a semio_framew
 /// that is neither a typed-operation page nor an acknowledgement.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn shell_lane_fault(instance: u32, effect: &semio_framework::kernel::Effect) -> Option<Fault> {
-    let semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: addressed }, payload } = effect else {
+    let semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: addressed }, payload , .. } = effect else {
         return None;
     };
     if addressed.0 != instance.to_string() || payload.starts_with(TYPED_OPERATION_PAGE_MAGIC) || payload.starts_with(TYPED_OPERATION_ACK_MAGIC) {
@@ -232,7 +232,7 @@ pub fn shell_lane_fault(instance: u32, effect: &semio_framework::kernel::Effect)
 #[cfg(not(target_arch = "wasm32"))]
 pub fn effect_shape(instance: u32, effect: &semio_framework::kernel::Effect) -> String {
     match effect {
-        semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: addressed }, payload } => {
+        semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Shell { instance: addressed }, payload , .. } => {
             let lane = if payload.starts_with(TYPED_OPERATION_PAGE_MAGIC) {
                 "typed-operation-page".to_string()
             } else if payload.starts_with(TYPED_OPERATION_ACK_MAGIC) {
@@ -309,3 +309,9 @@ pub fn decode_guest_fault(bytes: &[u8]) -> Fault {
     Fault { code: "app.command.rejected".to_string(), message: format!("guest rejected the command with {} bytes of fault detail that are neither a canonical fault nor a pack value (head hex {hex}; text {text})", bytes.len()) }
 }
 
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📨️capture/🦀️.rs"]
+mod backbone_capture;
+#[cfg(not(target_arch = "wasm32"))]
+pub use backbone_capture::*;

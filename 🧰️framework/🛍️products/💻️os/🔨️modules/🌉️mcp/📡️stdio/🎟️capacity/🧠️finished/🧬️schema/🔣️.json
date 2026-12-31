@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Protocol": {
+      "const": {
+        "directory": ".cache/f/mcp-finished"
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "key",
+        "program"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "key": {
+          "$ref": "#/definitions/Digest"
+        },
+        "program": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    },
+    "Starts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "starts",
+        "builds"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "starts": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "inputs"
+            ],
+            "properties": {
+              "inputs": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "during": {
+                "type": "string"
+              },
+              "before": {
+                "enum": [
+                  "foreign-program",
+                  "program-gone",
+                  "record-damaged"
+                ]
+              }
+            }
+          }
+        },
+        "builds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

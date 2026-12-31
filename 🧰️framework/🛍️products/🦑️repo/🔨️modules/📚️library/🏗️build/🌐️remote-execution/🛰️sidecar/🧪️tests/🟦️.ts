@@ -15,7 +15,8 @@ import {createSealedFetchV1} from "../../../🌐️remote-cache/🔐️sealed/�
 import {refreshFleetCacheFactsV1,remoteCacheFetchV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
 import {readRemoteExecutionFleetFactsV1} from "../../🚢️status/🟦️.ts";
 import {connectGrpcV1,GRPC_CODES_V1} from "../../📡️wire/🚪️grpc/🟦️.ts";
-import {eventuallyV1,NAMESPACE_V1,writeHostViewV1} from "../../🧪️tests/🧰️cluster/🟦️.ts";
+import {CLUSTER_SANDBOX_V1,eventuallyV1,NAMESPACE_V1,writeHostViewV1} from "../../🧪️tests/🧰️cluster/🟦️.ts";
+import {remoteExecutionOwnSandboxV1} from "../../🔒️sandbox/🟦️.ts";
 import {nativeDirectoryProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🟦️.ts";
@@ -45,6 +46,10 @@ const freePort=async():Promise<number>=>{
  }
 };
 
+/** 🔒️ Whether this host has a sandbox of its own that does not answer here, as inside another sandbox: the agent role then reports that it takes no work, and why. */
+const SANDBOX_SILENT=remoteExecutionOwnSandboxV1()!==undefined&&CLUSTER_SANDBOX_V1==="isolated-root";
+const settled=(worker:{state:string;why?:{code:string}}):boolean=>SANDBOX_SILENT?worker.state==="absent"&&worker.why?.code==="sandbox-unavailable":worker.state==="idle";
+
 test("the scheduler role publishes its endpoint, serves only signed requests on the fleet interface; the agent role finds it through the facts, joins with its own signature, reports its load, and a forged or unsigned caller is refused; both leave in order",async()=>{
  const directory=mkdtempSync(join(testScratchRootV1("rexec-sidecar"),"s-"));scratch.push(directory);
  const worktree=join(directory,"worktree"),member=join(directory,"member"),store=join(directory,"store");
@@ -71,9 +76,9 @@ test("the scheduler role publishes its endpoint, serves only signed requests on 
  const agent=Bun.spawn([bun,sidecar,"agent"],{stdout:"ignore",stderr:"ignore",cwd:directory,env:agentEnvironment});children.push(agent);
  const signed=remoteCacheFetchV1({SEMIO_WORKSPACE_ROOT:member},{root:member,audience:"execution",roleOf:()=>"submit"});
  const load=async():Promise<any>=>(await signed(`${api}/v1/fleet/load`)).json();
- await eventuallyV1(async()=>(await load()).machines.some((row:any)=>row.origin==="g1-m09"&&row.worker.state==="idle"),stretchedBudgetMillisecondsV1(40000),"the agent must join and report");
+ await eventuallyV1(async()=>(await load()).machines.some((row:any)=>row.origin==="g1-m09"&&settled(row.worker)),stretchedBudgetMillisecondsV1(40000),"the agent must join and report");
  const machine=(await load()).machines.find((row:any)=>row.origin==="g1-m09");
- expect(machine).toMatchObject({platform:{os:expect.any(String)},worker:{confinement:expect.stringMatching(/full|none/u),network:expect.stringMatching(/denied|unenforced/u)}});
+ expect(machine).toMatchObject({platform:{os:expect.any(String)},worker:SANDBOX_SILENT?{state:"absent",confinement:null,network:null,why:{code:"sandbox-unavailable"}}:{confinement:expect.stringMatching(/full|none/u),network:expect.stringMatching(/denied|unenforced/u)}});
  const closure=join(member,".cache","f","fleet-sidecar-closure.json");
  writeFileSync(closure,"{}");
  const facts=await readRemoteExecutionFleetFactsV1({root:member,environment:{SEMIO_REMOTE_EXECUTION_PORTS:ports.join(",")}});
@@ -114,7 +119,7 @@ test("the scheduler role publishes its endpoint, serves only signed requests on 
  const swapped=rpc("a".repeat(64));try{await swapped.unary(`${NAMESPACE_V1}.Capabilities/GetCapabilities`,{});throw Error("messages differing from the signed hash must be refused");}catch(error){expect((error as {code:number}).code,"signed hash of other messages").toBe(GRPC_CODES_V1.UNAUTHENTICATED);}finally{swapped.close();}
  scheduler.kill("SIGKILL");await scheduler.exited;await Bun.sleep(3000);
  const restarted=Bun.spawn([bun,sidecar,"scheduler"],{stdout:"ignore",stderr:"ignore",cwd:directory,env:environment});children.push(restarted);
- await eventuallyV1(async()=>{try{return (await load()).machines.some((row:any)=>row.origin==="g1-m09"&&row.worker.state==="idle");}catch{return false;}},stretchedBudgetMillisecondsV1(60000),"after a scheduler restart the agent's worker registers again by itself (no 403 loop on its old id)");
+ await eventuallyV1(async()=>{try{return (await load()).machines.some((row:any)=>row.origin==="g1-m09"&&settled(row.worker));}catch{return false;}},stretchedBudgetMillisecondsV1(60000),"after a scheduler restart the agent's worker registers again by itself (no 403 loop on its old id)");
  expect(agent.exitCode,"the agent did not restart").toBeNull();
  agent.kill("SIGTERM");expect(await agent.exited).toBe(0);
  await eventuallyV1(async()=>!(await load()).machines.some((row:any)=>row.origin==="g1-m09"&&row.worker.state!=="absent"),stretchedBudgetMillisecondsV1(20000),"the agent must leave the scheduler");

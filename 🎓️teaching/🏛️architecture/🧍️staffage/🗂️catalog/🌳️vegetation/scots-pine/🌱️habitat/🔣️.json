@@ -40,7 +40,7 @@
         0,
         2400
       ],
-      "spacingM": 6,
+      "spacingM": 9,
       "notes": {
         "en": "A light-demanding pioneer for dry, poor and frosty sites.",
         "de": "Lichtbedürftiger Pionier für trockene, arme und frostige Standorte."
@@ -739,23 +739,23 @@
         "reference": "dwd-calendar"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.hardinessC",
       "climate.chillDays",
       "climate.warmthK",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.spacingM",
       "site.notes",
       "regions.europe-planted",
       "regions.north-america",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC",
+      "climate.precipitationMm"
     ],
     "references": [
       {
@@ -795,7 +795,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Pinus sylvestris.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Pinus sylvestris. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/pinus-sylvestris/"
       },
       {

@@ -87,3 +87,20 @@ Feature: Rewriting static release
     When I open the site in English or German
     Then an alert in that language lists supported browsers including Firefox and Safari
     And the editor does not start
+
+  Scenario: Edit a cyclic graph on the Puzzle board surfaces
+    Given the rewriting editor is open with all four graph panes
+    Then the find, replace, before and after panes use the Puzzle 2D board renderer
+    When I create a cycle in the editable working graph
+    Then every edge of the cycle is visible in the working graph
+    And the cycle remains editable and survives reload
+    And the exported graph contains exactly the three directed port-to-port edges of the cycle
+
+  Scenario: Drop a catalogue kind onto an editable board
+    Given the working graph and rule boards are open
+    When I drag a node kind to the working graph
+    Then a node appears at the drop point only on the working graph
+    And undo and redo remove and restore that node
+    When I drag the kind to the rule board
+    Then a rule node appears at the drop point without changing the working graph
+    And undo removes the rule node while the working node survives reload

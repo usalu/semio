@@ -7,7 +7,7 @@ import test from "node:test";
 
 const app = resolve("✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic");
 const simulation = resolve("✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust");
-const facets = resolve("🌎️hub/🧩️compositions/🔊️acoustic/🧩️component", "🧬️schema");
+const facets = resolve("✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🚪️room", "🧬️schema");
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
@@ -40,15 +40,23 @@ test("the native codec schemas admit the shared room replay fixture", () => {
 });
 
 
-test("validates the artifact's named schema documents against real scene, journal and analysis values", async () => {
+test("validates the named scene, journal, analysis and analysis-report schema documents", async () => {
   const declaration = readFileSync(resolve(facets, "..", "🗿️room-artifact.rs"), "utf8");
   const descriptors = new Map(
     Array.from(declaration.matchAll(/SchemaExport \{ id: "([^"]+)", leaves: facet\("", "", ([A-Z_]+)\) \}/g),
       ([, id, constant]) => [id, constant])
   );
-  assert.deepEqual([...descriptors.keys()], ["scene", "journal", "analysis"]);
+  assert.deepEqual([...descriptors.keys()], ["scene", "journal", "analysis", "analysis-report"]);
   const { simulate } = await import(pathToFileURL(resolve(app, "engine.mjs")).href);
-  const values = { scene: fixture.initialScene, journal: fixture.steps[0].command, analysis: simulate(fixture.initialScene) };
+  const analysis = simulate(fixture.initialScene);
+  const { csvParse } = await import("d3-dsv");
+  const csv = readFileSync(resolve(app, "analysis-report.fixture.csv"), "utf8");
+  const rows = csvParse(csv, (row, _, columns) => Object.fromEntries(columns.map((name, index) => {
+    const value = row[name];
+    return [name, index < 2 || value === "broadband" ? value : value === "" ? null : Number(value)];
+  })));
+  assert.equal(rows.length, 28);
+  const values = { scene: fixture.initialScene, journal: fixture.steps[0].command, analysis, "analysis-report": rows };
   for (const [id, constant] of descriptors) {
     const include = declaration.split("\n").find(line => line.startsWith("const " + constant + ":"));
     const [, relative] = include.match(/include_str!\("([^"]+)"\)/);

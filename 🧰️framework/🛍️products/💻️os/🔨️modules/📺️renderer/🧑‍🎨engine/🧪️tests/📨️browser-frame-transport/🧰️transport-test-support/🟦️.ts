@@ -18,6 +18,8 @@ export const TEST_HOST_PLATFORM = "MacIntel";
 /** 🗄️ The storage snapshot a realm that persisted nothing publishes. */
 export const TEST_HOST_STORAGE: WgpuHostStorageSnapshot = {};
 
+type WorkerFrame = Extract<BrowserFrameWorkerMessage, { kind: "frame" }>;
+
 export class FakeWorker implements BrowserFrameWorkerPort {
   onmessage: ((event: MessageEvent<BrowserFrameWorkerMessage>) => void) | null = null;
   onmessageerror: ((event: MessageEvent) => void) | null = null;
@@ -37,6 +39,14 @@ export class FakeWorker implements BrowserFrameWorkerPort {
 
   reply(message: BrowserFrameWorkerMessage): void {
     this.onmessage?.({ data: message } as MessageEvent<BrowserFrameWorkerMessage>);
+  }
+
+  replyFrame(frameSequence: number, generation: number, changes: Partial<Omit<WorkerFrame, "kind" | "frameSequence" | "generation">> = {}): void {
+    this.reply({
+      kind: "frame", lifecycle: 1, frameSequence, generation, mediaSlots: [], cursor: "default",
+      fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, unsaved: false,
+      workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted", ...changes,
+    });
   }
 }
 

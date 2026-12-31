@@ -44,14 +44,20 @@ fn an_empty_anchors_drop_zone_sits_inside_its_anchor_row() {
     }
 }
 
-/// ⚖️ LAW: the toast no longer caps at 520 px: it shrink-wraps to the half of the workbench `left-1/2` leaves it and wraps its copy past that.
+/// 📏️ Transient notices follow the shared narrow and wide workbench bounds.
 #[test]
-fn the_toast_is_as_wide_as_react_leaves_it_and_wraps_past_that() {
+fn the_toast_wraps_inside_the_shared_workbench_bounds() {
     let theme = Theme::dark();
     let notice = |message: String| semio_renderer_wgpu_shell_chrome_state::ShellTransientNotice { message, severity: semio_framework::Severity::Info, code: None, shown_at_ms: 0.0 };
-    let long = transient_notice_layout(&notice("word ".repeat(200)), "Close", 1600.0, &theme);
-    assert!((long.rect.w - 800.0).abs() < 0.01, "half of a 1600 px workbench, not 520 px: {}", long.rect.w);
-    assert!(long.lines.len() > 1 && long.rect.h > theme.font_size_small * 1.6 + theme.padding_standard * 2.0);
+    let widths: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🧫️toast-widths.json")).expect("toast widths");
+    for row in widths {
+        let width = row["workbench"].as_f64().unwrap() as f32;
+        let maximum = row["maximum"].as_f64().unwrap() as f32;
+        let long = transient_notice_layout(&notice("word ".repeat(200)), "Close", width, &theme);
+        assert!((long.rect.w - maximum).abs() < 0.01);
+        assert!(long.rect.x >= 0.0 && long.rect.x + long.rect.w <= width);
+        assert!(long.lines.len() > 1);
+    }
     let short = transient_notice_layout(&notice("saved".into()), "Close", 1600.0, &theme);
     assert!(short.rect.w < 200.0 && short.lines.len() == 1, "a short notice shrink-wraps");
     assert_eq!(wrap_status_text("a b\nc", 80), vec!["a b".to_string(), "c".to_string()]);

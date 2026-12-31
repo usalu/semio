@@ -1,11 +1,12 @@
-import "./🟦️.ts";
+import { sceneRuntimeV1 } from "./adapter.ts";
 import { createRef } from "react";
-import { jsx } from "react/jsx-runtime";
+import { jsx as reactJsx } from "react/jsx-runtime";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import Ajv from "ajv";
 import { BufferGeometry, Group, Mesh } from "three";
 import fixture from "./fixture.json";
+const { jsx } = sceneRuntimeV1({ jsx: reactJsx });
 afterEach(cleanup);
 test("DOM seam lends real scene refs with their actual geometry, transform and parent", () => {
  expect(new Ajv().validate({type:"object",required:["position","scale","name"],properties:{position:{type:"array",minItems:3,maxItems:3,items:{type:"number"}},scale:{type:"array",minItems:3,maxItems:3,items:{type:"number"}},name:{type:"string"}},additionalProperties:false},fixture)).toBe(true);

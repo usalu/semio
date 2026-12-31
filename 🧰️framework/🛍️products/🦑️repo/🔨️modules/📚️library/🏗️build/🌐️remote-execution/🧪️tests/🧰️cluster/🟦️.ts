@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {createTestSandboxV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {selectRemoteExecutionSandboxV1} from "../../🔒️sandbox/🟦️.ts";
 import {join} from "node:path";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
 import {connectGrpcV1,type GrpcClientV1} from "../../📡️wire/🚪️grpc/🟦️.ts";
@@ -89,6 +90,9 @@ export function attachClusterV1(urls:Readonly<{grpc:string;worker:string;cache:s
  return {client,content:httpRemoteExecutionContentV1({endpoint:urls.cache.replace("//0.0.0.0","//127.0.0.1"),token:urls.token}),worker:urls.worker,...clientHelpersV1(client,metadata),stop:()=>{client.close();}};
 }
 
+/** 🔒️ The sandbox the harness gives a worker it starts: what this host can run, the private root where its own sandbox does not answer (a test that itself runs confined), so no test waits for a probe. */
+export const CLUSTER_SANDBOX_V1=((()=>{try{return selectRemoteExecutionSandboxV1("auto").name;}catch{return "isolated-root" as const;}})());
+
 /** 🚀️ Starts the harness; `workers` in-process workers are started with the given options. */
 export async function startClusterV1(options:Readonly<{workers?:number;bind?:string;advertise?:string;worker?:Partial<RemoteExecutionWorkerOptionsV1>;tokens?:RemoteExecutionTokensV1;scheduler?:Partial<RemoteExecutionServerOptionsV1["scheduler"]>;server?:Partial<RemoteExecutionServerOptionsV1>;root?:string;store?:(content:RemoteExecutionContentV1)=>RemoteExecutionContentV1}>={}):Promise<ClusterV1>{
  const sandbox=options.root===undefined?createTestSandboxV1({route:"rexec-inhouse",disposeAtTestEnd:false}):undefined;
@@ -106,7 +110,7 @@ export async function startClusterV1(options:Readonly<{workers?:number;bind?:str
  const harness:ClusterV1={
   directory,cache,server,client,content,events,workerEvents,upload,action,execute,
   startWorker:(extra={})=>{
-   const abort=new AbortController(),name=extra.name??`worker-${stoppers.length+1}`,done=runRemoteExecutionWorkerV1({scheduler:server.workerUrl,token:options.tokens?.worker,cacheToken:token,concurrency:2,directory:join(directory,"worker-"+name),sandbox:"auto",actions:"any",unconfinedForTests:true,materialize:"clone",maximumBlobBytes:1<<30,inlineOutputBytes:4096,signal:abort.signal,name,onEvent:(event:RemoteExecutionWorkerEventV1)=>{workerEvents.push(`${name} ${event.stage} ${event.detail}`);},...options.worker,...extra});
+   const abort=new AbortController(),name=extra.name??`worker-${stoppers.length+1}`,done=runRemoteExecutionWorkerV1({scheduler:server.workerUrl,token:options.tokens?.worker,cacheToken:token,concurrency:2,directory:join(directory,"worker-"+name),sandbox:CLUSTER_SANDBOX_V1,actions:"any",unconfinedForTests:true,materialize:"clone",maximumBlobBytes:1<<30,inlineOutputBytes:4096,signal:abort.signal,name,onEvent:(event:RemoteExecutionWorkerEventV1)=>{workerEvents.push(`${name} ${event.stage} ${event.detail}`);},...options.worker,...extra});
    const stop=async()=>{abort.abort();await done;};stoppers.push(stop);return {stop,done};
   },
   stop:()=>closing??=(async()=>{

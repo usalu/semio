@@ -20,9 +20,59 @@ pub use vector_and_gif_bridge::*;
 mod losses;
 pub use losses::*;
 
-#[path = "🥞️psd/🦀️.rs"]
-mod psd_bridge;
-pub use psd_bridge::*;
+pub use semio_s_artifact_raster_raster_io_psd::{
+    PsdMergedFrame,
+    PsdRawPlaneTurn,
+    PsdRawPlaneWork,
+    RasterPsdRawStream,
+    RASTER_PSD_RECORD_BUFFER_BYTES,
+    RASTER_PSD_MAXIMUM_EDITABLE_RECORDS,
+    RasterPsdAsset,
+    RasterPsdAssetChildWork,
+    RasterPsdAssetIdentity,
+    RasterPsdAssetWork,
+    RasterPsdCollectedPlane,
+    RasterPsdEditableAdmission,
+    RasterPsdEditableDocument,
+    RasterPsdEditableError,
+    RasterPsdEditableLimits,
+    RasterPsdEditableProgress,
+    RasterPsdExport,
+    RasterPsdExportError,
+    RasterPsdExportLoss,
+    RasterPsdIdentityRequest,
+    RasterPsdImport,
+    RasterPsdImportError,
+    RasterPsdLayerBuildError,
+    RasterPsdLayerEvent,
+    RasterPsdLayerIdentity,
+    RasterPsdLayerInsertionRefusal,
+    RasterPsdLayerNames,
+    RasterPsdLayerPlacement,
+    RasterPsdLayerProjection,
+    RasterPsdLayerProjectionError,
+    RasterPsdLayerWork,
+    RasterPsdLoss,
+    RasterPsdMutationBatch,
+    RasterPsdMutationBatchError,
+    RasterPsdNameError,
+    RasterPsdNameWork,
+    RasterPsdPlaneCollector,
+    RasterPsdPlaneError,
+    RasterPsdPlaneKey,
+    RasterPsdPlaneKind,
+    RasterPsdRecordAssetError,
+    RasterPsdRecordAssets,
+    RasterPsdRecordAssetsResult,
+    RasterPsdSource,
+    RasterPsdSourceError,
+    RasterPsdSourceWork,
+    decoded_psd_from_raster_snapshot,
+    encode_raster_psd,
+    raster_psd_composite_preflight,
+    raster_psd_pixel_frame,
+    raster_snapshot_from_decoded_psd,
+};
 
 #[path = "🧩️append/🦀️.rs"]
 mod append;

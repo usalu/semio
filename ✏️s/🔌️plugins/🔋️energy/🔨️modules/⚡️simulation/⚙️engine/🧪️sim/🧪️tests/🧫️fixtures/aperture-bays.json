@@ -1,0 +1,31 @@
+{
+  "hostWidth": 12,
+  "apertureWidth": 2,
+  "windows": [
+    {
+      "host": 0,
+      "authoredCenter": null,
+      "center": 2
+    },
+    {
+      "host": 1,
+      "authoredCenter": null,
+      "center": 3
+    },
+    {
+      "host": 0,
+      "authoredCenter": 5,
+      "center": 5
+    },
+    {
+      "host": 1,
+      "authoredCenter": null,
+      "center": 9
+    },
+    {
+      "host": 0,
+      "authoredCenter": null,
+      "center": 10
+    }
+  ]
+}

@@ -37,6 +37,14 @@ impl NumberScan {
         else {if self.significant==0 {self.significant_start=self.position;}self.significant+=1;if self.significant<=1152 {self.significant_end=self.position+1;}else {self.sticky|=byte!=b'0';}}
         self.position+=1;
     }
+    pub(super) fn paid_history_for_next(&self, next: Option<u8>) -> (bool, Option<(usize, usize)>) {
+        let finishes = match self.state { 2 => !matches!(next, Some(b'0'..=b'9' | b'.' | b'e' | b'E')), 3 => !matches!(next, Some(b'.' | b'e' | b'E')), 5 => !matches!(next, Some(b'0'..=b'9' | b'e' | b'E')), 8 => !matches!(next, Some(b'0'..=b'9')), _ => false };
+        let invalid = match self.state { 0 => !matches!(next, Some(b'-' | b'0'..=b'9')), 1 | 4 | 7 => !matches!(next, Some(b'0'..=b'9')), 6 => !matches!(next, Some(b'+' | b'-' | b'0'..=b'9')), _ => false };
+        if !finishes || !self.floating && self.unsigned.is_some_and(|value| !self.negative || value <= i64::MAX as u64 + 1) { return (finishes || invalid, None); }
+        let length = self.position - self.start;
+        let history = if length <= 1200 { Some((self.start, length)) } else if self.significant == 0 { None } else { Some((self.significant_start, self.significant_end - self.significant_start)) };
+        (true, history)
+    }
     pub(super) fn finish<S:JsonReadSource+?Sized>(&self,input:&S)->Result<Number,JsonError> {
         if !self.floating {if let Some(value)=self.unsigned {if !self.negative {return Ok(Number::UInt(value));}if value<=i64::MAX as u64 {return Ok(Number::Int(-(value as i64)));}if value==i64::MAX as u64+1 {return Ok(Number::Int(i64::MIN));}}}
         let length=self.position-self.start;

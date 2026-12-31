@@ -1,5 +1,5 @@
 //! ➕️ Trinity Rewriting app command — `add-working-node`: the guest's own add-node verb on the working (before) graph (design §13.3
-//! of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING: adding a node is never a `nodeGraphEdit` row). It yields ONE `create-node`
+//! of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING: adding a node has its own command). It yields ONE `create-node`
 //! leaf of the composed `workingGraph` child (design §20.15) carrying the first free `n<k>` id, the kind (the given one, else the
 //! first node kind the graph's resolved manifest declares, else the kind of its first node), the name (the given one, else the id)
 //! and the position.

@@ -371,7 +371,7 @@
         "reference": "rhs-banana"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -385,8 +385,6 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.japan",
-      "regions.europe-exotic-gardens",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -411,6 +409,11 @@
         "id": "ncsu-toolbox-size",
         "citation": "North Carolina Extension Gardener Plant Toolbox: Musa basjoo (sizes and site).",
         "url": "https://plants.ces.ncsu.edu/plants/musa-basjoo/"
+      },
+      {
+        "id": "wp-musa-range",
+        "citation": "Wikipedia, Musa basjoo. Read: cultivated first in Japan, later elsewhere.",
+        "url": "https://en.wikipedia.org/wiki/Musa_basjoo"
       }
     ]
   }

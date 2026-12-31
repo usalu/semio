@@ -245,9 +245,20 @@ export function encodeWave(buffer) {
 /** 🎧️ Renders the unquantized room impulse used for playback analysis and WAV export. */
 export async function renderImpulseResponse(pair, bands, { heading = 0, mode = "room", sampleRate = 48000, signal } = {}) {
   signal?.throwIfAborted();
-  const response = await queueImpulse(pair, bands, { heading, mode, sampleRate, signal });
-  signal?.throwIfAborted();
-  return response;
+  const request = queueImpulse(pair, bands, { heading, mode, sampleRate, signal });
+  if (!signal) return request;
+  let abort;
+  const cancelled = new Promise((_, reject) => {
+    abort = () => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+  });
+  try {
+    const response = await Promise.race([request, cancelled]);
+    signal.throwIfAborted();
+    return response;
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
 }
 
 export async function exportImpulseResponse(pair, bands, options) {

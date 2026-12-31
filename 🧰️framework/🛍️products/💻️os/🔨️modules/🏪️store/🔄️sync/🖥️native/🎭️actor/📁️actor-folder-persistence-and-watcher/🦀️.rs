@@ -1,7 +1,6 @@
 //! 📁️ Actor folder persistence and watcher: the archive, genesis, operation, retraction and spr persistence, the external change handling and the folder endpoint and watcher builders. See [`super`].
 
 use super::*;
-use semio_framework_pixels_tiles::{blob_links, image_link, TileLink, TiledImageRef};
 
 /// 🔎️ What a re-read folder holds relative to the archive this actor last read or wrote.
 pub(super) enum FolderProbe {
@@ -101,14 +100,19 @@ impl ArtifactActor {
     }
 
     /// 💾️ Writes one archive and adopts it as the acknowledged state only when the folder took it; otherwise it is held as the unsaved newest archive for the retry and later edits build on it.
-    pub(super) async fn commit_archive(&mut self, bytes: Vec<u8>, pack: Vec<u8>, spr: Vec<u8>) {
+    pub(super) async fn commit_archive(&mut self, bytes: Vec<u8>, pack: Vec<u8>, spr: Vec<u8>) -> PersistenceAdmission {
+        let folder_present = self.folder.is_some();
         if self.persist_write_archive(&bytes).await {
+            let exact = self.folder_held_hash.as_deref() == Some(document_archive_hash(&bytes).as_str());
             self.unsaved = None;
             self.current_pack = Some(pack);
             self.current_spr = Some(spr);
             self.current_archive = Some(bytes);
+            self.release_catalog_persisted().await;
+            if !folder_present { PersistenceAdmission::NoFolder } else if exact { PersistenceAdmission::Persisted } else { PersistenceAdmission::Uncertain }
         } else {
             self.unsaved = Some(bytes);
+            PersistenceAdmission::Pending
         }
     }
 
@@ -201,11 +205,9 @@ impl ArtifactActor {
 
     /// ➕️ Appends locally-applied operations to the persisted spr log (append-only),
     /// keeping the on-disk copy coherent so self-writes are never mistaken for external edits.
-    pub(super) async fn persist_operations(&mut self, envelopes: &[MutationEnvelope]) {
-        if self.folder.is_none() {
-            return;
-        }
-        let Some((pack, spr)) = self.working_pack_spr().await else { return };
+    pub(super) async fn persist_operations(&mut self, envelopes: &[MutationEnvelope]) -> PersistenceAdmission {
+        if self.folder.is_none() { return PersistenceAdmission::NoFolder; }
+        let Some((pack, spr)) = self.working_pack_spr().await else { return PersistenceAdmission::MissingBaseline };
         let mut new_edits: Vec<semio_os_spr::HistoryEdit> = Vec::new();
         let mut new_transitions: Vec<semio_os_spr::HistoryTransitionRecord> = Vec::new();
         let mut admitted: Vec<String> = Vec::new();
@@ -217,16 +219,29 @@ impl ArtifactActor {
                 new_edits.push(history_edit_from_envelope(envelope).await);
             }
         }
-        if new_edits.is_empty() && new_transitions.is_empty() {
-            return;
-        }
-        let Ok(new_spr) = semio_os_store_text_io::text_format::append_history_events_to_spr(&spr, &new_edits, &new_transitions).await else {
-            for id in &admitted {
-                self.known_op_ids.remove(id);
+        if new_edits.is_empty() && new_transitions.is_empty() { return PersistenceAdmission::AlreadyPresent; }
+        let new_spr = match semio_os_store_text_io::text_format::append_history_events_to_spr(&spr, &new_edits, &new_transitions).await {
+            Ok(spr) => spr,
+            Err(error) => {
+                for id in &admitted { self.known_op_ids.remove(id); }
+                self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "folderHistoryRefused", error.to_string()));
+                return PersistenceAdmission::Refused;
             }
-            return;
         };
-        self.persist_spr(pack, new_spr).await;
+        let admission = self.persist_spr(pack, new_spr).await;
+        if admission == PersistenceAdmission::Refused { for id in &admitted { self.known_op_ids.remove(id); } }
+        admission
+    }
+
+    /// ⚛️ Admits a verified group only when every operation can enter the same archive.
+    pub(super) async fn persist_atomic_operations(&mut self, envelopes: &[MutationEnvelope]) -> PersistenceAdmission {
+        let mut ids = HashSet::new();
+        if envelopes.is_empty() || envelopes.iter().any(|envelope| envelope.document_id.0 != self.document_id || envelope.diff.schema.0 != self.schema || semio_os_spr::is_history_transition(envelope) || self.known_op_ids.contains(&envelope.mutation_id.0) || !ids.insert(&envelope.mutation_id.0)) { return PersistenceAdmission::Refused; }
+        let references = self.unsecured_references.len();
+        if !self.admit_authored_references(envelopes).await { return PersistenceAdmission::Refused; }
+        let admission = self.persist_operations(envelopes).await;
+        if matches!(admission, PersistenceAdmission::Refused | PersistenceAdmission::MissingBaseline | PersistenceAdmission::NoFolder) { self.unsecured_references.truncate(references); }
+        admission
     }
 
     /// 🎚️ Lowers how many causal identities a received batch may bring the folder file to.
@@ -266,10 +281,8 @@ impl ArtifactActor {
     }
 
     /// 💾️ Persists `spr` as the recursive archive's parent log beside `pack`.
-    async fn persist_spr(&mut self, pack: Vec<u8>, spr: Vec<u8>) {
-        if self.folder_overflow {
-            return;
-        }
+    async fn persist_spr(&mut self, pack: Vec<u8>, spr: Vec<u8>) -> PersistenceAdmission {
+        if self.folder_overflow { return PersistenceAdmission::Refused; }
         let base = self.unsaved.as_deref().or(self.current_archive.as_deref());
         let mut archive = match base {
             Some(bytes) => semio_os_spr::decode_document_archive_bytes(bytes).await.ok(),
@@ -279,7 +292,7 @@ impl ArtifactActor {
         archive.parent_spr = spr.clone();
         match semio_os_spr::encode_document_archive_bytes(&archive) {
             Ok(bytes) => self.commit_archive(bytes, pack, spr).await,
-            Err(error) => self.refuse_folder_archive(error.to_string()).await,
+            Err(error) => { self.refuse_folder_archive(error.to_string()).await; PersistenceAdmission::Refused },
         }
     }
 
@@ -377,16 +390,6 @@ pub(super) async fn build_folder_endpoint(path: &Path, document_id: &str, schema
     }
 }
 
-/// 📍️ The on-disk path a folder binding writes to: the `<document_id>.<extension>` text blob
-/// itself, or the folder's append-only event log, the single canonical `<folder>/.semio/events.semio`.
-pub(super) async fn folder_watch_path_for(path: &Path) -> PathBuf {
-    if path.extension().is_some() {
-        path.to_path_buf()
-    } else {
-        FolderEventLogStorage::new(path.to_path_buf()).event_path()
-    }
-}
-
 /// 👁️ Creates the owned non-recursive watcher; its first probe establishes a
 /// baseline and later snapshots feed the actor's existing 200 ms debounce.
 pub(super) fn install_watcher(watch_path: &Path, pool: Arc<semio_framework_async::WorkerPool>, readiness: Arc<dyn Fn() + Send + Sync>) -> semio_os_services::OwnedFileChangeWatcher {
@@ -427,11 +430,14 @@ impl ArtifactActor {
 
     /// 🔐️ Secures all named trees before the folder log or archive may name them.
     fn secure_references(&mut self) -> bool {
-        if self.unsecured_references.is_empty() { return true; }
+        let mut references = self.unsecured_references.clone();
+        if let Some(custody) = &self.catalog_sources { references.extend(custody.pending_references()); }
+        if references.is_empty() { return true; }
         let Some(blobs) = self.blobs.as_ref() else { return false; };
         let sources: Vec<_> = self.blob_staging.iter().collect();
-        match secure_folder_references(blobs, &sources, &self.unsecured_references, &mut self.secured_blobs, &mut self.secured_byte_blobs) {
-            Ok(()) => { self.unsecured_references.clear(); true }
+        let private = self.catalog_sources.as_ref().map(|custody| custody.sources()).unwrap_or_default();
+        match semio_os_store_sync_folder::secure_folder_references_with_sources(blobs, &private, &sources, &references, &mut self.secured_blobs, &mut self.secured_byte_blobs) {
+            Ok(()) => { self.unsecured_references.clear(); if let Some(custody) = &mut self.catalog_sources { custody.mark_secured(); } true }
             Err(error) => {
                 if self.folder_write_failures == 0 { self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "folderBlobRefused", error.to_string())); }
                 false
@@ -439,26 +445,5 @@ impl ArtifactActor {
         }
     }
 
-}
-
-pub fn secure_folder_references(
-    folder: &semio_framework_blob_folder::BlobFolder, sources: &[&semio_framework_blob_folder::BlobFolder],
-    references: &[semio_framework_replication_mutation::StoredReference],
-    images: &mut HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_pixels_tiles::TileBlobKind)>,
-    files: &mut HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_replication_mutation::ByteTreeKind)>,
-) -> Result<(), semio_framework_blob_folder::BlobError> {
-    use semio_framework_replication_mutation::{byte_link, byte_links, ByteTreeLink, StoredReference};
-    let mut image_roots = Vec::new();
-    let mut file_roots = Vec::new();
-    for reference in references {
-        match reference {
-            StoredReference::Image(image) => { let link = image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root }); image_roots.push((link.hash, link.kind)); }
-            StoredReference::Bytes(file) => { let link = byte_link(file).map_err(|_| semio_framework_blob_folder::BlobError::Malformed(file.root))?; file_roots.push((link.hash, link.kind)); }
-        }
-    }
-    let image_children = |hash, kind, bytes: &[u8]| blob_links(&TileLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());
-    let file_children = |hash, kind, bytes: &[u8]| byte_links(&ByteTreeLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());
-    folder.secure(sources, &image_roots, &image_children, &|| false, &mut |_| {}, images)?;
-    folder.secure(sources, &file_roots, &file_children, &|| false, &mut |_| {}, files)
 }
 

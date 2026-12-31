@@ -74,5 +74,53 @@
       1
     ],
     "accepted": false
+  },
+  {
+    "name": "two distinct 3d representations keep authored ordinals",
+    "manifest": {
+      "schema": "manifest",
+      "objectKinds": [
+        {
+          "representations": [
+            {
+              "url": "semio-catalog:meshes/0.glb"
+            },
+            {
+              "url": "https://example.invalid/part.glb"
+            },
+            {
+              "url": "semio-catalog:meshes/2.glb"
+            }
+          ]
+        }
+      ]
+    },
+    "members": [
+      0,
+      2
+    ],
+    "accepted": true
+  },
+  {
+    "name": "5d directory rejects reversed binding order",
+    "manifest": {
+      "schema": "block5d.catalog.geometry.v2",
+      "representations": [
+        {
+          "url": "semio-catalog:meshes/0.glb"
+        },
+        {
+          "url": "https://example.invalid/part.glb"
+        },
+        {
+          "url": "semio-catalog:meshes/2.glb"
+        }
+      ]
+    },
+    "members": [
+      2,
+      0
+    ],
+    "accepted": false
   }
 ]

@@ -21,7 +21,7 @@
       ],
       "precipitationMm": [
         500,
-        1800
+        1500
       ],
       "limitC": -3
     },
@@ -986,27 +986,23 @@
         "reference": "nwfva-lime"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
       "regions.ireland",
-      "regions.north-america",
-      "regions.pacific-northwest",
-      "regions.new-zealand",
       "regions.southeast-australia",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -1053,6 +1049,21 @@
         "id": "wiki-tilia",
         "citation": "Wikipedia, Tilia cordata",
         "url": "https://en.wikipedia.org/wiki/Tilia_cordata"
+      },
+      {
+        "id": "waldwissen-lime",
+        "citation": "waldwissen.net. Standort und Waldbau der Winterlinde (yearly rain 500-1500 mm).",
+        "url": "https://www.waldwissen.net/de/waldwirtschaft/waldbau/standortskunde/sto-und-waldbau-winterlinde"
+      },
+      {
+        "id": "fva-lime",
+        "citation": "de Avila, Albrecht (2017). Baumartensteckbriefe: tilia_cordata. FVA Baden-Württemberg (waldwissen.net).",
+        "url": "https://www.waldwissen.net/assets/waldwirtschaft/waldbau/fva_artensteckbriefe/tilia_cordata_baumartensteckbrief.pdf"
+      },
+      {
+        "id": "ecocrop-10446",
+        "citation": "FAO Ecocrop data sheet 10446 (absolute pH, rain, altitude; killing temperature of early growth).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=10446"
       }
     ]
   }

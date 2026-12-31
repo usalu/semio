@@ -225,7 +225,7 @@ pub mod wire {
     pub mod command_ingress {
         pub use semio_framework_replication_command_ingress::{
             NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
-            ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck,
+            ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit, OriginalMediaWirePreview, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck,
             OriginalMediaWireControl, OriginalMediaWireLoan, OriginalMediaWirePhase,
             OriginalMediaWireResult,
         };

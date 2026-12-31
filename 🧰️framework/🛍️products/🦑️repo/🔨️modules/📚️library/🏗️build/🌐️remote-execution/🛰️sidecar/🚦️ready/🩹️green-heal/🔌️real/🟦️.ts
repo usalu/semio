@@ -35,7 +35,7 @@ export function createGreenHealObserverV1(input:Readonly<{root:string;environmen
 /** ✈️ The flight record of the heal run in `.cache/f/green-heal/flight.json` (schema `Flight`): written atomically when this host wins a claim, read by the next role of the host, removed when the claim ends; a record of another shape is no flight. */
 export function greenHealFlightFileV1(file:string):GreenHealPortsV1["flight"]{
  const text=(value:unknown):value is string=>typeof value==="string"&&value!=="",whole=(value:unknown):value is number=>Number.isSafeInteger(value)&&(value as number)>=0;
- return Object.freeze({
+ return Object.freeze<GreenHealPortsV1["flight"]>({
   read(){try{const row=JSON.parse(readFileSync(file,"utf8")) as Partial<GreenHealFlightV1>;return row.version===1&&whole(row.number)&&row.number>=1&&text(row.origin)&&text(row.set)&&text(row.triple)&&text(row.directory)&&whole(row.claimedMs)?{version:1,number:row.number,origin:row.origin,set:row.set,triple:row.triple,directory:row.directory,claimedMs:row.claimedMs}:undefined;}catch{return undefined;}},
   write(flight){mkdirSync(dirname(file),{recursive:true});const temporary=`${file}.${process.pid}.tmp`;try{writeFileSync(temporary,JSON.stringify(flight));renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}},
   clear(){rmSync(file,{force:true});},

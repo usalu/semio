@@ -1,3 +1,7 @@
+import { createNaturalSourceRuntimeV1 } from "../../../../🧱️elements/🔌️PluginRuntime/📚️natural-source/🚪️runtime/🟦️.ts";
+import { createWgpuNaturalSenderV1 } from "../📥️natural-action-lane/📤️sender.ts";
+import { hasWgpuNaturalFileActionV1 } from "../📥️natural-action-lane/📜️capability.ts";
+import { yieldWgpuUi } from "../🍽️ui-intake-and-route/🟦️.ts";
 import { stashOperationPublication, type WgpuPluginHandle } from "../🧾️typed-operations-and-handle/🟦️.ts";
 import { registerWgpuGuestBlobOwner } from "../🫙️guest-blobs/🟦️.ts";
 import { createWgpuLinkedReadsV1 } from "../🔗️linked-read/🟦️.ts";
@@ -55,7 +59,7 @@ export async function preparePluginModule(pluginId: string, moduleUrl: string, s
   const { registry, manifest, packageId, componentSha256, shardClient, entry } = await acquirePluginDescriptor({ signal, admittedDescriptor, pluginId, moduleUrl, host });
   const publication = createManifestPublication(registry, entry);
   const { requireActorId, requireUiRoute, executeFor, uiRouteByInstance, state, closingInstances, actorIdByInstance, channelRequests, requireChannel, lifecycleByInstance, channelByInstance, openingInstances, retiringInstances, releaseInstance, codecActorId } = createInstanceBookkeeping({ pluginId });
-  const { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
+  const { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, naturalLanes } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
   const { renderSurface } = createRenderSurface({ requireActorId, requireUiRoute, executeFor, uiRouteByInstance, drainTypedOperations });
   const { captureExtensionCompletion, emptyInvocation } = createExtensionCompletion({ requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes, drainTypedOperations });
   const linkedReads = createWgpuLinkedReadsV1(pluginId, {
@@ -79,13 +83,16 @@ export async function preparePluginModule(pluginId: string, moduleUrl: string, s
   } satisfies Parameters<typeof registerWgpuGuestBlobOwner>[1];
   const { invoke, dispatchInvokeExtension, retireRequestActor, retireInvocations } = createRequestActor({ state, pluginId, requestActorId: allocateWgpuRequestActorId(pluginId), registry, captureExtensionCompletion });
   const { pushScopedContributions, documentBackbone, receiveDocumentBackbone } = createContributionsAndBackbone({ pluginId, consumedTopicsFor, emptyInvocation, channelRequests, requireChannel, manifest, requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes });
-  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, retireInvocations, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, linkedReads });
+  const naturalSender = hasWgpuNaturalFileActionV1(manifest) ? createWgpuNaturalSenderV1(naturalLanes, createNaturalSourceRuntimeV1, yieldWgpuUi, () => performance.now()) : undefined;
+  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, retireInvocations, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, naturalLanes, naturalSender, linkedReads });
   let retireBlobOwner: (() => void) | undefined;
   let admitted = false;
   let disposed = false;
   let activeInvocations = 0;
   const published: WgpuPluginHandle = {
     ...handle,
+    ...(handle.sendNaturalSourceAction ? { sendNaturalSourceAction: (...args: Parameters<NonNullable<WgpuPluginHandle["sendNaturalSourceAction"]>>) =>
+      wgpuPluginReadyV1(published) ? handle.sendNaturalSourceAction!(...args).finally(() => requestRuntimeWake?.()) : Promise.reject(new Error("plugin-publication.unavailable")) } : {}),
     createApp: (...args) => wgpuPluginReadyV1(published) ? handle.createApp(...args).finally(() => requestRuntimeWake?.()) : Promise.reject(new Error("plugin-publication.unavailable")),
     destroyApp: (...args) => handle.destroyApp(...args).finally(() => requestRuntimeWake?.()),
     invoke: async (...args) => {

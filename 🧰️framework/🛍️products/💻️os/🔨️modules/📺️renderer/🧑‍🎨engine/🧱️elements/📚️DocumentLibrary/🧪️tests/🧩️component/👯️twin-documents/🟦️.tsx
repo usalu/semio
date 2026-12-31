@@ -21,11 +21,14 @@ import { StorageLimitNoticeV1 } from "../../../🧱️storage-limit/🟦️.tsx"
 import { documentsForShellV1, type ShellDocumentHostV1 } from "../../../🪝️shell/🟦️.tsx";
 import { createBrowserDocumentWritersV1 } from "../../../🗄️browser-documents/🎟️writers/🟦️.ts";
 
+import normalOpenCancel from "./normal-open-cancel.json";
+import { keptWindowConfigsV1 } from "../../../../💾️kept-view/🪟️window-configs/🟦️.ts";
+
 const records = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock("../../../../../../../🏪️store/🌐️browser-store/🗄️indexed-db/🟦️.ts", () => ({ openIndexedRecordStoreV1: async () => records.current }));
 
 type Drawing = Readonly<{ id: string; name: string; count: number }>;
-const archiveOf = (drawing: Drawing) => ({ parent_pack: Array.from(new TextEncoder().encode(JSON.stringify(drawing))), parent_spr: [1], members: [] });
+const archiveOf = (drawing: Drawing) => ({ parent_pack: Array.from(new TextEncoder().encode(JSON.stringify(drawing))), parent_spr: Array.from(new TextEncoder().encode(drawing.name)), members: [] });
 const drawingOf = (archive: { parent_pack: ArrayLike<number> }): Drawing => JSON.parse(new TextDecoder().decode(Uint8Array.from(archive.parent_pack)));
 const stored = (bytes: Uint8Array): Drawing => drawingOf(decodeDocumentArchiveBytes(bytes));
 
@@ -41,6 +44,7 @@ async function page(withImage = false, missingImage = false) {
   const memory = memoryRecordStoreV1();
   records.current = memory;
   const store = await createBrowserStoreV1(memory), library = browserLibraryV1(store, { get: async () => undefined, pin: async () => {}, hold: async () => [], acknowledge: async () => ({released:0,retained:0}) }, undefined, locks as never);
+  const transferControl = new AbortController();
   const programs = new Map<number, Drawing>();
   const sessions = new Map<string, Readonly<{ instanceId: number; clientInstanceId: string; binding: never }>>();
   let instances = 0, shownInstance = 0, clients = 0;
@@ -90,7 +94,7 @@ async function page(withImage = false, missingImage = false) {
       shownInstance = instanceId;
       return true;
     },
-    transfer: async (_name: string, signal: AbortSignal, run: (task: { signal: AbortSignal; progress(): void }) => Promise<void>) => run({ signal, progress: () => {} }),
+    transfer: async (_name: string, signal: AbortSignal, run: (task: { signal: AbortSignal; progress(): void }) => Promise<void>) => run({ signal: AbortSignal.any([signal, transferControl.signal]), progress: () => {} }),
     importArchive: async () => false,
     notify: (message: string) => { notices.push(message); },
   } as unknown as ShellDocumentHostV1;
@@ -125,7 +129,7 @@ async function page(withImage = false, missingImage = false) {
   const attached = () => [...sessions.values()].filter((session) => session.instanceId === shownInstance).map((session) => (session.binding as { key: string }).key);
   const markLimit = () => storageLimitV1.storable(handle, shownInstance, encodeDocumentArchiveBytes(archiveOf(programs.get(shownInstance)!) as never));
   const replaceExample = (locale: string) => shell.replaceBrowserDocumentV1("Example", async () => { programs.set(shownInstance, { id: "example", name: "Example", count: 1 }); return "applied"; }, result => result === "applied", { locale });
-  return { first, library, edit, editLocal, markLimit, replaceExample, open, listed, press, attached, faults, shell, notices, hash, lose: () => heldLocks.get(`semio-local-documents:${first}`)?.revoke(new Error("lock stolen")), claim: () => store.claim(first), references: (key: string) => store.references(key), image: () => archiveByteFileStoreV1().get(hash), screen: () => programs.get(shownInstance)!, saved: async (key: string) => stored((await store.read(key))!.bytes) };
+  return { first, library, handle, programs, transferControl, edit, editLocal, markLimit, replaceExample, open, listed, press, attached, faults, shell, notices, hash, lose: () => heldLocks.get(`semio-local-documents:${first}`)?.revoke(new Error("lock stolen")), claim: () => store.claim(first), references: (key: string) => store.references(key), image: () => archiveByteFileStoreV1().get(hash), screen: () => programs.get(shownInstance)!, saved: async (key: string) => stored((await store.read(key))!.bytes) };
 }
 
 describe("a forcibly displaced editor", () => {
@@ -193,6 +197,32 @@ describe("two entries that carry one document id", () => {
     expect(await at.saved(at.first)).toEqual({ id: "doc-1", name: "Alpha", count: 14 });
     expect(await at.saved(copy)).toEqual({ id: "doc-1", name: "Copy edited", count: 13 });
     expect(await at.listed()).toBe(2);
+  });
+});
+
+describe("cancelled normal twin opening", () => {
+  it.each(normalOpenCancel.cases)("does not continue the $phase after cancellation", async ({ phase, restoreCalls }) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const at = await page();
+    const copy = await at.library.duplicate(at.first, "Alpha copy");
+    const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+    const read = at.handle.readAppDocumentIdentity;
+    vi.spyOn(at.handle, "readAppDocumentIdentity").mockImplementation(async id => {
+      if ((phase === "incoming identity" && id !== 1) || (phase === "shown identity" && id === 1)) { entered.resolve(); await release.promise; }
+      return read(id);
+    });
+    const restore = vi.spyOn(keptWindowConfigsV1, "restore");
+    await at.press("Alpha copy");
+    await entered.promise;
+    at.transferControl.abort();
+    release.resolve();
+    await waitFor(() => expect(at.programs.size).toBe(1));
+    expect(at.attached().includes(at.first)).toBe(normalOpenCancel.originalAttached);
+    expect(programContentAbandonedV1(at.handle, 1)).toBe(normalOpenCancel.originalAbandoned);
+    expect(at.shell.documentLibraryViewV1.snapshot().activeId).toBe(at.first);
+    expect(restore).toHaveBeenCalledTimes(restoreCalls);
+    expect((await at.saved(copy)).count).toBe(12);
   });
 });
 
@@ -275,7 +305,7 @@ describe("opening a twin after the replay limit", () => {
     expect(await at.saved(at.first)).toEqual(replaySwitch.durable);
     expect(at.screen()).toEqual(replaySwitch.unsaved);
     expect(at.markLimit()).toBe(false);
-    const notice=render(createElement(StorageLimitNoticeV1,{locale},createElement("span",null,"saved")));
+    const notice=render(createElement(StorageLimitNoticeV1,{locale,children:createElement("span",null,"saved")}));
     fireEvent.click(screen.getByRole("button",{name:locale==="de"?"Ohne Speichern weiterarbeiten":"Go on without saving"}));
     notice.unmount();
     await at.press(replaySwitch.target);

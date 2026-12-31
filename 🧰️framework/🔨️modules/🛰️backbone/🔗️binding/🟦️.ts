@@ -1,5 +1,5 @@
 /** 📡️ Exact document-port controls and bounded ownership shared by every renderer and actor host. */
-import { decodeBackboneMessage } from "../🔀️message/🟦️.ts";
+import { backboneMessageKindV1 } from "../🔀️message/🟦️.ts";
 import { encodePackValue, packUInt } from "../../🎁️packs/🟦️.ts";
 
 export const DOCUMENT_BACKBONE_BINDING_SCHEMA_V1 = "semio.plugin.document-backbone-binding.v1";
@@ -11,11 +11,11 @@ const DOCUMENT_BACKBONE_RECEIPT_SCHEMA_BYTES_V1 = new TextEncoder().encode(DOCUM
 
 /** 📬️ Guest Ack terminates at Shell as an ingest receipt, never as Hub command completion. */
 export function documentBackboneEffectV1(bytes: Uint8Array): "mutations" | "remote-ingest-receipt" {
-  const message = decodeBackboneMessage(bytes);
-  if (message.kind === "genesis") throw new Error("actor-document-port.genesis-requires-cold-pair");
-  if (message.kind === "retract") throw new Error("actor-document-port.retract-flows-to-the-store");
-  if (message.kind === "member") throw new Error("actor-document-port.member-lane-unavailable");
-  return message.kind === "ack" ? "remote-ingest-receipt" : "mutations";
+  const kind = backboneMessageKindV1(bytes);
+  if (kind === "genesis") throw new Error("actor-document-port.genesis-requires-cold-pair");
+  if (kind === "retract") throw new Error("actor-document-port.retract-flows-to-the-store");
+  if (kind === "member") throw new Error("actor-document-port.member-lane-unavailable");
+  return kind === "ack" ? "remote-ingest-receipt" : "mutations";
 }
 
 export type DocumentBackboneControlV1 = Readonly<{

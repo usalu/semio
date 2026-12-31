@@ -16,7 +16,7 @@ import "🪪️asset/🧾️change-extras/🛰️.proto";
 import "🪪️asset/🔖️version/🛰️.proto";
 import "📃️document/🧩️change-extensions/🛰️.proto";
 import "📃️document/📝️change-extras/🛰️.proto";
-import "📃️document/🧩️omitted-glb/🛰️.proto";
+import "📃️document/🗜️omitted-glb/🛰️.proto";
 import "💎️material/🌫️change-alpha/🛰️.proto";
 import "💎️material/🪞️change-sides/🛰️.proto";
 import "🕸️mesh/🧩️change-extensions/🛰️.proto";

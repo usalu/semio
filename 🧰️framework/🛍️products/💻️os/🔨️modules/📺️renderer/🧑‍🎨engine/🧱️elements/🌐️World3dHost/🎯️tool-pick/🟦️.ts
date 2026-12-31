@@ -5,7 +5,6 @@ import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refus
 import { isCurveOnlyWorldMesh } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { worldInstancePoint, type WorldEngagementPreviewItem, type WorldInstanceRecord, type WorldMeshData, type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 
-export type World3dToolPickRequest = { readonly accept: readonly string[]; readonly picked?: readonly string[] };
 export type World3dPoint = readonly [number, number, number];
 export type World3dToolPickElement = "object" | "vertex" | "edge" | "face";
 export type World3dToolPickProjection = (point: World3dPoint) => { readonly x: number; readonly y: number; readonly depth: number } | null;

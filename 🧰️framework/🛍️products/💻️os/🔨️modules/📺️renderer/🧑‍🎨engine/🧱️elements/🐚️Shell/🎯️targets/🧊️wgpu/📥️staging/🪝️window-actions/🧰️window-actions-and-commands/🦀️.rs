@@ -56,8 +56,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         }
         let ids = search_tool_ids(owner, mode);
         if !ids.is_empty() {
-            let instances = self.dock.dock.window_instances();
-            let peers = instances.iter().filter_map(|(id, _)| {
+            let instances = self.dock.mounted_window_ids(self.docs, self.plugins);
+            let peers = instances.iter().filter_map(|id| {
                 if id == window { return None; }
                 let (peer, _) = self.dock.mounted_window(self.docs, self.plugins, id)?;
                 if peer.plugin_id != owner.plugin_id || peer.instance_id != owner.instance_id || peer.app.id != owner.app.id { return None; }
@@ -419,7 +419,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// the form as its own band, keeping React's two ids and their order.
     pub fn build_window_actions_ui(&self, window_id: &str) -> Option<UiNode> {
         let window_mount = self.windows.window_control_mounts.get(window_id)?;
-        let session = self.docs.input_session(Some(window_id), &self.plugins)?;
+        let (session, kind) = self.dock.mounted_window(self.docs, self.plugins, window_id)?;
         let is_de = self.prefs.locale_id == "de";
         let terminology = self.prefs.active_terminology();
         let locale = self.prefs.active_locale();
@@ -482,7 +482,6 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             children.extend(window_catalogue_rows(window_id, categories, state.unwrap_or_default(), query, is_de));
             return Some(UiNode::Stack(UiStackNode { direction: "column".into(), gap: None, padding: None, id: Some("window-action-pane".into()), children, presence: UiPresence::default(), activate: None, drop_action: None, drop_overlay: None, menu: None }));
         }
-        let kind = self.dock.window_kind_of(session, window_id)?;
         let actions: Vec<semio_framework::ActionDefinition> = semio_framework::resolve_window_actions(&session.app, kind).into_iter().filter(|action| action.in_palette).cloned().collect();
         if actions.is_empty() && children.is_empty() {
             return None;
@@ -622,7 +621,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// reached the canvas or the mirror (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING, live fault F17). The ingress is
     /// revision-keyed, so an unchanged body costs nothing.
     pub fn republish_window_action_panes(&mut self) -> Result<(), String> {
-        let windows: Vec<String> = self.dock.dock.window_instances().into_iter().map(|(window_id, _)| window_id).collect();
+        let windows = self.dock.mounted_window_ids(self.docs, self.plugins);
         let mut faults = Vec::new();
         self.refresh_window_action_panes(&windows, &mut faults)?;
         let visited: Vec<String> = windows.iter().flat_map(|window_id| [window_actions_surface_id(window_id), window_search_surface_id(window_id)]).collect();

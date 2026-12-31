@@ -1,0 +1,1 @@
+{"extent":65537,"steps":[{"scope":"A","ordinal":1,"expect":"invalid"},{"scope":"A","ordinal":0,"expect":"accept"},{"scope":"B","ordinal":0,"expect":"busy"},{"scope":"A","ordinal":0,"expect":"invalid"},{"scope":"A","ordinal":1,"expect":"accept"},{"scope":"A","ordinal":1,"expect":"invalid"}]}

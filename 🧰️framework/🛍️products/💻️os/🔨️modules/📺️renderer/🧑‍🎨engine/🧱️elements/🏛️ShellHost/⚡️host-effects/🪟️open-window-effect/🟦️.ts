@@ -6,8 +6,7 @@ import { type ActiveSession } from "../../../🐚️Shell/📦️program-session
 import type { EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { openWindowRequestV1, openWindowSeedArgsV1 } from "../../🎯️focus-window/🟦️.ts";
-import { applyFocusWindowV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️focus-window/🟦️.ts";
-import type { useShellActions } from "../../🖱️shell-actions/🟦️.ts";
+import { applyFocusWindowV1 } from "../../🎯️focus-window/application.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { applyDispatchActionEffect } from "../🔁️dispatch-media-and-extension-effects/🟦️.ts";
 
@@ -30,8 +29,7 @@ export function applyOpenWindowEffect({ core, effect, baseSession, applyDeferred
   const focused = applyFocusWindowV1({ core, session: baseSession, spawnedId: spawned?.id ?? null, windowKindId: request.windowKindId, fallback: request.fallback });
   if (focused.outcome === "refused") return;
   if (focused.outcome === "opened") {
-    const { noteShellCommand } = core as ShellCoreAfterSpawnedSession & Pick<ReturnType<typeof useShellActions>, "noteShellCommand">;
-    void noteShellCommand("shell.windowSplit", shellLabelTextV1("ui.shellCommand.windowSplit"), { windowKindId: focused.windowKindId, instanceId: focused.windowId });
+    void core.noteShellCommand("shell.windowSplit", shellLabelTextV1("ui.shellCommand.windowSplit"), { windowKindId: focused.windowKindId, instanceId: focused.windowId });
   }
   if (request.seed === undefined) return;
   applyDispatchActionEffect({

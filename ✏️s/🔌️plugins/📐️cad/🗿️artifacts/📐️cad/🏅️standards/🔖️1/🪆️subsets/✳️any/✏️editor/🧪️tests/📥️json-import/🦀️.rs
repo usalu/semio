@@ -79,7 +79,7 @@ impl Editor {
 
     fn import_named(&mut self, name: &str, input: &[u8]) {
         let (loan, sequence, extent) = self.pick(name, input);
-        let complete = Event::OriginalMediaControl(OriginalMediaControlEvent { loan: loan.clone(), owner: u64::from(loan.instance_id), seq: sequence, kind: ORIGINAL_MEDIA_COMMAND_KIND, extent, control: OriginalMediaWireControl::Complete });
+        let complete = Event::OriginalMediaControl(OriginalMediaControlEvent { loan: loan.clone(), owner: u64::from(loan.instance_id), seq: sequence, kind: ORIGINAL_MEDIA_COMMAND_KIND, extent, control: OriginalMediaWireControl::Complete { preview: false } });
         let mut offer = true;
         let mut acks = std::collections::VecDeque::new();
         let mut longest = std::time::Duration::ZERO;
@@ -92,7 +92,7 @@ impl Editor {
             longest = longest.max(before.elapsed());
             offer = false;
             for effect in &turn.effects {
-                let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } = effect else { continue };
+                let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload  , .. } = effect else { continue };
                 let Some(page) = payload.strip_prefix(RESULT_PAGE) else { continue };
                 acks.push_back(Event::Message { source: MessageEndpoint::Shell { instance: instance.clone() }, payload: [RESULT_ACK, &page[..25]].concat() });
             }

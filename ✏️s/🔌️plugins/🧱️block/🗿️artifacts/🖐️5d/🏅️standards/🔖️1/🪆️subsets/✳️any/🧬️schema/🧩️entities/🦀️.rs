@@ -193,10 +193,21 @@ fn optional_positive(text: &str) -> Result<Option<f64>, &'static str> {
     if text.trim().is_empty() { Ok(None) } else { positive(text).map(Some) }
 }
 
-/// 📐️ Parses `x, y, z` separated by commas or blanks.
+/// 📐️ Parses comma- or whitespace-separated vectors, or semicolon-separated decimal-comma vectors.
 pub fn vector(text: &str) -> Result<[f64; 3], &'static str> {
-    let parts = text.split(|c: char| c == ',' || c == ';' || c.is_whitespace()).filter(|part| !part.is_empty()).map(number).collect::<Result<Vec<_>, _>>()?;
-    <[f64; 3]>::try_from(parts).map_err(|_| REFUSAL_INVALID_VALUE)
+    let parts: Vec<_> = if text.contains(';') { text.split(';').collect() }
+        else if text.contains(',') { text.split(',').collect() }
+        else { text.split_whitespace().collect() };
+    if parts.len() != 3 { return Err(REFUSAL_INVALID_VALUE); }
+    let localized = text.contains(';');
+    let values = parts.into_iter().map(|part| {
+        let part = part.trim();
+        if localized && part.contains(',') {
+            if part.contains('.') || part.matches(',').count() != 1 { return Err(REFUSAL_INVALID_VALUE); }
+            number(&part.replace(',', "."))
+        } else { number(part) }
+    }).collect::<Result<Vec<_>, _>>()?;
+    <[f64; 3]>::try_from(values).map_err(|_| REFUSAL_INVALID_VALUE)
 }
 
 fn color(text: &str) -> Result<String, &'static str> {

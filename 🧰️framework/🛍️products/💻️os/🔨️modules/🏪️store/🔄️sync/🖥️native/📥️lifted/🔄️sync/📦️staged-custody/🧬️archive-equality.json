@@ -1,0 +1,123 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "expected",
+      "persisted",
+      "same",
+      "releasable"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "expected": {
+        "type": "object",
+        "required": [
+          "id",
+          "target",
+          "observed",
+          "inverse",
+          "references",
+          "tool"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inverse": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "references": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "persisted": {
+        "type": "object",
+        "required": [
+          "id",
+          "target",
+          "observed",
+          "inverse",
+          "references",
+          "tool"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inverse": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "references": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "same": {
+        "type": "boolean"
+      },
+      "releasable": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  }
+}

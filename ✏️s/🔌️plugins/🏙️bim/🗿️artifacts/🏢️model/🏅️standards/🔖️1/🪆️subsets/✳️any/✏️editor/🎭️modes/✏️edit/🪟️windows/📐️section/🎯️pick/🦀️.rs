@@ -108,11 +108,20 @@ impl SectionPick {
             .filter(|region| region.kind != PlanKind::Datum && shown(&region.element))
             .map(|region| filled(region, if region.kind == PlanKind::SectionCut { Layer::Cut } else if backdrop(&region.element) { Layer::Back } else { Layer::Front }))
             .collect();
+        let mut holes_by_host = BTreeMap::<&str, Vec<&PlanRegion>>::new();
         for hole in unlined.holes.iter().filter(|hole| shown(&hole.region.element)) {
-            let after_host = shapes.iter().rposition(|shape| shape.element == hole.host).map(|index| index + 1);
-            if let Some(index) = after_host {
-                shapes.insert(index, filled(&hole.region, Layer::Front));
+            holes_by_host.entry(hole.host.as_str()).or_default().push(&hole.region);
+        }
+        if !holes_by_host.is_empty() {
+            let mut ordered = Vec::with_capacity(shapes.len().saturating_add(unlined.holes.len()));
+            while let Some(shape) = shapes.pop() {
+                if let Some(holes) = holes_by_host.remove(shape.element.as_str()) {
+                    ordered.extend(holes.into_iter().map(|region| filled(region, Layer::Front)));
+                }
+                ordered.push(shape);
             }
+            ordered.reverse();
+            shapes = ordered;
         }
         shapes.extend(unlined.rooms.iter().filter(|room| shown(&room.element)).map(|room| filled(room, Layer::Room)));
         shapes.extend(drawing.polylines.iter().filter(|line| line.kind != PlanKind::Datum && line.style != PlanStyle::Hidden && shown(&line.element)).map(|line| Shape { element: line.element.clone(), layer: Layer::Edge, outer: path(&line.vertices, line.closed), holes: Vec::new(), closed: line.closed }));
@@ -177,8 +186,28 @@ fn rectangle(element: &str, [u0, z0, u1, z1]: [f64; 4]) -> PlanRegion {
     PlanRegion { id: format!("unlined:{element}:{u0:.3}"), element: element.to_string(), kind: PlanKind::Silhouette, style: PlanStyle::Projection, outer: vec![corner(u0, z0), corner(u1, z0), corner(u1, z1), corner(u0, z1)], holes: Vec::new() }
 }
 
+fn target_rows<'a, T: 'a>(
+    all: impl Iterator<Item = (&'a String, &'a T)> + 'a,
+    only: Option<&'a std::collections::BTreeSet<&'a str>>,
+    get: impl Fn(&str) -> Option<&'a T> + 'a,
+) -> impl Iterator<Item = (&'a str, &'a T)> + 'a {
+    only.is_none().then_some(all).into_iter().flatten().map(|(id, row)| (id.as_str(), row))
+        .chain(only.into_iter().flatten().copied().filter_map(move |id| get(id).map(|row| (id, row))))
+}
+
 /// 🫥️ The openings without a body and, in a section, the rooms the plane of view `id` cuts.
 pub fn unlined(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str, drawing: &PlanLinework) -> Unlined {
+    unlined_with(snapshot, inference, id, drawing, None)
+}
+
+/// 🔦️ Computes unlined highlights only for the requested authored elements.
+pub fn unlined_for(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str, drawing: &PlanLinework, elements: &[String]) -> Unlined {
+    if elements.is_empty() { return Unlined::default(); }
+    let only = elements.iter().map(String::as_str).collect();
+    unlined_with(snapshot, inference, id, drawing, Some(&only))
+}
+
+fn unlined_with(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str, drawing: &PlanLinework, only: Option<&std::collections::BTreeSet<&str>>) -> Unlined {
     let Some(view) = snapshot.views.get(id).map(|view| resolved(snapshot, view)) else { return Unlined::default() };
     let Some(plane) = view.plane.as_ref() else { return Unlined::default() };
     let (dx, dy) = (plane.end.x - plane.start.x, plane.end.y - plane.start.y);
@@ -189,11 +218,12 @@ pub fn unlined(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str, d
     let along = |x: f64, y: f64| ((x - plane.start.x) * dx + (y - plane.start.y) * dy) / length;
     let behind = |x: f64, y: f64| ((y - plane.start.y) * dx - (x - plane.start.x) * dy) / length;
     let mut found = Unlined::default();
-    if !view.hides(ViewCategory::Openings) {
+    let mut frames = target_rows(inference.opening_frames.iter(), only, |key| inference.opening_frames.get(key)).peekable();
+    if frames.peek().is_some() && !view.hides(ViewCategory::Openings) {
         let lined: std::collections::BTreeSet<&str> = drawing.regions.iter().map(|region| region.element.as_str()).collect();
-        for (opening, frame) in &inference.opening_frames {
+        for (opening, frame) in frames {
             let Some(row) = snapshot.openings.get(opening) else { continue };
-            if lined.contains(opening.as_str()) || !lined.contains(row.host.as_str()) || frame.width <= 0.0 {
+            if lined.contains(opening) || !lined.contains(row.host.as_str()) || frame.width <= 0.0 {
                 continue;
             }
             let (origin, x, y) = (&frame.local.origin, &frame.local.x_axis, &frame.local.y_axis);
@@ -209,7 +239,7 @@ pub fn unlined(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str, d
         }
     }
     if view.kind == ViewKind::Section && !view.hides(ViewCategory::Spaces) {
-        for (space, room) in &inference.spaces {
+        for (space, room) in target_rows(inference.spaces.iter(), only, |key| inference.spaces.get(key)) {
             let Some(row) = snapshot.spaces.get(space) else { continue };
             if !view.shows_phase(row.phase) || !snapshot.storeys.get(&row.storey).is_some_and(|storey| storey.building == view.building) || room.outline.is_empty() {
                 continue;

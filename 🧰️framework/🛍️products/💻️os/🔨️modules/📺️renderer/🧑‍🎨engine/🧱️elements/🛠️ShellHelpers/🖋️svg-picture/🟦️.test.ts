@@ -1,3 +1,4 @@
+import { File } from "node:buffer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import fixture from "./fixtures.json";

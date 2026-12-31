@@ -261,8 +261,8 @@ export class AppChannelClient {
   }
 
   /** 🚀️ Admits media work against an exact document and revision; see {@link MediaCommands.submitMediaExport}. */
-  submitMediaExport(port: string, parentDocumentId: string, revision: bigint, checkpointId: string | null = null): Promise<AppFrameValue[]> {
-    return this.media.submitMediaExport(port, parentDocumentId, revision);
+  submitMediaExport(port: string, parentDocumentId: string, revision: bigint, checkpointId: string | null = null, variant = 0): Promise<AppFrameValue[]> {
+    return this.media.submitMediaExport(port, parentDocumentId, revision, checkpointId, variant);
   }
 
   /** ⏱️ Advances one bounded media-export slice; see {@link MediaCommands.pollMediaExport}. */

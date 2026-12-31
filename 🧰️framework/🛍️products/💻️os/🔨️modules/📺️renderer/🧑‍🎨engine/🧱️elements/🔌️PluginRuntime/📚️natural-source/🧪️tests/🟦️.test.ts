@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
+import { yieldPluginUiContinuation } from "../../⏩️continuation-yield/🟦️.ts";
 import cases from "../🧫️fixtures/🔣️.json";
 import { NATURAL_SOURCE_PAGE_BYTES, NATURAL_SOURCE_PAGES_PER_TURN, NATURAL_SOURCE_READ_CHUNK_BYTES, streamNaturalSourceV1, type NaturalSourceCrossingV1, type NaturalSourceFileV1, type NaturalSourceIngressV1 } from "../🟦️.ts";
 
@@ -55,8 +56,8 @@ function fakeGuest(options: { readonly refuse?: boolean; readonly retryPage?: nu
   return { cross, log, digest: () => hash.digest("hex"), received: () => ({ pages, bytes }), turns: () => turns, offered: () => offered };
 }
 
-const run = (file: NaturalSourceFileV1, guest: ReturnType<typeof fakeGuest>, signal = new AbortController().signal, progress: (completed: number, total: number | null) => void = () => {}) =>
-  streamNaturalSourceV1({ instanceId: 7, seq: 3n, declaration, file, signal, progress }, { cross: guest.cross, yieldTurn: async () => {}, now: () => 0 });
+const run = (file: NaturalSourceFileV1, guest: ReturnType<typeof fakeGuest>, signal = new AbortController().signal, progress: (completed: number, total: number | null) => void = () => {}, yieldTurn: () => Promise<void> = async () => {}) =>
+  streamNaturalSourceV1({ instanceId: 7, seq: 3n, declaration, file, signal, progress }, { cross: guest.cross, yieldTurn, now: () => 0 });
 
 /** 🧪️ A file of `size` bytes made on demand, so only the slice being read exists. */
 function syntheticFile(size: number, onSlice: (length: number) => void): NaturalSourceFileV1 {
@@ -74,6 +75,39 @@ function syntheticFile(size: number, onSlice: (length: number) => void): Natural
 }
 
 describe("natural source transfer", () => {
+  it.each(cases.prepareLoan)("settles preparation with $name", async ({ steps, completion }) => {
+    const controller = new AbortController();
+    const extent = 1;
+    const generation = "0000000000000002";
+    const loan = { operationId: "0000000000000001", generation, instanceId: 7 };
+    let next = 0;
+    const transfer = streamNaturalSourceV1({
+      instanceId: 7, seq: 3n, declaration, file: new Blob(["x"]), signal: controller.signal, progress: () => {},
+    }, {
+      now: () => 0,
+      yieldTurn: async () => {},
+      cross: async ({ events, page }) => {
+        const step = steps[next++];
+        const event = events[0];
+        const control = (event?.payload as { control?: string } | undefined)?.control;
+        const offered = page ? "page" : event?.kind === "natural-source-prepare" ? "prepare" : control ?? event?.kind;
+        expect(offered).toBe(step?.event);
+        if (!step) throw new Error("Unexpected source turn");
+        if (step.result === "broken") throw new Error("Transport closed before receipt");
+        if (step.abort) controller.abort();
+        if (step.result === "idle") return undefined;
+        return { tag: "natural-source-ack", val: {
+          owner: 7n, seq: 3n, extent, kind: 241, loan: step.result === "retry" ? undefined : loan,
+          result: step.result, phase: offered === "wake" ? "prepare" : offered, pageIndex: page?.cursor.pageIndex,
+        } };
+      },
+    });
+    if (completion === "cancelled") await expect(transfer).rejects.toMatchObject({ name: "AbortError" });
+    else if (completion === "unconfirmed") await expect(transfer).rejects.toMatchObject({ reason: "unconfirmed-retirement" });
+    else await expect(transfer).resolves.toBe("completed");
+    expect(next).toBe(steps.length);
+  });
+
   it.each(cases.text)("carries a $name unchanged", async ({ lead, character, trail }) => {
     const text = "a".repeat(lead) + character + "z".repeat(trail);
     const guest = fakeGuest();
@@ -134,21 +168,26 @@ describe("natural source transfer", () => {
     const collect = bun ? () => bun.gc(true) : (runInNewContext("gc") as () => void);
     const size = 200 * 1024 * 1024;
     let largestRead = 0;
-    const held: number[] = [];
-    const guest = fakeGuest({
-      onPage: (index) => {
-        if (index % 400 !== 0) return;
-        collect();
-        const usage = process.memoryUsage();
-        held.push(usage.heapUsed + usage.arrayBuffers);
-      },
-    });
+    const held: { heap: number; buffers: number }[] = [];
+    const guest = fakeGuest();
+    let sampled = 0;
+    const yieldAndSample = async () => {
+      await yieldPluginUiContinuation();
+      const pages = guest.received().pages;
+      if (Math.floor(pages / 400) <= sampled) return;
+      sampled = Math.floor(pages / 400);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      collect();
+      const usage = process.memoryUsage();
+      held.push({ heap: usage.heapUsed, buffers: usage.arrayBuffers });
+    };
     const reports: [number, number | null][] = [];
-    expect(await run(syntheticFile(size, (length) => (largestRead = Math.max(largestRead, length))), guest, undefined, (done, total) => reports.push([done, total]))).toBe("completed");
+    expect(await run(syntheticFile(size, (length) => (largestRead = Math.max(largestRead, length))), guest, undefined, (done, total) => reports.push([done, total]), yieldAndSample)).toBe("completed");
     expect(guest.received()).toEqual({ pages: 3200, bytes: size });
     expect(largestRead).toBe(NATURAL_SOURCE_READ_CHUNK_BYTES);
     expect(held.length).toBe(8);
-    expect(Math.max(...held.slice(1)) - Math.min(...held.slice(1))).toBeLessThan(24 * 1024 * 1024);
+    const totals = held.slice(1).map(({ heap, buffers }) => heap + buffers);
+    expect(Math.max(...totals) - Math.min(...totals), JSON.stringify(held)).toBeLessThan(24 * 1024 * 1024);
     expect(reports.length).toBe(200 + 2);
     expect(reports.at(-1)).toEqual([size, null]);
   }, 300_000);
@@ -170,7 +209,6 @@ describe("natural source transfer", () => {
     const reason = new DOMException("Selection cancelled", "AbortError");
     const packed = Uint8Array.of(3, 5, 7);
     const notice = vi.fn();
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
     const cross = async (crossing: NaturalSourceCrossingV1): Promise<NaturalSourceIngressV1> => {
       const answer = await guest.cross(crossing);
       const ack = answer?.val as { phase: string; loan: Readonly<Record<string, unknown>> } | undefined;
@@ -180,22 +218,21 @@ describe("natural source transfer", () => {
       if (field.startsWith("loan.")) return { ...answer, val: { ...reply, loan: { ...ack.loan, [field.slice(5)]: value } } };
       return { ...answer, val: field === "" ? reply : { ...reply, [field]: field === "owner" || field === "seq" ? BigInt(value) : value } };
     };
-    try {
-      const transfer = streamNaturalSourceV1({
-        instanceId: 7, seq: 3n, declaration, action: { id: "importFile", args: new Uint8Array() },
-        file: new Blob(["x"]), signal: abort.signal, progress: () => {}, notice,
-      }, { cross, yieldTurn: async () => {}, now: () => 0 });
-      if (completed) {
-        expect(await transfer).toBe("completed");
-        expect(notice).toHaveBeenCalledExactlyOnceWith(packed);
-        expect(warning).not.toHaveBeenCalled();
-      } else {
-        await expect(transfer).rejects.toBe(reason);
-        expect(notice).not.toHaveBeenCalled();
-        expect(warning).toHaveBeenCalledWith("[natural-source] cancel was not acknowledged", expect.objectContaining({ reason: "foreign-ack" }));
-      }
-      expect(guest.log).toEqual(["prepare", "begin", "complete", "cancel"]);
-    } finally { warning.mockRestore(); }
+    const transfer = streamNaturalSourceV1({
+      instanceId: 7, seq: 3n, declaration, action: { id: "importFile", args: new Uint8Array() },
+      file: new Blob(["x"]), signal: abort.signal, progress: () => {}, notice,
+    }, { cross, yieldTurn: async () => {}, now: () => 0 });
+    if (completed) {
+      expect(await transfer).toBe("completed");
+      expect(notice).toHaveBeenCalledExactlyOnceWith(packed);
+    } else {
+      await expect(transfer).rejects.toMatchObject({
+        reason: "unconfirmed-retirement",
+        cause: { errors: [reason, expect.objectContaining({ reason: "foreign-ack" })] },
+      });
+      expect(notice).not.toHaveBeenCalled();
+    }
+    expect(guest.log).toEqual(["prepare", "begin", "complete", "cancel"]);
   });
 
   it("aborts cleanly when the file can no longer be read", async () => {

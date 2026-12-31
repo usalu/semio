@@ -23,7 +23,7 @@
         490,
         2000
       ],
-      "limitC": -3
+      "limitC": -1
     },
     "site": {
       "light": "full-sun",
@@ -34,11 +34,11 @@
       },
       "ph": [
         4.5,
-        8
+        7.5
       ],
       "elevationM": [
         0,
-        1200
+        1500
       ],
       "spacingM": 15,
       "notes": {
@@ -1033,18 +1033,15 @@
         "reference": "nc-autumn-2022"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
       "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
       "regions.north-america",
@@ -1052,7 +1049,8 @@
       "regions.new-zealand",
       "regions.southeast-australia",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -1094,6 +1092,11 @@
         "id": "sun-oak",
         "citation": "Stellenbosch University CIB, The 400 year old story of oaks",
         "url": "https://blogs.sun.ac.za/cib/the-400-year-old-story-of-oaks-from-cultural-icons-to-invaders-and-victims"
+      },
+      {
+        "id": "ecocrop-9138",
+        "citation": "FAO Ecocrop data sheet 9138 (absolute pH, rain, altitude; killing temperature of early growth).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=9138"
       }
     ]
   }

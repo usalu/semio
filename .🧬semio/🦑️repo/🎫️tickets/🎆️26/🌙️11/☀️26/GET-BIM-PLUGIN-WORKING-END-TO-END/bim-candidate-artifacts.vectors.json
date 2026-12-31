@@ -47,5 +47,13 @@
     "foreign": "package",
     "expected": [],
     "valid": false
+  },
+  {
+    "name": "mismatched Pages baseline",
+    "build": true,
+    "pack": true,
+    "foreign": "baseline",
+    "expected": [],
+    "valid": false
   }
 ]

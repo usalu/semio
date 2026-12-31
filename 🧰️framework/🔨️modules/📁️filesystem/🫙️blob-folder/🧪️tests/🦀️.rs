@@ -300,3 +300,214 @@ fn bounded_guest_reads_stop_at_the_byte_tree_extent() {
     fs::write(&path, vec![19; GUEST_BLOB_MAXIMUM_BYTES * 8]).unwrap();
     assert!(matches!(folder.read_bounded(&digest), Err(BlobError::Extent(length)) if length == GUEST_BLOB_MAXIMUM_BYTES + 1));
 }
+
+#[test]
+fn owned_source_fixture_preserves_shared_hashes_and_reader_lifetimes() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    assert_eq!(cases["schema"], "semio.filesystem.owned-blob-source-fixture/v1");
+    let (address, bytes, _) = &fixture()[cases["blobFixtureIndex"].as_u64().unwrap() as usize];
+    assert_eq!(blake3::hash(bytes).as_bytes(), address);
+    let parent = Folder::new();
+    let shared = BlobFolder::in_folder(&parent.0.join("shared"));
+    shared.write_content(bytes).unwrap();
+    let first = OwnedBlobSource::create(&parent.0.join("picks")).unwrap();
+    let second = OwnedBlobSource::create(&parent.0.join("picks")).unwrap();
+    let first_path = first.0.root.clone();
+    let second_path = second.0.root.clone();
+    assert_ne!(first_path, second_path);
+    assert_eq!(first.write(bytes).unwrap(), *address);
+    assert_eq!(second.write(bytes).unwrap(), *address);
+    let reader = first.clone();
+    let expected = bytes.clone();
+    let expected_address = *address;
+    let (ready, wait) = std::sync::mpsc::channel();
+    let (release, proceed) = std::sync::mpsc::channel();
+    let thread = std::thread::spawn(move || {
+        ready.send(()).unwrap();
+        proceed.recv().unwrap();
+        assert_eq!(reader.read(&expected_address).unwrap(), BlobRead::Present(expected));
+    });
+    wait.recv().unwrap();
+    drop(first);
+    assert!(first_path.is_dir());
+    release.send(()).unwrap();
+    thread.join().unwrap();
+    assert!(!first_path.exists());
+    assert!(second.contains(address).unwrap());
+    assert_eq!(shared.read(address).unwrap(), BlobRead::Present(bytes.clone()));
+    drop(second);
+    assert!(!second_path.exists());
+    assert_eq!(shared.read(address).unwrap(), BlobRead::Present(bytes.clone()));
+}
+
+#[test]
+fn owned_source_refusal_and_cancel_retire_only_the_private_namespace() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    let refusal = cases["scenarios"].as_array().unwrap().iter().find(|case| case["name"] == "refused-extent").unwrap();
+    let parent = Folder::new();
+    let source = OwnedBlobSource::create(&parent.0).unwrap();
+    let path = source.0.root.clone();
+    let size = refusal["length"].as_u64().unwrap() as usize;
+    assert_eq!(source.write(&vec![0; size]), Err(BlobError::Extent(size)));
+    let address = source.write(b"cancelled").unwrap();
+    assert!(source.contains(&address).unwrap());
+    drop(source);
+    assert!(!path.exists());
+    assert!(parent.0.is_dir());
+}
+
+#[test]
+fn owned_source_refuses_paths_that_cannot_fit_published_files() {
+    let folder = Folder::new();
+    let long = folder.0.join("a".repeat(200));
+    assert!(matches!(OwnedBlobSource::create(&long), Err(BlobError::Io(io::ErrorKind::InvalidInput, _))));
+    assert!(!long.exists());
+}
+
+#[test]
+fn owned_sources_secure_a_tree_across_private_and_shared_folders() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    let case = cases["scenarios"].as_array().unwrap().iter().find(|case| case["name"] == "mixed-source-tree").unwrap();
+    assert_eq!(case["sources"], serde_json::json!(["private", "private", "shared"]));
+    assert_eq!(case["outcome"], "secured");
+    let fixture = walk_fixture();
+    let tree = &fixture["tree"];
+    let parent = Folder::new();
+    let first = OwnedBlobSource::create(&parent.0.join("private")).unwrap();
+    let second = OwnedBlobSource::create(&parent.0.join("private")).unwrap();
+    let shared = BlobFolder::in_folder(&parent.0.join("shared"));
+    let destination = BlobFolder::in_folder(&parent.0.join("destination"));
+    for name in ["root", "inner", "a"] { first.write(&tree_blob(tree, name)).unwrap(); }
+    second.write(&tree_blob(tree, "b")).unwrap();
+    shared.write_content(&tree_blob(tree, "c")).unwrap();
+    let root = (*blake3::hash(&tree_blob(tree, "root")).as_bytes(), true);
+    let mut secured = HashSet::new();
+    assert_eq!(OwnedBlobSource::secure_into(&destination, &[&first, &second], &[&shared], &[root], &tree_children, &|| true, &mut |_| {}, &mut secured), Err(BlobError::Cancelled));
+    assert!(secured.is_empty());
+    OwnedBlobSource::secure_into(&destination, &[&first, &second], &[&shared], &[root], &tree_children, &|| false, &mut |_| {}, &mut secured).unwrap();
+    drop(first);
+    drop(second);
+    for name in ["root", "inner", "a", "b", "c"] {
+        let bytes = tree_blob(tree, name);
+        assert_eq!(destination.read(blake3::hash(&bytes).as_bytes()).unwrap(), BlobRead::Present(bytes));
+    }
+}
+
+#[test]
+fn owned_source_allows_concurrent_writes_and_retains_all_handles() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    let case = cases["scenarios"].as_array().unwrap().iter().find(|case| case["name"] == "concurrent-same-content").unwrap();
+    assert_eq!(case["outcome"], "present");
+    let parent = Folder::new();
+    let source = OwnedBlobSource::create(&parent.0).unwrap();
+    let path = source.0.root.clone();
+    let bytes = noise(3, 8448);
+    let expected = *blake3::hash(&bytes).as_bytes();
+    std::thread::scope(|scope| {
+        for _ in 0..case["writers"].as_u64().unwrap() {
+            let handle = source.clone();
+            let bytes = &bytes;
+            scope.spawn(move || assert_eq!(handle.write(bytes).unwrap(), expected));
+        }
+    });
+    assert_eq!(source.read(&expected).unwrap(), BlobRead::Present(bytes));
+    drop(source);
+    assert!(!path.exists());
+}
+
+#[test]
+fn owned_source_picker_parent_is_separate_and_private() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    let case = fixture["scenarios"].as_array().unwrap().iter().find(|case| case["name"] == "picker-parent").unwrap();
+    if let Some(parent) = OwnedBlobSource::picker_parent() {
+        let guest = guest_staging().unwrap();
+        assert_eq!(parent.file_name().unwrap(), case["parent"].as_str().unwrap());
+        assert_eq!(guest.blobs.file_name().unwrap(), case["sibling"].as_str().unwrap());
+        assert_eq!(parent.parent(), guest.blobs.parent());
+    }
+    let folder = Folder::new();
+    let _source = OwnedBlobSource::create(&folder.0).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&_source.0.root).unwrap().permissions().mode();
+        let mask = u32::from_str_radix(case["unixPermissionMask"].as_str().unwrap(), 8).unwrap();
+        let expected = u32::from_str_radix(case["unixExpected"].as_str().unwrap(), 8).unwrap();
+        assert_eq!(mode & mask, expected);
+    }
+}
+
+#[test]
+fn owned_sources_are_captured_only_by_the_exact_live_binding() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    let case = fixture["scenarios"].as_array().unwrap().iter().find(|case| case["name"] == "binding-isolation").unwrap();
+    let binding = NativeBlobBinding { plugin_id: format!("{}-{}", case["plugin"].as_str().unwrap(), std::process::id()), app_id: case["app"].as_str().unwrap().into(), instance_id: case["instance"].as_u64().unwrap() as u32, binding_generation: case["generation"].as_u64().unwrap(), actor_uri: case["actor"].as_str().unwrap().into(), document_key: case["document"].as_str().unwrap().into() };
+    let folder = Folder::new();
+    let source = OwnedBlobSource::create(&folder.0).unwrap();
+    let root = source.0.root.clone();
+    let address = source.write(b"private").unwrap();
+    let registration = register_owned_blob_source(binding.clone(), source).unwrap();
+    for wrong in case["wrong"].as_array().unwrap() {
+        let mut other = binding.clone();
+        match wrong.as_str().unwrap() {
+            "plugin" => other.plugin_id.push('x'),
+            "app" => other.app_id.push('x'),
+            "instance" => other.instance_id += 1,
+            "generation" => other.binding_generation += 1,
+            "actor" => other.actor_uri.push('x'),
+            "document" => other.document_key.push('x'),
+            _ => panic!("unknown fixture field"),
+        }
+        assert!(capture_owned_blob_sources(&other).is_empty());
+    }
+    let reader = capture_owned_blob_sources(&binding);
+    assert_eq!(reader.read(&address), Ok(BlobRead::Present(b"private".to_vec())));
+    drop(registration);
+    assert!(capture_owned_blob_sources(&binding).is_empty());
+    assert!(root.is_dir());
+    assert_eq!(reader.read(&address), Ok(BlobRead::Present(b"private".to_vec())));
+    drop(reader);
+    assert!(!root.exists());
+}
+
+#[test]
+fn retiring_one_registration_preserves_the_other_and_existing_readers() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📥️owned-source.json")).unwrap();
+    let case = fixture["scenarios"].as_array().unwrap().iter().find(|case| case["name"] == "binding-multiple-registrations").unwrap();
+    assert_eq!(case["holders"], 2);
+    let binding = NativeBlobBinding { plugin_id: format!("multi-{}", std::process::id()), app_id: "puzzle".into(), instance_id: 7, binding_generation: 1, actor_uri: "actor".into(), document_key: "document".into() };
+    let parent = Folder::new();
+    let first = OwnedBlobSource::create(&parent.0).unwrap();
+    let second = OwnedBlobSource::create(&parent.0).unwrap();
+    let first_address = first.write(b"first").unwrap();
+    let second_address = second.write(b"second").unwrap();
+    let first_guard = register_owned_blob_source(binding.clone(), first).unwrap();
+    let second_guard = register_owned_blob_source(binding.clone(), second).unwrap();
+    let before = capture_owned_blob_sources(&binding);
+    drop(first_guard);
+    let after = capture_owned_blob_sources(&binding);
+    assert_eq!(after.read(&first_address), Ok(BlobRead::Pending));
+    assert_eq!(after.read(&second_address), Ok(BlobRead::Present(b"second".to_vec())));
+    assert_eq!(before.read(&first_address), Ok(BlobRead::Present(b"first".to_vec())));
+    drop(second_guard);
+    assert!(capture_owned_blob_sources(&binding).is_empty());
+    assert_eq!(after.read(&second_address), Ok(BlobRead::Present(b"second".to_vec())));
+}
+
+
+#[test]
+fn existing_blob_comparison_reads_only_one_extra_byte() {
+    struct Endless<'a>(&'a std::cell::Cell<usize>);
+    impl std::io::Read for Endless<'_> {
+        fn read(&mut self, output: &mut [u8]) -> std::io::Result<usize> {
+            output.fill(b'x'); self.0.set(self.0.get() + output.len()); Ok(output.len())
+        }
+    }
+    let consumed = std::cell::Cell::new(0);
+    assert!(!super::holds_reader(Endless(&consumed), b"xxx"));
+    assert_eq!(consumed.get(), 4);
+    assert!(super::holds_reader(&b"abc"[..], b"abc"));
+    assert!(!super::holds_reader(&b"ab"[..], b"abc"));
+    assert!(!super::holds_reader(&b"abcd"[..], b"abc"));
+    assert!(!super::holds_reader(&b"abd"[..], b"abc"));
+}

@@ -65,6 +65,12 @@ class BoundedCompletionQueue {
     return true;
   }
 
+  cancelInteraction(): boolean {
+    if (this.inFlight === 0) return false;
+    this.inFlight -= 1;
+    return true;
+  }
+
   finish(completion: Completion): void {
     if (this.inFlight === 0) throw new Error("runtime completion without reservation");
     this.inFlight -= 1;
@@ -164,6 +170,10 @@ function replay(row: Row) {
         }
         case "reserveInteraction": {
           expect(queue.reserveInteraction(), `${where}: interaction reserve`).toBe(step.admitted);
+          break;
+        }
+        case "cancelInteraction": {
+          expect(queue.cancelInteraction(), `${where}: interaction cancellation`).toBe(step.cancelled);
           break;
         }
         case "finish": {

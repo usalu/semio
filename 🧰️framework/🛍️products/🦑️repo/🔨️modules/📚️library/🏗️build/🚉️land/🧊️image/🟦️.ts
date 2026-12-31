@@ -212,15 +212,17 @@ export function landImageToolRootV1(file:string,policy:LandImagePolicyV1=policyF
  }
 }
 
-/** 🚉️ Runs one landing from one image of its own tool: the modules `entry` reaches are captured when the landing starts and every later lazy import of the landing, its gates, the test-file runner and the type check among them, comes from that capture; a peer's later edit or half edit applies to the next landing only. Short commands (`checkout`, `delete`, `status`) run from the live tree. The stage under judgement is data (the overlay), never part of the image: a stage that changes the tool is judged by the tool that will land it.
+/** 🚉️ Runs one landing from one image of its own tool: the modules `entry` reaches are captured when the landing starts and every later lazy import of the landing, its gates, the test-file runner and the type check among them, comes from that capture; a peer's later edit or half edit applies to the next landing only. Short commands (`checkout`, `delete`, `status`) and `change`, which lands nothing, run from the live tree. The stage under judgement is data (the overlay), never part of the image: a stage that changes the tool is judged by the tool that will land it.
  * @see ../⌨️command/🟦️.ts the command that runs */
 export async function runLandImagedV1(entry:string,root:string,args:readonly string[],environment:NodeJS.ProcessEnv,rest:CommandRestV1=[] as unknown as CommandRestV1,ports:LandImagePortsV1={}):Promise<number>{
  const policy=policyFile,words=args.filter(word=>!word.startsWith("-")),shortRun=policy.short.includes(words[0]??"");
  const load=async():Promise<typeof landCommandV1>=>(await import(entry)).runLandCliV1;
  if(shortRun)return (await load())(root,args,environment,...rest);
- const handle=await landImageInstallV1({root:landImageToolRootV1(entry,policy),entries:[entry],ports:{notice:line=>{process.stderr.write(line+"\n");},...ports}});
+ const notice=ports.notice??(line=>{process.stderr.write(line+"\n");});
+ const handle=await landImageInstallV1({root:landImageToolRootV1(entry,policy),entries:[entry],ports:{...ports,notice}});
  try{
-  const code=await (await load())(root,args,environment,...rest);
+  notice(landImageTextV1(policy,"importing"));const command=await load();notice(landImageTextV1(policy,"invoking"));
+  const code=await command(root,args,environment,...rest);
   const missed=handle.unseen();
   if(missed.length)process.stderr.write(landImageTextV1(policy,"unseen",{count:missed.length,path:missed[0]!})+"\n");
   return code;

@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 import { artifactLayer } from "../🔬️raster-check-driver.ts";
+import { frameTimes } from "../🔬️raster-check-harness.ts";
 import { waitForDocumentOpening } from "./raster-opening-gate.ts";
 import { offerPictureFixtureV1, patternImage, releasePictureFixturesV1 } from "./raster-pattern-fixture.ts";
 
 type Gate = { exportPixels(page: Page): Promise<{ data: Buffer }>; emptyExample(page: Page): Promise<void> };
-type Layer = { id: string; name: string; kind: string; width?: number; height?: number; children?: Layer[] };
+type Layer = { id: string; name: string; kind: string; imageKey?: string; width?: number; height?: number; children?: Layer[] };
 const composite = '[data-surface-id$=":raster-composite"]';
 const limit = 180_000 * Number(process.env.RASTER_PROOF_TIME_SCALE ?? 1);
 const layers = async (page: Page) => JSON.parse(await page.locator(composite).first().getAttribute("data-layers-json") ?? "[]") as Layer[];
@@ -34,11 +35,13 @@ export async function verifyFortyLayers(page: Page, gate: Gate): Promise<void> {
     await kind.press("ArrowDown");
     await page.getByRole("option", { name: /pixel/iu }).first().click();
   }
-  for (let count = 2; count <= 40; count++) {
-    await execute.and(page.locator(':not([aria-disabled="true"])')).click({ timeout: limit });
-    await until(page, async () => (await layers(page)).length === count, `Layer ${count} must arrive`);
-  }
-  console.log(`Step forty layers added in ${Math.round(performance.now() - started)} ms`);
+  const layerTiming = await frameTimes(page, async () => {
+    for (let count = 2; count <= 40; count++) {
+      await execute.and(page.locator(':not([aria-disabled="true"])')).click({ timeout: limit });
+      await until(page, async () => (await layers(page)).length === count, `Layer ${count} must arrive`);
+    }
+  });
+  console.log(`Step forty layers added in ${Math.round(performance.now() - started)} ms`, JSON.stringify(layerTiming));
   const ids = (await layers(page)).map(layer => layer.id);
   assert.equal(new Set(ids).size, 40, "The added layers must have distinct identities");
   const stack = await layers(page);
@@ -91,10 +94,13 @@ async function appears(page: Page, size: string): Promise<void> {
 export async function verifyPendingPicture(page: Page, gate: Gate): Promise<void> {
   await gate.emptyExample(page);
   const photo = await patternImage(2000, 2000, "jpeg");
-  assert.match(await offerPictureFixtureV1(page, "lands.jpg", "image/jpeg", photo), /^fed lands[.]jpg /u);
-  await appears(page, "2000x2000");
-  await until(page, async () => (await layers(page)).length === 2, "The photo must land");
-  await gone(page);
+  const importTiming = await frameTimes(page, async () => {
+    assert.match(await offerPictureFixtureV1(page, "lands.jpg", "image/jpeg", photo), /^fed lands[.]jpg /u);
+    await appears(page, "2000x2000");
+    await until(page, async () => (await layers(page)).length === 2, "The photo must land");
+    await gone(page);
+  });
+  console.log("4 MP accepted import frame measurement", JSON.stringify(importTiming));
   await releasePictureFixturesV1(page);
   const witness = process.env.RASTER_IMPORT_WITNESS === "1" ? await page.evaluateHandle(() => {
     const rows: object[] = [];
@@ -123,8 +129,14 @@ export async function verifyPendingPicture(page: Page, gate: Gate): Promise<void
   try {
     assert.match(await offerPictureFixtureV1(page, "cancelled.jpg", "image/jpeg", photo), /^fed cancelled[.]jpg /u);
     await appears(page, "2000x2000");
-    await chip(page).first().getByRole("button", { name: "Cancel import", exact: true }).click();
-    await gone(page);
+    let cancelMilliseconds = 0;
+    const cancelTiming = await frameTimes(page, async () => {
+      const started = performance.now();
+      await chip(page).first().getByRole("button", { name: "Cancel import", exact: true }).click();
+      await gone(page);
+      cancelMilliseconds = Math.round(performance.now() - started);
+    });
+    console.log("4 MP cancellation frame measurement", JSON.stringify({ milliseconds: cancelMilliseconds, ...cancelTiming }));
     await page.waitForTimeout(20_000);
     assert.equal((await layers(page)).length, 2, "A cancelled import must not arrive");
   } finally {
@@ -159,7 +171,21 @@ export async function verifyPendingPicture(page: Page, gate: Gate): Promise<void
     await refusal.dispose();
   }
   await gone(page);
-  assert.equal((await layers(page)).length, 2, "A broken file must not change the document");
+  const preserved = await layers(page);
+  assert.equal(preserved.length, 2, "A broken file must not change the document");
+  const originalIds = preserved.map(layer => layer.id);
+  const retry = await patternImage(256, 192, "png");
+  try {
+    assert.match(await offerPictureFixtureV1(page, "recovery.png", "image/png", retry), /^fed recovery[.]png /u);
+    await until(page, async () => {
+      const current = await layers(page);
+      return current.length === preserved.length + 1 && current.some(layer => !originalIds.includes(layer.id) && !!layer.imageKey);
+    }, "A new picture import must succeed after cancellation and refusal");
+    await gone(page);
+    const recovered = await layers(page);
+    assert.deepEqual(recovered.filter(layer => originalIds.includes(layer.id)), preserved);
+    console.log("Passed a new picture import after cancellation and refusal");
+  } finally { await releasePictureFixturesV1(page); }
 }
 
 /** ✋️ Holding Space and dragging moves the view and paints nothing. */

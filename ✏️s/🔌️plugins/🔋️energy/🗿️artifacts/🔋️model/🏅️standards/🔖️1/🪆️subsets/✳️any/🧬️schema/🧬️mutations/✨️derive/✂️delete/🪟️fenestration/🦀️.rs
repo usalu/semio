@@ -1,7 +1,7 @@
 //! 🪟️ Aperture deletion reconstructs its genuine creation payload and original polygon as separately owned inverse pieces.
 use super::*;
 pub(super)fn compile(r:&Value,plan:&Ident,s:&Path,c:&Path)->syn::Result<InversePlan>{
- if text(r,"row")?!="StateFenestration"||text(r,"inverse")?!="CreateFenestration"||r["restriction"]!="none"{return Err(error("native aperture inverse differs from its original field ownership"));}
+ if text(r,"row")?!="StateFenestration"||text(r,"inverse")?!="CreateFenestration"||r["restriction"]["kind"]!="fenestration-host-without-doors"{return Err(error("native aperture inverse differs from its original field ownership"));}
  let bundle=quote::format_ident!("{}Bundle",plan);let spec=quote::format_ident!("{}Recreation",plan);let item=quote::format_ident!("{}Item",plan);let name=quote::format_ident!("{}Name",plan);let vertices=quote::format_ident!("{}Vertices",plan);let copied=["u_value_w_m2k","shgc","vlt","area_m2","height_m","sill_height_m","frame_conductance_w_k","divider_conductance_w_k","overhang_depth_m","overhang_offset_m","fin_depth_m","fin_offset_m"].iter().map(|n|syn::parse_str::<Ident>(n)).collect::<syn::Result<Vec<_>>>()?;
  let source=quote!{
  #[doc(hidden)]#[derive(::semio_framework_value::RetireOwned)]pub struct #bundle{create:Option<crate::CreateFenestration>,vertices:Option<Vec<[f64;3]>>}

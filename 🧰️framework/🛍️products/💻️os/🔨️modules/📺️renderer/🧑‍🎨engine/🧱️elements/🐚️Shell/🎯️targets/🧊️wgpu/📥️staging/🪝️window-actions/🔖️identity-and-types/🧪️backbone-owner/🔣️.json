@@ -1,0 +1,93 @@
+{
+  "mounted": [
+    "puzzle",
+    7
+  ],
+  "cases": [
+    {
+      "owner": [
+        "puzzle",
+        7
+      ],
+      "allowed": true,
+      "queuedGeneration": 12
+    },
+    {
+      "owner": [
+        "puzzle",
+        8
+      ],
+      "allowed": false,
+      "queuedGeneration": 12
+    },
+    {
+      "owner": [
+        "block",
+        7
+      ],
+      "allowed": false,
+      "queuedGeneration": 12
+    },
+    {
+      "owner": null,
+      "allowed": true,
+      "queuedGeneration": 12
+    },
+    {
+      "owner": [
+        "puzzle",
+        7
+      ],
+      "queuedGeneration": 11,
+      "allowed": false
+    },
+    {
+      "owner": null,
+      "queuedGeneration": null,
+      "allowed": false
+    }
+  ],
+  "bindingGeneration": 12,
+  "mailbox": {
+    "maximumItems": 64,
+    "deliveriesAfterRetry": 1
+  },
+  "drains": [
+    {
+      "uri": "actor://current",
+      "payload": [],
+      "disposition": "drained",
+      "route": "consume"
+    },
+    {
+      "uri": "actor://previous",
+      "payload": [],
+      "disposition": "drained",
+      "route": "refuse"
+    },
+    {
+      "uri": "actor://current",
+      "payload": [
+        1
+      ],
+      "disposition": "drained",
+      "route": "refuse"
+    },
+    {
+      "uri": "actor://current",
+      "payload": [
+        1
+      ],
+      "disposition": "message",
+      "route": "forward"
+    },
+    {
+      "uri": "actor://current",
+      "payload": [
+        1
+      ],
+      "disposition": null,
+      "route": "forward"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "image": { "width": 128, "height": 128 },
+  "document": "Drawing across a connection interruption",
+  "point": { "x": 0.48, "y": 0.48 },
+  "commands": ["Undo", "Redo"]
+}

@@ -31,7 +31,7 @@ describe("activeModeChip", () => {
     expect(activeModeChip({ modes: [view, edit] }, "view", EMPTY_APP_LABELS_OVERLAY, "native", "en")).toBeNull();
     expect(activeModeChip({ modes: [] }, "", EMPTY_APP_LABELS_OVERLAY, "native", "en")).toBeNull();
   });
-  it("refuses a locale without a supported language instead of defaulting", () => {
-    expect(activeModeChip({ modes: [view] }, "view", EMPTY_APP_LABELS_OVERLAY, "native", "fr")).toBeNull();
+  it("shows available languages for an unsupported locale", () => {
+    expect(activeModeChip({ modes: [view] }, "view", EMPTY_APP_LABELS_OVERLAY, "native", "fr")).toEqual({ id: "view", iconId: "eye", text: "View | Ansicht", ariaLabel: "Active mode | Aktiver Modus: View | Ansicht" });
   });
 });

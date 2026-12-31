@@ -1,4 +1,18 @@
 //! 📂️ The folder a native Store sync actor persists into: its append-only event log, text mirror and archives.
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📦️staged-custody/🦀️.rs"]
+mod staged_custody;
+#[cfg(not(target_arch = "wasm32"))]
+pub use staged_custody::{CatalogClaim, CatalogClaimView, CatalogStoredReference, CatalogRosterDemand, CatalogRosterSearch, CatalogRosterStep, CatalogRootProbe, CatalogRootPresent, CatalogSecuredTree, CatalogTreeBounds, PersistenceAdmission, CatalogSourceAdmission, CatalogSourceCustody, secure_folder_references, secure_folder_references_with_sources, folder_watch_path_for};
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_os_store_sync::CatalogSourceScope;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📁️endpoint.rs"]
+mod endpoint;
+#[cfg(not(target_arch = "wasm32"))]
+pub use endpoint::FolderEndpoint;
+
 use semio_os_store_text_io::ArtifactPackFiles;
 use semio_os_store_text_io::text_format::ArtifactTextFiles;
 #[cfg(test)]

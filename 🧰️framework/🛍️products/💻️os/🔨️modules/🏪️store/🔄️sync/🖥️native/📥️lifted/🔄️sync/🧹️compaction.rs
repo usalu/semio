@@ -116,8 +116,7 @@ pub(super) fn compact(mut file: File, path: &Path) -> io::Result<bool> {
         return Ok(false);
     }
     if let Some(document) = shortened_document(&mut file)? {
-        eprintln!("[semio-store] compaction refused: the newest record of {document} lacks history an earlier record holds, so {} keeps both / Verdichtung verweigert: der neueste Eintrag von {document} enthält Verlauf eines früheren nicht, beide bleiben erhalten", path.display());
-        return Ok(false);
+        return Err(io::Error::new(ErrorKind::InvalidData, format!("compaction would drop earlier history of {document} in {}", path.display())));
     }
     let staged = path.with_file_name(format!(".events.{}.stage", std::process::id()));
     let published = (|| -> io::Result<()> {

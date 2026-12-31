@@ -45,6 +45,7 @@ test("only registered immutable, enclosed and disjoint spheres certify a complet
   expect(await generatedSphereCap(view, projection, body, { ...registered })).toBeUndefined();
   const cap = await generatedSphereCap(view, projection, body, registered);
   expect(cap?.loops).toHaveLength(2);
+  expect(await generatedSphereCap(view, projection, { ...body }, registered)).toBeUndefined();
   const area = cap!.triangles.reduce((sum, triangle) => sum + Math.abs(ShapeUtils.area(triangle.map(([x, y]) => new Vector2(x, y)))), 0);
   expect(Math.abs(area - fixture.expectedArea)).toBeLessThan(fixture.areaTolerance);
   const independent = new SphereGeometry(stock.radius, 48, 24);
@@ -82,4 +83,19 @@ test("partial, crossing, overlapping, forged and tangent sections keep the mesh 
   expect(await generatedSphereCap(view, projection, forged, registerGeneratedSphereSection({ shells: [stock], maxAngle: fixture.maxAngle }))).toBeUndefined();
   const tangent = await viewAt(stock.radius);
   expect(await generatedSphereCap(tangent.view, tangent.projection, body, registerGeneratedSphereSection({ shells: [stock, cavity], maxAngle: fixture.maxAngle }))).toBeUndefined();
+});
+
+test("registered transverse crossing preserves the independently computed circle difference", async () => {
+  const { view, projection } = await viewAt(fixture.plane);
+  const seed = { body: 0, face: 0, loops: [], lines: [], open: [], triangles: [] };
+  const cap = await generatedSphereCap(view, projection, seed, registerGeneratedSphereSection({ shells: [stock], crossings: [crossing], maxAngle: fixture.maxAngle }));
+  expect(cap).toBeDefined();
+  const distance = Math.hypot(...stock.center.map((value, axis) => value - crossing.center[axis]!));
+  const r = stock.radius, t = crossing.radius;
+  const overlap = r * r * Math.acos((distance * distance + r * r - t * t) / (2 * distance * r))
+    + t * t * Math.acos((distance * distance + t * t - r * r) / (2 * distance * t))
+    - 0.5 * Math.sqrt((-distance + r + t) * (distance + r - t) * (distance - r + t) * (distance + r + t));
+  const expected = Math.PI * r * r - overlap;
+  const area = cap!.triangles.reduce((sum, triangle) => sum + Math.abs(ShapeUtils.area(triangle.map(([x, y]) => new Vector2(x, y)))), 0);
+  expect(Math.abs(area - expected)).toBeLessThan(fixture.areaTolerance);
 });

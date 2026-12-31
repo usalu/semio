@@ -3,7 +3,9 @@ import {createHash} from "node:crypto";
 import {mkdirSync, mkdtempSync, readFileSync} from "node:fs";
 import {join, relative, resolve} from "node:path";
 import {serveStaticSite, staticSiteFindings} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
+import accessibility from "../acceptance/accessibility-viewports.json" with {type: "json"};
 import {validCoreTimings} from "../acceptance/timing-contract.ts";
+import timingContract from "../acceptance/timing-contract.json" with {type: "json"};
 import {DEFERRED_STDIO_CHECKS} from "../acceptance/stdio-origin-observer.ts";
 import {assertRetainedReleaseTrees} from "./retained-release.ts";
 import {pagesPayloadFiles, verifyPagesPayload} from "./pages-payload.ts";
@@ -11,12 +13,25 @@ import ventilationPreviewLaw from "./ventilation-preview-evidence.json" with {ty
 import ventilationEditHistoryLaw from "./ventilation-edit-history-evidence.json" with {type: "json"};
 import storedVersionCopyLaw from "./stored-version-copy-evidence.json" with {type: "json"};
 import gbxmlRootLaw from "./gbxml-root-route-evidence.json" with {type: "json"};
+import energyPlusOpeningLaw from "./energyplus-opening-evidence.json" with {type: "json"};
 import nativeJsonLaw from "./native-json-route-evidence.json" with {type: "json"};
 import chartTouchLaw from "./chart-touch-evidence.json" with {type: "json"};
 
 type Gate = () => Promise<number>;
-const releaseGates = ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "fileDrop", "offline", "resume"] as const;
+const releaseGates = ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "windowShade", "fileDrop", "offline", "resume"] as const;
 type GateName = typeof releaseGates[number];
+
+/** 🧑‍🦯️ Requires distinct, passing scans and trusted preview control observations in every release language. */
+export function accessibilityEvidence(report: unknown): boolean {
+  if (!Array.isArray(report) || report.length !== accessibility.languages.length * accessibility.views.length) return false;
+  return accessibility.languages.every(({language}) => accessibility.views.every(view => {
+    const rows = report.filter(row => row?.language === language && row.view === view);
+    if (rows.length !== 1) return false;
+    const [row] = rows;
+    return Array.isArray(row.violations) && row.violations.length === 0 &&
+      (view !== "editor" || accessibility.previewFocusChecks.every(key => row.previewFocus?.[key] === true));
+  }));
+}
 
 export const CENTRAL_AIR_CHECKS = ["central-air fixture accepted", "imported loop is listed", "SI display selected", "air loop selected", "English central-air preview", "SI temperatures and fan pressure", "coil and terminal preview", "IP display selected", "IP temperatures and pressure", "German selected", "German central-air preview", "German labels and reheat", "SI display restored", "English restored", "fan pressure edit reaches the preview", "undo restores the original fan pressure", "redo reapplies the fan pressure", "annual simulation completes", "results window opens", "annual summary opens", "purchased fan meter is nonzero", "purchased heating fuel meter is nonzero"] as const;
 
@@ -85,6 +100,11 @@ export function gbxmlRootEvidence(report: unknown): boolean {
   return featureEvidence(report, gbxmlRootLaw.scenario, gbxmlRootLaw.checks);
 }
 
+/** 🚪️ Requires the actual bilingual epJSON and IDF opening loss observations. */
+export function energyPlusOpeningEvidence(report: unknown): boolean {
+  return featureEvidence(report, energyPlusOpeningLaw.scenario, energyPlusOpeningLaw.checks);
+}
+
 /** 📥️ Requires a native JSON document to open as the authored Energy model. */
 export function nativeJsonEvidence(report: unknown): boolean {
   return featureEvidence(report, nativeJsonLaw.scenario, nativeJsonLaw.checks);
@@ -112,7 +132,7 @@ function matchesReleaseFiles(actual: Record<string, string> | undefined, expecte
 
 /** 🧾️ Identifies the browser-tested entrypoints and the manifest that names their immutable trees. */
 export function releaseAcceptance(root: string) {
-  return {version: 17, passed: releaseGates, files: releaseFiles(root)};
+  return {version: 29, passed: releaseGates, files: releaseFiles(root)};
 }
 
 /** 🔏️ Refuses a receipt for different release files or an incomplete check list. */
@@ -184,6 +204,7 @@ if (import.meta.main) {
           ...process.env,
           ENERGY_URL: address.href,
           ENERGY_BROWSER: focused ? process.env.ENERGY_BROWSER : "chromium",
+          ENERGY_LARGE_ZONES: focused ? process.env.ENERGY_LARGE_ZONES : String(timingContract.largeModelZones),
           ENERGY_EXPORTED_SITE_ROOT: candidate,
           ENERGY_OUT: focused ? process.env.ENERGY_OUT : relative(output, join(reports, "features")),
         });
@@ -192,7 +213,7 @@ if (import.meta.main) {
         if (previewStatus !== 0) return previewStatus;
         const recoveryStatus = await featureGate("stored-version copy", storedVersionCopyEvidence)();
         if (recoveryStatus !== 0) return recoveryStatus;
-        const importStatus = await featureGate("natural-file import", report => gbxmlRootEvidence(report) && nativeJsonEvidence(report))();
+        const importStatus = await featureGate("natural-file import", report => gbxmlRootEvidence(report) && nativeJsonEvidence(report) && energyPlusOpeningEvidence(report))();
         if (importStatus !== 0) return importStatus;
         return featureGate("chart touch", chartTouchEvidence)();
       } finally { server.close(); }
@@ -202,8 +223,18 @@ if (import.meta.main) {
     centralAir: featureGate("central air", centralAirEvidence),
     timings: featureGate("core timings", validCoreTimings),
     matrix: () => run("browser-startup-matrix.ts", [candidate, "chromium", "firefox", "webkit"]),
-    accessibility: () => run("browser-accessibility.ts", [candidate, join(reports, "release-accessibility.json")]),
+    accessibility: async () => {
+      const report = join(reports, "release-accessibility.json");
+      const status = await run("browser-accessibility.ts", [candidate, report]);
+      if (status !== 0) return status;
+      try {
+        if (accessibilityEvidence(JSON.parse(readFileSync(report, "utf8")))) return 0;
+      } catch {}
+      console.error("[energy-release] accessibility scans or preview control observations are missing or incomplete");
+      return 1;
+    },
     mobileCamera: () => run("mobile-camera.ts", [candidate, join(reports, "release-mobile-camera")]),
+    windowShade: () => run("window-shade-preview.ts", [candidate, join(reports, "release-window-shade")]),
     fileDrop: () => run("file-drop.ts", [candidate, join(reports, "release-file-drop")]),
     offline: () => run("offline-reload.ts", [candidate, join(reports, "release-offline")]),
     resume: () => run("startup-pages-cancel.ts", [candidate, join(reports, "release-resume")]),

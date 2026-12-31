@@ -5,7 +5,7 @@ pub mod kernel {
     pub use semio_framework_actor::OriginalActorSuccession;
     pub use semio_framework_kernel::{
         NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, FolderArchiveLoadEvent, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
-        ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit,
+        BackboneEffectDisposition, BackboneEffectOrigin, ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit,
         OriginalMediaWireControl, OriginalMediaWireLoan, OriginalMediaWirePhase,
         OriginalMediaWireResult, HostEffectOrigin, KernelPollOutput, MountedUiActionOrigin, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, MountedDownloadControlEvent, WindowSelectionAck, WindowSelectionControlEvent,
     };

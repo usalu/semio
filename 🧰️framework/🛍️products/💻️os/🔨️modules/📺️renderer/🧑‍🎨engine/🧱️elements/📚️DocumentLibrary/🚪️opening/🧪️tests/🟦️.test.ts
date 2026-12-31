@@ -3,31 +3,40 @@ import { Database } from "bun:sqlite";
 import { openBrowserDocumentV1, type BrowserDocumentOpeningPortV1 } from "../🟦️.ts";
 import { createBrowserDocumentWritersV1 } from "../../🗄️browser-documents/🟦️.ts";
 import cases from "./cases.json" with { type: "json" };
+import cancellations from "./cancellation.json" with { type: "json" };
 
 test.each(cases)("$scenario retains only an attached and published document", async (item) => {
   const oracle = new Database(":memory:");
   oracle.run("CREATE TABLE events (seq INTEGER PRIMARY KEY, name TEXT NOT NULL)");
-  const record = (name: string) => oracle.run("INSERT INTO events(name) VALUES (?)", [name]);
+  const controller = new AbortController();
+  const record = (name: string) => {
+    oracle.run("INSERT INTO events(name) VALUES (?)", [name]);
+    if (item.cancelAfter === name) controller.abort(new Error("cancelled opening"));
+  };
   const bytes = new Uint8Array([9, 8, 7]);
-  const port = {
+  const port: BrowserDocumentOpeningPortV1 = {
     store: {
-      read: async (id: string) => { expect(id).toBe("drawing"); record("read"); return { bytes, revision: 1 }; },
-      write: async () => { throw new Error("existing archive must not be overwritten"); },
+      read: async id => {
+        expect(id).toBe("drawing");
+        record("read");
+        return item.cancelAfter === "archive" ? null : { bytes, revision: 1, savedAt: 0, recovered: false };
+      },
     },
-    start: async (schema: string) => {
+    writeInitial: async () => { throw new Error("archive must not be overwritten"); },
+    start: async schema => {
       expect(schema).toBe("schema"); record("start");
       return {
-        load: async (received: Uint8Array) => { expect(received).toEqual(bytes); record("load"); },
-        archive: async () => { throw new Error("existing archive must not be replaced"); },
+        load: async received => { expect(received).toEqual(bytes); record("load"); },
+        archive: async () => { record("archive"); return bytes; },
         identity: async () => { record("identity"); return "document"; },
-        attach: async (identity: string, key: string) => { expect([identity, key]).toEqual(["document", "drawing"]); record("attach"); return item.attach; },
-        publish: async (name: string) => { expect(name).toBe("Plan"); record("publish"); return item.publish; },
+        attach: async (identity, key) => { expect([identity, key]).toEqual(["document", "drawing"]); record("attach"); return item.attach; },
+        publish: async name => { expect(name).toBe("Plan"); record("publish"); return item.publish; },
         discard: async () => { record("discard"); },
       };
     },
-  } as unknown as BrowserDocumentOpeningPortV1;
+  };
   try {
-    const opened = openBrowserDocumentV1(port, { id: "drawing", name: "Plan", schema: "schema" }, new AbortController().signal);
+    const opened = openBrowserDocumentV1(port, { id: "drawing", name: "Plan", schema: "schema" }, controller.signal);
     if (item.error) await expect(opened).rejects.toThrow(item.error);
     else await expect(opened).resolves.toBeUndefined();
     const rows = oracle.query("SELECT name FROM events ORDER BY seq").all() as { name: string }[];
@@ -35,6 +44,52 @@ test.each(cases)("$scenario retains only an attached and published document", as
   } finally { oracle.close(); }
 });
 
+test.each(cancellations)("cancels during $phase without waiting for it", async ({ phase, beforeRelease, afterRelease }) => {
+  const oracle = new Database(":memory:");
+  oracle.run("CREATE TABLE events (seq INTEGER PRIMARY KEY, name TEXT NOT NULL)");
+  const record = (name: string) => oracle.run("INSERT INTO events(name) VALUES (?)", [name]);
+  const names = () => oracle.query<{ name: string }, []>("SELECT name FROM events ORDER BY seq").all().map(row => row.name);
+  const entered = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>(), discard = Promise.withResolvers<void>();
+  const controller = new AbortController(), reason = new Error("cancelled opening");
+  const bytes = new Uint8Array([5]);
+  const hold = async (position: string) => {
+    if (phase !== position) return;
+    entered.resolve();
+    await finish.promise;
+  };
+  const port: BrowserDocumentOpeningPortV1 = {
+    start: async () => {
+      record("start");
+      await hold("guest creation");
+      return {
+        load: async () => { record("load"); await hold("archive load"); },
+        archive: async () => { record("archive"); await hold("default archive"); return bytes; },
+        identity: async () => { record("identity"); await hold("identity read"); return "document"; },
+        attach: async () => { record("attach"); return true; },
+        publish: async () => { record("publish"); return true; },
+        discard: async () => { record("discard"); discard.resolve(); },
+      };
+    },
+    store: { read: async () => { record("read"); await hold("checkpoint read"); return phase === "default archive" ? null : { bytes, revision: 1, savedAt: 0, recovered: false }; } },
+    writeInitial: async () => { throw new Error("unexpected initial write"); },
+  };
+  const opened = openBrowserDocumentV1(port, { id: "drawing", name: "Plan", schema: "schema" }, controller.signal).catch((error: unknown) => error);
+  try {
+    await entered.promise;
+    controller.abort(reason);
+    const deadline = Promise.withResolvers<void>();
+    const timer = setTimeout(deadline.resolve, 200);
+    try { expect(await Promise.race([opened, deadline.promise])).toBe(reason); }
+    finally { clearTimeout(timer); }
+    expect(names()).toEqual(beforeRelease);
+  } finally {
+    finish.resolve();
+    await opened;
+    await discard.promise;
+    expect(names()).toEqual(afterRelease);
+    oracle.close();
+  }
+});
 
 test("the current tab epoch admits only its attached program owner", async () => {
   const oracle = new Database(":memory:");

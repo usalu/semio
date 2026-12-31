@@ -15,7 +15,7 @@ pub struct ArtifactView<'a, P> {
     pub children: ChildContentView,
     pub(super) operation: Option<AppOperationContext>,
     pub(super) render_operation: Option<AppRenderOperationContext>,
-    committed_render_snapshot: bool,
+    committed_render_snapshot: Option<u64>,
     pub(super) parent_document_id: Option<&'a str>,
     snapshot_read: std::sync::Mutex<Option<store::os_store::snapshot_read::SnapshotRead<P>>>,
     tool_run: Option<ToolRunView>,
@@ -29,11 +29,17 @@ pub struct ArtifactView<'a, P> {
 }
 
 /// 🧵️ A poll borrows original committed inputs without materializing a renderer history projection.
- pub struct ArtifactPendingView<'a,P>{pub snapshot:&'a P,pub children:&'a ChildContentView,pub(super) render_operation:AppRenderOperationContext,pub(super) parent_document_id:&'a str,snapshot_read:std::sync::Mutex<Option<store::os_store::snapshot_read::SnapshotRead<P>>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,peer_overlay:u64,observed_at_us:Option<u64>,window_config:Option<WindowConfigBorrow<'a>>,instance:&'a ArtifactInstanceOperationOwnerHandle}
+ pub struct ArtifactPendingView<'a,P>{pub snapshot:&'a P,pub children:&'a ChildContentView,pub(super) render_operation:AppRenderOperationContext,pub(super) parent_document_id:&'a str,snapshot_read:std::sync::Mutex<Option<store::os_store::snapshot_read::SnapshotRead<P>>>,committed_incarnation:Option<u64>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,peer_overlay:u64,observed_at_us:Option<u64>,window_config:Option<WindowConfigBorrow<'a>>,instance:&'a ArtifactInstanceOperationOwnerHandle}
+
+fn exact_pending_incarnation<T: ?Sized>(snapshot:&T,source:Option<&T>,incarnation:Option<u64>)->Option<u64>{incarnation.filter(|_|source.is_some_and(|source|std::ptr::eq(source,snapshot)))}
 
  impl<'a,P> ArtifactPendingView<'a,P>{
  /// 🌱️ Binds the original store, admitted read and live run for one mounted poll.
- pub fn new(snapshot:&'a P,children:&'a ChildContentView,render_operation:AppRenderOperationContext,parent_document_id:&'a str,snapshot_read:Option<store::os_store::snapshot_read::SnapshotRead<P>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle)->Self{Self{snapshot,children,render_operation,parent_document_id,snapshot_read:std::sync::Mutex::new(snapshot_read),tool_run,provisional_generation,peer_overlay:0,observed_at_us:None,window_config:None,instance}}
+ pub fn new(snapshot:&'a P,children:&'a ChildContentView,render_operation:AppRenderOperationContext,parent_document_id:&'a str,snapshot_read:Option<store::os_store::snapshot_read::SnapshotRead<P>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle)->Self{Self{snapshot,children,render_operation,parent_document_id,snapshot_read:std::sync::Mutex::new(snapshot_read),committed_incarnation:None,tool_run,provisional_generation,peer_overlay:0,observed_at_us:None,window_config:None,instance}}
+ /// 🪪️ Binds the mounted incarnation only for the exact leased committed source.
+ pub fn with_committed_incarnation(mut self,incarnation:Option<u64>)->Self{let source=self.snapshot_read.get_mut().ok().and_then(|read|read.as_ref()).and_then(|read|read.try_get());self.committed_incarnation=exact_pending_incarnation(self.snapshot,source,incarnation);self}
+ /// 🪪️ Borrows the incarnation of the exact committed leased source.
+ pub fn committed_incarnation(&self)->Option<u64>{self.committed_incarnation}
  pub fn render_operation(&self)->AppRenderOperationContext{self.render_operation}
  pub fn parent_document_id(&self)->&str{self.parent_document_id}
  pub fn instance(&self)->&ArtifactInstanceOperationOwnerHandle{self.instance}
@@ -60,7 +66,7 @@ impl<'a, P> ArtifactView<'a, P> {
     /// shape every leaf app and test uses. Prefer this over a struct literal: lane views grow
     /// over time, and a constructor absorbs that growth without touching every call site.
     pub fn new(snapshot: &'a P, history: &'a HistoryView) -> Self {
-        Self { snapshot, history, children: ChildContentView::EMPTY, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, linked_window_transient: None, provisional_generation: 0, instance: None }
+        Self { snapshot, history, children: ChildContentView::EMPTY, operation: None, render_operation: None, committed_render_snapshot: None, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, linked_window_transient: None, provisional_generation: 0, instance: None }
     }
 
     /// 🪪️ Synchronous retained-worker view bound to one exact admitted operation.
@@ -71,7 +77,7 @@ impl<'a, P> ArtifactView<'a, P> {
             children: ChildContentView::EMPTY,
             operation: Some(operation),
             render_operation: None,
-            committed_render_snapshot: false,
+            committed_render_snapshot: None,
             parent_document_id: None,
             snapshot_read: std::sync::Mutex::new(None),
             tool_run: None, original_tool_run:None,tool_run_poll:None,
@@ -85,7 +91,7 @@ impl<'a, P> ArtifactView<'a, P> {
     /// [`ArtifactOwnedToolJobContext::children`] rather than through a host render pass and so
     /// carries no render identity. Synchronous on purpose: it only moves owned fields.
     pub fn with_children(snapshot: &'a P, history: &'a HistoryView, children: ChildContentView) -> Self {
-        Self { snapshot, history, children, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, linked_window_transient: None, provisional_generation: 0, instance: None }
+        Self { snapshot, history, children, operation: None, render_operation: None, committed_render_snapshot: None, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, linked_window_transient: None, provisional_generation: 0, instance: None }
     }
 
     /// 🪪️ Binds a composing retained view to the exact admitted operation it runs under, so its handlers mint ids
@@ -108,7 +114,7 @@ impl<'a, P> ArtifactView<'a, P> {
             children,
             operation: None,
             render_operation: Some(render_operation),
-            committed_render_snapshot: false,
+            committed_render_snapshot: None,
             parent_document_id: Some(parent_document_id),
             snapshot_read: std::sync::Mutex::new(snapshot_read),
             tool_run: None, original_tool_run:None,tool_run_poll:None,
@@ -212,14 +218,17 @@ impl<'a, P> ArtifactView<'a, P> {
     }
 
     /// 🔐️ Binds the view to the committed source if its snapshot comes from that exact root.
-    pub fn with_committed_render_snapshot(mut self, is_committed: bool) -> Self {
-        self.committed_render_snapshot = is_committed;
+    pub fn with_committed_render_snapshot(mut self, incarnation: Option<u64>) -> Self {
+        self.committed_render_snapshot = incarnation.filter(|_| self.render_operation.is_some());
         self
     }
 
+    /// 🪪️ Returns the replacement epoch only for this exact committed mounted snapshot.
+    pub fn committed_document_incarnation(&self) -> Option<u64> { self.committed_render_snapshot }
+
     /// 🪪️ Supplies command-readable revision authority for a view of the committed source.
     pub fn committed_render_operation(&self) -> Option<AppRenderOperationContext> {
-        self.render_operation.filter(|_| self.committed_render_snapshot)
+        self.render_operation.filter(|_| self.committed_render_snapshot.is_some())
     }
 
     /// 🧾️ Returns the exact live store envelope id bound to this host render pass.
@@ -245,3 +254,7 @@ impl<'a,P> ArtifactView<'a,P>{
  /// 🧭️ The tool id, identity and state of the run this window shows from the moment the ledger admits it (`📋️tool-run-contract.md` §5 W1-F): run controls such as abort bind to it, the presentation is [`Self::original_tool_run`].
  pub fn tool_run_poll(&self)->Option<crate::ToolRunPollView<'_>>{self.tool_run_poll}
 }
+
+#[cfg(test)]
+#[path = "🧪️incarnation/🦀️.rs"]
+mod incarnation_tests;

@@ -4,6 +4,7 @@ import { KEPT_VIEW_DOCUMENTS } from "../../🟦️.ts";
 import { createKeptWindowConfigsV1, keptWindowConfigCaptureV1, type KeptConfigProgramV1 } from "../🟦️.ts";
 import fixture from "./🔣️.json";
 import mixedAction from "./mixed-action.json";
+import cancelledRestore from "./cancel-restore.json";
 
 type Step = { stored?: string[]; tab: number; shows?: string | null; configs?: Record<string, string>; change?: boolean; named?: boolean; opening?: boolean; open?: string; refuses?: string; loads?: Record<string, string>; forget?: string };
 
@@ -146,6 +147,44 @@ describe("kept window configs", () => {
     await restored;
     await settle();
     expect(operations).toEqual(["capture", "restore", "capture"]);
+  });
+
+  it.each(cancelledRestore.cases)("does not restore a cancelled instance while $phase", async ({ phase, before }) => {
+    const base = shelfOf();
+    const entries = ["first", "second"].map(window_id => ({ window_id, window_kind_id: window_id, envelope_pack: new Uint8Array([1]) }));
+    await base.put("document/target", entries);
+    await base.put("document/blocker", entries);
+    const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+    let blocked = false;
+    const shelf = { ...base, get: async (key: string) => {
+      if (!blocked && ((phase === "queued" && key === "document/blocker") || (phase === "reading" && key === "document/target"))) {
+        blocked = true; entered.resolve(); await release.promise;
+      }
+      return base.get(key);
+    } };
+    const loaded: string[] = [];
+    const program: KeptConfigProgramV1 = {
+      readWindowConfigPacks: async () => [],
+      loadWindowConfigPack: async (instance, entry) => {
+        if (instance === 7) loaded.push(entry.window_id);
+        if (!blocked && phase === "loading") { blocked = true; entered.resolve(); await release.promise; }
+      },
+    };
+    const configs = createKeptWindowConfigsV1(shelf, { get: () => null });
+    const blocker = phase === "queued" ? configs.restore(program, 3, "blocker") : undefined;
+    if (blocker) await entered.promise;
+    const controller = new AbortController();
+    const cancelled = configs.restore(program, 7, "target", controller.signal);
+    if (!blocker) await entered.promise;
+    expect(loaded).toEqual(before);
+    controller.abort();
+    release.resolve();
+    await blocker;
+    await cancelled;
+    expect(loaded).toEqual(before);
+    loaded.length = 0;
+    await configs.restore(program, 7, "target", new AbortController().signal);
+    expect(loaded).toEqual(cancelledRestore.fresh);
   });
 
   it("stays silent when the storage refuses", async () => {

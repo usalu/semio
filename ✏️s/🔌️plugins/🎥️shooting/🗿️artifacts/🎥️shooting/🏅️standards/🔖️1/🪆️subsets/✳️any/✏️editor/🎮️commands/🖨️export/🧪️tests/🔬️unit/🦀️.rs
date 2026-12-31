@@ -97,3 +97,27 @@ fn export_active_shot_emits_an_explicit_empty_source_selection_without_assets() 
     assert_eq!(request["sources"], serde_json::json!([]));
     assert!(request.get("assetUrl").is_none());
 }
+
+#[test]
+fn export_all_rejects_an_unrenderable_shot_before_emitting_any_delivery() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️export-unresolved-sources/🔣️.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+        snapshot.assets.clear();
+        let empty = case["emptyShotIndex"].as_u64().unwrap() as usize;
+        let inherited = case["inheritedShotIndex"].as_u64().unwrap() as usize;
+        snapshot.shots[empty].sources = Some(vec![]);
+        snapshot.shots[inherited].sources = None;
+        snapshot.shots[inherited].label = "Unresolved elevation".into();
+        let history = semio_plugin::HistoryView::empty();
+        let config = ShootingConfig::default();
+        for delivery in [super::Delivery::Files, super::Delivery::Sheets, super::Delivery::Drawings] {
+            let error = match super::export(true, delivery, &ArtifactView::new(&snapshot, &history), &ConfigView { snapshot: &config, window: None }) {
+                Err(error) => error,
+                Ok(_) => panic!("must not emit a partial export"),
+            };
+            assert!(error.message.contains("Unresolved elevation"));
+            assert!(error.message.contains(case["message"].as_str().unwrap()));
+        }
+    }
+}

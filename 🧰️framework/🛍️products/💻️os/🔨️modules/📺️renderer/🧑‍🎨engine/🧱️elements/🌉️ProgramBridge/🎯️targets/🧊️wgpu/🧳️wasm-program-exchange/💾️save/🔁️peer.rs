@@ -30,5 +30,12 @@ pub async fn save_media(
     }
     let format = driver::NativeMediaFormat { port: &declaration.port, kind: &declaration.format_kind,
         mime: &declaration.mime, media_type: declaration.media_type, reference: declaration.reference };
-    driver::save(&mut peer, owner, &format, path, std::time::Duration::from_secs(120), cancelled, progress).await
+    let duration = std::time::Duration::from_secs(120);
+    if declaration.reference_only {
+        let deadline = std::time::Instant::now().checked_add(duration).ok_or("invalid Save duration")?;
+        let current = || !cancelled() && std::time::Instant::now() < deadline;
+        let mut progress = progress;
+        return super::reference::save_reference(&mut peer, owner, &format, path, &current, &mut progress).await;
+    }
+    driver::save(&mut peer, owner, &format, path, duration, cancelled, progress).await
 }

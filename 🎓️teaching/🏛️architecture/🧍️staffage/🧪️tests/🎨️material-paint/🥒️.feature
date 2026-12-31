@@ -30,6 +30,14 @@ Feature: The solid views paint the colour of the material
     When it is drawn light and dark, painted by material and by tone
     Then the fills equal those of the oracle
 
+  @id-width-tone
+  @level-quick
+  @mode-differential
+  Scenario: The outline of a filled shape passes evenly from its own colour into ink as the shape grows wider
+    Given boxes of one material from two to eleven pen widths of mean width
+    When they are drawn as light and dark solid views
+    Then up to four pens the outline is the tinted line, from six pens on it is ink and between them it is their mix by width
+
   @id-axonometric-seam
   @level-quick
   @mode-differential

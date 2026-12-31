@@ -1,0 +1,3 @@
+# Acoustic room library split
+
+The reusable room codec, wire mapping, exchange formats, native file codec and artifact declaration live in `✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🚪️room`. The Hub imports those modules from `semio-acoustic-room`; the editor and plugin assembly remain in the Hub. The native schemas move with the artifact declaration. Relative embedded asset paths were resolved from the new source location and checked for existence. The pure room bounds and example catalogue also live in the room library; the independent editor library imports them for preview and editor registration. The Hub retains plugin assembly and its integration tests. Literal embedded asset and module paths were checked after both moves.

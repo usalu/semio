@@ -3,6 +3,7 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use super::staged_window_actions__identity_and_types::{document_backbone_matches, try_route_document_backbone};
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🎞️original-picker.rs"]
 mod original_picker;
@@ -60,6 +61,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// 🪪️ Retains a correlated command generation across deferred effects.
     pub fn queue_command_receipt_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>, operation: Option<u64>, command_receipt: Option<(u64, u64)>) {
         if effects.is_empty() { return; }
+        let backbone_binding = self.sync.sync_channel.as_ref().map(|channel| channel.binding_generation);
         let origins = semio_renderer_wgpu_shell_surfaces::replacement_origins(&effects);
         if let Some((plugin, instance)) = action_owner.clone().or_else(|| self.document_effect_session()).filter(|_| !origins.is_empty()) {
             let locale = self.prefs.active_locale();
@@ -69,20 +71,22 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         let clipboard_pending = self.docs.native_clipboard.pending();
         #[cfg(target_arch = "wasm32")]
         let clipboard_pending = false;
+        let batch = DeferredHostEffects {
+            operation,
+            command_receipt,
+            backbone_binding,
+            backbone_retry: None,
+            session: self.document_effect_session(),
+            action_owner,
+            controller_id: controller_id.into(),
+            effects: effects.into_iter(),
+            cause: self.chrome.chrome_build.agent.replacement_guard.current(),
+        };
         if clipboard_pending || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() {
-            let session = self.document_effect_session();
-            self.settle.held_host_effects.push_back(DeferredHostEffects {
-                operation,
-                command_receipt,
-                session,
-                action_owner,
-                controller_id: controller_id.into(),
-                effects: effects.into_iter(),
-                cause: self.chrome.chrome_build.agent.replacement_guard.current(),
-            });
+            self.settle.held_host_effects.push_back(batch);
             return;
         }
-        self.apply_host_effects_until_load(controller_id, effects.into_iter(), true, action_owner, operation, command_receipt);
+        self.apply_host_effects_until_load(batch, true);
     }
 
     fn document_effect_session(&self) -> Option<(String, u32)> {
@@ -99,11 +103,11 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             #[cfg(not(target_arch = "wasm32"))]
             if let Some(batch) = self.settle.held_host_continuation.as_ref().or_else(|| self.settle.held_host_effects.front()) {
                 if batch.session == self.document_effect_session() && !self.docs.native_clipboard.is_bound()
-                    && matches!(batch.effects.as_slice().first(), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) { return false; }
+                    && matches!(batch.backbone_retry.as_ref().or_else(|| batch.effects.as_slice().first()), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) { return false; }
             }
             let Some(batch) = self.settle.held_host_continuation.take().or_else(|| self.settle.held_host_effects.pop_front()) else { return false; };
             if batch.session == self.document_effect_session() {
-                self.apply_caused_host_effects(batch.cause, &batch.controller_id, batch.effects, batch.action_owner, batch.operation, batch.command_receipt);
+                self.apply_caused_host_effects(batch);
             }
             return true;
         };
@@ -171,7 +175,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     }
                     self.settle.owe_refresh(UiDirtyScope::Full);
                     if let Some((plugin_id, instance_id)) = &following.session { self.chrome.chrome_build.agent.settle_agent_follow_ups(plugin_id, *instance_id, true); }
-                    self.apply_caused_host_effects(following.cause, &following.controller_id, following.effects, following.action_owner, following.operation, following.command_receipt);
+                    self.apply_caused_host_effects(following);
                 }
                 Ok(Err(error)) => {
                     if let Some((plugin_id, instance_id)) = &following.session { self.chrome.chrome_build.agent.settle_agent_follow_ups(plugin_id, *instance_id, false); }
@@ -207,21 +211,23 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         }
     }
 
-    fn apply_caused_host_effects(&mut self, cause: Option<u64>, controller_id: &str, effects: std::vec::IntoIter<semio_framework::kernel::Effect>, action_owner: Option<(String, u32)>, operation: Option<u64>, command_receipt: Option<(u64, u64)>) {
-        let previous = self.chrome.chrome_build.agent.replacement_guard.enter(cause);
-        self.apply_host_effects_until_load(controller_id, effects, false, action_owner, operation, command_receipt);
+    fn apply_caused_host_effects(&mut self, batch: DeferredHostEffects) {
+        let previous = self.chrome.chrome_build.agent.replacement_guard.enter(batch.cause);
+        self.apply_host_effects_until_load(batch, false);
         self.chrome.chrome_build.agent.replacement_guard.enter(previous);
     }
 
-    fn apply_host_effects_until_load(&mut self, controller_id: &str, mut effects: std::vec::IntoIter<semio_framework::kernel::Effect>, _from_dispatch: bool, action_owner: Option<(String, u32)>, operation: Option<u64>, command_receipt: Option<(u64, u64)>) {
+    fn apply_host_effects_until_load(&mut self, batch: DeferredHostEffects, _from_dispatch: bool) {
+        let DeferredHostEffects { operation, command_receipt, backbone_binding, mut backbone_retry, action_owner, controller_id, mut effects, .. } = batch;
+        let controller_id = controller_id.as_str();
         loop {
             #[cfg(not(target_arch = "wasm32"))]
             if !_from_dispatch && !self.docs.native_clipboard.is_bound()
-                && matches!(effects.as_slice().first(), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) {
-                self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
+                && matches!(backbone_retry.as_ref().or_else(|| effects.as_slice().first()), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) {
+                self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, backbone_binding, backbone_retry: None, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                 return;
             }
-            let Some(effect) = effects.next() else { break };
+            let Some(effect) = backbone_retry.take().or_else(|| effects.next()) else { break };
             match effect {
                 semio_framework::kernel::Effect::SetActiveTool { tool_id } => {
                     let active = (!tool_id.is_empty()).then_some(tool_id.as_str());
@@ -265,6 +271,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         following: DeferredHostEffects {
                             operation,
                             command_receipt,
+                            backbone_binding,
+                            backbone_retry: None,
                             session: self.document_effect_session(),
                             action_owner,
                             controller_id: controller_id.into(),
@@ -280,6 +288,8 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         following: DeferredHostEffects {
                             operation,
                             command_receipt,
+                            backbone_binding,
+                            backbone_retry: None,
                             session: self.document_effect_session(),
                             action_owner,
                             controller_id: controller_id.into(),
@@ -318,14 +328,32 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         self.opening.begin_media_frames_transfer(controller_id.to_string(), frames, owner);
                     }
                 }
-                semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload } => {
+                semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload, origin } => {
                     let outcome =
                         self.sync.sync_channel.as_ref().ok_or_else(|| "document-backbone effect has no active shell owner".to_string()).and_then(|channel| {
-                            route_document_backbone_effects(&channel.actor_uri, &channel.cmd_tx, vec![semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload }])
-                                .and_then(|remaining| if remaining.is_empty() { Ok(()) } else { Err("document-backbone routing left an owned effect behind".into()) })
+                            if !document_backbone_matches(&channel.plugin_id, channel.instance_id, channel.binding_generation, action_owner.as_ref(), backbone_binding) {
+                                return Err("document-backbone effect does not own the active app and binding".into());
+                            }
+                            if document_backbone_drain(&channel.actor_uri, &uri, &payload, origin.as_ref())? {
+                                if action_owner.is_none() { return Err("document-backbone operation drain has no issuing app".into()); }
+                                return Ok(None);
+                            }
+                            try_route_bound_document_backbone(channel, &uri, payload)
                         });
-                    if let Err(error) = outcome {
-                        self.sync.sync_terminal_fault = Some(error);
+                    match outcome {
+                        Ok(None) => {}
+                        Ok(Some(payload)) => {
+                            let retry = semio_framework::kernel::Effect::SendMessage {
+                                target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload, origin,
+                            };
+                            self.settle.held_host_continuation = Some(DeferredHostEffects {
+                                operation, command_receipt, backbone_binding, backbone_retry: Some(retry),
+                                session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects,
+                                cause: self.chrome.chrome_build.agent.replacement_guard.current(),
+                            });
+                            return;
+                        }
+                        Err(error) => self.sync.sync_terminal_fault = Some(error),
                     }
                 }
                 #[cfg(not(target_arch = "wasm32"))]
@@ -392,7 +420,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &owner, controller_id, &import_action);
                         let request = PendingFileOpen { owner, controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes, vector_picture_maximum_pixels: None, pick_guarded: false };
                         self.settle.submit_shell_io_future(async move {
-                            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, None).await)
+                            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, None, None).await)
                         });
                     }
                 }
@@ -403,7 +431,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         let bound = self.docs.native_clipboard.is_bound();
                         self.docs.native_clipboard.wrote(bound);
                         if bound && !effects.as_slice().is_empty() {
-                            self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
+                            self.settle.held_host_continuation = Some(DeferredHostEffects { operation, command_receipt, backbone_binding, backbone_retry: None, session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects, cause: self.chrome.chrome_build.agent.replacement_guard.current() });
                             return;
                         }
                     }

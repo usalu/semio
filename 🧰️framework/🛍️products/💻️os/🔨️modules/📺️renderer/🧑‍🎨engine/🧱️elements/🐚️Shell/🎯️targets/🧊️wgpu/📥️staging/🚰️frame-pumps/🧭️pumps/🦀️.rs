@@ -61,14 +61,10 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     /// 🧭️ Identifies selection owners from live document sessions and their committed dock windows.
     pub(super) fn selection_routes(&mut self) -> std::collections::BTreeMap<String, (u32, String)> {
         let mut routes = std::collections::BTreeMap::new();
-        let windows = self.dock.dock.window_instances();
-        for (window_id, _) in &windows {
-            if windows.iter().filter(|(candidate, _)| candidate == window_id).count() != 1 { continue; }
-            let Some(session) = self.docs.agent_window_document_session(window_id, self.plugins, self.dock.agent_window_owners.get(window_id)).cloned() else { continue };
-            if !self.plugins.plugins.iter().any(|program| program.plugin_id == session.plugin_id) { continue; }
-            let view = self.as_session().live_view_state(&session);
-            if view.window_instances.iter().any(|window| window.id.as_str() == window_id.as_str()) {
-                routes.insert(window_id.clone(), (session.instance_id, session.plugin_id));
+        for window_id in self.dock.mounted_window_ids(self.docs, self.plugins) {
+            let Some(session) = self.docs.agent_window_document_session(&window_id, self.plugins, self.dock.agent_window_owners.get(&window_id)) else { continue };
+            if self.plugins.plugins.iter().any(|program| program.plugin_id == session.plugin_id) {
+                routes.insert(window_id, (session.instance_id, session.plugin_id.clone()));
             }
         }
         routes
@@ -605,6 +601,8 @@ impl<'ctx> FramePumpsCtx<'ctx> {
             && !self.docs.native_clipboard.pending()
             && !self.opening.pending_shell_uri_apply
             && self.opening.native_original_media.is_empty()
+            && self.opening.natural_actions.is_empty()
+            && self.opening.pending_natural_actions.is_empty()
             && self.opening.document_opening.is_none()
             && self.opening.import_transfers.is_empty()
             && self.opening.pending_guarded_file_opens.is_empty()

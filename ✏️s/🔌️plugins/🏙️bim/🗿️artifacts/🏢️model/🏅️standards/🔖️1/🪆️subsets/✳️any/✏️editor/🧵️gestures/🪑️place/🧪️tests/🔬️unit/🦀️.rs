@@ -286,3 +286,21 @@ async fn the_indexed_mount_is_the_wall_the_scan_mounts_on_and_the_counts_are_the
         }
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_cancelled_pointer_cannot_restore_the_ghost_through_options() {
+    let mut rig = Rig::plan(UTILITY, furnished());
+    rig.mv(2.0, 2.0);
+    assert!(!rig.preview.marks.is_empty());
+    let before = rig.snapshot.clone();
+    rig.send(ToolEvent::Lost);
+    assert!(rig.preview.marks.is_empty());
+    assert!(rig.key(GestureKey::Turn(PI / 12.0)).0);
+    assert!(rig.preview.marks.is_empty());
+    assert!(rig.typed("rot 45").refused.is_none());
+    assert!(rig.preview.marks.is_empty());
+    assert_eq!(rig.snapshot, before);
+    rig.mv(4.0, 3.0);
+    assert!(!rig.preview.marks.is_empty());
+    assert!(close(created(&rig.down(4.0, 3.0)).rotation, PI / 4.0));
+}

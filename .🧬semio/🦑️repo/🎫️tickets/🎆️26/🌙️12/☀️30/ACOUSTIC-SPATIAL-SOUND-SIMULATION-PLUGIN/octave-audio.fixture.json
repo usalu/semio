@@ -1,0 +1,23 @@
+{
+  "referenceAbsorption": 1,
+  "reflectingAbsorption": 0.05,
+  "frequencyHz": [
+    125,
+    4000
+  ],
+  "durationSeconds": 1,
+  "sampleRate": 24000,
+  "windows": [
+    {
+      "id": "early",
+      "startFrame": 100,
+      "endFrame": 1800
+    },
+    {
+      "id": "late",
+      "startFrame": 4800,
+      "endFrame": 12000
+    }
+  ],
+  "minimumContrastDb": 10
+}

@@ -62,3 +62,11 @@ Feature: The weather of a year from monthly normals
     When the daily climate and environment are evaluated
     Then those zero observations apply on day 15 and every other day retains its modeled value
     And the annual background without a selected day remains unchanged
+
+  @id-station-catalog
+  @level-quick
+  @mode-differential
+  Scenario: Every catalog station conforms and its year keeps its normals
+    Given the climate catalog and its schema
+    When ajv and python-jsonschema judge it and a variant with an unknown field and the year of every station is evaluated
+    Then both accept the catalog and refuse the variant, every month has its minimum below its maximum, every station cites a listed reference and the yearly rain and mean temperatures equal those numpy computes from the normals

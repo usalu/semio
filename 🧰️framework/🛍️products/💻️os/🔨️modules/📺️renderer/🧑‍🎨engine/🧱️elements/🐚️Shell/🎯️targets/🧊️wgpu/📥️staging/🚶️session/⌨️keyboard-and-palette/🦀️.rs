@@ -6,13 +6,34 @@ use super::*;
 
 //#region ShellInput
 impl<'ctx> SessionCtx<'ctx> {
+    /// 🪪️ Validates the exact mount and program of a captured window blur.
+    pub fn window_blur_witness_is_live(&self, witness: &semio_renderer_wgpu_shell_surfaces::WindowBlurWitness) -> bool {
+        self.windows.window_control_mounts.accepts(&witness.window_id, Some(&witness.mount))
+            && self.dock.mounted_window(self.docs, self.plugins, &witness.window_id).is_some_and(|(owner, _)| (owner.plugin_id.as_str(), owner.instance_id, owner.app.id.as_str(), owner.app.controller_id.as_str()) == (witness.owner.0.as_str(), witness.owner.1, witness.owner.2.as_str(), witness.controller.as_str()))
+    }
+
+    /// 📨️ Queues blur for the exact previously focused mounted window owner.
+    pub fn arm_window_blur_host_event(&mut self) {
+        let current = self.windows.active_window_id.as_deref().and_then(|id| {
+            let (session, _) = self.dock.mounted_window(self.docs, self.plugins, id)?;
+            let mount = self.windows.window_control_mounts.get(id)?;
+            Some(semio_renderer_wgpu_shell_surfaces::WindowBlurWitness { window_id: id.into(), mount: mount.into(), owner: (session.plugin_id.clone(), session.instance_id, session.app.id.clone()), controller: session.app.controller_id.clone() })
+        });
+        let previous = std::mem::replace(&mut self.windows.host_event_active_window, current.clone());
+        let Some(previous) = previous.filter(|previous| Some(previous) != current.as_ref()) else { return; };
+        if self.window_blur_witness_is_live(&previous) {
+            let action = semio_renderer_wgpu_shell_windows::window_host_event_action(&previous.controller, &previous.window_id, semio_framework::HOST_EVENT_KIND_BLUR);
+            self.settle.deferred_actions.push_window_blur(action, previous);
+        }
+    }
+
     /// 🔍️ Every palette row, in React's own declaration order (`🏛️ShellHost/🟦️.tsx`'s `searchItems`
     /// memo): panel tabs, window kinds, resolved commands, then the host-app verbs. Declaration order is
     /// what the ranker breaks ties on and what a cold (empty-query) palette shows, so it is part of the
     /// contract, not an accident.
     pub fn build_search_items(&self) -> Vec<SearchPaletteItem> {
         let is_de = self.prefs.locale_id == "de";
-        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else {
+        let Some(session) = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins) else {
             return Vec::new();
         };
         let mut items = Vec::new();
@@ -33,8 +54,8 @@ impl<'ctx> SessionCtx<'ctx> {
                 label: kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string(),
                 description: None,
                 group: shell_chrome_string("palette.group.windows", is_de).into(),
-                dispatch_action: None,
-                action: Some(format!("window:{}", kind.id)),
+                dispatch_action: Some(semio_renderer_wgpu_shell_docs::window_focus_descriptor(session, &kind.id)),
+                action: None,
                 category: None,
             });
         }
@@ -185,6 +206,7 @@ impl<'ctx> SessionCtx<'ctx> {
 
     /// 🧹 Releases controls owned by one retired pane, preserving app commands and tools.
     pub fn retire_window_controls(&mut self, window_id: &str) {
+        self.dock.tree_windows.retire_window(window_id);
         self.windows.active_utility_by_window.remove(window_id);
         self.windows.action_panel_folded.remove(window_id);
         self.windows.search_panel_folded.remove(window_id);
@@ -227,6 +249,39 @@ impl<'ctx> SessionCtx<'ctx> {
     /// and any future caller collapse the layout by the same rule, refocus `children[0]`, and tear
     /// down whatever the window was hosting.
     pub fn close_dock_window(&mut self, window_id: &str) -> bool {
+        if self.dock.hosted_workspace.as_ref().is_some_and(|workspace| workspace.dock.window_kind_id(window_id).is_some()) {
+            let Some(workspace) = self.dock.hosted_workspace.as_ref() else { return false };
+            if workspace.pending.is_some() || workspace.revision == u64::MAX || workspace.dock.window_instances().len() <= 1 { return false; }
+            let owner = self.docs.spawned_session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id, session.app.id.clone()));
+            if owner.as_ref() != Some(&workspace.owner) { return false; }
+            let mut next = workspace.dock.clone();
+            if self.docs.window_ui.contains_key(window_id) && self.docs.closing_documents.try_reserve_admission().is_none() { return false; }
+            if !next.close_window(window_id) || !semio_renderer_wgpu_ui_engine::retained_ui_engine::request_ui_document_close(window_id) { return false; }
+            if let Some(document) = self.docs.replace_window_body(window_id.to_owned(), None) {
+                if let Err(document) = self.docs.retain_document_for_close(document) {
+                    let _ = self.docs.replace_window_body(window_id.to_owned(), Some(document));
+                    return false;
+                }
+            }
+            self.docs.revoke_native_window_scope(window_id);
+            self.chrome.chrome_build.agent.retire_window_reads(window_id);
+            self.dock.tree_windows.retain_resource_windows(|window| window != window_id);
+            self.retire_window_controls(window_id);
+            semio_renderer_wgpu_scene_render::request_canvas_pointer_gesture_cancel_for_window(window_id);
+            semio_renderer_wgpu_scene_render::cancel_scene_list_transfer_for_window(window_id);
+            self.windows.active_window_id = next.active_window_id.clone();
+            if let Some(session) = self.docs.spawned_session.as_mut() {
+                session.view_state.window_instances.retain(|window| window.id != window_id);
+                session.view_state.active_utility_by_window_id.remove(window_id);
+                session.view_state.window_id = next.active_window_id.clone();
+                session.view_state.focused_window_id = next.active_window_id.clone();
+                session.view_state.active_window_kind_id = next.active_window_id.as_deref().and_then(|id| next.window_kind_id(id)).map(str::to_owned);
+                session.view_state.active_utility_id = next.active_window_id.as_deref().and_then(|id| session.view_state.active_utility_by_window_id.get(id)).cloned().flatten();
+            }
+            if let Some(workspace) = self.dock.hosted_workspace.as_mut() { workspace.dock = next; workspace.authored_ids.retain(|_, id| id != window_id); workspace.revision += 1; }
+            self.windows.owe_window_topology_refresh(&mut self.settle);
+            return true;
+        }
         if self.dock.dock.window_kind_id(window_id).is_none() {
             return false;
         }
@@ -295,20 +350,21 @@ impl<'ctx> SessionCtx<'ctx> {
 
     /// 🎟️ Captures the live guest before committing a physical or authored layout close.
     pub fn capture_dock_window_close(&self, window_id: &str, control_id: &str) -> Option<semio_renderer_wgpu_shell_surfaces::DeferredWindowClose> {
-        let window_kind_id = self.dock.dock.window_kind_id(window_id)?;
-        let session = self.docs.input_session(Some(window_id), self.plugins)?;
+        let (session, kind) = self.dock.mounted_window(self.docs, self.plugins, window_id)?;
+        if !self.docs.is_primary_session(session) && !self.dock.hosted_workspace.as_ref().is_some_and(|workspace| workspace.owner == (session.plugin_id.clone(), session.instance_id, session.app.id.clone()) && workspace.pending.is_none() && workspace.revision < u64::MAX && workspace.dock.window_instances().len() > 1 && workspace.dock.window_kind_id(window_id).is_some() && (!self.docs.window_ui.contains_key(window_id) || self.docs.closing_documents.try_reserve_admission().is_some())) { return None; }
+        let mount_id = self.windows.window_control_mounts.get(window_id)?.to_owned();
         self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)?;
         let owner = (session.plugin_id.clone(), session.instance_id, session.app.id.clone());
         Some(semio_renderer_wgpu_shell_surfaces::DeferredWindowClose {
-            window_id: window_id.into(), window_kind_id: window_kind_id.into(), owner, control_id: control_id.into(),
+            window_id: window_id.into(), window_kind_id: kind.id.clone(), mount_id, owner, control_id: control_id.into(),
         })
     }
 
     /// 🎯️ The queued close must still address the pane and guest that accepted it.
     pub fn dock_window_retirement_event(&self, close: &semio_renderer_wgpu_shell_surfaces::DeferredWindowClose) -> Option<ActionDescriptor> {
-        if self.dock.dock.window_kind_id(&close.window_id) != Some(close.window_kind_id.as_str()) { return None; }
-        let session = self.docs.input_session(Some(&close.window_id), self.plugins)?;
-        if session.plugin_id != close.owner.0 || session.instance_id != close.owner.1 || session.app.id != close.owner.2 { return None; }
+        if !self.windows.window_control_mounts.accepts(&close.window_id, Some(&close.mount_id)) { return None; }
+        let (session, kind) = self.dock.mounted_window(self.docs, self.plugins, &close.window_id)?;
+        if kind.id != close.window_kind_id || session.plugin_id != close.owner.0 || session.instance_id != close.owner.1 || session.app.id != close.owner.2 { return None; }
         Some(semio_renderer_wgpu_shell_windows::window_host_event_action(&session.app.controller_id, &close.window_id, semio_framework::HOST_EVENT_KIND_RETIRING))
     }
 

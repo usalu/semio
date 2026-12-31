@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import * as React from "react";
 import { compile } from "tailwindcss";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NavbarTrailingChromeSlot } from "@semio-tech/ui-react";
 import * as classNames from "../../../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 import cases from "./🔣️.json";
@@ -37,6 +37,15 @@ describe("compact top bar", () => {
     HTMLElement.prototype.getBoundingClientRect = function () {
       return { width: Math.max(width, Number.parseFloat(this.style.minWidth) || 0), height: 0, x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON: () => ({}) } as DOMRect;
     };
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(element: Element) {
+        const measuredWidth = element.getBoundingClientRect().width;
+        this.callback([{ target: element, contentRect: element.getBoundingClientRect(), borderBoxSize: [{ inlineSize: measuredWidth, blockSize: 0 }] } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      disconnect() {}
+      unobserve() {}
+    });
     try {
       const view = render(<NavbarTrailingChromeSlot />);
       const slot = view.container.querySelector<HTMLElement>('[data-slot="navbar-trailing-chrome"]')!;
@@ -46,6 +55,7 @@ describe("compact top bar", () => {
       expect(slot.style.minWidth).toBe("40px");
     } finally {
       HTMLElement.prototype.getBoundingClientRect = measured;
+      vi.unstubAllGlobals();
     }
   });
 });

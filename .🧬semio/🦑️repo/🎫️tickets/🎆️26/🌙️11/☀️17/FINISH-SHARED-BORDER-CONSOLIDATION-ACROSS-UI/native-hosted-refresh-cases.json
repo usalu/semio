@@ -1,0 +1,76 @@
+[
+  {
+    "plugin": "old",
+    "window": "old-pane",
+    "render": true,
+    "tool": "brush",
+    "mode": "paint",
+    "utility": "inspect",
+    "ownerRetired": false,
+    "windowsRevoked": 0
+  },
+  {
+    "plugin": "old",
+    "window": "new-pane",
+    "render": true,
+    "tool": "brush",
+    "mode": "paint",
+    "utility": "navigate",
+    "ownerRetired": false,
+    "windowsRevoked": 1
+  },
+  {
+    "plugin": "new",
+    "window": "old-pane",
+    "render": true,
+    "tool": null,
+    "mode": "layout",
+    "utility": "navigate",
+    "ownerRetired": true,
+    "windowsRevoked": 1
+  },
+  {
+    "plugin": "old",
+    "window": "old-pane",
+    "render": false,
+    "tool": "brush",
+    "mode": "paint",
+    "utility": null,
+    "ownerRetired": false,
+    "windowsRevoked": 1,
+    "retry": true
+  },
+  {
+    "plugin": null,
+    "window": null,
+    "render": false,
+    "tool": null,
+    "mode": null,
+    "utility": null,
+    "ownerRetired": true,
+    "windowsRevoked": 1
+  },
+  {
+    "plugin": "old",
+    "window": "old-pane",
+    "render": true,
+    "tool": "brush",
+    "mode": "paint",
+    "utility": "inspect",
+    "ownerRetired": false,
+    "windowsRevoked": 0,
+    "peer": true
+  },
+  {
+    "plugin": "old",
+    "window": "old-pane",
+    "render": false,
+    "tool": "brush",
+    "mode": "paint",
+    "utility": null,
+    "ownerRetired": false,
+    "windowsRevoked": 1,
+    "retry": true,
+    "peer": true
+  }
+]

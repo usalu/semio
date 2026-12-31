@@ -7,7 +7,7 @@
 // #region 🔌️Adapters
 import { useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
-import { IconShotFrame, useLabel, type IconRenderRequest } from "@semio-tech/ui-react";
+import { IconShotFrame, useLabel, type IconRenderRequest, type IconRenderResult } from "@semio-tech/ui-react";
 import { HostActivity } from "../⏳️HostActivity/🟦️.tsx";
 import { offerDrawnPictureV1 } from "./🖨️drawn-picture/🟦️.ts";
 import { prepareIconRenderRequest } from "./🚚️request/🟦️.ts";
@@ -17,7 +17,7 @@ import { opaqueSheetColor, rasterTooCoarse } from "./🔍️sheet-view/🧮️ma
 
 //#region 🔖️IconRenderHost
 //#region IconRenderHost
-type Preview = Readonly<{ dataUrl: string; request: IconRenderRequest; surfaceId: string }>;
+type Preview = Readonly<{ dataUrl: string; request: IconRenderRequest; surfaceId: string; diagnostics?: IconRenderResult["diagnostics"] }>;
 type RasterMeasurement = Readonly<{ src: string; coarse: boolean }>;
 
 export function IconRenderHost({ node }: ComponentSceneHostProps) {
@@ -40,7 +40,7 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const [attempt, setAttempt] = useState(0);
   const rendering = useRef<AbortController | null>(null);
   const sharpeningController = useRef<AbortController | null>(null);
-  const [sharp, setSharp] = useState<{ dataUrl: string; preview: Preview } | null>(null);
+  const [sharp, setSharp] = useState<{ dataUrl: string; preview: Preview; diagnostics?: IconRenderResult["diagnostics"] } | null>(null);
   const [raster, setRaster] = useState<RasterMeasurement | null>(null);
   const [sharpeningStop, setSharpeningStop] = useState<{ preview: Preview; error: string | null } | null>(null);
   const [sharpening, setSharpening] = useState<{ completed: number; total: number } | null>(null);
@@ -50,6 +50,8 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const failedLabel = useLabel("ui.host.iconRenderFailed");
   const cancelLabel = useLabel("ui.common.cancel");
   const cancelledLabel = useLabel("ui.host.iconRenderCancelled");
+  const approximationLabel = useLabel("ui.host.iconRenderApproximation");
+  const nativeBoreFallbackLabel = useLabel("ui.host.iconRenderNativeBoreFallback");
   const retryLabel = useLabel("ui.common.retry");
   useEffect(() => {
     setError(null);
@@ -71,7 +73,7 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
       }, { rasterPreview: true })
         .then((result) => {
           if (controller.signal.aborted) return;
-          setPreview({ dataUrl: result.dataUrl, request: prepared.request, surfaceId: node.surfaceId });
+          setPreview({ dataUrl: result.dataUrl, request: prepared.request, surfaceId: node.surfaceId, diagnostics: result.diagnostics });
           setSharp(null);
           setSharpeningStop(null);
         })
@@ -105,7 +107,7 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
       if (!controller.signal.aborted) setSharpening({ completed, total });
     })
       .then((result) => {
-        if (!controller.signal.aborted) setSharp({ dataUrl: result.dataUrl, preview: current });
+        if (!controller.signal.aborted) setSharp({ dataUrl: result.dataUrl, preview: current, diagnostics: result.diagnostics });
       })
       .catch((renderError: unknown) => {
         if (!controller.signal.aborted) setSharpeningStop({ preview: current, error: renderError instanceof Error ? renderError.message : String(renderError) });
@@ -144,11 +146,16 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
   } };
   const progressed = (current ? sharpening : null) ?? progress;
   const failure = error ?? stopped?.error ?? null;
+  const diagnostics = sharp?.preview === current ? sharp.diagnostics : current?.diagnostics;
+  const notices = [
+    diagnostics?.some(({ code }) => code === "source-mesh-approximation") && approximationLabel,
+    diagnostics?.some(({ code }) => code === "native-bore-fallback") && nativeBoreFallbackLabel,
+  ].filter(Boolean).join(" ");
   const status = failure !== null ? (
     <HostActivity error message={failedLabel} detail={failure} action={retry} />
   ) : cancelled || stopped ? (
     <HostActivity message={cancelledLabel} action={retry} />
-  ) : current && !sharpening ? null : (
+  ) : current && !sharpening ? (notices ? <HostActivity message={notices} /> : null) : (
     <HostActivity message={renderingLabel} progress={{ label: renderingLabel, value: progressed?.completed, max: progressed?.total }} action={cancel} />
   );
   const sheet = { width: drawn.width, height: drawn.height, resolution: drawn.resolution };

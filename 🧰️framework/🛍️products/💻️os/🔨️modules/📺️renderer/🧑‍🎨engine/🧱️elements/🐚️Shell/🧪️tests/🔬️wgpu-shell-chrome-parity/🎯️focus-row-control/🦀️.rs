@@ -42,3 +42,21 @@ fn a_row_nobody_presents_is_refused_and_announced_in_both_languages_like_the_lan
         assert!(!shell_chrome_string("row.control.refused", german).is_empty());
     }
 }
+
+/// 🪟️ An owned row request cannot cross into another app or another window surface.
+#[test]
+fn row_focus_refuses_a_surface_outside_the_issuing_owner() {
+    let mut shell = focus_window_shell();
+    let primary = shell.docs.session.as_ref().unwrap();
+    let owner = (primary.plugin_id.clone(), primary.instance_id);
+    let controller_id = primary.app.controller_id.clone();
+    let mut guest = primary.clone();
+    guest.instance_id += 1;
+    guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "guest::row-pane".into(), window_kind_id: "main".into() }];
+    shell.docs.replace_spawned_session(Some(guest));
+    shell.plugins.space_mode = true;
+    let action = ActionDescriptor { controller_id, action: semio_framework::FOCUS_ROW_CONTROL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "rowId": "shared-row", "windowId": "guest::row-pane" }) };
+    let answer = semio_framework_async::block_on(semio_renderer_wgpu_shell_actions::ActionsCtx::of(&mut shell).dispatch_action_for_owner(action, Some(owner)));
+    assert!(answer.is_err_and(|reason| reason == "row-control.window-owner"));
+    assert!(shell.input.pending_row_control_focus.is_none());
+}

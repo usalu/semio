@@ -20,7 +20,7 @@
         24.0
       ],
       "precipitationMm": [
-        510,
+        500,
         3000
       ],
       "limitC": -4.0
@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        1400
+        1000
       ],
       "spacingM": 3.0,
       "notes": {
@@ -367,9 +367,8 @@
         "reference": "rhs-tree-fern"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
-      "climate.hardinessC",
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
@@ -379,10 +378,8 @@
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.british-isles",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -412,6 +409,16 @@
         "id": "pfaf-dicksonia",
         "citation": "Plants For A Future: Dicksonia antarctica. Hardiness: USDA zones 7 to 10.",
         "url": "https://pfaf.org/user/Plant.aspx?LatinName=Dicksonia+antarctica"
+      },
+      {
+        "id": "ferns-dicksonia",
+        "citation": "Useful Temperate Plants, Dicksonia antarctica. Read: sea level to 1000 m, some forms hardy to at least -7 °C.",
+        "url": "https://temperate.theferns.info/plant/Dicksonia+antarctica"
+      },
+      {
+        "id": "wp-dick-rain",
+        "citation": "Wikipedia, Dicksonia antarctica. Read: at least 500 mm of rain a year.",
+        "url": "https://en.wikipedia.org/wiki/Dicksonia_antarctica"
       }
     ]
   }

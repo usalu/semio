@@ -32,7 +32,7 @@ use semio_ui_wgpu_events_commit::{
     absolute_rect, bare_action, cancelled_press, commits_on_blur, commits_while_dragging,
     constrain_slider_value, constrain_stepper_value, current_stored, descriptor_action_id,
     edit_commit_action, fired_action, is_continuous_control, is_descendant, number_field_text,
-    number_stepper_can_step, number_stepper_live_value, number_stepper_sign_at,
+    number_stepper_can_step, number_stepper_fired, number_stepper_live_value, number_stepper_sign_at,
     point_plot_drag, point_plot_focus_entered, point_plot_key, point_plot_press, point_plot_release,
     pressed, search_line_action, select_is_segmented, slider_key_value_from,
     slider_live_value, FiredAction, MirroredValue,

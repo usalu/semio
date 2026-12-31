@@ -13,7 +13,7 @@ Feature: A plant runs through its year from the weather alone
   Scenario: Stage begins at the threshold day of the temperature sum
     Given a synthetic year of daily means
     When a calendar of a cold stage and a warmth stage runs
-    Then both begin on the days numpy finds and the yearly warmth sum, the weighted chill days and the chill weights of single temperatures agree
+    Then both begin on the days numpy finds and the yearly warmth sum, the weighted chill days, the chill weights of single temperatures and the chill days of days with a diurnal range agree
 
   @id-regions
   @level-quick

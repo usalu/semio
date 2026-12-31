@@ -676,7 +676,7 @@
         "reference": "linden-hessen"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.hardinessC",
       "climate.chillDays",
@@ -686,14 +686,12 @@
       "climate.limitC",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.eastern-north-america",
-      "regions.western-north-america",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -725,6 +723,11 @@
         "id": "wp-birch",
         "citation": "Wikipedia, Betula pendula",
         "url": "https://en.wikipedia.org/wiki/Silver_birch"
+      },
+      {
+        "id": "fva-birch",
+        "citation": "de Avila, Albrecht (2017). Baumartensteckbriefe: betula_pendula. FVA Baden-Württemberg (waldwissen.net).",
+        "url": "https://www.waldwissen.net/assets/waldwirtschaft/waldbau/fva_artensteckbriefe/betula_pendula_baumartensteckbrief.pdf"
       }
     ]
   }

@@ -12,6 +12,7 @@ import { bimSpeedProofV1, checkBimSpeedReportV1, readSpeedReportV1, verifyBimSpe
 import { captureBrowserSuiteV1 } from "./bim-browser-suite.mjs";
 import { withBimBrowserRuntimeV1 } from "./bim-browser-runtime.ts";
 import { publishBimProofV1 } from "./bim-proof-publication.mjs";
+import { siteModuleRouteV1 } from "./bim-site-route.mjs";
 import { readGuardedBimBuildV1 } from "./bim-compiled-component.ts";
 import { withVerifiedCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 
@@ -52,9 +53,8 @@ async function main(args: string[]) {
       const releaseBytes = await view.readFile("release.json");
       if (sha(releaseBytes) !== identity.releaseSha256) throw Error("Release differs from browser proof");
       const release = JSON.parse(releaseBytes.toString("utf8"));
-      const tree = release.trees?.[0];
-      if (typeof tree !== "string" || !/^\/[^/]+\/$/u.test(tree)) throw Error("Invalid release tree");
-      const receipt = JSON.parse((await view.readFile(tree.slice(1) + "🏬️bim/🧾️receipt.json")).toString("utf8"));
+      const module = siteModuleRouteV1(release).slice(1);
+      const receipt = JSON.parse((await view.readFile(module + "🧾️receipt.json")).toString("utf8"));
       if (receipt.wasmSha256 !== identity.componentSha256) throw Error("Component differs from browser proof");
     };
     await verifyPagesSuiteEvidenceV1(dirname(options.browser), browser.suiteSha256, signal);

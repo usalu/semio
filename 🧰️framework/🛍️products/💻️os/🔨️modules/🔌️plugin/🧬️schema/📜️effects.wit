@@ -16,9 +16,16 @@ interface effects {
   use types.{pack, request-id, message-endpoint};
   use capabilities.{capability-id};
 
+  enum backbone-effect-disposition { message, drained }
+  record backbone-effect-origin {
+    operation: u64,
+    admission-generation: u64,
+    disposition: backbone-effect-disposition,
+  }
   record send-message-effect {
     target: message-endpoint,
     payload: pack,
+    origin: option<backbone-effect-origin>,
   }
   record publish-event-effect {
     topic: string,

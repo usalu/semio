@@ -3,7 +3,7 @@
  * A calendar advances at most one stage every {@link STAGE_DAYS} days. It begins the next stage when every trigger of `all` holds or every trigger of `latest` holds. A `day-length` below a value means short and shortening days ({@link SHORTENING_DAYS}). Temperature and chill sums since a stage count from its last begin.
  *
  * The year shown is periodic: one picture per calendar day, and 31 December runs into 1 January. Where the weather gives no such year, biology decides:
- * - A calendar that waits for warmth that never suffices rests in its first stage, and so does one that does not close where summers are too cold ({@link isSummerless}).
+ * - A calendar that waits for warmth that never suffices rests in its first stage, and so does one that waits or does not close where summers are too cold ({@link isSummerless}).
  * - A calendar that waits for a winter signal that never comes ({@link isWinterSignal}: chill, cold, short days, a cool week or a dry spell) shows its `steady` stage all year: the evergreen habit of plants in the wet tropics. One that waits for rain or long days stays where it is: the plant really waits there.
  * - A leaf-shedding woody or herbaceous plant in a place without the winter it needs ({@link isWinterless}) shows `steady` whenever its calendar does not close or would rest for more than half the year: chill-needing trees break bud weakly and irregularly there and stay leafed.
  * - Every other calendar that does not close within the year (tropical plants that grow continuously or flush several times, crops sown again) shows whole cycles of its own, stretched or squeezed to fill the year: the nearest whole number of cycles, at least one.
@@ -14,7 +14,7 @@
  * @see https://doi.org/10.1016/j.scienta.2011.07.011 — temperate fruit trees in warm winter climates
  */
 import type { CalendarStage, Habitat, Trigger } from "../../🧬️schema/🌱️habitat/🟦️.ts";
-import { MONTH_DAYS, dayLengthHours, type DayClimate } from "../🌍️climate/🟦️.ts";
+import { MONTH_DAYS, dayLengthHours, dayTemperatureAtHour, type DayClimate } from "../🌍️climate/🟦️.ts";
 
 /** ⏳️ A stage of the simulated year from day `from` to day `to` (1..365, inclusive; `from` > `to` spans the new year). */
 export type StageSpan = { readonly id: string; readonly from: number; readonly to: number };
@@ -56,16 +56,16 @@ export function isWinterless(climate: Pick<Habitat["climate"], "coldestMonthC" |
     let sum = 0;
     for (let k = 0; k < MONTH_DAYS[month]!; k++, day++) {
       sum += days[day]!.meanC;
-      chill += chillWeight(days[day]!.meanC);
+      chill += chillOf(days[day]!);
     }
     coldest = Math.min(coldest, sum / MONTH_DAYS[month]!);
   }
   return coldest > climate.coldestMonthC || chill < climate.chillDays;
 }
 
-/** ❄️ How much a day of a daily mean temperature counts as chill: the weights of the Utah model (Richardson et al. 1974) applied to the daily mean, without its negative units. A band holds its lower bound and, for `toC` 9 and 12.5, its upper bound.
+/** ❄️ How much an hour at a temperature counts as chill: the weights of the Utah model (Richardson et al. 1974) with its bands rounded, without its negative units. A band holds its lower bound and, for `toC` 9 and 12.5, its upper bound.
  *
- * @see https://doi.org/10.21273/HORTSCI.9.4.331 — Richardson, Seeley and Walker 1974
+ * @see https://search.r-project.org/CRAN/refmans/chillR/html/Utah_Model.html — Richardson, Seeley and Walker 1974, HortScience 9: 331-332
  */
 export const CHILL_BANDS = [
   { fromC: -2, toC: 0, weight: 0.5 },
@@ -73,10 +73,21 @@ export const CHILL_BANDS = [
   { fromC: 9, toC: 12.5, weight: 0.5 },
 ] as const;
 
-/** ❄️ The chill days one day adds, after {@link CHILL_BANDS}. */
-export function chillWeight(meanC: number): number {
-  if (meanC < CHILL_BANDS[0].fromC || meanC > CHILL_BANDS[2].toC) return 0;
-  return meanC >= CHILL_BANDS[1].fromC && meanC <= CHILL_BANDS[1].toC ? CHILL_BANDS[1].weight : CHILL_BANDS[0].weight;
+/** ❄️ The weight of one hour at a temperature, after {@link CHILL_BANDS}. */
+export function chillWeight(temperatureC: number): number {
+  if (temperatureC < CHILL_BANDS[0].fromC || temperatureC > CHILL_BANDS[2].toC) return 0;
+  return temperatureC >= CHILL_BANDS[1].fromC && temperatureC <= CHILL_BANDS[1].toC ? CHILL_BANDS[1].weight : CHILL_BANDS[0].weight;
+}
+
+/** 🌗️ The chill days one day adds: the mean {@link chillWeight} of its 24 hours on a sine curve from the daily minimum (3 h) to the daily maximum (15 h). Mild days with cold nights count, as the daily mean would hide them.
+ *
+ * @see https://cran.r-project.org/web/packages/chillR/vignettes/hourly_temperatures.html — hourly temperatures from daily extremes (after Linvill 1990, HortScience 25: 14-16, whose night follows a logarithm instead)
+ */
+export function chillOf(day: Pick<DayClimate, "minC" | "maxC">): number {
+  const curve = { minC: day.minC, meanC: (day.minC + day.maxC) / 2, maxC: day.maxC };
+  let sum = 0;
+  for (let hour = 0; hour < 24; hour++) sum += chillWeight(dayTemperatureAtHour(curve, hour));
+  return sum / 24;
 }
 
 function trailing(days: readonly DayClimate[], length: number, value: (day: DayClimate) => number): Float64Array {
@@ -131,8 +142,9 @@ export function yearOf(habitat: Pick<Habitat, "calendar" | "steady" | "climate" 
   const sumOf = (key: string, value: (day: DayClimate) => number): Float64Array => {
     let out = sums.get(key);
     if (!out) {
+      const daily = Float64Array.from({ length: 365 }, (_, day) => value(days[day]!));
       out = new Float64Array(horizon + 1);
-      for (let i = 0; i < horizon; i++) out[i + 1] = out[i]! + value(days[i % 365]!);
+      for (let i = 0; i < horizon; i++) out[i + 1] = out[i]! + daily[i % 365]!;
       sums.set(key, out);
     }
     return out;
@@ -148,7 +160,7 @@ export function yearOf(habitat: Pick<Habitat, "calendar" | "steady" | "climate" 
         return (i) => sum[i + 1]! - sum[entered[since]!]! >= sumK;
       }
       case "chill": {
-        const sum = sumOf("chill", (day) => chillWeight(day.meanC));
+        const sum = sumOf("chill", chillOf);
         const since = index.get(trigger.since) ?? 0;
         return (i) => sum[i + 1]! - sum[entered[since]!]! >= trigger.days;
       }
@@ -227,8 +239,9 @@ export function yearOf(habitat: Pick<Habitat, "calendar" | "steady" | "climate" 
       return held;
     });
     stuck = { stage: calendar[order[last]!]!.id, trigger: calendar[next]!.all[holds.indexOf(Math.min(...holds))]! };
-    if (isWinterSignal(stuck.trigger) && !isSummerless(habitat.climate, days)) steady();
-    else if (isWinterSignal(stuck.trigger) || stuck.trigger.kind === "warmth") fill(0);
+    const summerless = isSummerless(habitat.climate, days);
+    if (isWinterSignal(stuck.trigger) && !summerless) steady();
+    else if (summerless || stuck.trigger.kind === "warmth") fill(0);
     else show((d) => first + d);
   } else {
     let differing = 0;

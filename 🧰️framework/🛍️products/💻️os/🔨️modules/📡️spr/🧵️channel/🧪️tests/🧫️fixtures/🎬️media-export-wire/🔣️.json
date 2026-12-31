@@ -16,7 +16,8 @@
         "port": "playback:out",
         "expectedParentDocumentId": "doc-α",
         "expectedBaseRevision": "9007199254740993",
-        "checkpointId": null
+        "checkpointId": null,
+        "variant": 0
       },
       "bytes": [
         37,
@@ -56,9 +57,10 @@
         128,
         128,
         16,
+        0,
         0
       ],
-      "hex": "2581808080808080100c706c61796261636b3a6f757406646f632dceb1818080808080801000"
+      "hex": "2581808080808080100c706c61796261636b3a6f757406646f632dceb181808080808080100000"
     },
     "poll": {
       "fields": {
@@ -240,7 +242,8 @@
         "port": "semio.snapshot.pack",
         "expectedParentDocumentId": "doc-α",
         "expectedBaseRevision": "9007199254740993",
-        "checkpointId": "checkpoint-港"
+        "checkpointId": "checkpoint-港",
+        "variant": 4294967295
       },
       "bytes": [
         37,
@@ -302,9 +305,14 @@
         45,
         230,
         184,
-        175
+        175,
+        255,
+        255,
+        255,
+        255,
+        15
       ],
-      "hex": "2581808080808080101373656d696f2e736e617073686f742e7061636b06646f632dceb18180808080808010010e636865636b706f696e742de6b8af"
+      "hex": "2581808080808080101373656d696f2e736e617073686f742e7061636b06646f632dceb18180808080808010010e636865636b706f696e742de6b8afffffffff0f"
     }
   },
   "frames": {

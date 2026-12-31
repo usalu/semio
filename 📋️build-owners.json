@@ -12300,6 +12300,12 @@
       "packages": []
     },
     {
+      "name": "semio-os-channel-presence",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/👥️presence-roster/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/👥️presence-roster/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-os-channel-projection",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📸️projection/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📸️projection/📦️packages/🦀️rust/Cargo.toml",
@@ -12348,6 +12354,12 @@
       "packages": []
     },
     {
+      "name": "semio-os-history-head-receiving",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📇️head-receiving/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📇️head-receiving/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-os-mcp-compiled-components",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust/Cargo.toml",
@@ -12369,6 +12381,12 @@
       "name": "semio-os-mcp-frame-projection",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-os-store-document-mounted-pack",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📥️mounted-pack/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📥️mounted-pack/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -15000,6 +15018,12 @@
       "packages": []
     },
     {
+      "name": "semio-os-store-snapshot-receiving",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-os-vcs-history-page-stack",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust/Cargo.toml",
@@ -16138,6 +16162,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-draw-drawing-scene-canvas-output",
+      "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️canvas-output/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-draw-drawing-scene-core",
       "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust/Cargo.toml",
@@ -16564,9 +16594,21 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-nest-2d-editor-model",
+      "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-nest-2d-inferences",
       "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-nest-2d-interchange",
+      "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔁️interchange/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔁️interchange/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -16606,6 +16648,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-nest-2d-run",
+      "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🔨️modules/⏯️run/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🔨️modules/⏯️run/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-nest-2d-schema",
       "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
@@ -16633,6 +16681,18 @@
       "name": "semio-s-artifact-nest-3d-config",
       "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-nest-3d-core",
+      "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🔨️modules/🧮️core/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🔨️modules/🧮️core/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-nest-3d-editor-model",
+      "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -16666,6 +16726,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-nest-3d-scene",
+      "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🔨️modules/🖼️scene/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🔨️modules/🖼️scene/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-nest-3d-schema",
       "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
@@ -16675,6 +16741,12 @@
       "name": "semio-s-artifact-nest-3d-transient",
       "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-nest-3d-v1",
+      "root": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -17902,6 +17974,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-remodel-remodeling-capture",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🩺️capture/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🩺️capture/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-remodel-remodeling-cmd-view",
       "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️view/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪟️view/📦️packages/🦀️rust/Cargo.toml",
@@ -17923,6 +18001,36 @@
       "name": "semio-s-artifact-remodel-remodeling-mutations-leaves",
       "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🍃️leaves/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🍃️leaves/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-reconstruction-ingest",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📥️frame-ingest/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📥️frame-ingest/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-reconstruction-vocabulary",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-session-contract",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🧭️run-contract/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🧭️run-contract/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-session-products",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🎁️products-and-outbox/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🎁️products-and-outbox/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-remodel-remodeling-thumbnail-staging",
+      "root": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️thumbnails/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️thumbnails/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -18508,9 +18616,21 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-trinity-rewriting-editor-support",
+      "root": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️support/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️support/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-trinity-rewriting-text-opcodes",
       "root": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-trinity-rewriting-viewer",
+      "root": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

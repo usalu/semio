@@ -1,3 +1,4 @@
+import { retireWindowUtilityRegistersV1, type VersionedRegisterCellV1 } from "../🎯️input-ledger/🟦️.ts";
 /** 🧩️ The shell's base state: scope, locale and device, the shell reducer, history and interaction stores, panel, dialog and tutorial state, the extra-window registry, operation settling, surface switching, tree windows and the built-node stores.
  *
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useShellCoreState` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
@@ -37,6 +38,7 @@ import {
 } from "@semio-tech/framework";
 import { type DocumentScope } from "@semio-tech/framework/document/scope";
 import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+import type { ShellLabelTextV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { createDocumentLoadGateV1 } from "../⏳️document-load-gate/🟦️.ts";
 import {
   createSealedInstanceLedgerV1,
@@ -183,6 +185,7 @@ export type ShellForwardSlots = {
   activeUtilityByWindowIdRef: RefObject<Readonly<Record<string, string | null>>>;
   applyHostEffects: ApplyHostEffectsForward;
   onActionRef: RefObject<OnActionForward>;
+  noteShellCommand: (commandId: string, label: ShellLabelTextV1, detail?: Record<string, unknown>) => Promise<InputOutcomeV1 | null>;
   tutorialRunRef: RefObject<OwnedTutorialRunV1<TutorialInverseV1> | null>;
   tutorialTransitionEpochRef: RefObject<number>;
   tutorialClockRef: RefObject<TutorialClock | null>;
@@ -248,10 +251,15 @@ export function useShellCoreState({
   /** 🕹️ This shell's local interaction ({@link createLocalInteractionStoreV1}) — outside `shellState`, so a hover never
    * re-renders the shell. */
   const [localInteraction] = useState(createLocalInteractionStoreV1);
+  const utilityGenerationByWindowRef = useRef(new Map<string, VersionedRegisterCellV1<string | null>>());
   const dispatchWithRetirement = useCallback((action: Parameters<typeof shellReducer>[1]) => {
-    if (action.type === "WINDOWS_RETIRED") scope.retireSelections(id => windowKeyRetiredV1(id, action));
-    if (action.type === "PROGRAM_INSTANCE_REPLACED") scope.retireSelections(id => ownedByReplacedInstanceV1(id, action));
+    if (action.type === "WINDOWS_RETIRED" || action.type === "PROGRAM_INSTANCE_REPLACED") {
+      const retired = (id: string) => action.type === "WINDOWS_RETIRED" ? windowKeyRetiredV1(id, action) : ownedByReplacedInstanceV1(id, action);
+      scope.retireSelections(retired);
+      retireWindowUtilityRegistersV1(utilityGenerationByWindowRef.current, retired);
+    }
     rawDispatch(action);
+    if ((action.type === "WINDOWS_RETIRED" || action.type === "PROGRAM_INSTANCE_REPLACED") && core.activeUtilityByWindowIdRef) core.activeUtilityByWindowIdRef.current = shellStore.getSnapshot().actionPane.activeUtilityByWindowId;
   }, [scope, rawDispatch]);
   const dispatch = useExclusivePanelDispatchV1(dispatchWithRetirement, shellState.layout.panels, () => scope.rootRef.current, () => Object.values(localInteraction.get().selection).some((entry) => entry.ids.length > 0), () => shellStore.getSnapshot().layout.panels);
   const [localSourceRevisions] = useState(() => new LocalSourceRevisionRegistryV1());
@@ -625,30 +633,30 @@ export function useShellCoreState({
   const [treeWindowGeneration, setTreeWindowGeneration] = useState(0);
   if (!treeWindowSchedulerRef.current) {
     treeWindowSchedulerRef.current = createTreeWindowSchedulerV1({
-      refresh: (bodyKey, continuation) => {
+      refresh: (ownerKey, continuation) => {
         const live = sessionRef.current;
         const refresh = refreshUiRef.current;
         const spawnedApps = core.spawnedAppsRef?.current ?? [];
-        const spawnedOwner = spawnedIdOfWindowInstanceV1(bodyKey, spawnedApps.map((entry) => entry.id));
+        const isWindow = ownerKey.startsWith("window:");
+        const address = ownerKey.slice(isWindow ? "window:".length : "panel:".length);
+        const spawnedOwner = spawnedIdOfWindowInstanceV1(address, spawnedApps.map((entry) => entry.id));
         const spawned = spawnedApps.find((entry) => entry.id === spawnedOwner);
         if (live && spawned) {
-          if (parsePanelState(live.viewState)?.activeSpawnedId !== spawned.id) {
-            treeWindowSchedulerRef.current?.settled(bodyKey);
-            return;
-          }
           void core.refreshSpawnedUi(spawned, live.viewState)
             .catch(logUnlessRetiredV1("[os-shell] spawned tree window refresh failed"))
-            .finally(() => treeWindowSchedulerRef.current?.settled(bodyKey));
+            .finally(() => treeWindowSchedulerRef.current?.settled(ownerKey));
           return;
         }
         if (!live || !refresh) {
-          treeWindowSchedulerRef.current?.settled(bodyKey);
+          treeWindowSchedulerRef.current?.settled(ownerKey);
           return;
         }
-        const windowBody = live.app.windowKinds.some((kind) => kind.bodyKey === bodyKey);
-        void refresh(live, windowBody ? { kind: "partial", windowBodies: [bodyKey] } : { kind: "partial", panelBodies: [bodyKey] }, undefined, false, true, continuation)
+        const kindId = extraWindowInstancesRef.current.find(instance => instance.id === address)?.windowKindId ?? address;
+        const bodyKey = isWindow ? live.app.windowKinds.find(kind => kind.id === kindId)?.bodyKey : address;
+        if (!bodyKey) { treeWindowSchedulerRef.current?.settled(ownerKey); return; }
+        void refresh(live, isWindow ? { kind: "partial", windowBodies: [bodyKey] } : { kind: "partial", panelBodies: [bodyKey] }, undefined, false, true, continuation)
           .catch(logUnlessRetiredV1("[os-shell] tree window refresh failed"))
-          .finally(() => treeWindowSchedulerRef.current?.settled(bodyKey));
+          .finally(() => treeWindowSchedulerRef.current?.settled(ownerKey));
       },
     });
   }
@@ -666,7 +674,7 @@ export function useShellCoreState({
   );
   /** 🪧️ The channel the PANEL tabs of the focused program stream through: {@link treeWindowHost} with every body key addressed to the program that owns the focused canvas (`${spawnedId}::<bodyKey>`, {@link spawnedPanelBodyKeyV1}), so a spawned program's History tree is refreshed through that program and its nested windows reach its guest. The session's own app keeps plain keys. */
   const panelTreeWindowHost = useMemo<TreeWindowHostV1>(() => {
-    const scoped = (bodyKey: string) => spawnedPanelBodyKeyV1((sessionRef.current === null ? null : parsePanelState(sessionRef.current.viewState)?.activeSpawnedId) ?? null, bodyKey);
+    const scoped = (bodyKey: string) => `panel:${spawnedPanelBodyKeyV1((sessionRef.current === null ? null : parsePanelState(sessionRef.current.viewState)?.activeSpawnedId) ?? null, bodyKey)}`;
     return {
       openStatesFor: (bodyKey) => treeWindowHost.openStatesFor(scoped(bodyKey)),
       setFormPage: (bodyKey, windowId, page) => treeWindowHost.setFormPage?.(scoped(bodyKey), windowId, page),
@@ -674,15 +682,13 @@ export function useShellCoreState({
       reportWindows: (bodyKey, requests, viewportRows) => treeWindowHost.reportWindows(scoped(bodyKey), requests, viewportRows),
     };
   }, [treeWindowHost]);
-  /** 🪟️ The streaming channel of one WINDOW body — the same host-owned windows and the same scheduler the
-   * panel bodies speak, addressed by the window kind's `bodyKey`, so a windowed table (or tree) in a window
-   * streams its rows exactly like a panel tree does. One stable value per body key. */
+  /** 🪟️ The streaming channel of one concrete window, distinct from panel bodies and sibling windows. */
   const windowTreeContextsRef = useRef(new Map<string, TreeWindowContextValue>());
   const windowTreeContext = useCallback(
     (bodyKey: string): TreeWindowContextValue => {
       const known = windowTreeContextsRef.current.get(bodyKey);
       if (known) return known;
-      const created = createTreeWindowContextV1(bodyKey, treeWindowHost);
+      const created = createTreeWindowContextV1(`window:${bodyKey}`, treeWindowHost);
       windowTreeContextsRef.current.set(bodyKey, created);
       return created;
     },
@@ -724,7 +730,7 @@ export function useShellCoreState({
   return {
     catalog, pluginFilter, plugins, surfaceSessionFactories, backboneWorkerFactory, documentServices, hostPorts, appId, appRole,
     brand, suppressAutoIntroduction, navbarTrailingItems, scope, documents, localDocumentOwnerRegistry, shellContextMenuTitleLabel, hostConfig, hostMode,
-    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, openWithPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
+    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, utilityGenerationByWindowRef, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, openWithPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
     historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef,
     loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault, localPrograms,
     uiAppearance, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId, operationRevealDelay, operationRevealDelayBounds,

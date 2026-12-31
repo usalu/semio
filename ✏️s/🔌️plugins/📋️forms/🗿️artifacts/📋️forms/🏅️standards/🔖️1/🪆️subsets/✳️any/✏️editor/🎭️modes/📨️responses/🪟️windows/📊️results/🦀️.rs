@@ -232,44 +232,45 @@ pub fn sort_choices(total: usize, page: usize, selected: Option<usize>) -> (usiz
     (page, pages, kept.into_iter().chain(range).collect())
 }
 
-fn toolbar(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, labels: &FormsLabels, controls: &Controls<'_>, columns: &[ReportColumn]) -> UiAssemblyResult<BuiltNode> {
+fn toolbar(has_responses: bool, state: &FormsResultsWindowTransient, labels: &FormsLabels, controls: &Controls<'_>, columns: &[ReportColumn]) -> UiAssemblyResult<BuiltNode> {
     let shown = view_of(state);
     let mut views = Vec::new();
     for (name, label, icon) in [("summary", labels.view_summary.as_str(), "bar-chart-3"), ("table", labels.view_table.as_str(), "table-2"), ("single", labels.view_single.as_str(), "file")] {
         views.push(controls.button(&format!("{ROOT}.view-{name}"), label, icon, shown == name, "view", Some(name))?);
     }
-    let search = ui::input(ui::InputKind::Text).value(ui_text_value(&state.search)?).placeholder(ui_label(labels.search_responses.as_str())?);
-    let mut search = controls.bind(search.into(), &format!("{ROOT}.search"), ui::Trigger::Change, "showResponses", controls.args("search", None)?)?;
-    search.accessibility.label = Some(ui_label(labels.search_responses.as_str())?);
-    let mut sort = ui::select(ui_text_value(if state.sort.is_empty() { "submitted" } else { &state.sort })?);
-    sort = ui_admit(sort.try_item(ui_text_value("submitted")?, ui_label(labels.submitted_at.as_str())?))?;
-    let (page, pages, offered) = sort_choices(columns.len(), state.sort_page as usize, columns.iter().position(|column| column.id == state.sort));
-    for column in offered.into_iter().map(|at| &columns[at]) {
-        sort = ui_admit(sort.try_item(ui_text_value(&column.id)?, ui_label(clip(&column.label))?))?;
-    }
-    let mut sort = controls.bind(sort.into(), &format!("{ROOT}.sort"), ui::Trigger::Change, "showResponses", controls.args("sort", None)?)?;
-    sort.accessibility.label = Some(ui_label(labels.sort_by.as_str())?);
-    let direction = controls.button(&format!("{ROOT}.direction"), if state.oldest_first { labels.oldest_first.as_str() } else { labels.newest_first.as_str() }, "list-filter", false, "oldestFirst", Some(if state.oldest_first { "false" } else { "true" }))?;
-    let mut query = vec![search, sort, direction];
-    if pages > 1 {
-        query.insert(1, controls.button(&format!("{ROOT}.sort-back"), labels.previous_sort_choices.as_str(), "chevron-left", page == 0, "sortPage", Some(&page.saturating_sub(1).to_string()))?);
-        query.insert(3, controls.button(&format!("{ROOT}.sort-next"), labels.next_sort_choices.as_str(), "chevron-right", page + 1 >= pages, "sortPage", Some(&(page + 1).to_string()))?);
-    }
-    let mut exports = Vec::new();
-    for (format, label) in [("csv", labels.export_csv.as_str()), ("json", labels.export_json.as_str()), ("xlsx", labels.export_xlsx.as_str())] {
-        exports.push(controls.bind(ui::button(ui_label(label)?).icon(ui_text_value("download")?).disabled(spec.responses.is_empty()).into(), &format!("{ROOT}.export-{format}"), ui::Trigger::Activate, "exportResponses", ui_value_map([("format", ui_value_text(format)?)])?)?);
+    let mut rows = vec![stack(&format!("{ROOT}.views"), ui::Axis::Horizontal, views)?];
+    if has_responses {
+        let search = ui::input(ui::InputKind::Text).value(ui_text_value(&state.search)?).placeholder(ui_label(labels.search_responses.as_str())?);
+        let mut search = controls.bind(search.into(), &format!("{ROOT}.search"), ui::Trigger::Change, "showResponses", controls.args("search", None)?)?;
+        search.accessibility.label = Some(ui_label(labels.search_responses.as_str())?);
+        let mut sort = ui::select(ui_text_value(if state.sort.is_empty() { "submitted" } else { &state.sort })?);
+        sort = ui_admit(sort.try_item(ui_text_value("submitted")?, ui_label(labels.submitted_at.as_str())?))?;
+        let (page, pages, offered) = sort_choices(columns.len(), state.sort_page as usize, columns.iter().position(|column| column.id == state.sort));
+        for column in offered.into_iter().map(|at| &columns[at]) {
+            sort = ui_admit(sort.try_item(ui_text_value(&column.id)?, ui_label(clip(&column.label))?))?;
+        }
+        let mut sort = controls.bind(sort.into(), &format!("{ROOT}.sort"), ui::Trigger::Change, "showResponses", controls.args("sort", None)?)?;
+        sort.accessibility.label = Some(ui_label(labels.sort_by.as_str())?);
+        let direction = controls.button(&format!("{ROOT}.direction"), if state.oldest_first { labels.oldest_first.as_str() } else { labels.newest_first.as_str() }, "list-filter", false, "oldestFirst", Some(if state.oldest_first { "false" } else { "true" }))?;
+        let mut query = vec![search, sort, direction];
+        if pages > 1 {
+            query.insert(1, controls.button(&format!("{ROOT}.sort-back"), labels.previous_sort_choices.as_str(), "chevron-left", page == 0, "sortPage", Some(&page.saturating_sub(1).to_string()))?);
+            query.insert(3, controls.button(&format!("{ROOT}.sort-next"), labels.next_sort_choices.as_str(), "chevron-right", page + 1 >= pages, "sortPage", Some(&(page + 1).to_string()))?);
+        }
+        let mut exports = Vec::new();
+        for (format, label) in [("csv", labels.export_csv.as_str()), ("json", labels.export_json.as_str()), ("xlsx", labels.export_xlsx.as_str())] {
+            exports.push(controls.bind(ui::button(ui_label(label)?).icon(ui_text_value("download")?).into(), &format!("{ROOT}.export-{format}"), ui::Trigger::Activate, "exportResponses", ui_value_map([("format", ui_value_text(format)?)])?)?);
+        }
+        rows.push(stack(&format!("{ROOT}.query"), ui::Axis::Horizontal, query)?);
+        rows.push(stack(&format!("{ROOT}.exports"), ui::Axis::Horizontal, exports)?);
     }
     let mut tables = Vec::new();
     for (key, format, table, label) in [("questions-table", "csv", "definition", labels.export_questions_table.as_str()), ("responses-table", "csv", "responses", labels.export_responses_table.as_str()), ("spreadsheet", "xlsx", "definition", labels.export_spreadsheet.as_str())] {
         tables.push(controls.bind(ui::button(ui_label(label)?).icon(ui_text_value("download")?).into(), &format!("{ROOT}.export-{key}"), ui::Trigger::Activate, "exportTable", ui_value_map([("format", ui_value_text(format)?), ("table", ui_value_text(table)?)])?)?);
     }
     tables.push(controls.bind(ui::button(ui_label(labels.import_table.as_str())?).icon(ui_text_value("import")?).into(), &format!("{ROOT}.import"), ui::Trigger::Activate, "importTableRequest", ui_value_map([])?)?);
-    stack(&format!("{ROOT}.toolbar"), ui::Axis::Vertical, vec![
-        stack(&format!("{ROOT}.views"), ui::Axis::Horizontal, views)?,
-        stack(&format!("{ROOT}.query"), ui::Axis::Horizontal, query)?,
-        stack(&format!("{ROOT}.exports"), ui::Axis::Horizontal, exports)?,
-        stack(&format!("{ROOT}.tables"), ui::Axis::Horizontal, tables)?,
-    ])
+    rows.push(stack(&format!("{ROOT}.tables"), ui::Axis::Horizontal, tables)?);
+    stack(&format!("{ROOT}.toolbar"), ui::Axis::Vertical, rows)
 }
 
 fn decimal(value: f64) -> String {
@@ -391,24 +392,32 @@ pub fn render(spec: &FormsSnapshot, revision: Option<&[u8; 32]>, state: &FormsRe
     } else {
         revision.filter(|revision| state.stamp == stamp(revision, state, view.locale)).and_then(|_| stored(state))
     };
-    let mut children = vec![toolbar(spec, state, labels, &controls, &columns)?];
+    let has_responses = !spec.responses.is_empty();
+    let mut children = vec![toolbar(has_responses, state, labels, &controls, &columns)?];
     let order = Order::new(spec, state, current.as_ref(), ordered);
-    if spec.responses.is_empty() {
+    let status_only = if !has_responses {
         children.push(text(&format!("{ROOT}.empty"), labels.no_responses.as_str(), false)?);
         children.push(controls.bind(ui::button(ui_label(labels.window_try.as_str())?).icon(ui_text_value("play")?).into(), &format!("{ROOT}.fill"), ui::Trigger::Activate, "openFill", ui_value_map([])?)?);
+        true
     } else if current.is_none() && (shown == "summary" || ordered) {
         children.push(text(&format!("{ROOT}.pending"), &format!("{} ({})", labels.statistics_pending.as_str(), spec.responses.len()), false)?);
         children.push(controls.button(&format!("{ROOT}.calculate"), labels.calculate_statistics.as_str(), "rotate-ccw", false, "calculate", None)?);
+        true
     } else if ordered && order.total == 0 {
         children.push(text(&format!("{ROOT}.no-match"), labels.no_matches.as_str(), false)?);
+        true
     } else {
         match (shown, &current) {
             ("summary", Some(current)) => children.push(summary(current, order.total, labels, &windows)?),
             ("table", _) => children.extend(table(spec, state, &order, &words, labels, &controls, &windows, &columns)?),
             _ => children.extend(single(spec, state, &order, &words, labels, &controls, &windows, &columns)?),
         }
-    }
+        false
+    };
     let mut root = stack(ROOT, ui::Axis::Vertical, children)?;
+    if status_only {
+        root.layout = ui::LayoutSpec::Scroll(ui::ScrollLayout { axes: ui::ScrollAxes::Vertical, sizing: ui::Sizing::Fill, ..Default::default() });
+    }
     if let ui::Component::Container(props) = &mut root.component {
         props.role = ui::ContainerRole::Section;
         props.label = Some(ui_label(labels.responses.as_str())?);

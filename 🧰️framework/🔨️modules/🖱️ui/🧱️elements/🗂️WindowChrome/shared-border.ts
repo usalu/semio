@@ -146,7 +146,7 @@ export const sharedBorderlessBoxProps = { "data-shared-border-frame": "", "data-
 
 /** 📜️ A group that scrolls its content cannot hold an overlay that stays on the strip: its cells are painted by the next owner out. */
 const scrollsContent = (element: HTMLElement): boolean => {
-  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  const style = element.ownerDocument.defaultView?.getComputedStyle?.(element);
   return /(auto|scroll)/.test(`${style?.overflowX} ${style?.overflowY}`) || element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1;
 };
 

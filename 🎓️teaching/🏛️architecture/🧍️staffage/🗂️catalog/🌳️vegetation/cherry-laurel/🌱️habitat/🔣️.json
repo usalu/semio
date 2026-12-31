@@ -40,7 +40,7 @@
         0,
         2000
       ],
-      "spacingM": 1.5,
+      "spacingM": 3,
       "notes": {
         "en": "Shade tolerant; leaves scorch in frosty winter sun; leaves and seeds are poisonous.",
         "de": "Schattenverträglich; die Blätter leiden unter Frostsonne; Blätter und Samen sind giftig."
@@ -528,7 +528,7 @@
         "reference": "wikipedia-de"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -539,12 +539,13 @@
       "site.soil",
       "site.ph",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.europe-gardens",
       "regions.north-west-america",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -554,7 +555,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Prunus laurocerasus. Hardiness: USDA zones 6a to 8b. Season only (summer): the window is the whole summer.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Prunus laurocerasus. Hardiness: USDA zones 6a to 8b. Season only (summer): the window is the whole summer. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/prunus-laurocerasus/"
       },
       {

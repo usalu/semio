@@ -14,6 +14,18 @@ impl SparseThumbnailSource for &[u8] {
     fn rgba(&self) -> &[u8] { self }
 }
 
+/// ✅️ Cells produced by a completed scan remain paired with their exact source.
+pub struct CompletedThumbnail<S> { source: S, cells: Cells }
+
+impl<S> CompletedThumbnail<S> {
+    /// 🔎️ Borrows the source retained by the completed scan.
+    pub fn source(&self) -> &S { &self.source }
+    /// 🎨️ Borrows the completed cells.
+    pub fn cells(&self) -> &Cells { &self.cells }
+    /// 📤️ Transfers both the source and its completed cells to their next owner.
+    pub fn into_parts(self) -> (S, Cells) { (self.source, self.cells) }
+}
+
 /// 🖼️ Owns one exact immutable source until handback and withholds cells until completion.
 pub struct SparseThumbnailWork<S: SparseThumbnailSource> {
     source: Option<S>, width: usize, height: usize,
@@ -98,12 +110,16 @@ impl<S: SparseThumbnailSource> SparseThumbnailWork<S> {
         work
     }
 
+    /// 🪆️ Reports whether the original source still requires handback.
+    pub fn has_source(&self) -> bool { self.source.is_some() }
+    /// 🔎️ Tests the retained immutable source without transferring its custody.
+    pub fn source_matches(&self, current: impl FnOnce(&S) -> bool) -> bool { self.source.as_ref().is_some_and(current) }
     /// ✅️ Reports completion without exposing cells before owner validation.
     pub fn is_complete(&self) -> bool { self.source.is_some() && self.fallback && self.cell == self.columns * self.rows }
     /// 📤️ Returns complete cells and the original source only if the caller validates its current owner.
-    pub fn take_if(&mut self, current: impl FnOnce(&S) -> bool) -> Option<(S, Cells)> {
+    pub fn take_if(&mut self, current: impl FnOnce(&S) -> bool) -> Option<CompletedThumbnail<S>> {
         if !self.is_complete() || !current(self.source.as_ref()?) { return None; }
-        self.source.take().map(|source| (source, self.cells))
+        self.source.take().map(|source| CompletedThumbnail { source, cells: self.cells })
     }
     /// 🛑️ Returns the original source without publishing partial cells.
     pub fn cancel(&mut self) -> Option<S> { self.source.take() }

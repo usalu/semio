@@ -8,6 +8,7 @@ use serde_json::Value;
 struct Fixture {
     surfaces: Vec<(u32, u32, Vec<[f64; 3]>)>,
     windows: Vec<(u32, u32, Vec<[f64; 3]>)>,
+    doors: Vec<(u32, u32, Vec<[f64; 3]>)>,
     shading: Vec<(u32, Vec<[f64; 3]>)>,
     zones: Vec<u32>,
 }
@@ -33,6 +34,7 @@ fn fixture(source: &Value) -> Fixture {
     Fixture {
         surfaces: rows("surfaces").iter().map(|row| (number(row, "id"), number(row, "zone"), ring(row))).collect(),
         windows: rows("windows").iter().map(|row| (number(row, "id"), number(row, "surface"), ring(row))).collect(),
+        doors: Vec::new(),
         shading: rows("shading").iter().map(|row| (number(row, "id"), ring(row))).collect(),
         zones: ids(&source["model"]["zones"]),
     }
@@ -46,8 +48,9 @@ impl EnergySceneModel for Fixture {
         self.surfaces.iter().map(|(id, zone, ring)| EnergySceneSurface { id: EntityId(*id), zone_id: EntityId(*zone), name: "surface", class: SurfaceClass::ExteriorWall, vertices_m: ring })
     }
     fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
-        self.windows.iter().map(|(id, surface, ring)| EnergySceneWindow { id: EntityId(*id), surface_id: EntityId(*surface), name: "window", area_m2: 1.0, height_m: 1.0, sill_height_m: 1.0, vertices_m: ring })
+        self.windows.iter().map(|(id, surface, ring)| EnergySceneWindow { id: EntityId(*id), surface_id: EntityId(*surface), name: "window", area_m2: 1.0, height_m: 1.0, sill_height_m: 1.0, overhang_depth_m: 0.0, overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0, vertices_m: ring })
     }
+    fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { self.doors.iter().map(|(id, surface, ring)| EnergySceneDoor { id: EntityId(*id), surface_id: EntityId(*surface), name: "door", area_m2: 2.0, height_m: 2.0, sill_height_m: 0.0, vertices_m: ring }) }
     fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> {
         self.shading.iter().map(|(id, ring)| EnergySceneShading { id: EntityId(*id), name: "shading", vertices_m: ring })
     }
@@ -145,4 +148,16 @@ fn the_preview_of_a_footprint_sees_hidden_zones() {
             assert_eq!(shown.refusal.map(|refusal| refusal.message(locale)), case["expect"]["message"][key].as_str(), "{name}");
         }
     }
+}
+
+
+#[test]
+fn door_selection_and_zone_visibility_follow_host() {
+    let mut model = fixture(&source());
+    let (host, zone, _) = model.surfaces[0].clone();
+    model.doors.push((9000, host, vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 2.0], [0.0, 0.0, 2.0]]));
+    assert_eq!(selected_zones_for_targets(&model, &[String::from("d9000")]), vec![zone]);
+    let visible = Visible::new(&model, &[zone]);
+    assert!(visible.doors().next().is_none());
+    assert_eq!(visible.selection(&[9000]), vec![9000]);
 }

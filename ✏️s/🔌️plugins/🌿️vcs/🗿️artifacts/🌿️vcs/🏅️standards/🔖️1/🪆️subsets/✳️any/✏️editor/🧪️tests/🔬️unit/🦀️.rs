@@ -865,3 +865,26 @@ async fn importing_a_file_is_one_undoable_edit() {
     settle_action(&mut instance, admitted).await;
     assert_eq!(instance.snapshot().expect("snapshot"), before);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn editor_action_rows_wrap_and_keep_history_bindings() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🎛️history-row.json")).unwrap();
+    for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        let labels = terminology::vcs_play_labels(&semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native));
+        let root = editor::render(&VcsSnapshot::default(), labels).expect("VCS editor");
+        for key in ["vcs-play-editor.increment-row", "vcs-play-editor.commit-row", "vcs-play-editor.history-row"] {
+            let row = root.children.iter().find(|node| node.key.as_str() == key).expect("editor action row");
+            let semio_ui_contract::LayoutSpec::Stack(layout) = &row.layout else { panic!("action row is a stack") };
+            assert_eq!(layout.wrap, fixture["wrap"].as_bool().unwrap());
+            assert_eq!(layout.gap, semio_ui_contract::SpaceToken::None);
+        }
+        let history = root.children.iter().find(|node| node.key.as_str() == "vcs-play-editor.history-row").unwrap();
+        for (node, (label, action)) in history.children.iter().zip([("previous", "undo"), ("next", "redo")]) {
+            let semio_plugin::Component::Button(button) = &node.component else { panic!("history action is a button") };
+            assert_eq!(button.label.0.as_str(), fixture[language][label].as_str().unwrap());
+            assert!(node.bindings.iter().any(|binding| binding.action.name.as_str() == action));
+        }
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(root)).expect("fixture projection");
+    }
+}

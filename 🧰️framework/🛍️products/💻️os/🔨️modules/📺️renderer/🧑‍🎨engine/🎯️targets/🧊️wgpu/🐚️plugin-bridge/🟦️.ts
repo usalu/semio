@@ -1,3 +1,6 @@
+import type { ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
+import type { NaturalSourceActionV1, NaturalSourceControlV1 } from "../../../🧱️elements/🔌️PluginRuntime/📚️natural-source/🟦️.ts";
+import { withWgpuPickedNaturalSourceV1, type WgpuPickedNaturalSourceV1 } from "./📥️natural-action-range/🟦️.ts";
 import { encodePackValue, packValueFromBase64 } from "@semio-tech/framework/packs";
 import { decodeShellAppCommand, shellAppFault, shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
 import { extensionSession, hostExtensionSessions } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
@@ -19,7 +22,17 @@ const GUEST_CALL_CANCEL_POLL_MS = 16;
  * (`destroyApp`/`handleAction` degrade to a harmless no-op/empty result if absent, `handleCommand`
  * errors loudly if actually invoked while absent — this adapter always provides all of them, so none
  * of those fallbacks trigger). */
+export type WgpuNaturalActionRequestV1 = Readonly<{
+  declaration: ShardNaturalSourceDeclaration;
+  action: NaturalSourceActionV1;
+  range: WgpuPickedNaturalSourceV1;
+  cancelled: () => boolean;
+  progress: NaturalSourceControlV1["progress"];
+  notice?: NaturalSourceControlV1["notice"];
+}>;
+
 export interface WgpuJsBridge {
+  readonly sendNaturalSourceAction?: (instanceId: number, request: WgpuNaturalActionRequestV1) => Promise<void>;
   readonly manifest: () => string;
   /** 🪪️ `{"packageId","componentSha256"}` JSON — `ProgramBridgeEntry::from_js` reads it as a hard requirement. */
   readonly packageIdentity: () => string;
@@ -109,7 +122,20 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
   const operationLoads = new WgpuOperationDocumentLoads();
   const admissions = new Map<number, (payload: Uint8Array) => boolean>();
   const snapshots = new Map<number, Map<AbortController, Promise<void>>>();
+  const sender = handle.sendNaturalSourceAction?.bind(handle);
   return {
+    ...(sender ? {
+      sendNaturalSourceAction: (instanceId: number, request: WgpuNaturalActionRequestV1) => {
+        const admitted = admissions.get(instanceId);
+        return withWgpuPickedNaturalSourceV1(
+          request.range,
+          () => admitted === undefined || admissions.get(instanceId) !== admitted || request.cancelled(),
+          (file, signal) => sender(instanceId, request.declaration, request.action, file, {
+            signal, progress: request.progress, ...(request.notice ? { notice: request.notice } : {}),
+          }),
+        );
+      },
+    } : {}),
     manifest: () => JSON.stringify({ ...handle.manifest, dependencies: requiredDependencies(handle.manifest) }),
     packageIdentity: () => JSON.stringify({ packageId: handle.packageId, componentSha256: handle.componentSha256 }),
     createApp: async (appId) => {

@@ -196,6 +196,44 @@ pub fn encode_checkpoint_replay<'a>(
 }
 
 /// 🔐️ Opens grouped checkpoint operations only for the exact document the trusted codec loaded.
+/// 📏️ Bounds one original group and its checkpoint wrapper in a History record.
+pub const MAX_ATOMIC_HISTORY_RECORD_BYTES: usize = ATOMIC_BACKBONE_MAXIMUM_BYTES + 9;
+
+/// 🧾️ Encodes one complete verified edit with every original envelope field.
+pub fn encode_atomic_history_record(edit: &VerifiedAtomicEdit) -> Result<Vec<u8>, &'static str> {
+    let descriptor = AtomicWalEdit { edit_id: edit.edit_id().to_owned(), rows: edit.events().len() };
+    let bytes = encode_checkpoint_replay([(Some(&descriptor), edit.events())])?;
+    if bytes.len() > MAX_ATOMIC_HISTORY_RECORD_BYTES { return Err("atomic history record extent"); }
+    Ok(bytes)
+}
+
+/// 🔎️ Checks every field represented by the persisted per-operation History projection.
+pub fn atomic_history_projection_matches(edit: &VerifiedAtomicEdit, projection: &[MutationEnvelope]) -> bool {
+    edit.events().len() == projection.len() && edit.events().iter().zip(projection).all(|(original, stored)|
+        original.mutation_id == stored.mutation_id && original.document_id == stored.document_id &&
+        original.actor == stored.actor && original.dependencies == stored.dependencies &&
+        original.diff == stored.diff && original.timestamp == stored.timestamp &&
+        original.transaction == stored.transaction && original.verb == stored.verb &&
+        original.line == stored.line && original.references == stored.references)
+}
+
+/// 🧬️ Restores exactly one complete original edit and validates its document binding.
+pub fn decode_atomic_history_record(bytes: &[u8], document: &str) -> Result<VerifiedAtomicEdit, &'static str> {
+    if bytes.len() < 10 || bytes.len() > MAX_ATOMIC_HISTORY_RECORD_BYTES || !bytes.starts_with(&CHECKPOINT_PREFIX) || bytes[4] != 1 {
+        return Err("atomic history record framing");
+    }
+    let extent = u32::from_le_bytes(bytes[5..9].try_into().unwrap()) as usize;
+    if extent == 0 || extent > ATOMIC_BACKBONE_MAXIMUM_BYTES || extent.checked_add(9) != Some(bytes.len()) {
+        return Err("atomic history record extent");
+    }
+    let mut groups = decode_checkpoint_replay(bytes, document)?.ok_or("atomic history record prefix")?;
+    if groups.len() != 1 { return Err("atomic history record group count"); }
+    match groups.pop().unwrap() {
+        CheckpointReplayGroup::Original(edit) => Ok(edit),
+        CheckpointReplayGroup::Ordinary(_) => Err("atomic history record kind"),
+    }
+}
+
 pub fn decode_checkpoint_replay(bytes: &[u8], document: &str) -> Result<Option<Vec<CheckpointReplayGroup>>, &'static str> {
     let Some(mut tail) = bytes.strip_prefix(&CHECKPOINT_PREFIX) else { return Ok(None); };
     if tail.is_empty() || bytes.len() > CHECKPOINT_MAXIMUM_BYTES || document.is_empty() {

@@ -1,5 +1,6 @@
 import { readTopology, type Frame } from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 import { recognizeConvexPolyhedron, type ConvexPolyhedron } from "./🔷️polyhedron/🟦️.ts";
+import { certifyValidatedSphere } from "./🌐️sphere/🟦️.ts";
 import { certifyValidatedBox } from "./📦️box/🟦️.ts";
 import { recognizeTorus, type TorusBand } from "./🍩️torus/🟦️.ts";
 import { recognizeCone, type ConeBand } from "./🔺️cone/🟦️.ts";
@@ -163,11 +164,7 @@ function readSolidLinework(value: unknown): Payload {
   const polyhedron = box ? undefined : recognizeConvexPolyhedron(topology);
   const cone = recognizeCone(topology);
   const torus = recognizeTorus(topology);
-  const solid = topology.solids[0], face = topology.faces[0];
-  const surface = face && topology.surfaces[face.surface];
-  const sphere = solid && !solid.inners.length && face && !face.flipped && surface?.kind === "sphere"
-    && topology.solids.length === 1 && topology.faces.length === 1 && edges.length === 3 && drawable.length === 1
-    ? { frame: surface.frame, radius: surface.radius } : undefined;
+  const sphere = certifyValidatedSphere(topology);
   if (cylinder || cone || torus || sphere) {
     const uses = new Map<number, number[]>();
     topology.faces.forEach((face, index) => {

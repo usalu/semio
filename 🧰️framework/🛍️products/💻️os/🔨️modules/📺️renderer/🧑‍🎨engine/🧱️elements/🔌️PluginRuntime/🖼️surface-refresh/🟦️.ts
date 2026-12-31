@@ -225,12 +225,12 @@ export function uiRefreshSurfaceEvents(instanceId: number, request: PluginUiRefr
     const bodyKey = binding.bodyKey;
     const packed = encodePackValue(viewContextWireValue(withScenePagingV1(viewState, [bodyKey], true)));
     return [{
-      kind: "surface-visible",
+      kind: "surface-visible" as const,
       payload: { surface: binding.surface, bodyKey, viewState: packed },
     } satisfies ShardEventEnvelope];
   });
   const panels = (request.panels ?? []).flatMap((target) => target.bodyKey ? [{
-      kind: "surface-visible",
+      kind: "surface-visible" as const,
       payload: {
         surface: pluginSurfaceRef(instanceId, target.key),
         bodyKey: target.bodyKey,
@@ -238,7 +238,7 @@ export function uiRefreshSurfaceEvents(instanceId: number, request: PluginUiRefr
       },
     } satisfies ShardEventEnvelope] : []);
   const sections = uiRefreshSectionTargets(request).map((section) => ({
-    kind: "surface-visible",
+    kind: "surface-visible" as const,
     payload: {
       surface: pluginSurfaceRef(instanceId, section.bodyKey),
       bodyKey: section.bodyKey,
@@ -247,7 +247,7 @@ export function uiRefreshSurfaceEvents(instanceId: number, request: PluginUiRefr
   } satisfies ShardEventEnvelope));
   const occupied=[...(request.windows??[]).map(target=>target.key),...(request.panels??[]).map(target=>target.key),...uiRefreshSectionTargets(request).map(target=>target.bodyKey)];
   const forms=bindStagedFormTargets(request.viewState,request.forms??[],definition,occupied).map(target=>({
-    kind:"staged-form-requested",
+    kind:"staged-form-requested" as const,
     payload:{instance:instanceId,surface:retainedSurfaceId(instanceId,target.key),bodyKey:target.bodyKey,request:encodePackValue(target.stagedRequest)},
   } satisfies ShardEventEnvelope));
   return [...windows, ...panels, ...sections,...forms];

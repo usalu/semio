@@ -188,13 +188,18 @@ export function sceneOf(state: EvaluatedState, options: DepictionOptions): Drawi
   });
 }
 
-/** 🎥️ The paper extent of a frame, using the fast projection of axonometric solids. */
-export function extentOf(state: EvaluatedState, options: DepictionOptions): SceneFrame {
-  if (options.viewpoint !== "axonometric") return sceneExtent(sceneOf(state, options));
+/** 🎥️ The paper and annotations of a frame: axonometric solids take the fast projection before hidden-surface removal. */
+export function framingSceneOf(state: EvaluatedState, options: DepictionOptions): DrawingScene {
+  if (options.viewpoint !== "axonometric") return sceneOf(state, options);
   const drawn = represented(state, options);
   const analysis = options.view === "thermal" ? { thermal: thermalOf(drawn, options.environment) }
     : options.view === "forces" || options.view === "moments" ? { structure: structureOf(drawn) } : {};
-  return sceneExtent(depictForFraming(drawn, options, analysis));
+  return depictForFraming(drawn, options, analysis);
+}
+
+/** 🎥️ The paper extent of a frame, using the fast projection of axonometric solids. */
+export function extentOf(state: EvaluatedState, options: DepictionOptions): SceneFrame {
+  return sceneExtent(framingSceneOf(state, options));
 }
 
 /** 🌬️ Depicts a state with the air of another instant: the figure and its thermal field stay those of `state`, the flow layers are drawn from `transport`. This is how a still pose plays its air flow frame by frame; nothing is memoised, every frame is drawn once. */

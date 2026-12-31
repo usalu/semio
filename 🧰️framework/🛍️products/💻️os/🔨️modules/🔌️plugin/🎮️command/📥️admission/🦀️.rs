@@ -262,6 +262,7 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub commit_witness: bool,
     pub window_selection: bool,
     pub picker_custody: bool,
+    pub outbound_binding: Option<[u8; 32]>,
     pub command: ManuallyDrop<Option<Box<A::Command>>>,
     pub command_retirement:RetainedCloneClose,
     pub admission: Option<AdmittedToolCommand>,

@@ -53,7 +53,7 @@ pub(super) async fn save(
     let seq = peer.next_seq();
     let submitted = peer.request(AppCommand::SubmitMediaExport {
         seq, port: format.port.into(), expected_parent_document_id: document.into(),
-        expected_base_revision: owner.base_revision, checkpoint_id: None,
+        expected_base_revision: owner.base_revision, checkpoint_id: None, variant: 0,
     }, seq).await?;
     let AppFrame::MediaExportSubmitted { in_reply_to, handle } = submitted else { return Err("invalid Save submission result".into()); };
     if in_reply_to != seq || handle.app_instance_id != owner.app_instance_id || handle.parent_document_id != document

@@ -49,7 +49,7 @@ impl BimWindowTransient {
     /// 🏷️ Marks the parts one execution wrote with its `tick`: a part it only carried over from `before` keeps the order it had there. `stepped` says the execution was a press, release, key or typed line of the gesture, which owns the step and the preview even when both look unchanged; `ended` that it closed the entry line, which it then owns too.
     pub fn stamped(mut self, before: &Self, stepped: bool, ended: bool, tick: u64) -> Self {
         let step = stepped || self.gesture != before.gesture || self.entered_group != before.entered_group || self.preview.edit != before.preview.edit;
-        let preview = stepped || self.preview.marks != before.preview.marks || self.preview.running != before.preview.running;
+        let preview = stepped || self.preview.marks != before.preview.marks || self.preview.running != before.preview.running || self.preview.surface != before.preview.surface;
         self.step_generation = if step { tick } else { before.step_generation };
         self.entry_generation = if ended || self.engagement_input != before.engagement_input { tick } else { before.entry_generation };
         self.pointer_generation = if preview { tick } else { before.pointer_generation };
@@ -62,6 +62,7 @@ impl BimWindowTransient {
         if self.pointer_generation < ghosts_before {
             self.preview.marks.clear();
             self.preview.running = false;
+            self.preview.surface = false;
         }
         self.preview
     }
@@ -82,6 +83,7 @@ impl BimWindowTransient {
             self.pointer_generation = base.pointer_generation;
             self.preview.marks.clone_from(&base.preview.marks);
             self.preview.running = base.preview.running;
+            self.preview.surface = base.preview.surface;
         }
         if base.outline_generation > self.outline_generation {
             self.outline_generation = base.outline_generation;

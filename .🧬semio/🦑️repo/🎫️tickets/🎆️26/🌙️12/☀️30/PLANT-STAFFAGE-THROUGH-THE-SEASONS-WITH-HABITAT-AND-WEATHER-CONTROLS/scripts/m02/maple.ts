@@ -7,6 +7,8 @@ import { join } from "node:path";
 import type { Slug, VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import type { SeasonSwatches } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { add, along, axisSolid, blob, cross, DOWN, dot, facing, featureOf, GOLDEN, len, local, mul, rad, rnd, square, stepped, sub, sway, turn, unit, UP, type Dress, type Plant, type Scale, type Site, type Twig, type Vec } from "../kit/🟦️.ts";
+import { meshes } from "../r8/asset.ts";
+import type { Mesh } from "../r8/leaf.ts";
 
 /** 🦶️ Where an organ leaves its twig: on the bark towards the side the place points to, at the centre line for an end. */
 export const foot = (site: Site): Vec => {
@@ -19,6 +21,27 @@ export const hung = (site: Site, hang: number, splay = 0.12): Vec => unit(add(ad
 
 /** 🏷️ A dress whose prefix makes the solid `n` a piece of the organ `n` of its place. */
 const piece = (dress: Dress, word: string): Dress => ({ ...dress, prefix: `${dress.prefix}${word}` });
+
+/** 💐️ An upright flower cluster per place as one closed solid that stands on the very end of its shoot: short stalks that fan out of one point into a round head of `knots` floret knots in two rings, `widthM` across and `heightM` high, knobbly all round. `rise` 0 follows the shoot, 1 stands plumb upright. */
+export function bouquets(plant: Plant, sites: readonly Site[], spec: { readonly material: string; readonly tone: number; readonly prefix: string; readonly widthM: number; readonly heightM: number; readonly knots: number; readonly rise: number }): VolumeSolid[] {
+  return meshes(plant, spec, sites.map((site) => {
+    const d = unit(add(mul(site.axis, 1 - spec.rise), mul(UP, spec.rise)));
+    const side = turn(square(d, UP), d, 6.283 * rnd(`${site.key}/bouquet`));
+    const size = 0.85 + 0.3 * rnd(`${site.key}/bouquet-size`);
+    const [r, h, n] = [(spec.widthM * size) / 2, spec.heightM * size, spec.knots * 2];
+    const ring = (height: number, radius: number, dent: number, phase: number): Vec[] => Array.from({ length: n }, (_, i) => add(add(site.p, mul(d, h * height)), mul(turn(side, d, (6.283 * (i + phase)) / n), r * radius * (i % 2 === 0 ? 1 : dent))));
+    const rings = [ring(0.3, 0.3, 0.8, 0), ring(0.56, 1, 0.7, 0), ring(0.82, 0.9, 0.72, 1), ring(1, 0.5, 0.7, 0)];
+    const points: Vec[] = [site.p, ...rings.flat(), add(site.p, mul(d, h * 0.97))];
+    const at = (k: number, i: number): number => 1 + k * n + (i % n);
+    const faces: [number, number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      faces.push([0, at(0, i + 1), at(0, i)], [points.length - 1, at(3, i), at(3, i + 1)]);
+      for (const k of [0, 1, 2]) faces.push([at(k, i), at(k, i + 1), at(k + 1, i + 1)], [at(k, i), at(k + 1, i + 1), at(k + 1, i)]);
+    }
+    const volume = faces.reduce((sum, [i, j, k]) => sum + dot(cross(sub(points[i]!, site.p), sub(points[j]!, site.p)), sub(points[k]!, site.p)), 0);
+    return { bone: site.bone, mesh: { points, faces: volume >= 0 ? faces : faces.map(([i, j, k]): [number, number, number] => [i, k, j]) } satisfies Mesh };
+  }));
+}
 
 /** 🌼️ An upright rounded corymb per place, one organ: `rings` rings of `count` floret knots of `flowerM`, the outermost `widthM` wide at the height `lengthM` and the inner ones domed above it, a knot at the heart when `heart` is set and a stalk when `stalk` is given. With one ring and knots that meet in the middle a corymb is one solid. `rise` 0 follows the place, 1 stands plumb upright. */
 export function corymbs(plant: Plant, scale: Scale, sites: readonly Site[], spec: Dress & { readonly flowerM: number; readonly widthM: number; readonly lengthM: number; readonly count: number; readonly rings?: number; readonly heart?: boolean; readonly rise: number; readonly stalk?: Dress }): VolumeSolid[] {

@@ -55,7 +55,7 @@ export const MESSAGE_ENDPOINT_VARIANT_FIELDS: ReadonlyArray<{ readonly kind: str
  * Declared fresh here (not imported from `🎠️kernel`, which stubs `target: unknown` and
  * is outside this packet's owned/leased paths) so this module can type `target` precisely without
  * editing a file it does not own. */
-export type EffectSendMessage = { readonly sendMessage: { readonly target: MessageEndpoint; readonly payload: readonly number[] } };
+export type EffectSendMessage = { readonly sendMessage: { readonly target: MessageEndpoint; readonly payload: readonly number[]; readonly origin: { readonly operation: string; readonly admissionGeneration: string; readonly disposition: "message" | "drained" } | null } };
 
 /** 📥️ TypeScript mirror of Rust `Event::Message { source: MessageEndpoint, payload: Vec<u8> }`
  * (`🎠️kernel/🦀️.rs`) — the inbound counterpart of {@link EffectSendMessage}, same reasoning
@@ -112,7 +112,7 @@ export type BackboneSendOutcome = { readonly ok: true } | { readonly ok: false; 
  * routing decision, one layer above {@link BackboneSendOutcome}: a non-`Backbone` target is the
  * documented no-op gap (mirrors the Rust `AsyncEffectExecutor` report's own routing-table note), not
  * an error. */
-export type BackboneDispatchOutcome = { readonly kind: "sent" } | { readonly kind: "notBackboneTarget" } | { readonly kind: "denied"; readonly error: BackboneError };
+export type BackboneDispatchOutcome = { readonly kind: "drained" } | { readonly kind: "sent" } | { readonly kind: "notBackboneTarget" } | { readonly kind: "denied"; readonly error: BackboneError };
 
 /** 📥️ What one delta-fanout / inbound-message delivery resolves to for ONE subscriber — TS twin of
  * Rust `PublishOutcome` (`🛎️services/🦀️.rs`; also not `Serialize` there, in-process only),
@@ -273,6 +273,10 @@ export class EffectBackbone {
   dispatchSendMessage(actor: string, effect: EffectSendMessage): BackboneDispatchOutcome {
     const target = effect.sendMessage.target;
     if (!isBackboneEndpoint(target)) return { kind: "notBackboneTarget" };
+    if (effect.sendMessage.origin?.disposition === "drained") {
+      if (effect.sendMessage.payload.length !== 0) throw new Error("invalid backbone drained fence");
+      return { kind: "drained" };
+    }
     const outcome = this.send(actor, target.backbone.uri, effect.sendMessage.payload);
     return outcome.ok ? { kind: "sent" } : { kind: "denied", error: outcome.error };
   }

@@ -1,6 +1,19 @@
 //! 🧰️ LAW: the native extension store answers the shared door contract while keeping its immutable packages in a native-only namespace.
 
-use super::*;
+use semio_os_kernel as store;
+use semio_renderer_wgpu_native_extension_store::{
+    directory_name_is_plain, extension_publication_lock, native_extension_install_package,
+    native_extension_install_root, native_extension_records, native_extension_store_answer,
+    native_extension_uninstall, sha256_hex, verify_extension_evidence,
+    NATIVE_EXTENSION_BACKEND_DIRECTORY, NATIVE_EXTENSION_CAPABILITIES_FILE,
+    NATIVE_EXTENSION_COMPONENT_FILE, NATIVE_EXTENSION_INSTALL_META, NATIVE_EXTENSION_PACKAGES,
+    NATIVE_EXTENSION_WATCH_MARKER,
+};
+use semio_renderer_wgpu_program_bridge::{
+    describe_native_extension, pin_current_native_extensions, prepare_native_extension,
+    try_pin_current_native_extensions,
+};
+use std::path::{Path, PathBuf};
 use std::future::Future;
 use std::task::{Context, Poll, Waker};
 

@@ -35,7 +35,7 @@ pub struct ReturnMessageCursor<'a> {
 impl<'a> ReturnMessageCursor<'a> {
     /// 🧷️ Captures only fixed prefixes and source borrows; numeric instance validation examines at most ten bytes.
     pub fn new(effect: &'a Effect) -> Result<Self, &'static str> {
-        let Effect::SendMessage { target, payload } = effect else {
+        let Effect::SendMessage { target, payload, origin: None } = effect else {
             return Err("return-content.message-effect");
         };
         let mut endpoint_prefix = [0; 12];

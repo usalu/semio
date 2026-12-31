@@ -27,7 +27,7 @@ test("the archive transfer returns the inspection operation after the matching R
   for (const acknowledged of [false, true]) {
     oracle.run("DELETE FROM exchanges");
     let next = fixture.seq;
-    const record = (step: string, seq: number, operation: number) => oracle.query("INSERT INTO exchanges VALUES (?,?,?)").run(step, seq, operation);
+    const record = (step: string, seq: number, operation: number | bigint) => oracle.query("INSERT INTO exchanges VALUES (?,?,?)").run(step, seq, operation);
     const ledger = {
       nextSeq: () => next++,
       send: async (command: AppCommandValue): Promise<readonly AppFrameValue[]> => {

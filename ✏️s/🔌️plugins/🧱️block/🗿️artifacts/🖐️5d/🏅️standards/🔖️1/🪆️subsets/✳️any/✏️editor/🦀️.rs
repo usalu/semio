@@ -1033,8 +1033,12 @@ impl ArtifactEditor for Block5dPlayApp {
     }
 
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 7]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 8]> = std::sync::LazyLock::new(|| {
             [
+                {
+                    let (code, en, de) = semio_s_plugin_block_exchange::PUZZLE_CATALOG_ARCHIVE_LIMIT_NOTICE;
+                    (code, LocalizedLabel::native(en, de))
+                },
                 (entities::REFUSAL_UNKNOWN_FIELD, LocalizedLabel::native("This property cannot be changed.", "Diese Eigenschaft lässt sich nicht ändern.")),
                 (entities::REFUSAL_INVALID_VALUE, LocalizedLabel::native("This value is not valid.", "Dieser Wert ist ungültig.")),
                 (entities::REFUSAL_MISSING_TARGET, LocalizedLabel::native("That entry no longer exists.", "Dieser Eintrag existiert nicht mehr.")),
@@ -1486,8 +1490,20 @@ fn block5d_mesh_args() -> Vec<semio_plugin::ActionArgDef> {
     let glb = semio_plugin::ActionArgDef::toggle("fileModelAsGlb", LocalizedLabel::native("Model files as GLB", "Modelldateien als GLB")).hidden();
     let mut args = semio_plugin::ActionArgDef::file_drop(&semio_s_plugin_block_exchange::MESH_EXTENSIONS, semio_s_plugin_block_exchange::MESH_FILE_BYTES as u32);
     let set = semio_plugin::ActionArgDef::toggle("fileModelSetAsGlb", LocalizedLabel::native("Selected glTF resources as GLB", "Ausgewählte glTF-Ressourcen als GLB")).hidden();
-    args.extend([above, glb, set]);
+    let obj = semio_plugin::ActionArgDef::toggle("fileObjSetAsGlb", LocalizedLabel::native("Selected OBJ resources as GLB", "Ausgewählte OBJ-Ressourcen als GLB")).hidden();
+    args.extend([above, glb, set, obj]);
     args
+}
+
+#[cfg(test)]
+#[test]
+fn obj_companion_marker_is_a_single_hidden_boolean() {
+    let args = block5d_mesh_args();
+    let markers: Vec<_> = args.iter().filter(|arg| arg.id == "fileObjSetAsGlb").collect();
+    assert_eq!(markers.len(), 1);
+    assert!(matches!(&markers[0].schema, semio_framework::ArgSchema::Boolean));
+    assert_eq!(markers[0].presentation, Some(semio_framework::ArgPresentation::Hidden));
+    assert!(!markers[0].required);
 }
 //#endregion 🔖️Manifest
 

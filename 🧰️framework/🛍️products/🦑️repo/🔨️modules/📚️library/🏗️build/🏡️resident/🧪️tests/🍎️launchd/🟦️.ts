@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {allowedEnvironmentV1,cleanServiceJobsV1,ensureLauncherConsentV1,launchdBootGuardV1,launchAgentLabelV1,launchAgentPlistV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1,stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
+import {launchdPriorityKeysV1} from "../../../🌐️remote-execution/🛰️sidecar/🪜️priority/🟦️.ts";
 
 const home="/Users/worker",identity=`${home}/.local/share/semio/launcher/bin/repo`,bun="/Users/worker/Library/Caches/semio/runtimes/bun/aa/bun",command=[bun,`${home}/Documents/semio/door/script.ts`,"repo","service","host","run"];
 const base={tag:"abc123def456",command,environment:{} as Record<string,string>,cwd:`${home}/Documents/semio`,runtimeDirectory:"/var/folders/x/semio-repo/501/host-aaa",platform:"darwin",home,exists:(path:string)=>path===identity,executable:bun,uid:501};
@@ -63,8 +64,9 @@ test("the variables of one client run never reach a job that outlives it: its ca
 
 test("the property list parses with plistlib to exactly the job: no RunAtLoad (the demand start follows), never restarted by launchd, children kept",()=>{
   const text=launchAgentPlistV1({label:"tech.semio.repo.service.abc",program:identity,arguments:command.slice(1),workingDirectory:base.cwd,environment:{HOME:home,SPECIAL:"x",SEMIO_NOTE:`a<b>&"c' ü`,"BAD=NAME":"x"},log:"/var/log/s.log"});
-  expect(plistOracle(text)).toEqual({Label:"tech.semio.repo.service.abc",ProgramArguments:[identity,...command.slice(1)],WorkingDirectory:base.cwd,EnvironmentVariables:{HOME:home,SEMIO_NOTE:`a<b>&"c' ü`},StandardOutPath:"/var/log/s.log",StandardErrorPath:"/var/log/s.log",KeepAlive:false,AbandonProcessGroup:true});
+  expect(plistOracle(text)).toEqual({Label:"tech.semio.repo.service.abc",ProgramArguments:[identity,...command.slice(1)],WorkingDirectory:base.cwd,EnvironmentVariables:{HOME:home,SEMIO_NOTE:`a<b>&"c' ü`},StandardOutPath:"/var/log/s.log",StandardErrorPath:"/var/log/s.log",KeepAlive:false,AbandonProcessGroup:true,ProcessType:"Interactive"});
   expect(text).not.toContain("RunAtLoad");
+  for(const line of launchdPriorityKeysV1("interactive"))expect(text,"the class the sidecars declare for work a person waits for").toContain(line);
 });
 
 test("the job is loaded and started by demand, in order: stale out, old out, file in, bootstrap, kickstart, print until launchd reports a run; the file stays for the life of the job",()=>{

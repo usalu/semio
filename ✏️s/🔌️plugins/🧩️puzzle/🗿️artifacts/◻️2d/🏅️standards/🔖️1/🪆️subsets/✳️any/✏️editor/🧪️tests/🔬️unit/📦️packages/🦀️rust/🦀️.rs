@@ -94,9 +94,6 @@ pub mod editor {
         #[path = "../../../🧪️board-tools/🦀️.rs"]
         pub mod board_tool_tests;
         #[cfg(test)]
-        #[path = "../../../🧪️recorded-kinds/🦀️.rs"]
-        pub mod recorded_kind_tests;
-        #[cfg(test)]
         #[path = "../../../🧪️select-tool-history/🦀️.rs"]
         pub mod select_tool_history_tests;
         #[cfg(test)]

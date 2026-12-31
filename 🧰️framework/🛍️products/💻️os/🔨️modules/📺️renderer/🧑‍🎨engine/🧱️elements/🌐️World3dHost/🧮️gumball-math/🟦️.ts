@@ -7,6 +7,7 @@ import type { PreviewChannel } from "../../🛠️ShellHelpers/👻️preview-pe
 import { useEffect, useState } from "../../⚛️react-port/🟦️.ts";
 // #region 🔌️Adapters
 import {
+  sceneHostPort,
   gumballHandleKindToTransformMode,
   type GumballConfig,
   type GumballHandleKind,
@@ -19,7 +20,7 @@ import {
 // #endregion 🔌️Adapters
 import { worldProjectionGumballPlane, type WorldProjectionSpec } from "@semio-tech/framework/infinite/world/r3f";
 import { type WorldAttractionRecord, type WorldInstanceRecord, type WorldVortexRecord } from "../🔭️scene-schema/🟦️.ts";
-import { useThree } from "../🎨️mesh-render/🟦️.tsx";
+const { useThree } = sceneHostPort.fiber;
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing

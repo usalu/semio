@@ -274,3 +274,29 @@ fn results_and_the_review_page_name_a_signed_answer_alike() {
         assert_eq!(forms_play_labels(&view).signature.as_str(), crate::answering::words(german).signature);
     }
 }
+
+#[test]
+fn response_status_owns_scrolling_and_only_offers_admitted_controls() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for locale in [Locale::En, Locale::De] {
+        let view = view(locale);
+        for case in fixture["responsePane"].as_array().unwrap() {
+            let snapshot = responses(case["count"].as_u64().unwrap() as usize, 1);
+            let state = FormsResultsWindowTransient { search: case["query"].as_str().unwrap().into(), ..shown(case["view"].as_str().unwrap()) };
+            let root = render(&snapshot, Some(&REVISION), &state, forms_play_labels(&view), &view).unwrap();
+            let scrolls = matches!(root.layout, semio_ui_contract::LayoutSpec::Scroll(semio_ui_contract::ScrollLayout {
+                axes: semio_ui_contract::ScrollAxes::Vertical,
+                sizing: semio_ui_contract::Sizing::Fill,
+                ..
+            }));
+            assert_eq!(scrolls, case["scroll"].as_bool().unwrap(), "{case}");
+            let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(root)).unwrap();
+            if let Some(status) = case["status"].as_str() { assert!(json.contains(&format!("forms-responses.{status}")), "{case}"); }
+            for key in ["query", "exports"] {
+                assert_eq!(json.contains(&format!("forms-responses.{key}")), case["controls"].as_bool().unwrap(), "{case} {key}");
+            }
+            assert!(json.contains("forms-responses.import"), "{case}");
+        }
+    }
+}

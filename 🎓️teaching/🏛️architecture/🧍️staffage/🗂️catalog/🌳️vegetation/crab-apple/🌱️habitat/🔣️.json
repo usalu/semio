@@ -20,10 +20,10 @@
         24.5
       ],
       "precipitationMm": [
-        500,
+        400,
         1800
       ],
-      "limitC": -2
+      "limitC": 0
     },
     "site": {
       "light": "sun-to-half-shade",
@@ -33,12 +33,12 @@
         "de": "Frischer, nährstoffreicher, oft kalkhaltiger Lehm"
       },
       "ph": [
-        5.5,
-        8.0
+        4.5,
+        8.2
       ],
       "elevationM": [
         0,
-        1400
+        2500
       ],
       "spacingM": 8,
       "notes": {
@@ -619,7 +619,7 @@
       },
       {
         "id": "ncsu-malus-sylvestris",
-        "citation": "North Carolina State University Extension, Plant Toolbox: Malus sylvestris. Hardiness: USDA zones 4a to 8b (Trees and Shrubs Online gives 5 to 7; the lower limit is used). Season only (autumn): the window is the whole autumn.",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Malus sylvestris. Hardiness: USDA zones 4a to 8b (Trees and Shrubs Online gives 5 to 7; the lower limit is used). Season only (autumn): the window is the whole autumn. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/malus-sylvestris/"
       },
       {
@@ -631,6 +631,11 @@
         "id": "wiki-crab",
         "citation": "Wikipedia, Malus sylvestris",
         "url": "https://en.wikipedia.org/wiki/Malus_sylvestris"
+      },
+      {
+        "id": "fao-ecocrop-1410",
+        "citation": "FAO Ecocrop data sheet: Malus sylvestris. Read: soil pH (absolute range), highest altitude, yearly rain (absolute range). Also read: killing temperature in early growth.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1410"
       }
     ],
     "observations": [
@@ -663,19 +668,14 @@
         "reference": "ncsu-malus-sylvestris"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.east-north-america-cultivated",
       "regions.new-zealand-cultivated",

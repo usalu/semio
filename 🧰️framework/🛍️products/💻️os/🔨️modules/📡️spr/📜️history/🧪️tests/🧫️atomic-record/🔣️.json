@@ -1,0 +1,33 @@
+{
+  "description": "checkpoint framing only; body abc is deliberately not a semantic mutation envelope",
+  "prefixHex": "80004702",
+  "cases": [
+    {
+      "name": "one-original-frame",
+      "hex": "800047020103000000616263",
+      "framing": true
+    },
+    {
+      "name": "truncated",
+      "hex": "8000470201030000006162",
+      "framing": false
+    },
+    {
+      "name": "ordinary-kind",
+      "hex": "800047020003000000616263",
+      "framing": false
+    },
+    {
+      "name": "two-original-frames",
+      "hex": "8000470201030000006162630103000000616263",
+      "framing": false
+    },
+    {
+      "name": "empty-body",
+      "hex": "800047020100000000",
+      "framing": false
+    }
+  ],
+  "physicalFramePrefixHex": "0e4702",
+  "physicalFrameBodyHex": "4702800047020103000000616263"
+}

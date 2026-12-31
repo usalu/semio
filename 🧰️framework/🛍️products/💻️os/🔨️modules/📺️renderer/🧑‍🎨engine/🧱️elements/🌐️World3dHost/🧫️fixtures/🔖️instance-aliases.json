@@ -1,4 +1,5 @@
 {
+  "lookupCount": 4000,
   "instances": [
     { "id": "node-0-0", "interactionId": "node-0" },
     { "id": "node-0-1", "interactionId": "node-0" },
@@ -15,6 +16,7 @@
     { "hoveredIds": null, "hoveredId": "node-0", "expected": ["node-0-0", "node-0-1"] },
     { "hoveredIds": null, "hoveredId": "plain", "expected": null },
     { "hoveredIds": ["node-1"], "hoveredId": null, "expected": ["node-1-0"] },
+    { "hoveredIds": ["node-1"], "hoveredId": "node-0", "expected": ["node-1-0"] },
     { "hoveredIds": null, "hoveredId": null, "expected": null }
   ]
 }

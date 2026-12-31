@@ -10,7 +10,7 @@ test("Shooting transform actions are behind the initially folded utility group",
   const manifest = readFileSync(resolve("✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs"), "utf8");
   const ids = ["move", "rotate", "scale"];
   for (const id of ids) expect(manifest).toContain(`group: Some("transform".into()), ..UtilityDefinition::new("${id}"`);
-  const nodes = deriveUtilityNodes("shooting", ids.map(id => ({ id, label: id, iconId: id, group: "transform" })));
+  const nodes = deriveUtilityNodes("shooting", "shooting-scene", ids.map(id => ({ id, label: id, iconId: "move", group: "transform" })));
   const closed = buildUtilityRibbonSegments(nodes, []), open = buildUtilityRibbonSegments(nodes, ["group:transform"]);
   expect(closed.map(segment => segment.kind)).toEqual(["picker"]);
   expect(open.map(segment => segment.kind)).toEqual(["picker", "utilities"]);
@@ -35,10 +35,12 @@ test("mobile smoke switches the two source-declared tabs of the flat window stac
   const mode = readFileSync(resolve("🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/📥️mode-template-drop-and-contexts/🟦️.tsx"), "utf8");
   const dock = readFileSync(resolve("🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/⚓️dock/🟦️.tsx"), "utf8");
   const script = readFileSync(new URL("./mobile-acceptance.ts", import.meta.url), "utf8");
-  expect(editor).toContain('["Model".into(), "Icon".into()]');
+  expect(editor).toContain('icon::SHOOTING_PLAY_WINDOW_ICON.into()');
+  expect(editor).toContain('scene::SHOOTING_PLAY_WINDOW_SCENE.into()');
   expect(mode).toContain('children: orderedWindows');
   expect(mode).toContain('activeWindowId: (activeWindowId && orderedWindowIds.includes(activeWindowId) ? activeWindowId : orderedWindowIds[0])');
   expect(dock).toContain('role="tab"');
-  expect(script).toContain('await openView(page, "Icon")');
-  expect(script).toContain('await openView(page, "Model")');
+  expect(dock).toContain('id={modeDockTabDomId(stackPath, tab.id)}');
+  expect(script).toContain('await openView(page, "shooting-icon")');
+  expect(script).toContain('await openView(page, "shooting-scene")');
 });

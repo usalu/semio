@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { csvParse } from "d3-dsv";
 import { createDefaultScene } from "./engine.mjs";
 import { createSpecularAnalysis } from "./specular-analysis.mjs";
 import { createSpecularController, exportSpecularCsv, specularPairAvailable } from "./specular.mjs";
-import sceneSchema from "./scene.schema.json";
-import schema from "./specular.schema.json";
+const sceneSchema = JSON.parse(readFileSync(new URL("./scene.schema.json", import.meta.url), "utf8"));
+const schema = JSON.parse(readFileSync(new URL("./specular.schema.json", import.meta.url), "utf8"));
 
 const validate = new Ajv().addSchema(sceneSchema, "scene.schema.json").compile(schema);
 const benchmarkMetrics = {
@@ -100,6 +101,7 @@ test("exports full model-aware CSV with safe identifiers and correct units", () 
   assert.equal(rows[0]["max reflection order"], "2");
   assert.equal(rows[0]["image paths"], "25");
   assert.equal(rows[0]["frequency (Hz)"], "");
+  assert.deepEqual(rows.map(row => row.band), ["broadband", ...Array(6).fill("octave")]);
   assert.equal(rows[1]["frequency (Hz)"], "125");
   assert.equal(rows[1]["D50 (%)"], "100");
   assert.equal(rows[1]["C50 (dB)"], "");

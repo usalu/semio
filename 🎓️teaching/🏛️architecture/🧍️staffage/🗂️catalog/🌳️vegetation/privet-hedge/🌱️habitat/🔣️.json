@@ -577,7 +577,7 @@
         "reference": "wikipedia-de"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -592,7 +592,9 @@
       "regions.north-america",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -624,6 +626,16 @@
         "id": "wp-lig",
         "citation": "Wikipedia: Ligustrum vulgare",
         "url": "https://en.wikipedia.org/wiki/Ligustrum_vulgare"
+      },
+      {
+        "id": "mobot-ligustrum",
+        "citation": "Missouri Botanical Garden Plant Finder: Ligustrum vulgare. Read: zones 4 to 7, full sun to part shade, dry to medium soil.",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=282947"
+      },
+      {
+        "id": "rhs-ligustrum",
+        "citation": "Royal Horticultural Society, plant details: Ligustrum vulgare. Read: hardiness H6, acid to alkaline soil.",
+        "url": "https://www.rhs.org.uk/plants/10108/ligustrum-vulgare/details"
       }
     ]
   }

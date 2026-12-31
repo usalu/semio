@@ -1,0 +1,64 @@
+{
+  "baseline": {
+    "product": "219",
+    "relation": "1312",
+    "set": "1311",
+    "property": "1310",
+    "raw": "IFCLABEL('Existing')",
+    "type": "IFCLABEL",
+    "unitHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ownershipHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "revision": "r1",
+    "eligible": true
+  },
+  "valid": {
+    "product": "219",
+    "relation": "1312",
+    "set": "1311",
+    "property": "1310",
+    "raw": "IFCLABEL('Existing')",
+    "type": "IFCLABEL",
+    "unitHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ownershipHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "revision": "r2",
+    "eligible": true
+  },
+  "invalid": [
+    {
+      "field": "product",
+      "value": "220"
+    },
+    {
+      "field": "relation",
+      "value": "1313"
+    },
+    {
+      "field": "set",
+      "value": "1314"
+    },
+    {
+      "field": "property",
+      "value": "1315"
+    },
+    {
+      "field": "raw",
+      "value": "IFCLABEL('Changed')"
+    },
+    {
+      "field": "type",
+      "value": "IFCTEXT"
+    },
+    {
+      "field": "unitHash",
+      "value": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "field": "ownershipHash",
+      "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    {
+      "field": "eligible",
+      "value": false
+    }
+  ]
+}

@@ -72,9 +72,9 @@ export function exportSpecularCsv(result) {
   ];
   const scaled = (value, factor) => value === null ? null : value * factor;
   const rows = [
-    ["model", "source", "listener", "max reflection order", "image paths", "frequency (Hz)", "C50 (dB)", "C80 (dB)", "D50 (%)", "DRR (dB)", "Ts (ms)"],
+    ["model", "source", "listener", "max reflection order", "image paths", "band", "frequency (Hz)", "C50 (dB)", "C80 (dB)", "D50 (%)", "DRR (dB)", "Ts (ms)"],
     ...[result.broadband, ...result.bands].map((band) => [
-      ...identity, band.frequency, band.clarity50, band.clarity80, scaled(band.definition50, 100),
+      ...identity, band.frequency == null ? "broadband" : "octave", band.frequency, band.clarity50, band.clarity80, scaled(band.definition50, 100),
       band.directToReverberant, scaled(band.centreTime, 1000),
     ]),
   ];

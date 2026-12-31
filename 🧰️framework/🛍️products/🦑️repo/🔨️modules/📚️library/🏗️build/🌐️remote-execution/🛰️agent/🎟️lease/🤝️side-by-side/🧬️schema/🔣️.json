@@ -1,0 +1,37 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "🤝️ How many compiler units a lent build runs side by side",
+ "description": "EN: The grant of a lent job books one job, so Cargo inside it compiled and restored one crate at a time. The memory of a lent Cargo build is kept by its broker, which starts a unit only while the predicted peaks fit the booking. So the plan such a build inherits may name several jobs: one for each `megabytesPerJob` of the booking, never more than `maximumJobs` and never the last `coresKept` cores of the machine. While somebody works at the machine it is at most `attended.maximumJobs`: when keyboard or mouse was used within the last `idleMilliseconds`, when that cannot be read, or when work of the machine's own younger than `standingMilliseconds` is booked or waits. It is decided when the job begins. The booking itself does not change. DE: Die Buchung eines geliehenen Auftrags zählt einen Auftrag, deshalb übersetzte und holte Cargo darin eine Crate nach der anderen. Den Speicher eines geliehenen Cargo-Baus hält sein Broker, der eine Einheit nur startet, solange die erwarteten Spitzen in die Buchung passen. Deshalb darf der geerbte Plan eines solchen Baus mehrere Aufträge nennen: einen je `megabytesPerJob` der Buchung, nie mehr als `maximumJobs` und nie die letzten `coresKept` Kerne der Maschine. Arbeitet jemand an der Maschine, sind es höchstens `attended.maximumJobs`: wenn in den letzten `idleMilliseconds` jemand Tastatur oder Maus benutzt hat, wenn das nicht lesbar ist, oder wenn eigene Arbeit der Maschine gebucht ist oder wartet, die jünger als `standingMilliseconds` ist. Entschieden wird das beim Beginn des Auftrags. Die Buchung selbst ändert sich nicht.",
+ "policy": {
+  "needClasses": [
+   "cargo"
+  ],
+  "megabytesPerJob": 512,
+  "maximumJobs": 6,
+  "coresKept": 2,
+  "attended": {
+   "maximumJobs": 2,
+   "idleMilliseconds": 600000,
+   "standingMilliseconds": 21600000,
+   "residentOperation": "interactive-service",
+   "idle": {
+    "darwin": {
+     "command": [
+      "/usr/sbin/ioreg",
+      "-c",
+      "IOHIDSystem",
+      "-d",
+      "4",
+      "-r",
+      "-w0"
+     ],
+     "pattern": "\"HIDIdleTime\" ?= ?([0-9]+)",
+     "unitsPerMillisecond": 1000000
+    },
+    "linux": null,
+    "win32": null
+   }
+  },
+  "source": "glTF's editor on g1-m10, 31 December 2026, one job at a time: 801 units compiled in 829 s, 796 units restored in 231 s, 0.29 s each"
+ }
+}

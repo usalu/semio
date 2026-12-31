@@ -1,0 +1,469 @@
+{
+  "cases": [
+    {
+      "name": "all exact source files",
+      "valid": true,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported version",
+      "valid": false,
+      "value": {
+        "version": 2,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing buffer view",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "negative buffer view",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": -1
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "noninteger buffer view",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 1.5
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "extra metadata",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2,
+            "content": "data"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "absolute path",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "parent traversal",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "../checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid digest",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "abcd",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "zero byte length",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 0,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing texture type",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "media type on obj",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2,
+            "mediaType": "image/png"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate obj role",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "obj",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported role",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "sidecar",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png",
+            "bufferView": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "non-image texture",
+      "valid": false,
+      "value": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df",
+            "bufferView": 2
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b",
+            "bufferView": 3
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "text/plain",
+            "bufferView": 4
+          }
+        ]
+      }
+    }
+  ]
+}

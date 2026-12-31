@@ -10,13 +10,14 @@ type Crossing = Readonly<{ events: BrowserActorChildValue[]; page?: ShardCommand
 type Pending = { frame: SignedOriginalMediaFrame; identity: SignedOriginalMediaAckIdentity; offer: boolean; previous?: SignedOriginalMediaAckIdentity };
 type Transfer = { extent: number; nextPage: number; begun: boolean; pending?: Pending };
 type Completion = Readonly<{ receipt: SignedOriginalMediaReceipt; commit: BrowserActorActionCommitReceiptV1 | null }>;
-type Step = (crossing: Crossing | undefined, observe: (ingress: unknown) => void) => Promise<void>;
+type Step = (crossing: Crossing | undefined, observe: (ingress: unknown) => boolean) => Promise<void>;
 const TURN_LIMIT = 16;
 
 function sameFrame(a: SignedOriginalMediaFrame, b: SignedOriginalMediaFrame): boolean {
   if (a.phase === "begin" && b.phase === "begin") return a.extent === b.extent && a.name === b.name && a.mediaType === b.mediaType;
   if (a.phase === "page" && b.phase === "page") return a.index === b.index && a.bytes.length === b.bytes.length && a.bytes.every((byte, index) => byte === b.bytes[index]);
-  return (a.phase === "complete" || a.phase === "cancel") && a.phase === b.phase;
+  if (a.phase === "complete" && b.phase === "complete") return a.preview === b.preview;
+  return a.phase === "cancel" && b.phase === "cancel";
 }
 
 function crossing({ frame, identity }: Pending): Crossing {
@@ -29,7 +30,7 @@ function crossing({ frame, identity }: Pending): Crossing {
       bytes,
     } };
   }
-  const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : { tag: frame.phase };
+  const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : frame.phase === "complete" ? { tag: frame.phase, val: { preview: frame.preview === true } } : { tag: frame.phase };
   return { events: [{ tag: "original-media-control", val: { loan, owner, seq, kind, extent, control } }] };
 }
 
@@ -89,17 +90,19 @@ export class SignedOriginalMediaTransfer {
         } catch (failure) {
           if (!pending.previous || !(failure instanceof Error) || failure.message !== "signed-original-media.foreign-ack" ||
               readSignedOriginalMediaAck(ingress, pending.previous) === undefined) throw failure;
-          return;
+          return false;
         }
+        if (ack?.preview !== undefined && (frame.phase !== "complete" || frame.preview !== true)) throw new Error("signed-original-media.preview-not-negotiated");
         if (ack !== undefined) observation.ack = ack;
+        return ack?.preview !== undefined;
       });
       this.owner.verify(input.issued);
       receipt = observation.ack ?? { result: "pending" };
       const { result } = receipt;
-      pending.offer = result === "retry" || (observation.ack === undefined && offer && frame.phase === "page");
-      if (result === "accepted" || result === "stale" || result === "refused") break;
+      pending.offer = result === "retry" || (frame.phase === "complete" && frame.preview === true && result === "pending") || (observation.ack === undefined && offer && frame.phase === "page");
+      if (receipt.preview !== undefined || result === "accepted" || result === "stale" || result === "refused") break;
     }
-    const { result, commit } = receipt;
+    const { result, commit, preview } = receipt;
     if (result === "pending") pending.offer = true;
     if (result === "accepted") {
       transfer.pending = undefined;
@@ -115,6 +118,7 @@ export class SignedOriginalMediaTransfer {
       receipt: {
         operationId: identity.loan.operationId, phase: identity.phase,
         ...(identity.pageIndex === undefined ? {} : { pageIndex: identity.pageIndex }), result,
+        ...(preview === undefined ? {} : { preview }),
       },
       commit: commit ?? null,
     };

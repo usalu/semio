@@ -6,7 +6,7 @@ use crate::standards::v6_0::subsets::document::schema::snapshot::TiffSnapshot;
 use crate::editor::tiff_any::config::{selected_ifd, TiffEditorConfig};
 use semio_plugin::app::{ImageView, ImageWindowKit};
 use semio_plugin::{ActionArgDef, ActionId, ActionKind, ArgSchema, Buildable, BuiltNode, CommandDefinition, HasBase, HasChildren, PluginAssemblyError, Trigger, UiMapBuilder, UiValue, WindowKindDefinition, WindowKit};
-use semio_ui_contract::{self as ui, Label as UiLabel};
+use semio_ui_contract::{self as ui, HasStackLayout, Label as UiLabel};
 use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
 
@@ -73,7 +73,7 @@ fn page_selector(snapshot: &TiffSnapshot, active: Option<usize>, locale: Locale)
             controls.push(page_button("tiff-image-page-next", match locale { Locale::En => "Next image page", Locale::De => "Nächste Bildseite" }, index + 1)?);
         }
     }
-    ui::row()
+    ui::row().wrap(true)
         .try_id("tiff-image-page-selector")
         .map_err(|_| error("stdio.tiff.page.selector", "page selector id admission"))?
         .try_children(controls)

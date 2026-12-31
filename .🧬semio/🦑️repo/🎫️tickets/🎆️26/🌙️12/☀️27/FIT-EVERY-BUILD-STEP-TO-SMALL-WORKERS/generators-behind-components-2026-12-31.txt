@@ -1,0 +1,86 @@
+components 57 missing manifests 0 []
+crates reached 4402
+
+## actor-typegen | @semio-tech/framework-actor-rs:typegen | components 57 
+  command repo ./📜️script.ts typegen | cwd 🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust | dependsOn None
+  out 🧰️framework/🔨️modules/🎭️actor/🤖️generated/🎭️actor ignored files 1 ['08.12 16:09', '08.12 16:09']
+
+## assets-build | @semio-tech/assets:build | components 57 
+  command repo ./📜️script.ts build | cwd 🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript | dependsOn None
+  out 🧰️framework/🔨️modules/🖼️assets/README.md tracked files 1 ['27.12 17:18', '27.12 17:18']
+  out 🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/🤖️generated ignored files 2 ['15.10 17:07', '15.10 17:07']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🔏️digest ignored files 2 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🔣️.json ignored files 1 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🟦️.ts ignored files 1 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🦀️.rs ignored files 1 ['15.10 17:07', '15.10 17:07']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icon_svgs ignored files 329 ['15.10 17:07', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🐍️.py ignored files 1 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🔷️.cs ignored files 1 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🟦️.ts ignored files 1 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🪪️icon-name/🦀️.rs ignored files 1 ['27.12 08:47', '27.12 08:47']
+
+## mutation-schema-document-index | @semio-tech/dsl-derive-rs:generate-schema-index | components 57 
+  command repo ./📜️script.ts generate-schema-index | cwd 🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/📦️packages/🦀️rust | dependsOn None
+  out 🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index tracked files 150 ['20.12 07:54', '31.12 10:02']
+
+## schema-entity-catalog | @semio-tech/framework-schema:generate | components 57 
+  command repo ./📜️script.ts generate | cwd 🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust | dependsOn None
+  out 🧰️framework/🔨️modules/🧬️schema/🤖️generated/🏷️entity-kinds/🟦️.ts ignored files 1 ['22.10 13:48', '22.10 13:48']
+  out 🧰️framework/🔨️modules/🧬️schema/🤖️generated/🏷️entity-kinds/🦀️.rs ignored files 1 ['22.10 13:48', '22.10 13:48']
+
+## styling-tokens | @semio-tech/ui-styling-tokens:generate | components 57 
+  command repo ./📜️script.ts generate | cwd 🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust | dependsOn None
+  out 🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎨️palette/🎨️.css tracked files 1 ['23.12 21:30', '23.12 21:30']
+  out 🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎨️palette/🔷️.cs ignored files 1 ['25.11 17:10', '25.11 17:10']
+  out 🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🐍️.py ignored files 1 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs ignored files 1 ['27.12 08:47', '27.12 08:47']
+  out 🧰️framework/🔨️modules/🖱️ui/🎨️styling/🤖️generated ignored files 4 ['22.10 09:24', '27.12 08:47']
+
+## ui-axes | @semio-tech/ui-rs:generate | components 57 
+  command repo ./🎚️generate.ts generate | cwd 🧰️framework/🔨️modules/🖱️ui/📦️packages/🦀️rust | dependsOn None
+  out 🧰️framework/🔨️modules/🖱️ui/🎚️axes/🤖️generated/🦀️.rs ignored files 1 ['18.10 22:08', '18.10 22:08']
+  out 🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🎚️ui-axes/🟦️.ts ignored files 1 ['25.10 13:48', '25.10 13:48']
+
+## ui-contract | @semio-tech/ui-contract-rs:generate | components 57 
+  command repo ./📜️script.ts generate | cwd 🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust | dependsOn None
+  out 🧰️framework/🔨️modules/🛂️manifest/🤖️generated/📜️ui-contract/🟦️.ts ignored files 1 ['27.12 11:09', '27.12 11:09']
+
+## semio-s-artifact-trinity-jack-graph-catalog | @semio-tech/trinity-jack-rs:graph-generate | components 3 ['semio-hub-puzzle-component', 'semio-hub-trinity-component', 'semio-hub-writer-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🤖️generated ignored files 5 ['01.10 06:20', '25.12 04:23']
+
+## rewriting-graph-catalog | @semio-tech/trinity-rewriting-rs:graph-generate | components 2 ['semio-hub-puzzle-component', 'semio-hub-trinity-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🤖️generated ignored files 5 ['25.12 23:56', '25.12 23:56']
+
+## draw-drawing-graph | @semio-tech/draw-drawing-rs:graph-generate | components 1 ['semio-hub-draw-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🤖️generated ignored files 5 ['01.10 06:20', '14.10 18:43']
+
+## flow-graph-catalog | @semio-tech/flow-plugin:graph-generate | components 1 ['semio-hub-flow-component']
+  command repo ./📜️script.ts graph-generate | cwd 🌎️hub/🧩️compositions/🌊️flow/📦️packages/🦀️rust | dependsOn None
+  out 🌎️hub/🧩️compositions/🌊️flow/🤖️generated ignored files 5 ['01.10 06:20', '26.12 08:12']
+
+## semio-s-artifact-puzzle-2d-graph-catalog | @semio-tech/puzzle-2d-rs:graph-generate | components 1 ['semio-hub-puzzle-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🤖️generated ignored files 7 ['01.10 06:20', '26.12 08:12']
+
+## semio-s-artifact-puzzle-3d-graph-catalog | @semio-tech/puzzle-3d-rs:graph-generate | components 1 ['semio-hub-puzzle-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🤖️generated ignored files 5 ['01.10 06:21', '15.10 00:06']
+
+## semio-s-artifact-puzzle-5d-graph-catalog | @semio-tech/puzzle-5d-rs:graph-generate | components 1 ['semio-hub-puzzle-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🤖️generated ignored files 5 ['01.10 06:20', '22.10 13:48']
+
+## semio-s-artifact-reasoning-wires-graph-catalog | @semio-tech/reasoning-wires-rs:graph-generate | components 1 ['semio-hub-reasoning-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🤖️generated ignored files 5 ['01.10 06:20', '22.10 13:52']
+
+## stdio-format-claims | @semio-tech/s-dev-composition:generate-stdio-format-claims | components 1 ['semio-hub-stdio-component']
+  command repo ./📜️script.ts stdio-format-claims | cwd ✏️s/🧑‍💻dev | dependsOn None
+  out ✏️s/🧑‍💻dev/🚀️entry/🧭️format-catalog/🤖️generated ignored files 1 ['11.12 19:11', '11.12 19:11']
+
+## semio-s-artifact-writer-writer-graph-catalog | @semio-tech/writer-writer-rs:graph-generate | components 1 ['semio-hub-writer-component']
+  command repo ./📜️script.ts graph-generate | cwd ✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/📦️packages/🦀️rust | dependsOn None
+  out ✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🤖️generated ignored files 5 ['01.10 06:20', '20.10 01:56']

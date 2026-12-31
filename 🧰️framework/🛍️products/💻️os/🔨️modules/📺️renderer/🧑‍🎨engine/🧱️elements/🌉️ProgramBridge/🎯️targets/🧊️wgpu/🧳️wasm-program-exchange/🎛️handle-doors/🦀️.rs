@@ -181,9 +181,9 @@ fn export_frame(frames: Vec<AppFrame>, seq: u64) -> Result<AppFrame, ProgramFaul
 }
 
 /// 🚀️ `submitMediaExport`: admits one export against the exact document and revision.
-pub async fn submit_media_export(client: &KernelClient, instance: u32, port: &str, parent_document_id: &str, revision: u64, checkpoint_id: Option<String>) -> Result<protocol::MediaExportHandleWire, ProgramFault> {
+pub async fn submit_media_export(client: &KernelClient, instance: u32, port: &str, parent_document_id: &str, revision: u64, checkpoint_id: Option<String>, variant: u32) -> Result<protocol::MediaExportHandleWire, ProgramFault> {
     let seq = next_seq();
-    let command = AppCommand::SubmitMediaExport { seq, port: port.to_string(), expected_parent_document_id: parent_document_id.to_string(), expected_base_revision: revision, checkpoint_id };
+    let command = AppCommand::SubmitMediaExport { seq, port: port.to_string(), expected_parent_document_id: parent_document_id.to_string(), expected_base_revision: revision, checkpoint_id, variant };
     match export_frame(exchange(client, instance, vec![command]).await?.frames, seq)? {
         AppFrame::MediaExportSubmitted { handle, .. } => Ok(handle),
         _ => Err("invalid media export submission result".into()),
@@ -217,9 +217,9 @@ pub async fn take_media_export_chunk(client: &KernelClient, instance: u32, handl
 }
 
 /// 🎬️ Collects one document-revision-owned media export whole, as the browser's `collectMediaTransportBytes` does: submit against the exact document and revision, poll to a terminal state, take pages to the terminal marker. `cancelled` is read between every request (a cancelled collection cancels its operation), `progress` hears `(applied, total, detail)`. Answers the bytes and the export's media type.
-pub async fn collect_media_export(instance: u32, port: &str, parent_document_id: &str, revision: u64, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<(Vec<u8>, String), ProgramFault> {
+pub async fn collect_media_export(instance: u32, port: &str, parent_document_id: &str, revision: u64, variant: u32, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(u64, u64, &str)) -> Result<(Vec<u8>, String), ProgramFault> {
     let client = KernelClient::get();
-    let handle = submit_media_export(&client, instance, port, parent_document_id, revision, None).await?;
+    let handle = submit_media_export(&client, instance, port, parent_document_id, revision, None, variant).await?;
     let outcome = collect_submitted(&client, instance, &handle, cancelled, progress).await;
     if outcome.is_err() {
         let _ = cancel_media_export(&client, instance, &handle).await;

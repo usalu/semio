@@ -1,4 +1,5 @@
-import { chromium, type Page } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { type Page } from "playwright";
 import { strict as assert } from "node:assert";
 import { join } from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -37,7 +38,7 @@ glb.writeUInt32LE(jsonLength, 12); glb.write("JSON", 16); glb.fill(0x20, 20, 20 
 const binHeader = 20 + jsonLength; glb.writeUInt32LE(binLength, binHeader); glb.write("BIN\0", binHeader + 4); bin.copy(glb, binHeader + 8);
 const fixture = join(out, "layered.glb"); await writeFile(fixture, glb);
 
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "en-US" });
 await page.addInitScript(() => { Object.assign(window, { showOpenFilePicker: undefined, showSaveFilePicker: undefined }); });
 const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));

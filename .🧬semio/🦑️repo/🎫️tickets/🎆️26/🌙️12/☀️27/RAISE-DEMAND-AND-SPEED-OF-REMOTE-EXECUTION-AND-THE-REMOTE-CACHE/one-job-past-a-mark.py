@@ -5,13 +5,14 @@ Two starts for one machine exclude each other by a lock file on the hub, shared 
 Start only with the main session's word for this machine and this job.
 While the job runs, the command is asked to stop (SIGINT) and the job is cancelled at the scheduler (a stopped command alone left its job compiling for three minutes on g1-m18, 31 December, 02:11) when a request of the machine's own has waited for two minutes, or when the disk is below 12 GiB (or below `--disk=`, if that is less) or memory has left calm in three readings 5 s apart.
 Starts only with 20 GiB of free disk (`--disk=` lowers that for a job that builds nothing, only on the word of the main session: 30 December, about 22:14, installed-repo test on g1-m18), 4 GB of available memory, calm memory, records younger than 3 minutes and the sync process named by its start in SYNC_STARTED.
-`--own-wait=` sets how many seconds a request of the machine's own may wait (0: the job ends at the first one, and nothing starts while work of the machine's own runs or waits there); `--most=` ends the job that many seconds after the start (both 31 December, 13:40, for the proof on g1-m10).
+`--own-wait=` sets how many seconds a request of the machine's own may wait (0: the job ends at the first one, and nothing starts while work of the machine's own runs or waits there; a grant older than six hours counts as a standing service while the machine's load stays below 0.4 per core, g1-m18 has held one for six days; the resident graph service never counts); `--most=` ends the job that many seconds after the start (both 31 December, 13:40, for the proof on g1-m10).
 g1-m17 (29 GiB) and g1-m10 (26 GiB) have a limit of their own, for the start and while the job runs; `--disk=` does not lower it (word of the main session, 31 December).
+`--window=` keeps the mark off for up to that many seconds until the job is there (45 without it, 90 at most; only on the word of the main session: 31 December, 14:40, for the one tiny job about the cache on g1-m10, the hub's load above 100).
 Usage: SYNC_STARTED=<ms> python3 -I one-job-past-a-mark.py <origin> <log> [--class=test-file] [--disk=5] [--lift-after=20] [--own-wait=0] [--most=300] [--dry-run] -- <command…>; exit: the command's, 3 not started, 4 the mark could not be set back, 5 no job ran within 45 s; a job that arrives up to 20 s after that is cancelled."""
 import fcntl,glob,json,os,signal,subprocess,sys,time
 os.environ["SEMIO_REPO_SELF_REINSTALL"]="off"
 least_of=lambda words:next((int(w.split("=",1)[1]) for w in words if w.startswith("--disk=")),20)
-cut=sys.argv.index("--");number=lambda name,other:next((int(w.split("=",1)[1]) for w in sys.argv[3:cut] if w.startswith(name)),other);ownwait=number("--own-wait=",120);most=number("--most=",14400);origin,log=sys.argv[1:3];dry="--dry-run" in sys.argv[3:cut];least=next((int(w.split("=",1)[1]) for w in sys.argv[3:cut] if w.startswith("--disk=")),20);least_there={"g1-m17":29,"g1-m10":26}.get(origin);least=least if least_there is None else max(least,least_there);stopbelow=min(12,least_of(sys.argv[3:cut])) if least_there is None else least_there;late=next((int(w.split("=",1)[1]) for w in sys.argv[3:cut] if w.startswith("--lift-after=")),0);klass=next((w.split("=",1)[1] for w in sys.argv[3:cut] if w.startswith("--class=")),None);command=sys.argv[cut+1:]
+cut=sys.argv.index("--");number=lambda name,other:next((int(w.split("=",1)[1]) for w in sys.argv[3:cut] if w.startswith(name)),other);ownwait=number("--own-wait=",120);most=number("--most=",14400);window=min(90,number("--window=",45));origin,log=sys.argv[1:3];dry="--dry-run" in sys.argv[3:cut];least=next((int(w.split("=",1)[1]) for w in sys.argv[3:cut] if w.startswith("--disk=")),20);least_there={"g1-m17":29,"g1-m10":26}.get(origin);least=least if least_there is None else max(least,least_there);stopbelow=min(12,least_of(sys.argv[3:cut])) if least_there is None else least_there;late=next((int(w.split("=",1)[1]) for w in sys.argv[3:cut] if w.startswith("--lift-after=")),0);klass=next((w.split("=",1)[1] for w in sys.argv[3:cut] if w.startswith("--class=")),None);command=sys.argv[cut+1:]
 ENTRY="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🏃️entry/🟦️.ts";BUN=sorted(glob.glob(os.path.expanduser("~/Library/Caches/semio/runtimes/bun/*/bun")))[0]
 MARKS=".cache/f/sidecars/build-scheduler.drain.json";OPS=".cache/f/sidecars/build-scheduler.operations.json"
 out=open(log,"a")
@@ -35,7 +36,7 @@ if not any(r["origin"]==origin and r["untilMs"]>time.time()*1000 for r in json.l
 """
 def limits():
     """Free disk, available memory, level and the start of the sync process, from the machine's own records; what is missing or older than 3 minutes is a reason not to start."""
-    base=f"/Users/Shared/semio-store/v1/origins/{origin}/";load=lambda n:json.load(open(base+n));now=time.time()*1000
+    base=f"/Users/Shared/semio-store/v1/origins/{origin}/";load=lambda n:json.load(open(base+n));perCore=lambda:float(subprocess.run([os.path.expanduser("~/.local/bin/bun"),os.path.dirname(os.path.abspath(__file__))+"/host-load.ts",origin],capture_output=True,text=True,timeout=30).stdout.strip() or 9);now=time.time()*1000
     try:host,memory,sync=load("host.json"),load("memory.json"),load("activity.json")
     except (OSError,ValueError) as e:return [f"record unreadable: {e}"]
     disk=host["disk"]["freeBytes"]/2**30;free=memory["host"]["availableMegabytes"];why=[]
@@ -47,7 +48,7 @@ def limits():
     if memory["level"]!="calm" or memory["hold"]:why.append("memory is not calm")
     if ownwait==0:
         try:
-            if own() or any(g["priority"]!="lent" and g["ownerAlive"] for g in load("grants.json")["top"]):why.append("work of the machine's own runs or waits there")
+            if own() or any(g["priority"]!="lent" and g["operation"]!="interactive-service" and g["ownerAlive"] and (g["ageSeconds"]<21600 or perCore()>=0.4) for g in load("grants.json")["top"]):why.append("work of the machine's own runs or waits there")
         except (OSError,ValueError,KeyError) as e:why.append(f"its own work cannot be read: {e}")
     if str(sync["startedMs"])!=os.environ.get("SYNC_STARTED"):why.append("the sync process is not the one named in SYNC_STARTED")
     return why
@@ -97,12 +98,12 @@ try:
     if lift is not None and (lift.returncode or mark() is not None):say("not lifted",(lift.stdout+lift.stderr)[-200:]);sys.exit(3)
     if was is not None:say("lifted")
     if not late:child=subprocess.Popen(command,stdout=open(log+".out","w"),stderr=subprocess.STDOUT,start_new_session=True)
-    end=time.time()+45
+    end=time.time()+window
     while child.poll() is None and job is None and time.time()<end:
         job=look(job);time.sleep(.5)
     shut=close();say(("mark is back" if was is not None else "class is shut again") if shut else "ATTENTION: THE MARK IS NOT BACK");time.sleep(4)
     job=look(job)
-    if job is None and child.poll() is None:say("no job ran within 45 s, the command is stopped");sys.exit(5)
+    if job is None and child.poll() is None:say(f"no job ran within {window} s, the command is stopped");sys.exit(5)
     bad=0;halted=False;since=time.time()
     while child.poll() is None:
         time.sleep(5)

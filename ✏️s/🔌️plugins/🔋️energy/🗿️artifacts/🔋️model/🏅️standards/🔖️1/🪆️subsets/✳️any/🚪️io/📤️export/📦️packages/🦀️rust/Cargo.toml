@@ -32,6 +32,7 @@ semio-s-artifact-stdio-semio-model-snapshot = { workspace = true }
 semio-s-artifact-stdio-semio-table-model = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 semio-s-plugin-energy-engine-air-exchange = { workspace = true }
+semio-s-plugin-energy-engine-geometry = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-precompute = { workspace = true }
 semio-s-plugin-energy-engine-results = { workspace = true }

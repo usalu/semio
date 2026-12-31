@@ -696,7 +696,7 @@
         "reference": "naturadb-populus-nigra-italica"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -717,7 +717,8 @@
       "regions.new-zealand",
       "regions.argentina-chile",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {

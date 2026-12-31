@@ -1,0 +1,1335 @@
+{
+ "habitat": {
+  "asset": "sample-tree",
+  "species": "Arbor exemplaris",
+  "family": "Exemplaceae",
+  "habit": "deciduous",
+  "origin": {
+   "en": "A tree of the temperate forests of Europe.",
+   "de": "Ein Baum der gemässigten Wälder Europas."
+  },
+  "climate": {
+   "hardinessC": -22,
+   "chillDays": 30,
+   "coldestMonthC": 30,
+   "warmthK": 900,
+   "warmestMonthC": [
+    14,
+    23
+   ],
+   "precipitationMm": [
+    500,
+    1800
+   ],
+   "limitC": -2
+  },
+  "site": {
+   "light": "sun-to-half-shade",
+   "moisture": "fresh",
+   "soil": {
+    "en": "Deep loam.",
+    "de": "Tiefgründiger Lehm."
+   },
+   "ph": [
+    5.5,
+    7.5
+   ],
+   "elevationM": [
+    0,
+    1200
+   ],
+   "spacingM": 8,
+   "notes": {
+    "en": "Avoid waterlogging.",
+    "de": "Staunässe vermeiden."
+   }
+  },
+  "regions": [
+   {
+    "id": "central-europe",
+    "title": {
+     "en": "Central Europe",
+     "de": "Mitteleuropa"
+    },
+    "kind": "native",
+    "ring": [
+     [
+      -2,
+      44
+     ],
+     [
+      20,
+      44
+     ],
+     [
+      20,
+      55
+     ],
+     [
+      -2,
+      55
+     ]
+    ]
+   }
+  ],
+  "indoor": false,
+  "planting": [
+   {
+    "id": "bare-root",
+    "title": {
+     "en": "Bare root",
+     "de": "Wurzelnackt"
+    },
+    "meanC": [
+     1,
+     10
+    ],
+    "stages": [
+     "dormant"
+    ],
+    "depthM": 0.4
+   },
+   {
+    "id": "container",
+    "title": {
+     "en": "Container",
+     "de": "Container"
+    },
+    "meanC": [
+     5,
+     22
+    ],
+    "depthM": 0.4
+   }
+  ],
+  "calendar": [
+   {
+    "id": "dormant",
+    "title": {
+     "en": "Dormant",
+     "de": "Winterruhe"
+    },
+    "description": {
+     "en": "Bare twigs with closed buds.",
+     "de": "Kahle Zweige mit geschlossenen Knospen."
+    },
+    "all": [
+     {
+      "kind": "mean",
+      "when": "below",
+      "valueC": 5
+     }
+    ]
+   },
+   {
+    "id": "leaf-out",
+    "title": {
+     "en": "Leaf-out",
+     "de": "Austrieb"
+    },
+    "description": {
+     "en": "The buds open and leaves unfold.",
+     "de": "Die Knospen öffnen sich und die Blätter entfalten sich."
+    },
+    "all": [
+     {
+      "kind": "warmth",
+      "since": "dormant",
+      "baseC": 5,
+      "sumK": 120
+     },
+     {
+      "kind": "chill",
+      "since": "dormant",
+      "days": 30
+     }
+    ]
+   },
+   {
+    "id": "summer",
+    "title": {
+     "en": "Summer leaf",
+     "de": "Sommerlaub"
+    },
+    "description": {
+     "en": "The crown is in full leaf.",
+     "de": "Die Krone ist voll belaubt."
+    },
+    "all": [
+     {
+      "kind": "after",
+      "since": "leaf-out",
+      "days": 40
+     }
+    ]
+   },
+   {
+    "id": "autumn",
+    "title": {
+     "en": "Autumn colour",
+     "de": "Herbstfärbung"
+    },
+    "description": {
+     "en": "The leaves turn and fall.",
+     "de": "Die Blätter verfärben sich und fallen."
+    },
+    "all": [
+     {
+      "kind": "day-length",
+      "when": "below",
+      "hours": 11.5
+     },
+     {
+      "kind": "mean",
+      "when": "below",
+      "valueC": 13
+     }
+    ],
+    "latest": [
+     {
+      "kind": "mean",
+      "when": "below",
+      "valueC": 6
+     }
+    ]
+   }
+  ],
+  "authored": "summer",
+  "steady": "summer",
+  "observations": [
+   {
+    "station": "frankfurt-am-main",
+    "stage": "leaf-out",
+    "from": 80,
+    "to": 125,
+    "reference": "authored"
+   }
+  ],
+  "source": "illustrative",
+  "estimates": [],
+  "references": [
+   {
+    "id": "authored",
+    "citation": "Authored test habitat; not a data source."
+   }
+  ]
+ },
+ "chillRangesC": [
+  [
+   0,
+   0
+  ],
+  [
+   13,
+   13
+  ],
+  [
+   -6,
+   4
+  ],
+  [
+   8.9,
+   17.9
+  ],
+  [
+   5,
+   20
+  ],
+  [
+   13,
+   25
+  ],
+  [
+   -12,
+   -4
+  ],
+  [
+   2,
+   8
+  ],
+  [
+   10,
+   16
+  ]
+ ],
+ "chillTemperaturesC": [
+  -5,
+  -2.01,
+  -2,
+  -0.01,
+  0,
+  4,
+  9,
+  9.01,
+  12.5,
+  12.51,
+  20
+ ],
+ "series": {
+  "meanC": {
+   "mean": 8,
+   "amplitude": 10,
+   "coldestDay": 20
+  },
+  "baseC": 5,
+  "sumK": 150,
+  "dormantBelowC": 5
+ },
+ "verdicts": [
+  {
+   "id": "native",
+   "station": "frankfurt-am-main",
+   "weather": {
+    "anomalyK": 0,
+    "rainShare": 1,
+    "irrigated": false,
+    "shelter": "open"
+   },
+   "verdict": "native",
+   "codes": []
+  },
+  {
+   "id": "thrives-outside-range",
+   "station": "atlanta",
+   "weather": {
+    "anomalyK": -5,
+    "rainShare": 1,
+    "irrigated": false,
+    "shelter": "open"
+   },
+   "verdict": "thrives",
+   "codes": []
+  },
+  {
+   "id": "tropics",
+   "station": "singapore",
+   "weather": {
+    "anomalyK": 0,
+    "rainShare": 1,
+    "irrigated": false,
+    "shelter": "open"
+   },
+   "verdict": "unsuitable",
+   "codes": [
+    "chill",
+    "summer-hot",
+    "rain-high"
+   ]
+  },
+  {
+   "id": "dry",
+   "station": "cairo",
+   "weather": {
+    "anomalyK": -9,
+    "rainShare": 1,
+    "irrigated": false,
+    "shelter": "open"
+   },
+   "verdict": "unsuitable",
+   "codes": [
+    "rain-low"
+   ]
+  },
+  {
+   "id": "watered",
+   "station": "cairo",
+   "weather": {
+    "anomalyK": -9,
+    "rainShare": 1,
+    "irrigated": true,
+    "shelter": "open"
+   },
+   "verdict": "thrives",
+   "codes": []
+  },
+  {
+   "id": "slightly-dry",
+   "station": "frankfurt-am-main",
+   "weather": {
+    "anomalyK": 0,
+    "rainShare": 0.7,
+    "irrigated": false,
+    "shelter": "open"
+   },
+   "verdict": "marginal",
+   "codes": [
+    "rain-low"
+   ]
+  },
+  {
+   "id": "room",
+   "station": "frankfurt-am-main",
+   "weather": {
+    "anomalyK": 0,
+    "rainShare": 1,
+    "irrigated": false,
+    "shelter": "room"
+   },
+   "verdict": "unsuitable",
+   "codes": [
+    "chill",
+    "indoor"
+   ]
+  }
+ ],
+ "stuck": {
+  "station": "singapore",
+  "stage": "dormant"
+ },
+ "rings": [
+  {
+   "ring": [
+    [
+     -2,
+     44
+    ],
+    [
+     20,
+     44
+    ],
+    [
+     20,
+     55
+    ],
+    [
+     -2,
+     55
+    ]
+   ],
+   "points": [
+    [
+     8,
+     50
+    ],
+    [
+     30,
+     50
+    ],
+    [
+     0,
+     43.9
+    ],
+    [
+     19.9,
+     54.9
+    ]
+   ]
+  },
+  {
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     0,
+     10
+    ]
+   ],
+   "points": [
+    [
+     5,
+     8
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     1,
+     8
+    ],
+    [
+     9,
+     9
+    ],
+    [
+     11,
+     5
+    ]
+   ]
+  }
+ ],
+ "zones": [
+  {
+   "extremeMinC": -51,
+   "zone": "1a"
+  },
+  {
+   "extremeMinC": -13,
+   "zone": "7b"
+  },
+  {
+   "extremeMinC": -12,
+   "zone": "8a"
+  },
+  {
+   "extremeMinC": 17,
+   "zone": "13a"
+  },
+  {
+   "extremeMinC": 40,
+   "zone": "13b"
+  }
+ ],
+ "expected": {
+  "degreeDays": {
+   "dormant": 315,
+   "flush": 136,
+   "warmthK": 1762.029907,
+   "chillDays": 178.5,
+   "chillWeights": [
+    0.0,
+    0.0,
+    0.5,
+    0.5,
+    1.0,
+    1.0,
+    1.0,
+    0.5,
+    0.5,
+    0.0,
+    0.0
+   ],
+   "chillOfRanges": [
+    1.0,
+    0.0,
+    0.5,
+    0.25,
+    0.458333,
+    0.0,
+    0.0,
+    1.0,
+    0.229167
+   ]
+  },
+  "rings": [
+   [
+    true,
+    false,
+    false,
+    true
+   ],
+   [
+    false,
+    true,
+    true,
+    false,
+    false
+   ]
+  ],
+  "seasonless": {
+   "grows-continuously": [
+    [
+     "c",
+     313,
+     20
+    ],
+    [
+     "a",
+     21,
+     69
+    ],
+    [
+     "b",
+     70,
+     130
+    ],
+    [
+     "c",
+     131,
+     203
+    ],
+    [
+     "a",
+     204,
+     252
+    ],
+    [
+     "b",
+     253,
+     312
+    ]
+   ],
+   "longer-than-a-year": [
+    [
+     "a",
+     271,
+     51
+    ],
+    [
+     "b",
+     52,
+     183
+    ],
+    [
+     "c",
+     184,
+     270
+    ]
+   ],
+   "closes-in-a-year": [
+    [
+     "a",
+     1,
+     65
+    ],
+    [
+     "b",
+     66,
+     365
+    ]
+   ],
+   "frost-takes-the-leaves": [
+    [
+     "a",
+     319,
+     86
+    ],
+    [
+     "b",
+     87,
+     318
+    ]
+   ],
+   "chill-never-comes": [
+    [
+     "b",
+     1,
+     365
+    ]
+   ],
+   "never-dry": [
+    [
+     "a",
+     1,
+     365
+    ]
+   ],
+   "rests-most-of-a-winterless-year": [
+    [
+     "b",
+     1,
+     365
+    ]
+   ],
+   "warmth-never-suffices": [
+    [
+     "a",
+     1,
+     365
+    ]
+   ],
+   "no-summer": [
+    [
+     "a",
+     1,
+     365
+    ]
+   ],
+   "no-summer-for-the-next-stage": [
+    [
+     "a",
+     1,
+     365
+    ]
+   ],
+   "waits-for-rain": [
+    [
+     "b",
+     1,
+     365
+    ]
+   ]
+  },
+  "calendar": {
+   "north": [
+    [
+     "dormant",
+     326,
+     105
+    ],
+    [
+     "leaf-out",
+     106,
+     145
+    ],
+    [
+     "summer",
+     146,
+     281
+    ],
+    [
+     "autumn",
+     282,
+     325
+    ]
+   ],
+   "south": [
+    [
+     "summer",
+     327,
+     98
+    ],
+    [
+     "autumn",
+     99,
+     161
+    ],
+    [
+     "dormant",
+     162,
+     286
+    ],
+    [
+     "leaf-out",
+     287,
+     326
+    ]
+   ],
+   "tropics": [
+    [
+     [
+      "summer",
+      1,
+      365
+     ]
+    ],
+    [
+     "dormant",
+     "chill"
+    ]
+   ],
+   "wild": [
+    "dry",
+    "rain"
+   ],
+   "kept": [
+    [
+     "wet",
+     "drought"
+    ],
+    [
+     "wet",
+     "drought"
+    ],
+    [
+     "wet",
+     "drought"
+    ]
+   ]
+  }
+ },
+ "seasonless": {
+  "cases": [
+   {
+    "id": "grows-continuously",
+    "rule": "cycle",
+    "habit": "evergreen",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 27,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "durations": [
+     40,
+     50,
+     60
+    ],
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "c",
+        "days": 60
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 40
+       }
+      ]
+     ],
+     [
+      "c",
+      [
+       {
+        "kind": "after",
+        "since": "b",
+        "days": 50
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "longer-than-a-year",
+    "rule": "cycle",
+    "habit": "evergreen",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 27,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "durations": [
+     200,
+     180,
+     120
+    ],
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "c",
+        "days": 120
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 200
+       }
+      ]
+     ],
+     [
+      "c",
+      [
+       {
+        "kind": "after",
+        "since": "b",
+        "days": 180
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "closes-in-a-year",
+    "rule": "cycle",
+    "habit": "evergreen",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 27,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "durations": [
+     65,
+     300
+    ],
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "b",
+        "days": 300
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 65
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "frost-takes-the-leaves",
+    "rule": "frost",
+    "habit": "deciduous",
+    "climate": {
+     "coldestMonthC": 14,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 5,
+     "amplitude": 12,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "durations": [
+     65,
+     300
+    ],
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "b",
+        "days": 300
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 65
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chill-never-comes",
+    "rule": "steady",
+    "habit": "deciduous",
+    "climate": {
+     "coldestMonthC": 14,
+     "chillDays": 30,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 27,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "b",
+        "days": 30
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "chill",
+        "since": "a",
+        "days": 30
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "never-dry",
+    "rule": "steady",
+    "habit": "succulent",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 27,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "a",
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "c",
+        "days": 30
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 10
+       }
+      ]
+     ],
+     [
+      "c",
+      [
+       {
+        "kind": "drought",
+        "mm": 20
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "rests-most-of-a-winterless-year",
+    "rule": "steady",
+    "habit": "deciduous",
+    "climate": {
+     "coldestMonthC": 14,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 27,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "b",
+        "days": 65
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 300
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "warmth-never-suffices",
+    "rule": "rest",
+    "habit": "evergreen",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 20,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "c",
+        "days": 30
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 10
+       }
+      ]
+     ],
+     [
+      "c",
+      [
+       {
+        "kind": "warmth",
+        "since": "b",
+        "baseC": 30,
+        "sumK": 10
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "no-summer",
+    "rule": "rest",
+    "habit": "succulent",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 2,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "c",
+        "days": 30
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 10
+       }
+      ]
+     ],
+     [
+      "c",
+      [
+       {
+        "kind": "drought",
+        "mm": 20
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "no-summer-for-the-next-stage",
+    "rule": "rest",
+    "habit": "evergreen",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 5,
+     "amplitude": 3,
+     "coldestDay": 20
+    },
+    "soilMm": 100,
+    "steady": "b",
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "c",
+        "days": 60
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 40
+       }
+      ]
+     ],
+     [
+      "c",
+      [
+       {
+        "kind": "mean",
+        "when": "above",
+        "valueC": 20
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "waits-for-rain",
+    "rule": "kept",
+    "habit": "succulent",
+    "climate": {
+     "coldestMonthC": 30,
+     "chillDays": 0,
+     "warmthK": 900
+    },
+    "weather": {
+     "mean": 27,
+     "amplitude": 0,
+     "coldestDay": 20
+    },
+    "soilMm": 0,
+    "steady": "a",
+    "calendar": [
+     [
+      "a",
+      [
+       {
+        "kind": "after",
+        "since": "c",
+        "days": 30
+       }
+      ]
+     ],
+     [
+      "b",
+      [
+       {
+        "kind": "after",
+        "since": "a",
+        "days": 10
+       }
+      ]
+     ],
+     [
+      "c",
+      [
+       {
+        "kind": "rain",
+        "mm": 30
+       }
+      ]
+     ]
+    ]
+   }
+  ],
+  "places": [
+   {
+    "asset": "apple-tree",
+    "station": "sydney",
+    "verdict": "thrives",
+    "stages": [
+     "fruit-ripe",
+     "autumn-colour",
+     "leaf-fall",
+     "dormant",
+     "bud-burst",
+     "flowering",
+     "full-leaf",
+     "fruit-green"
+    ]
+   },
+   {
+    "asset": "apple-tree",
+    "station": "singapore",
+    "verdict": "unsuitable",
+    "stages": [
+     "full-leaf"
+    ]
+   },
+   {
+    "asset": "apple-tree",
+    "station": "manaus",
+    "verdict": "unsuitable",
+    "stages": [
+     "full-leaf"
+    ]
+   },
+   {
+    "asset": "japanese-cherry",
+    "station": "singapore",
+    "verdict": "unsuitable",
+    "stages": [
+     "full-leaf"
+    ]
+   },
+   {
+    "asset": "english-oak",
+    "station": "kuala-lumpur",
+    "verdict": "unsuitable",
+    "stages": [
+     "full-leaf"
+    ]
+   },
+   {
+    "asset": "potted-monstera",
+    "station": "singapore",
+    "verdict": "thrives",
+    "stages": [
+     "active-growth"
+    ]
+   },
+   {
+    "asset": "snake-plant",
+    "station": "manila",
+    "verdict": "thrives",
+    "stages": [
+     "active-growth"
+    ]
+   }
+  ],
+  "invariants": {
+   "stations": [
+    "singapore",
+    "manaus",
+    "bogota",
+    "nairobi",
+    "chiang-mai",
+    "cairo",
+    "sydney",
+    "melbourne",
+    "frankfurt-am-main",
+    "yakutsk",
+    "tromso",
+    "vostok"
+   ]
+  }
+ }
+}

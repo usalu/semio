@@ -85,7 +85,7 @@ def shut(command,folder):
 def guard(memory,minutes,command):
     with tempfile.TemporaryDirectory(prefix='bounded-') as folder:return watched(memory,minutes,shut(command,folder))
 def watched(memory,minutes,command):
-    child=subprocess.Popen(['nice','-n','10',*command],start_new_session=True);known={};start=time.time();peak=0
+    child=subprocess.Popen(['nice','-n',os.environ.get('BOUNDED_NICE','10'),*command],start_new_session=True);known={};start=time.time();peak=0
     def stop(sig,_):end(child.pid,known,signal.SIGTERM);sys.exit(128+sig)
     for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):signal.signal(sig,stop)
     while child.poll() is None:

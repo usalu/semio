@@ -40,7 +40,7 @@
         0,
         2000
       ],
-      "spacingM": 2.0,
+      "spacingM": 3.0,
       "notes": {
         "en": "Tie up the foliage over winter in cold regions; the blade edges cut skin. Do not plant near natural habitats where it spreads.",
         "de": "In kalten Lagen den Schopf über Winter zusammenbinden; die Blattränder schneiden. Nicht nahe Naturflächen pflanzen, wo es sich ausbreitet."
@@ -463,7 +463,7 @@
         "reference": "naturadb-cortaderia-selloana"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -474,13 +474,9 @@
       "site.soil",
       "site.elevationM",
       "site.notes",
-      "regions.native-south-america",
-      "regions.naturalised-california",
-      "regions.naturalised-southwest-europe",
-      "regions.naturalised-new-zealand",
-      "regions.cultivated-europe",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -507,6 +503,16 @@
         "id": "wiki-cortaderia",
         "citation": "Wikipedia, Cortaderia selloana",
         "url": "https://en.wikipedia.org/wiki/Cortaderia_selloana"
+      },
+      {
+        "id": "gisd-cortaderia",
+        "citation": "IUCN Global Invasive Species Database, Cortaderia selloana. Read: native and alien range (California, France, Italy, New Zealand).",
+        "url": "https://www.iucngisd.org/gisd/species.php?sc=373"
+      },
+      {
+        "id": "ncsu-cortaderia-spacing",
+        "citation": "NC State Extension Gardener Plant Toolbox, Cortaderia selloana. Read: plants about 10 feet apart.",
+        "url": "https://plants.ces.ncsu.edu/plants/cortaderia-selloana/"
       }
     ]
   }

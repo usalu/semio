@@ -8,7 +8,6 @@ import { MESH_DELIVERY_CATALOG } from "@semio-tech/assets/mesh/catalog";
 import { concatenateReferenceImageSource, decodeReferenceImage, referenceImageBitmapForStage, referenceImageSourceDigest, referenceImageSourceDimensions, referenceImageTargetSize, streamReferenceImageBitmapRows } from "../../🖼️reference-image-decode/🟦️.ts";
 import { requestPageImageDecode } from "../🖼️page-image-decode/🟦️.ts";
 import { BrowserAssetTransportFailure, browserAssetFailureDisposition, browserAssetHttpStatusRetryable, browserAssetNetworkStep, retryBrowserAssetResponse, waitForBrowserAssetRetry } from "../🧩️asset-failure/🟦️.ts";
-import { fault } from "../🧯️close-and-fault/🟦️.ts";
 import { inlineDataInfo, inlineDataPages, type InlineSource } from "./🧬️inline-data/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 
@@ -22,10 +21,10 @@ type AssetRequest = {
   readonly pageByteCapacity?: number;
 };
 
-export function scheduleAssetPump(): void {
+export function scheduleAssetPump(reportFault: (code: string, detail: string) => void): void {
   if (!assetCancellation.pollAdmitted() || assetPumping || !runtime || closed || closing || failed || quarantined) return;
   setAssetPumping(true);
-  setTimeout(() => void pumpAsset(), 0);
+  setTimeout(() => void pumpAsset(reportFault), 0);
 }
 
 async function streamAssetResponse(url: string, referenceImage: boolean, signal: AbortSignal, responseCurrent: () => void): Promise<Uint8Array<ArrayBuffer>[]> {
@@ -105,7 +104,7 @@ async function streamInlineAsset(referenceImage: boolean, responseCurrent: () =>
   return referenceChunks;
 }
 
-async function pumpAsset(): Promise<void> {
+async function pumpAsset(reportFault: (code: string, detail: string) => void): Promise<void> {
   let activeRequest: AssetRequest | undefined;
   let responseController: AbortController | undefined;
   try {
@@ -215,11 +214,11 @@ async function pumpAsset(): Promise<void> {
       } catch {}
     }
     if (activeRequest && disposition === "missing" && !closing && !closed && !failed) post({ kind: "wake", lifecycle });
-    if (disposition === "fault" && !closing && !closed) fault("asset-stream-fault", error instanceof Error ? error.message : String(error));
+    if (disposition === "fault" && !closing && !closed) reportFault("asset-stream-fault", error instanceof Error ? error.message : String(error));
   } finally {
     if (assetAbort === responseController) setAssetAbort(undefined);
     setAssetPumping(false);
-    if (assetCancellation.releaseReturned()) scheduleAssetPump();
+    if (assetCancellation.releaseReturned()) scheduleAssetPump(reportFault);
   }
 }
 

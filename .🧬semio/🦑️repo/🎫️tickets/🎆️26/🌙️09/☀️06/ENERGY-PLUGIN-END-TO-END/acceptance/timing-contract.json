@@ -1,4 +1,5 @@
 {
+  "largeModelZones": 1000,
   "required": [
     {"name": "cold boot", "unit": "ms"},
     {"name": "warm boot", "unit": "ms"},
@@ -8,7 +9,10 @@
     {"name": "undo to visible", "unit": "ms"},
     {"name": "redo to visible", "unit": "ms"},
     {"name": "annual simulation BESTEST 600", "unit": "ms"},
-    {"name": "annual simulation BESTEST 900", "unit": "ms"}
+    {"name": "annual simulation BESTEST 900", "unit": "ms"},
+    {"name": "large model open", "unit": "ms"},
+    {"name": "large model edit to visible", "unit": "ms"},
+    {"name": "large model reload", "unit": "ms"}
   ],
   "cases": [
     {"name": "complete", "change": "none", "valid": true},

@@ -99,7 +99,7 @@ impl NativeOperationWitness {
 
 /// 🪟️ A locally admitted native component and its exact mounted window.
 #[cfg(not(target_arch = "wasm32"))]
-pub struct NativePickerOwner { program: ProgramBridgeEntry, instance: u32, window: String, witness: crate::NativeWindowWitness }
+pub struct NativePickerOwner { program: ProgramBridgeEntry, instance: u32, app: String, window: String, witness: crate::NativeWindowWitness }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl NativePickerOwner {
@@ -107,11 +107,16 @@ impl NativePickerOwner {
     pub fn is_live(&self) -> bool {
         self.program.has_native_generation_lease() && self.program.native_generation_is_active()
             && semio_renderer_wgpu_kernel_pool::owns_operation_activation(self.instance, &self.program.native_identity)
-            && self.witness.matches(self.instance, &self.window)
+            && self.witness.matches(&self.program.plugin_id, self.instance, &self.app, &self.window)
     }
 
     /// 🎯️ Checks that the live owner belongs to the exact actor instance.
     pub fn owns_instance(&self, instance: u32) -> bool { self.instance == instance && self.is_live() }
+
+    /// 🧷️ Checks the exact mounted plugin, app and instance before binding a document.
+    pub fn owns_binding(&self, plugin: &str, app: &str, instance: u32) -> bool {
+        self.program.plugin_id == plugin && self.app == app && self.instance == instance && self.is_live()
+    }
 }
 
 /// 🧪️ A law's stand-in for a program's document doors: loading an archive and answering the history snapshot.
@@ -499,7 +504,7 @@ impl ProgramBridgeEntry {
             };
             if let Some((operation, generation)) = decimal("operationId").zip(decimal("generation")) {
                 if semio_renderer_wgpu_kernel_pool::record_operation_birth(instance_id, &self.native_identity, app_id, operation, generation) {
-                    if let Some(window) = window { semio_renderer_wgpu_kernel_pool::bind_operation_window(instance_id, &self.native_identity, app_id, operation, generation, window); }
+                    if let Some(window) = window.filter(|witness| witness.matches_program(&self.plugin_id, instance_id, app_id)) { semio_renderer_wgpu_kernel_pool::bind_operation_window(&self.plugin_id, instance_id, &self.native_identity, app_id, operation, generation, window); }
                 }
             }
         }
@@ -727,7 +732,7 @@ impl ProgramBridgeEntry {
         let outcome = client.exchange_original_media(request.key.instance, event).await.map_err(|error| error.to_string())?;
         let mut answer = None;
         for effect in outcome.effects {
-            if let Effect::SendMessage { target: MessageEndpoint::Shell { instance: target }, payload } = effect {
+            if let Effect::SendMessage { target: MessageEndpoint::Shell { instance: target }, payload , .. } = effect {
                 if !Reply::is_wire(&payload) { continue; }
                 if target.0 != instance || answer.is_some() { return Err("folder archive reply changed its Shell instance".into()); }
                 answer = Some(Reply::decode(request, &payload).ok_or("folder archive reply changed its operation")?);
@@ -1066,8 +1071,8 @@ impl ProgramBridgeEntry {
 
     /// 🪟️ Binds native picker eligibility to an admitted component and mounted window.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn capture_native_picker_owner(&self, instance: u32, window: &str, witness: crate::NativeWindowWitness) -> Option<NativePickerOwner> {
-        let owner = NativePickerOwner { program: self.clone(), instance, window: window.to_owned(), witness };
+    pub fn capture_native_picker_owner(&self, instance: u32, app: &str, window: &str, witness: crate::NativeWindowWitness) -> Option<NativePickerOwner> {
+        let owner = NativePickerOwner { program: self.clone(), instance, app: app.to_owned(), window: window.to_owned(), witness };
         owner.is_live().then_some(owner)
     }
 

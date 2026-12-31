@@ -1,5 +1,6 @@
 import { readLedger, waitLedger } from "./ledger-test-utils.mjs";
 import { createServer } from "node:http";
+import { execFileSync } from "node:child_process";
 import { readFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { resolve, relative, isAbsolute, extname, sep } from "node:path";
 import assert from "node:assert/strict";
@@ -69,6 +70,27 @@ try {
       }
     };
   });
+  await context.addInitScript(() => {
+    const NativeWorker = globalThis.Worker;
+    globalThis.heldAnalysisTerminations = 0;
+    globalThis.Worker = class extends NativeWorker {
+      constructor(url, options) {
+        super(url, options);
+        this.holdAnalysis = globalThis.holdAnalysisWorker && String(url).endsWith("/analysis-export.worker.js");
+      }
+      postMessage(...args) {
+        if (!this.holdAnalysis) super.postMessage(...args);
+        else {
+          this.heldAnalysisRequest = args[0];
+          globalThis.heldAnalysisWorker = this;
+        }
+      }
+      terminate() {
+        if (this.holdAnalysis) globalThis.heldAnalysisTerminations += 1;
+        super.terminate();
+      }
+    };
+  });
   context.setDefaultTimeout(12_000);
   const page = mainPage = await context.newPage();
   const errors = [];
@@ -128,12 +150,39 @@ try {
 
   checkpoint = "project import and undo";
   const fixture = JSON.parse(await readFile(resolve(process.cwd(), "✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/scene.fixture.json"), "utf8"));
-  await page.locator('[data-file="project"]').setInputFiles({
-    name: "scene.json",
+  const portablePicker = page.locator('[data-file="project"]');
+  assert.match(await portablePicker.getAttribute("accept"), /(?:^|,)\.acoustic(?:,|$)/);
+  const beforeDuplicate = await portablePicker.elementHandle();
+  const duplicate = JSON.stringify(fixture.scene).replace('"width"', '"width":40,"\\u0077idth"');
+  await portablePicker.setInputFiles({
+    name: "duplicate.acoustic",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(fixture.scene)),
+    buffer: Buffer.from(duplicate),
+  });
+  await page.waitForFunction(previous => !previous.isConnected, beforeDuplicate);
+  await beforeDuplicate.dispose();
+  await page.getByText("Could not import this project.", { exact: true }).waitFor();
+  assert.equal(await page.locator(width).inputValue(), "7");
+  const invalidScene = structuredClone(fixture.scene);
+  invalidScene.sources[0].id = "\ud800";
+  await portablePicker.setInputFiles({
+    name: "invalid.acoustic",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(invalidScene)),
+  });
+  await page.getByText("Could not import this project.", { exact: true }).waitFor();
+  assert.equal(await page.locator(width).inputValue(), "7");
+  fixture.scene.sources[0].id = "🎧".repeat(128);
+  await portablePicker.setInputFiles({
+    name: "scene.acoustic",
+    mimeType: "application/json",
+    buffer: Buffer.from("\ufeff" + JSON.stringify(fixture.scene)),
   });
   await page.waitForFunction(() => document.querySelector('[data-path="room.width"]').value === "10");
+  const [sceneFile] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export room (.acoustic)", exact: true }).click()]);
+  assert.equal(sceneFile.suggestedFilename(), "semio-room.acoustic");
+  const sceneBytes = Buffer.concat(await (await sceneFile.createReadStream()).toArray());
+  assert.deepEqual(JSON.parse(sceneBytes.toString("utf8")), fixture.scene);
   await page.locator('[data-action="undo"]').click();
   await page.waitForFunction((selector) => document.querySelector(selector).value === "7", width);
 
@@ -256,6 +305,12 @@ try {
   await grid.focus();
   await page.keyboard.press("ArrowRight");
   assert.notEqual(await activeCell.innerText(), firstCell);
+  const secondCell = await activeCell.innerText();
+  await page.evaluate(() => document.querySelector('[data-action="paths"]').click());
+  assert.equal(await grid.evaluate((element) => document.activeElement === element), true, "Full editor renders preserve coverage keyboard focus.");
+  await page.keyboard.press("ArrowRight");
+  assert.notEqual(await activeCell.innerText(), secondCell);
+  await page.evaluate(() => document.querySelector('[data-action="paths"]').click());
   await page.locator('[data-select="coverageMetric"]').selectOption("clarity50");
   assert.equal(await page.locator("[data-coverage-cell]").count(), 400);
 
@@ -270,9 +325,65 @@ try {
 
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await page.getByRole("button", { name: "Play", exact: true }).waitFor();
+  checkpoint = "cancel analytics CSV export";
+  const analysisDownloads = [];
+  const countAnalysisDownload = (download) => analysisDownloads.push(download.suggestedFilename());
+  page.on("download", countAnalysisDownload);
+  await page.evaluate(() => { globalThis.holdAnalysisWorker = true; });
+  const startReport = page.getByRole("button", { name: "Export all pairs as CSV", exact: true });
+  const cancelReport = page.locator('[data-action="csv-cancel"]');
+  await startReport.focus();
+  await page.keyboard.press("Enter");
+  await page.locator("[data-analysis-export-status]").waitFor();
+  assert.equal(await cancelReport.evaluate((element) => document.activeElement === element), true);
+  await page.keyboard.press("Enter");
+  assert.equal(await startReport.evaluate((element) => document.activeElement === element), true);
+  assert.equal(await page.evaluate(() => globalThis.heldAnalysisTerminations), 1);
+  assert.deepEqual(analysisDownloads, []);
+  checkpoint = "invalidate a running analysis CSV after a room edit";
+  await startReport.click();
+  const reportTemp = page.locator('[data-path="room.temperature"]');
+  const previousTemperature = await reportTemp.inputValue();
+  const reportTemperature = Number(previousTemperature) + 1;
+  await reportTemp.fill(String(reportTemperature));
+  await reportTemp.dispatchEvent("change");
+  await waitLedger(page, record => {
+    const change = record?.events.at(-1)?.event?.change;
+    return change?.type === "setTemperature" && change.temperature === reportTemperature;
+  }, "temperature edit during report");
+  const staleNotice = page.getByText("Room changed. Export the CSV again.", { exact: true });
+  await staleNotice.waitFor();
+  assert.equal(await page.evaluate(() => globalThis.heldAnalysisTerminations), 2);
+  await page.evaluate(() => {
+    const worker = globalThis.heldAnalysisWorker;
+    worker.onmessage({ data: { id: worker.heldAnalysisRequest.id, type: "done", csv: "stale report" } });
+    globalThis.holdAnalysisWorker = false;
+  });
+  assert.deepEqual(analysisDownloads, []);
+  assert.equal(await page.locator('[data-action="csv-download"]').isHidden(), true);
   checkpoint = "analytics CSV export";
-  const [download] = await Promise.all([page.waitForEvent("download"), page.locator('[data-action="csv"]').click()]);
+  await page.evaluate(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    globalThis.blockedReportDownloads = 0;
+    globalThis.blockAutomaticReportDownload = true;
+    HTMLAnchorElement.prototype.click = function () {
+      if (globalThis.blockAutomaticReportDownload && this.download === "semio-acoustic-analysis.csv") {
+        globalThis.blockedReportDownloads += 1;
+        return;
+      }
+      return click.call(this);
+    };
+  });
+  await startReport.click();
+  const readyReport = page.locator('[data-action="csv-download"]');
+  await readyReport.waitFor();
+  assert.equal(await page.evaluate(() => globalThis.blockedReportDownloads), 1);
+  assert.deepEqual(analysisDownloads, []);
+  await page.evaluate(() => { globalThis.blockAutomaticReportDownload = false; });
+  const [download] = await Promise.all([page.waitForEvent("download"), readyReport.press("Enter")]);
   assert.equal(download.suggestedFilename(), "semio-acoustic-analysis.csv");
+  page.off("download", countAnalysisDownload);
+  assert.deepEqual(analysisDownloads, ["semio-acoustic-analysis.csv"]);
   const csv = await (await download.createReadStream()).toArray();
   assert.match(Buffer.concat(csv).toString(), /direct arrival/);
   assert.match(Buffer.concat(csv).toString(), /"4000"/);
@@ -280,6 +391,11 @@ try {
   assert.match(Buffer.concat(csv).toString(), /T30 \(s\)/);
   assert.match(Buffer.concat(csv).toString(), /"Sabine RT60 \(s\)","Eyring RT60 \(s\)"/);
   assert.match(Buffer.concat(csv).toString(), /"Ts \(ms\)"/);
+  checkpoint = "invalidate a prepared analysis CSV after undo";
+  await page.locator('[data-action="undo"]').click();
+  await staleNotice.waitFor();
+  assert.equal(await readyReport.isHidden(), true);
+  assert.equal(await reportTemp.inputValue(), previousTemperature);
   checkpoint = "arrivals CSV export";
   const [arrivalsDownload] = await Promise.all([
     page.waitForEvent("download"),
@@ -291,8 +407,45 @@ try {
   assert.match(arrivalRows[0], /"energy 4000 Hz \(relative\)"$/);
   assert.match(arrivalRows[1], /,"direct","0","",/);
   assert.ok(arrivalRows.slice(2).some((row) => row.includes(',"reflection","2",')));
+  checkpoint = "WAV cancellation with an unfinished native render";
+  const wavButton = page.locator('[data-action="wav"]');
+  const idleWavLabel = await wavButton.textContent();
+  await page.evaluate(() => {
+    const original = window.OfflineAudioContext;
+    const Backend = original ?? window.webkitOfflineAudioContext;
+    window.OfflineAudioContext = function (...args) {
+      const context = new Backend(...args);
+      const render = context.startRendering.bind(context);
+      context.startRendering = () => new Promise((resolve, reject) => {
+        window.acousticReleaseTestRender = () => {
+          delete window.acousticReleaseTestRender;
+          window.OfflineAudioContext = original;
+          render().then(resolve, reject);
+        };
+      });
+      return context;
+    };
+  });
+  const wavDownloads = [];
+  const recordWav = (download) => wavDownloads.push(download.suggestedFilename());
+  page.on("download", recordWav);
+  try {
+    await wavButton.click();
+    await page.waitForFunction(() => typeof window.acousticReleaseTestRender === "function");
+    await wavButton.click();
+    await page.waitForFunction((label) => {
+      const button = document.querySelector('[data-action="wav"]');
+      return button?.textContent === label && !button.disabled;
+    }, idleWavLabel);
+    assert.deepEqual(wavDownloads, []);
+    await page.evaluate(() => window.acousticReleaseTestRender());
+  } finally {
+    await page.evaluate(() => window.acousticReleaseTestRender?.());
+  }
   checkpoint = "final WAV export";
-  const [wav] = await Promise.all([page.waitForEvent("download"), page.locator('[data-action="wav"]').click()]);
+  const [wav] = await Promise.all([page.waitForEvent("download"), wavButton.click()]);
+  page.off("download", recordWav);
+  assert.deepEqual(wavDownloads, ["semio-impulse-response.wav"]);
   assert.equal(wav.suggestedFilename(), "semio-impulse-response.wav");
   const wave = Buffer.concat(await (await wav.createReadStream()).toArray());
   assert.equal(wave.toString("ascii", 0, 4), "RIFF");
@@ -321,6 +474,7 @@ try {
   assert.equal(await point.getAttribute("cy"), originalY);
 
   await page.locator("[data-language-select]").selectOption("de");
+  await page.getByRole("button", { name: "Raum exportieren (.acoustic)", exact: true }).waitFor();
   await page.getByRole("heading", { name: "Den Raum hören, bevor er entsteht." }).waitFor();
   await page.getByText("Leerer Quaderraum mit spiegelnden frühen Reflexionen und diffusem Nachhall.").waitFor();
   await page.getByText(/Raumweite Sabine- und Eyring-RT60-Schätzungen/).waitFor();
@@ -356,6 +510,9 @@ try {
   const polygon = () => orbit.locator("polygon").getAttribute("points");
   let before = await polygon();
   await orbit.focus();
+  await page.evaluate(() => document.querySelector('[data-action="paths"]').click());
+  assert.equal(await orbit.evaluate((element) => document.activeElement === element), true, "Full editor renders preserve 3D orbit keyboard focus.");
+  await page.evaluate(() => document.querySelector('[data-action="paths"]').click());
   await page.keyboard.press("ArrowRight");
   assert.notEqual(await polygon(), before);
   before = await polygon();
@@ -476,12 +633,41 @@ try {
   console.log(browserName + " interaction and accessibility checks passed:", root);
 } catch (error) {
   console.error(`Acoustic browser check failed during ${checkpoint}`);
+  if (mainPage && !mainPage.isClosed() && checkpoint === "analytics CSV export") {
+    const report = await mainPage.evaluate(() => ({
+      visibility: document.visibilityState,
+      status: document.querySelector("[data-analysis-export-status]")?.textContent,
+      startDisabled: document.querySelector('[data-action="csv"]')?.disabled,
+      heldWorkerTerminations: globalThis.heldAnalysisTerminations,
+    })).catch(String);
+    console.error("Analytics export state", JSON.stringify(report));
+  }
+  if (mainPage && !mainPage.isClosed() && checkpoint === "final WAV export") {
+    try {
+      const status = await mainPage.evaluate(() => ({
+        visibility: document.visibilityState,
+        audioNotice: document.querySelector("[data-audio-status]")?.textContent,
+        wavAction: document.querySelector('[data-action="wav"]')?.textContent,
+        userActivation: navigator.userActivation?.isActive,
+      }));
+      console.error("WAV export state", JSON.stringify(status));
+    } catch (diagnosticError) {
+      console.error("WAV export diagnostics", String(diagnosticError));
+    }
+  }
   if(browserName==="firefox"&&checkpoint.startsWith("same-origin"))for(const [name,target] of [["main",mainPage],["peer",peerPage]])if(target&&!target.isClosed()){
     try{const view=await target.evaluate(()=>({visibility:document.visibilityState,width:document.querySelector('[data-path="room.width"]')?.value,notice:document.querySelector('[role="status"]')?.textContent}));console.error(name,JSON.stringify({...view,ledger:await readLedger(target)}))}catch(diagnosticError){console.error(name,String(diagnosticError))}
   }
   throw error;
 } finally {
   await browser?.close();
-  if(firefoxHome&&!reusedFirefoxHome)try{await rm(firefoxHome,{recursive:true,force:true})}catch(error){console.error("Firefox isolated home cleanup failed:",firefoxHome,String(error))}
+  if (firefoxHome && !reusedFirefoxHome) {
+    try {
+      if (process.platform === "darwin") execFileSync("chmod", ["-RN", firefoxHome]);
+      await rm(firefoxHome, { recursive: true, force: true });
+    } catch (error) {
+      console.error("Firefox isolated home cleanup failed:", firefoxHome, String(error));
+    }
+  }
   await new Promise((resolve) => server.close(resolve));
 }

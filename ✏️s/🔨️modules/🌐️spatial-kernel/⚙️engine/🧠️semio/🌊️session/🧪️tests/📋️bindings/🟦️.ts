@@ -144,12 +144,13 @@ test("exact placement takes one finite row-major affine snapshot", async () => {
   }
 });
 
-test("exact preview transfers indexed proof roles and retires its read owner", async () => {
+for (const family of ["bore", "orthogonal"] as const) test(`exact ${family} preview transfers indexed source proof and retires its read owner`, async () => {
+  const cutterCount = family === "orthogonal" ? 2 : 1;
   const base = Object.fromEntries(corpus.methods.map(name => [name, () => {}]));
   const validate = new Ajv({ strict: true }).addKeyword("x-semio-formats").addSchema(sessionSchema)
     .getSchema(`${sessionSchema.$id}#/$defs/SemioExactPreviewReceiptV1`)!;
   const floats = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], edgePositions: [0, 0, 0, 1, 0, 0] };
-  const ints = { indices: [0, 1, 2], faceIds: [6], edgeIds: [14], vertexIds: [0xffffffff, 0xffffffff, 0xffffffff] };
+  const ints = { indices: [0, 1, 2, 0, 2, 1], faceIds: [6, 6], edgeIds: [14], vertexIds: [0xffffffff, 0xffffffff, 0xffffffff] };
   const events: string[] = [];
   let turns = 0;
   let closing = false;
@@ -165,12 +166,72 @@ test("exact preview transfers indexed proof roles and retires its read owner", a
     close_exact_preview() { closing = true; events.push("close"); },
     exact_preview_floats(key: keyof typeof floats, offset: number, count: number) { return new Float32Array(floats[key].slice(offset, offset + count)); },
     exact_preview_indices(key: keyof typeof ints, offset: number, count: number) { return new Uint32Array(ints[key].slice(offset, offset + count)); },
-    exact_preview_face_role(face: number) { expect(face).toBe(6); return 1; },
-    exact_preview_edge_seam(edge: number) { expect(edge).toBe(14); return true; },
+    exact_preview_face_source(face: number) { expect(face).toBe(6); return cutterCount; },
+    exact_preview_edge_seam(edge: number) { expect(edge).toBe(14); return family === "bore"; },
+    exact_preview_cutter_count() { return cutterCount; },
+    exact_preview_family() { return family; },
+    ...(family === "orthogonal" ? {
+      exact_preview_edge_source(edge: number) { expect(edge).toBe(14); return cutterCount; },
+      exact_preview_edge_feature(edge: number) { expect(edge).toBe(14); return false; },
+    } : {}),
+    exact_preview_source_label() { return "9007199254740993"; },
+    exact_preview_component_label(domain: string, id: number) {
+      events.push(`${domain}:${id}`);
+      return domain === "face" ? "101" : "102";
+    },
   }));
   const result = await owner.previewExact("owned-stock", 0.01);
   expect([...result.indices]).toEqual(ints.indices);
-  expect([...result.triangleRoles]).toEqual([1]);
-  expect([...result.edgeSeams]).toEqual([1]);
-  expect(events).toEqual(["open", "working", "ready", "close", "closed"]);
+  expect([...result.triangleSources]).toEqual([cutterCount, cutterCount]);
+  expect([...result.edgeSeams]).toEqual([family === "bore" ? 1 : 0]);
+  expect(result.edgeSources && [...result.edgeSources]).toEqual(family === "orthogonal" ? [cutterCount] : undefined);
+  expect(result.edgeFeatures && [...result.edgeFeatures]).toEqual(family === "orthogonal" ? [0] : undefined);
+  expect(result.certificate).toEqual({ family, solidLabel: "9007199254740993", cutterCount });
+  expect(result.labels).toEqual({ faces: [{ id: 6, label: "101" }], edges: [{ id: 14, label: "102" }] });
+  expect(events).toEqual(["open", "working", "ready", "face:6", "edge:14", "close", "closed"]);
+});
+
+
+test("exact preview yields for cancellation while reading persistent topology labels", async () => {
+  const base = Object.fromEntries(corpus.methods.map(name => [name, () => {}]));
+  const signal = new AbortController();
+  const floats = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], edgePositions: [0, 0, 0, 1, 0, 0] };
+  const ints = { indices: [0, 1, 2], faceIds: [6], edgeIds: [14], vertexIds: [0, 1, 2] };
+  let closed = false;
+  const labels: string[] = [];
+  const owner = new SemioGeometrySession(async () => requireBrowserGeometrySessionV1({
+    ...base,
+    begin_exact_preview() {},
+    step_exact_preview() { return JSON.stringify({ phase: closed ? "closed" : "ready" }); },
+    close_exact_preview() { closed = true; },
+    exact_preview_floats(key: keyof typeof floats, offset: number, count: number) { return new Float32Array(floats[key].slice(offset, offset + count)); },
+    exact_preview_indices(key: keyof typeof ints, offset: number, count: number) { return new Uint32Array(ints[key].slice(offset, offset + count)); },
+    exact_preview_cutter_count() { return 1; },
+    exact_preview_family() { return "bore"; },
+    exact_preview_source_label() { return "1"; },
+    exact_preview_face_source() { return 1; },
+    exact_preview_edge_seam() { return false; },
+    exact_preview_component_label(domain: string) {
+      labels.push(domain);
+      if (domain === "face") {
+        setTimeout(() => signal.abort(), 0);
+        const deadline = performance.now() + 12;
+        while (performance.now() < deadline) {}
+      }
+      return domain === "face" ? "2" : "3";
+    },
+  }));
+  await expect(owner.previewExact("owned-stock", 0.01, { signal: signal.signal })).rejects.toThrow("geometry.exact-solid-cancelled");
+  expect(labels).toEqual(["face"]);
+  expect(closed).toBe(true);
+});
+
+test("session readiness awaits its owned initialization", async () => {
+  let resolve!: (value: ReturnType<typeof requireBrowserGeometrySessionV1>) => void;
+  const initialization = new Promise<ReturnType<typeof requireBrowserGeometrySessionV1>>(done => { resolve = done; });
+  const session = new SemioGeometrySession(() => initialization); let ready = false;
+  const waiting = session.ready().then(() => { ready = true; });
+  await Promise.resolve(); expect(ready).toBe(false);
+  resolve(requireBrowserGeometrySessionV1(Object.fromEntries(corpus.methods.map(name => [name, () => {}]))));
+  await waiting; expect(ready).toBe(true);
 });

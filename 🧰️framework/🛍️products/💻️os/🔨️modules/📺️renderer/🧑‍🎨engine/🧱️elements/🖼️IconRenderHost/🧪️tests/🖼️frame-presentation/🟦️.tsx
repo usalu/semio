@@ -32,10 +32,6 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
       const classes = [...new Set([host, ...host.querySelectorAll("[class]")].flatMap(node => [...node.classList]))];
       await page.setContent('<div class="semio-scope" dir="' + sample.direction + '" style="position:relative;width:' + sample.container[0] + 'px;height:' + sample.container[1] + 'px">' + host.outerHTML + '</div>');
       await page.addStyleTag({ content: compiler.build(classes) });
-      await page.evaluate(height => {
-        const host = document.querySelector<HTMLElement>(".semio-scope")!;
-        host.style.height = `${height + host.querySelector<HTMLElement>("[data-drawing-controls]")!.offsetHeight}px`;
-      }, sample.container[1]);
       await page.evaluate(async sources => {
         const stripRemoteFaces = (sheet: CSSStyleSheet | CSSGroupingRule) => {
           for (let index = sheet.cssRules.length - 1; index >= 0; index--) {
@@ -51,6 +47,10 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
         }
         await document.fonts.ready;
       }, fonts);
+      await page.evaluate(height => {
+        const host = document.querySelector<HTMLElement>(".semio-scope")!;
+        host.style.height = `${height + host.querySelector<HTMLElement>("[data-drawing-controls]")!.offsetHeight}px`;
+      }, sample.container[1]);
       const loadedFonts = await page.evaluate(() => ({ mono: document.fonts.check('10px "Share Tech Mono"'), body: document.fonts.check('11.2px "Anta"'), faces: [...document.fonts].filter(face => /Anta|Share/.test(face.family)).map(face => ({ family: face.family, status: face.status })) }));
       expect(loadedFonts.mono && loadedFonts.body, JSON.stringify(loadedFonts)).toBe(true);
       const observed = await page.locator(".semio-icon-render-host").evaluate(element => {
@@ -82,7 +82,7 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
           inks: { frame: [style.borderTopColor, token("--border-emphasized-color")], badge: [badgeStyle.borderTopColor, token("--border-normal-color")], text: [getComputedStyle(label).color, token("--foreground")] },
           badge: { bounds: box(badge), fontSize: Number.parseFloat(badgeStyle.fontSize), lineHeight: Number.parseFloat(badgeStyle.lineHeight), paddingX: Number.parseFloat(badgeStyle.paddingLeft), paddingY: Number.parseFloat(badgeStyle.paddingTop), paddingBottom: Number.parseFloat(badgeStyle.paddingBottom), border: widths(badgeStyle), level: badge.getAttribute("data-level"), truncated: label.scrollWidth > label.clientWidth, textWidth: label.getBoundingClientRect().width, fontFamily: badgeStyle.fontFamily, lines: [...lineText.values()].map(line => line.trim()), visual: glyphs.sort((a, b) => a.left - b.left).map(glyph => glyph.text).join("") } };
       });
-      sample.expected.badge.bounds.forEach((value, axis) => expect(Math.abs(observed.badge.bounds[axis] - value), sample.id + ":" + axis + ":" + JSON.stringify(observed.badge)).toBeLessThan(fixture.tolerance));
+      sample.expected.badge.bounds.forEach((value, axis) => expect(Math.abs(observed.badge.bounds[axis] - value), sample.id + ":" + axis + ":" + JSON.stringify(observed)).toBeLessThan(fixture.tolerance));
       expect(observed.badge.lines, sample.id).toEqual(sample.expected.badge.lines);
       expect(observed.badge.visual, sample.id + ":visual-order").toBe(sample.expected.badge.lines[0]);
       expect(Math.abs(observed.badge.textWidth - sample.expected.badge.textWidth), sample.id + ":text-width").toBeLessThan(fixture.tolerance);
@@ -114,7 +114,7 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
       for (const field of ["frame", "content", "footer"] as const) {
         const expected = sample.expected[field];
         if (expected === null) expect(observed[field]).toBeNull();
-        else expected.forEach((value, axis) => expect(Math.abs(observed[field]![axis] - value)).toBeLessThan(fixture.tolerance));
+        else expected.forEach((value, axis) => expect(Math.abs(observed[field]![axis] - value), sample.id + ":" + field + ":" + axis + ":" + JSON.stringify(observed[field])).toBeLessThan(fixture.tolerance));
       }
       expect(observed.border).toEqual(Array(4).fill(sample.expected.border));
       expect(observed.frame[2]).toBeLessThanOrEqual(sample.container[0]);

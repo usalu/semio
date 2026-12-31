@@ -72,10 +72,10 @@ const parts = [
     100: keyed(100, 40, "held"),
     200: fruit(plant, 200, take(tips(plant, twigs[200]), 60, "chance", { least: 0.3, seed: "keys" }), { ...key, prefix: "held", form: "mass", sizeM: 0.22, widthM: 0.1, stalkM: 0, hang: 0.95 }),
   }, { en: "Shown from leaf fall into winter, at places of the green ones. 1:50: 80 bunches of the same size; 1:100: 40; 1:200: hanging masses of 22 by 10 cm; 1:500: below the printable feature.", de: "Gezeigt vom Laubfall bis in den Winter, an Stellen der grünen. 1:50: 80 Büschel derselben Größe; 1:100: 40; 1:200: hängende Massen von 22 auf 10 cm; 1:500: unter der druckbaren Grösse." }, "leaf-sun"),
-  part("bark-flakes", { en: "Pinkish patches where the grey bark has flaked off", de: "Rötliche Flecken, von denen die graue Borke abgeplatzt ist" }, "base", 4, {
+  part("bark-flakes", { en: "Grey-pink plates where the grey bark has flaked off", de: "Graurosa Platten, von denen die graue Borke abgeplatzt ist" }, "base", 4, {
     50: patches(plant, trunk(50), { ...flaked, prefix: "flake", count: 34, from: 0.14, to: 0.96, lengthM: 0.52, widthM: 0.24 }),
     100: patches(plant, trunk(100), { ...flaked, prefix: "flake", count: 18, from: 0.14, to: 0.96, lengthM: 0.75, widthM: 0.32 }),
-  }, { en: "The mark of an old sycamore, shown all year. 1:50: 34 flat patches of up to 70 by 32 cm scattered round the stem below the first limbs; 1:100: 18 larger ones; 1:200 and 1:500: below the printable feature.", de: "Das Kennzeichen eines alten Bergahorns, das ganze Jahr gezeigt. 1:50: 34 flache Flecken bis 70 auf 32 cm, rund um den Stamm unter den ersten Ästen verstreut; 1:100: 18 größere; 1:200 und 1:500: unter der druckbaren Größe." }, "trunk-bark"),
+  }, { en: "The mark of an old sycamore, shown all year. 1:50: 34 flat, angular plates of six to eight uneven corners, up to 70 by 32 cm, a little lighter and pinker than the bark, scattered round the stem below the first limbs; 1:100: 18 larger ones; 1:200 and 1:500: below the printable feature.", de: "Das Kennzeichen eines alten Bergahorns, das ganze Jahr gezeigt. 1:50: 34 flache, kantige Platten mit sechs bis acht ungleichen Ecken, bis 70 auf 32 cm, etwas heller und rosiger als die Borke, rund um den Stamm unter den ersten Ästen verstreut; 1:100: 18 größere; 1:200 und 1:500: unter der druckbaren Größe." }, "trunk-bark"),
   part("litter", { en: "Large fallen leaves under the crown", de: "Grosses Falllaub unter der Krone" }, "centre", 110, {
     50: strewn(plant, 50, { ...leafFall, prefix: "litter", radiusM: 8.8, patches: 70, leaves: 14, leafM: 0.17, widthM: 0.15, spreadM: 1.7 }),
     100: strewn(plant, 100, { ...leafFall, prefix: "litter", radiusM: 8.8, patches: 44, leaves: 9, leafM: 0.21, widthM: 0.18, spreadM: 1.7 }),
@@ -106,7 +106,7 @@ const season: Season = {
   poses: { "summer-calm": { en: "Calm", de: "Windstille" }, "summer-breeze": { en: "Breeze", de: "Brise" }, storm: { en: "Storm", de: "Sturm" } },
   materials: [
     tint("sycamore-twig", { en: "Grey-brown bark of thick shoots", de: "Graubraune Rinde dicker Triebe" }, "#7c7462", { emissivity: 0.95 }),
-    tint("sycamore-flaked", { en: "Young pinkish bark under a flaked plate", de: "Junge, rötliche Rinde unter einer abgeplatzten Schuppe" }, "#b98f72", { emissivity: 0.95 }),
+    tint("sycamore-flaked", { en: "Young grey-pink bark under a flaked plate", de: "Junge, graurosa Rinde unter einer abgeplatzten Schuppe" }, "#a39489", { emissivity: 0.95 }),
     tint("sycamore-bud", { en: "Green bud scales with dark edges", de: "Grüne, dunkel gerandete Knospenschuppen" }, "#869552"),
     tint("sycamore-bud-open", { en: "Opening buds with reddish inner scales", de: "Aufbrechende Knospen mit rötlichen Innenschuppen" }, "#a2805a"),
     tint("sycamore-flower", { en: "Yellow-green flowers", de: "Gelbgrüne Blüten" }, "#b7c35a"),

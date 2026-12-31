@@ -8,6 +8,48 @@ fn world_cancel_gate(handle: bool, terrain: bool, stroke: bool, owed: bool, dial
     handle || terrain && stroke || !dialog && focused && owed
 }
 
+fn world_camera_key_allowed(key: &str, idle: bool, ctrl: bool, meta: bool, alt: bool, bound: bool, live: bool) -> bool {
+    idle && !ctrl && !meta && !bound && live && (matches!(key, "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown") || !alt && matches!(key, "+" | "=" | "-"))
+}
+
+fn world_camera_scene_owned(focused: Option<&str>, pane: &str, mounted: bool, world: bool, live: bool) -> bool {
+    focused == Some(pane) && mounted && world && live
+}
+
+fn world_camera_host_matches(target_window: &str, registered_window: Option<&str>, target_surface: &str, state_surface: &str) -> bool {
+    registered_window == Some(target_window) && target_surface == state_surface
+}
+
+fn world_nudge_delta(key: &str, shift: bool, step: f64) -> Option<[f64; 3]> {
+    let distance = step * if shift { 10.0 } else { 1.0 };
+    if !distance.is_finite() { return None; }
+    match key { "ArrowLeft" => Some([-distance, 0.0, 0.0]), "ArrowRight" => Some([distance, 0.0, 0.0]), "ArrowUp" => Some([0.0, distance, 0.0]), "ArrowDown" => Some([0.0, -distance, 0.0]), _ => None }
+}
+
+#[cfg(test)]
+mod world_camera_key_tests {
+    use super::*;
+    #[test]
+    fn navigation_requires_a_live_viewport_and_an_unclaimed_chord() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️world-key-gate.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let flag = |name| row[name].as_bool().unwrap();
+            assert_eq!(world_camera_key_allowed(row["key"].as_str().unwrap(), flag("idle"), flag("ctrl"), flag("meta"), flag("alt"), flag("bound"), flag("live")), flag("allowed"), "{row}");
+        }
+        for row in fixture["owners"].as_array().unwrap() {
+            let flag = |name| row[name].as_bool().unwrap();
+            assert_eq!(world_camera_scene_owned(row["focused"].as_str(), row["pane"].as_str().unwrap(), flag("mounted"), flag("world"), flag("live")), flag("allowed"), "{row}");
+        }
+        for row in fixture["nudges"].as_array().unwrap() {
+            let expected = row["delta"].as_array().map(|values| [values[0].as_f64().unwrap(), values[1].as_f64().unwrap(), values[2].as_f64().unwrap()]);
+            assert_eq!(world_nudge_delta(row["key"].as_str().unwrap(), row["shift"].as_bool().unwrap(), row["step"].as_f64().unwrap()), expected, "{row}");
+        }
+        for row in fixture["hosts"].as_array().unwrap() {
+            assert_eq!(world_camera_host_matches(row["window"].as_str().unwrap(), row["registered"].as_str(), row["target"].as_str().unwrap(), row["state"].as_str().unwrap()), row["allowed"].as_bool().unwrap(), "{row}");
+        }
+    }
+}
+
 #[cfg(test)]
 mod world_cancel_gate_tests {
     use super::*;
@@ -199,7 +241,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         {
             return None;
         }
-        self.windows.active_window_id.clone()
+        self.windows.active_window_id.as_ref().filter(|id| self.dock.mounted_window(self.docs, self.plugins, id).is_some()).cloned()
     }
 
     /// 🪟️ Escape closes exactly the topmost overlay first — matches ui_wgpu's overlay-manager
@@ -251,6 +293,14 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                 self.input.chrome_pointer_owner = None;
                 return;
             }
+            if self.dock.hosted_gesture.is_some() {
+                self.dock.cancel_hosted_gesture();
+                self.dock.dock_drag = None;
+                self.dock.pending_dock_drag = None;
+                self.input.chrome_pointer_owner = None;
+                input.end_drag();
+                return;
+            }
             if self.dock.dock_drag.take().is_some() || self.dock.pending_dock_drag.take().is_some() {
                 self.input.chrome_pointer_owner = None;
                 self.input.pending_chrome_release = None;
@@ -300,7 +350,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if !editing {
-            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table_for(self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
+            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table_for(self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
                 if self.as_session().apply_sync_shell_shortcut(shortcut, palette_open, input) {
                     return;
                 }
@@ -552,7 +602,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             None => EngagementKeySurface::Viewport,
         };
         let session_active = engagement.session_active == Some(true);
-        let idle_catalogue = !session_active && self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue);
+        let idle_catalogue = !session_active && self.dock.input_session(self.docs, Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue);
         let options = if idle_catalogue { &[][..] } else { engagement.possible_engagements.as_deref().unwrap_or(&[]) };
         let event = EngagementKeyEvent { key, ctrl: modifiers.ctrl, meta: modifiers.meta, alt: modifiers.alt, shift: modifiers.shift };
         let command = engagement_key_command(engagement.session_active.unwrap_or(false), &draft, options, surface, &self.chrome.chrome_build.preferences.keybinding_overrides, event);
@@ -582,7 +632,10 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
     }
 
     async fn handle_keyboard_async(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
-        let focused_window = self.windows.active_window_id.clone();
+        if !matches!(action, semio_ui_wgpu_input::KeyAction::ArrowLeft | semio_ui_wgpu_input::KeyAction::ArrowRight | semio_ui_wgpu_input::KeyAction::ArrowUp | semio_ui_wgpu_input::KeyAction::ArrowDown) || modifiers.ctrl || modifiers.meta || modifiers.alt {
+            if self.settle.deferred_actions.flush_world_nudge() { self.drain_deferred_actions().await?; }
+        }
+        let focused_window = self.windows.active_window_id.as_ref().filter(|id| self.dock.mounted_window(self.docs, self.plugins, id).is_some()).cloned();
         let dialog_open = self.chrome.chrome_build.dialog_open();
         let had_context_menu = self.input.context_menu.is_some();
         let can_abort_world_gesture = |state: &infinite_world::world::World3dState| {
@@ -701,7 +754,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                             self.settle.owe_settle();return Ok(());
                         }
                         if target.kind==semio_ui_declaration::ui::SurfaceKind::Paint2d{
-                            let cancellation=self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).and_then(|session|semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_selection_cancellation(&target,&self.directory.current_shell_actor(session.instance_id),session.instance_id));
+                            let cancellation=self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).and_then(|session|semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_selection_cancellation(&target,&self.directory.current_shell_actor(session.instance_id),session.instance_id));
                             if let Some(cancellation)=cancellation{self.as_actions().dispatch_action(cancellation).await?;self.settle.owe_settle();return Ok(());}
                         }
                     }
@@ -779,8 +832,10 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         }
         let idle = input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none();
         let focused = self.windows.active_window_id.as_deref();
-        let kind = focused.and_then(|id| self.dock.dock.window_kind_id(id));
-        let app_binding = self.docs.match_app_keybinding(focused, kind, &self.plugins, &action, modifiers, &self.chrome);
+        let mounted = focused.and_then(|id| self.dock.mounted_window(self.docs, self.plugins, id));
+        let kind = mounted.as_ref().map(|(_, kind)| kind.id.clone());
+        let app_binding = if focused.is_none() || mounted.is_some() { self.docs.match_app_keybinding(focused, kind.as_deref(), &self.plugins, &action, modifiers, &self.chrome) } else { None };
+        if app_binding.is_some() && self.settle.deferred_actions.flush_world_nudge() { self.drain_deferred_actions().await?; }
         debug_log(&format!(
             "[TRACE] wgpu-shell chord gate action={action:?} idle={idle} focused={:?} overlay={:?} syncCard={} dockDrag={} menu={} window={:?} session={:?} editVerb={:?} appBinding={:?} reserved={} docked={}",
             input.focused_id,
@@ -789,18 +844,19 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             self.dock.dock_drag.is_some(),
             self.input.context_menu.is_some(),
             self.windows.active_window_id,
-            self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map(|session| session.app.controller_id.clone()),
+            self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).map(|session| session.app.controller_id.clone()),
             shell_edit_verb_for(&action, modifiers).map(ShellEditVerb::action_id),
             app_binding.as_ref().map(|descriptor| &descriptor.action),
-            is_reserved_shell_chord_in(&self.chrome.shortcut_table_for(self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers),
+            is_reserved_shell_chord_in(&self.chrome.shortcut_table_for(self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers),
             self.dock.dock.window_instances().len()
         ));
         if idle {
-            if let Some(row_id) = self.row_control_focus_request(&action, modifiers) {
-                let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else { return Ok(()) };
+            if let Some((surface_id, row_id)) = self.row_control_focus_request(&action, modifiers) {
+                let window_id = window_pane_owner(&surface_id).unwrap_or(&surface_id).to_string();
+                let Some((session, _)) = self.dock.mounted_window(self.docs, self.plugins, &window_id) else { return Ok(()) };
                 let controller_id = session.app.controller_id.clone();
                 let owner = (session.plugin_id.clone(), session.instance_id);
-                let args = semio_renderer_wgpu_host_base::action_args_json!({ "rowId": row_id });
+                let args = semio_renderer_wgpu_host_base::action_args_json!({ "rowId": row_id, "windowId": window_id, "surfaceId": surface_id });
                 let dispatched = self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action: semio_framework::FOCUS_ROW_CONTROL_ACTION_ID.into(), args }, Some(owner)).await;
                 self.apply_pending_row_control_focus(input).await?;
                 self.settle.owe_settle();
@@ -808,8 +864,10 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if idle {
-            if let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) {
+            let session = match self.windows.active_window_id.as_deref() { Some(id) => self.dock.mounted_window(self.docs, self.plugins, id).map(|(session, _)| session), None => self.docs.session.as_ref() };
+            if let Some(session) = session {
                 let (plugin_id, controller_id) = (session.plugin_id.clone(), session.app.controller_id.clone());
+                let owner = (session.plugin_id.clone(), session.instance_id);
                 let event = shell_key_event(self.windows.active_window_id.as_deref().unwrap_or_default(), &action, modifiers);
                 match self.dock.shell_hooks.handle_key(&plugin_id, &event) {
                     semio_framework::ShellKeyOutcome::Consumed => {
@@ -826,13 +884,13 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                     semio_framework::ShellKeyOutcome::Select { domain_id, targets, merge } => {
                         let targets = serde_json::to_string(&targets).unwrap_or_else(|_| "[]".to_owned());
                         let args = semio_renderer_wgpu_host_base::action_args_json!({ "domainId": domain_id, "targets": targets, "merge": merge, "method": "pick" });
-                        self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }).await?;
+                        self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }, Some(owner)).await?;
                         self.settle.owe_settle();
                         return Ok(());
                     }
                     semio_framework::ShellKeyOutcome::Verb { action, args } => {
                         let args = serde_json::to_value(&args).ok().map(semio_framework::DslValue::from);
-                        self.as_actions().dispatch_action(ActionDescriptor { controller_id, action, args }).await?;
+                        self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action, args }, Some(owner)).await?;
                         self.apply_pending_row_control_focus(input).await?;
                         self.settle.owe_settle();
                         return Ok(());
@@ -842,19 +900,20 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if idle {
-            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table_for(self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
+            if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table_for(self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
                 if shortcut.is_async() && !(shortcut.yields_to_app() && app_binding.is_some()) && self.apply_async_shell_shortcut(shortcut).await? {
                     return Ok(());
                 }
             }
         }
-        if idle && !is_reserved_shell_chord_in(&self.chrome.shortcut_table_for(self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
+        if idle && !is_reserved_shell_chord_in(&self.chrome.shortcut_table_for(self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
             let platform = command_host_platform();
+            let app_scope_live = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).is_some();
             let command = self.docs
                 .resolved_commands(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins)
                 .into_iter()
                 .rev()
-                .find(|entry| entry.definition.in_palette && semio_renderer_wgpu_shell_chrome_state::command_active_chords(&entry.definition, platform, &self.chrome.chrome_build.preferences.keybinding_overrides).iter().any(|chord| key_event_matches_chord(&action, modifiers, chord)));
+                .find(|entry| (app_scope_live || matches!(entry.address.owner, semio_framework::manifest::CommandOwnerAddress::Os)) && entry.definition.in_palette && semio_renderer_wgpu_shell_chrome_state::command_active_chords(&entry.definition, platform, &self.chrome.chrome_build.preferences.keybinding_overrides).iter().any(|chord| key_event_matches_chord(&action, modifiers, chord)));
             if let Some(entry) = command {
                 if !semio_framework::args_require_staged_form(&entry.definition.args) {
                     if matches!(entry.address.owner, semio_framework::manifest::CommandOwnerAddress::Os) {
@@ -900,10 +959,11 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         let graph = if idle {
-            let graph = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == self.windows.active_window_id.as_deref());
+            let focus = self.windows.active_window_id.as_deref();
+            let graph = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == focus);
             if let Some((host_id, surface)) = graph {
                 let owner = self.dock.live_window_ids(self.docs).contains(&surface.window_id)
-                    .then(|| self.docs.mounted_window_action_owner(&surface.window_id, &surface.controller_id, self.plugins)).flatten();
+                    .then(|| self.dock.mounted_window_action_owner(self.docs, self.plugins, &surface.window_id, &surface.controller_id)).flatten();
                 let Some(owner) = owner else { return Ok(()) };
                 Some((host_id.clone(), surface.controller_id.clone(), surface.surface_id.clone(), surface.window_id.clone(), owner))
             } else { None }
@@ -940,14 +1000,13 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         if idle && self.input.context_menu.is_none() {
             if let (Some(descriptor), Some((surface, node))) = (app_binding.clone(), self.as_session().retained_keyboard_focus()) {
                 let focused = self.windows.active_window_id.as_deref();
-                let scoped_find = self.docs.input_session(focused, &self.plugins).is_some_and(|session| {
+                let scoped_find = self.dock.input_session(self.docs, focused, &self.plugins).is_some_and(|session| {
                     if semio_framework::resolve_declared_command_address(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref().or(Some(session.app.default_mode_id.as_str())), &descriptor.action).is_some() {
                         return false;
                     }
                     let Some(semio_framework::manifest::shortcuts::AppFind::Tool { window_kind_id, input_id_prefix, .. }) =
                         semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()) else { return false; };
-                    let window = if focused == Some("spawned") { session.view_state.window_id.as_deref() } else { focused };
-                    let Some(window) = window else { return false; };
+                    let Some(window) = focused else { return false; };
                     let query = surface == window_search_surface_id(window)
                         && self.windows.window_engagements.get(window).and_then(|engagement| engagement.input.as_ref()).and_then(|input| input.id.as_deref())
                             .is_some_and(|id| id.starts_with(&input_id_prefix));
@@ -994,14 +1053,50 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             semio_ui_wgpu_input::KeyAction::ArrowDown => Some("ArrowDown"),
             _ => None,
         };
-        if let Some(key) = navigation_key.filter(|_| idle && !modifiers.ctrl && !modifiers.meta && !modifiers.alt && app_binding.is_none()) {
-            let focused = self.windows.active_window_id.as_deref();
-            if let Some(state) = self.surfaces.world3d_states.values_mut().find(|state| focused.is_some() && state.session.window_instance_id.as_deref() == focused) {
-                let bounds = state.session.bounds;
-                if let Some(intent) = infinite_world::world::world3d_keyboard_navigation(key, modifiers.shift, bounds.x + bounds.w * 0.5, bounds.y + bounds.h * 0.5) {
-                    if infinite_world::world::enqueue_world3d_events(&mut state.authority, [intent]).is_ok() {
+        let viewport = self.as_session().retained_keyboard_focus().and_then(|(surface, node)| {
+            let target = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node)?;
+            let owner = window_pane_owner(&target.window_id).unwrap_or(&target.window_id);
+            world_camera_scene_owned(self.windows.active_window_id.as_deref(), owner,
+                self.dock.mounted_window(self.docs, self.plugins, owner).is_some(),
+                target.kind == semio_ui_declaration::ui::SurfaceKind::World3d,
+                semio_renderer_wgpu_ui_engine::retained_ui_engine::scene_pointer_target_is_live(&target)).then_some(target)
+        });
+        if let Some(key) = navigation_key.filter(|key| idle && !modifiers.ctrl && !modifiers.meta && !modifiers.alt && app_binding.is_none() && matches!(*key, "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown")) {
+            if let Some(target) = viewport.as_ref() {
+                let window = window_pane_owner(&target.window_id).unwrap_or(&target.window_id);
+                let registered = self.surfaces.world3d_window_ids.get(&target.host_id).map(String::as_str);
+                if let Some(state) = self.surfaces.world3d_states.get(&target.host_id).filter(|state| world_camera_host_matches(&target.window_id, registered, &target.surface_id, &state.session.surface_id) && state.session.window_instance_id.as_deref() == Some(window)) {
+                    let selection = &state.selection;
+                    if selection.selection_interactive && !selection.engaged_everywhere() && !selection.selected_ids.is_empty() && selection.component_ids.is_empty() && !selection.nudge_component_vertices && self.dock.window_declares_action(self.docs, self.plugins, window, "translateSelection") {
+                        let ids = selection.nudge_target_ids.clone().unwrap_or_else(|| selection.selected_ids.clone());
+                        if ids.is_empty() { return Ok(()); }
+                        let Some((session, _)) = self.dock.mounted_window(self.docs, self.plugins, window) else { return Ok(()); };
+                        let Some(mount) = self.windows.window_control_mounts.get(window) else { return Ok(()); };
+                        let Some(delta) = world_nudge_delta(key, modifiers.shift, selection.nudge_step.unwrap_or(1.0)) else { return Ok(()); };
+                        let burst = semio_renderer_wgpu_shell_surfaces::WorldNudgeBurst {
+                            witness: semio_renderer_wgpu_shell_surfaces::WorldNudgeWitness { scene: target.clone(), window_id: window.to_owned(), mount: mount.to_owned() },
+                            owner: (session.plugin_id.clone(), session.instance_id), controller: session.app.controller_id.clone(),
+                            mode: selection.nudge_selection_mode.clone().unwrap_or_else(|| selection.granularity.clone()), ids, delta,
+                            due_ms: semio_renderer_wgpu_shell_async::chrome_now_ms() + semio_renderer_wgpu_shell_surfaces::WORLD_NUDGE_BURST_MS,
+                        };
+                        if self.settle.deferred_actions.push_world_nudge(burst) { self.drain_deferred_actions().await?; }
                         self.settle.owe_settle();
                         return Ok(());
+                    }
+                }
+            }
+        }
+        if self.settle.deferred_actions.flush_world_nudge() { self.drain_deferred_actions().await?; }
+        if let Some(key) = navigation_key.filter(|key| world_camera_key_allowed(key, idle, modifiers.ctrl, modifiers.meta, modifiers.alt, app_binding.is_some(), viewport.is_some())) {
+            if let Some(target) = viewport {
+                let registered = self.surfaces.world3d_window_ids.get(&target.host_id).map(String::as_str);
+                if let Some(state) = self.surfaces.world3d_states.get_mut(&target.host_id).filter(|state| world_camera_host_matches(&target.window_id, registered, &target.surface_id, &state.session.surface_id) && state.session.window_instance_id.as_deref() == self.windows.active_window_id.as_deref()) {
+                    let bounds = state.session.bounds;
+                    if let Some(intent) = infinite_world::world::world3d_keyboard_navigation(key, modifiers.shift, bounds.x + bounds.w * 0.5, bounds.y + bounds.h * 0.5) {
+                        if infinite_world::world::enqueue_world3d_events(&mut state.authority, [intent]).is_ok() {
+                            self.settle.owe_settle();
+                            return Ok(());
+                        }
                     }
                 }
             }
@@ -1020,7 +1115,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                     return Ok(());
                 }
             }
-            if let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).filter(|session| session.view_state.active_tool_id.as_deref().is_some_and(|id| !id.is_empty())) {
+            if let Some(session) = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).filter(|session| session.view_state.active_tool_id.as_deref().is_some_and(|id| !id.is_empty())) {
                 let owner = (session.plugin_id.clone(), session.instance_id);
                 let descriptor = self.docs.tool_press(session, "");
                 self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
@@ -1028,7 +1123,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if idle {
-            let shortcut = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).and_then(|session| {
+            let shortcut = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).and_then(|session| {
                 let mode_id = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
                 let tools = semio_framework::resolve_mode_tools(&session.app, mode_id);
                 resolve_tool_shortcut_id_v1(tools.iter().map(|tool| (tool.id.as_str(), semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&self.chrome.chrome_build.preferences.keybinding_overrides, &tool.id, tool.keys.as_deref()))), &action, modifiers, false).map(|tool_id| (self.docs.tool_press(session, tool_id), (session.plugin_id.clone(), session.instance_id)))
@@ -1051,7 +1146,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         }
         if idle {
             if let Some(verb) = shell_edit_verb_for(&action, modifiers) {
-                if let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) {
+                if let Some(session) = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins) {
                     let controller_id = session.app.controller_id.clone();
                     let owner = (session.plugin_id.clone(), session.instance_id);
                     debug_log(&format!("[TRACE] wgpu-shell edit chord verb={} controller={controller_id}", verb.action_id()));
@@ -1085,8 +1180,9 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
 
     /// 🖐️ A recognised touch gesture of a surface (a long press released in place, a double tap): offered to the plugin's touch hook and answered like a key, as an app action, an interaction selection or a framework verb.
     async fn handle_touch_gesture(&mut self, gesture: semio_framework::ShellTouchGesture, x: f32, y: f32) -> Result<(), String> {
-        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else { return Ok(()) };
+        let Some(session) = self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins) else { return Ok(()) };
         let (plugin_id, controller_id) = (session.plugin_id.clone(), session.app.controller_id.clone());
+        let owner = (session.plugin_id.clone(), session.instance_id);
         let scope = self.windows.active_window_id.clone().unwrap_or_default();
         match self.dock.shell_hooks.handle_touch(&plugin_id, &scope, gesture, f64::from(x), f64::from(y)) {
             semio_framework::ShellKeyOutcome::Consumed => {
@@ -1101,12 +1197,12 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             semio_framework::ShellKeyOutcome::Select { domain_id, targets, merge } => {
                 let targets = serde_json::to_string(&targets).unwrap_or_else(|_| "[]".to_owned());
                 let args = semio_renderer_wgpu_host_base::action_args_json!({ "domainId": domain_id, "targets": targets, "merge": merge, "method": "pick" });
-                self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }).await?;
+                self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }, Some(owner)).await?;
                 self.settle.owe_settle();
             }
             semio_framework::ShellKeyOutcome::Verb { action, args } => {
                 let args = serde_json::to_value(&args).ok().map(semio_framework::DslValue::from);
-                self.as_actions().dispatch_action(ActionDescriptor { controller_id, action, args }).await?;
+                self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action, args }, Some(owner)).await?;
                 self.settle.owe_settle();
             }
             semio_framework::ShellKeyOutcome::Ignored => {}
@@ -1152,7 +1248,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             _ => None,
         })) {
             self.dock.dock.set_stack_active(path, window_id);
-            self.dock.dock.sync_active_window(window_id);
+            self.dock.sync_window_focus(window_id);
             self.windows.active_window_id = Some(window_id.clone());
         }
         input.blur_input();
@@ -1220,7 +1316,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         dock_window_order(&self.dock.dock.root, &mut Vec::new(), &mut order);
         let Some((path, _)) = order.into_iter().find(|(_, id)| id == window_id) else { return };
         self.dock.dock.set_stack_active(&path, window_id);
-        self.dock.dock.sync_active_window(window_id);
+        self.dock.sync_window_focus(window_id);
         self.windows.active_window_id = Some(window_id.to_string());
         input.blur_input();
         self.chrome.chrome_build.focused_retained_surface = None;

@@ -1,0 +1,29 @@
+{
+ "messages": {
+  "open": {
+   "en": "No answer from a worker yet. The set stays together here and is tried again on the next free worker; you get a message when it has left or was refused.",
+   "de": "Noch keine Antwort von einem Rechner. Der Satz bleibt hier zusammen und wird auf dem nächsten freien Rechner erneut geprüft; du bekommst eine Nachricht, sobald er hinausgegangen ist oder abgelehnt wurde."
+  },
+  "left": {
+   "en": "Your change {group} compiled and left whole: {paths}",
+   "de": "Deine Änderung {group} ließ sich übersetzen und ist als Ganzes hinausgegangen: {paths}"
+  },
+  "stays": {
+   "en": "Your change {group} stays here, nothing of it left:\n{lines}",
+   "de": "Deine Änderung {group} bleibt hier, nichts davon ging hinaus:\n{lines}"
+  },
+  "waits": {
+   "en": "Your change {group} has waited {minutes} minutes for a worker and is tried again and again. Nothing left. To send it unchecked: repo land change release {group} --reason \"…\"",
+   "de": "Deine Änderung {group} wartet seit {minutes} Minuten auf einen Rechner und wird immer wieder geprüft. Nichts ging hinaus. Ungeprüft senden: repo land change release {group} --reason \"…\""
+  },
+  "edited": {
+   "en": "Your change {group} was edited after `publish`, so it is not tried any more. Publish it again: {paths}",
+   "de": "Deine Änderung {group} wurde nach `publish` bearbeitet und wird deshalb nicht weiter geprüft. Veröffentliche sie erneut: {paths}"
+  },
+  "forgotten": {
+   "en": "Your change {group} has been held here for {minutes} minutes without `publish`: {paths}",
+   "de": "Deine Änderung {group} wird hier seit {minutes} Minuten ohne `publish` zurückgehalten: {paths}"
+  }
+ }
+}
+

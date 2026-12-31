@@ -150,6 +150,9 @@ const startupCache = async (operation, milliseconds, signal) => {
 };
 
 const openContent = () => caches.open("semio-content-v2");
+const offlineUnavailable = () => {
+  show.offline = { text: "offlineFailed", quiet: true, action: { label: "retry", run: reloadWhenSaved } };
+};
 
 const download = (manifest, firstCache) => new Promise(resolve => {
   let available = firstCache;
@@ -210,7 +213,7 @@ const download = (manifest, firstCache) => new Promise(resolve => {
       if (!control.signal.aborted) finish(true);
     } catch (error) {
       if (settled || control.signal.aborted) return;
-      if (error === cacheFailure) { finish(false); control.abort(); return; }
+      if (error === cacheFailure) { offlineUnavailable(); finish(false); control.abort(); return; }
       console.error(error);
       const retryNeedsNavigation = typeof manifest.version === "string"
         && /^release\.(?:digest-mismatch |fetch-failed (?:404|410) )/u.test(error?.message ?? "");
@@ -372,6 +375,7 @@ const keepTheRest = (initialController = navigator.serviceWorker.controller) => 
     if (!controller || (event.source && event.source !== controller)) return;
     if (data?.type === "semio.stale") {
       clear();
+      if (show.waitingUpdate?.()) return;
       show({ text: "stale", alert: true, action: { label: "reload", run: reloadWhenSaved } });
       return;
     }
@@ -682,7 +686,10 @@ const boot = async () => {
   if (!workers) return start();
   const probe = new AbortController();
   const cache = await Promise.race([keeps(probe.signal), offerOnline(() => probe.abort())]);
-  if (!cache) return startUncontrolled();
+  if (!cache) {
+    if (!probe.signal.aborted) offlineUnavailable();
+    return startUncontrolled();
+  }
   if (workers.controller) return startControlled();
   const needed = manifest.files.filter(file => file.start);
   if (!(await download(needed.length ? { ...manifest, files: needed } : manifest, cache))) return startUncontrolled();

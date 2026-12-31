@@ -26,6 +26,7 @@ export type TransverseOverlapResult = {
     maxAngle: number;
     maxEdgeAngle: number;
     longitudeSegments: number;
+    checks: number;
   };
 };
 type ExactPoint = [
@@ -471,5 +472,5 @@ export function* generateOverlappingTransverseCut(subject: SphereCutSphere, inpu
     throw new RangeError("Transverse overlap exceeds angular work budget");
   }
   yield { phase: "certification", completed: work.used, total: work.max };
-  return { origin: [...subject.center], positions, subjectIndices, cutterIndices, rims: stockRims, mutualRim: mutual, sampling: { maxAngle: angle, maxEdgeAngle, longitudeSegments: longitude } };
+  return { origin: [...subject.center], positions, subjectIndices, cutterIndices, rims: stockRims, mutualRim: mutual, sampling: { maxAngle: angle, maxEdgeAngle, longitudeSegments: longitude, checks: work.used } };
 }

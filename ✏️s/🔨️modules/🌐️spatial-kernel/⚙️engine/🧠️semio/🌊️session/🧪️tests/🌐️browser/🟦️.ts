@@ -5,6 +5,7 @@ import Ajv from "ajv";
 import schema from "../../🧬️schema/🔣️.json";
 import cylinder from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json";
 import differenceFixture from "../../🔀️exact-difference/🧪️tests/🔣️.json";
+import previewFixture from "../../🖼️exact-preview/🧪️tests/🔣️.json";
 import retirementFixture from "../🧫️fixtures/🧹️retirement/🔣️.json";
 import { SemioGeometrySession, type BrowserGeometrySession } from "../../🟦️.ts";
 function exactCylinderGlb(): Uint8Array<ArrayBuffer> {
@@ -75,6 +76,19 @@ export async function browserSessionLaws(factory:()=>Promise<BrowserGeometrySess
     const unchanged = await sessions[0].exactDifference(stock.handle, away);
     const { width, depth, height } = differenceFixture.stock;
     assert.equal((await sessions[0].invoke<{ value: number }>("volume", { shape: unchanged })).value, width * depth * height);
+    const boreStock = await sessions[0].invoke<{ handle: string }>("box", previewFixture.stock);
+    const boreTool = await sessions[0].invoke<{ handle: string }>("cylinder", previewFixture.tool);
+    const borePlacement = await sessions[0].exactPlacement(boreTool.handle, new Float64Array(previewFixture.placement.flat()));
+    const bore = await sessions[0].exactDifference(boreStock.handle, borePlacement);
+    const boreVolume = await sessions[0].invoke<{ value: number }>("volume", { shape: bore });
+    const dimensions = previewFixture.stock;
+    const expectedBoreVolume = dimensions.width * dimensions.depth * dimensions.height - Math.PI * previewFixture.tool.radius ** 2 * dimensions.height;
+    assert(Math.abs(boreVolume.value - expectedBoreVolume) < 1e-10);
+    const borePreview = await sessions[0].previewExact(bore, 0.01);
+    assert(borePreview.indices.length > 0);
+    assert.deepEqual(new Set(borePreview.triangleSources), new Set([0, 1]));
+    assert(borePreview.faceIds.every((face, index) => borePreview.triangleSources[index] === Number(previewFixture.roles[face] === "cutter")));
+    assert(borePreview.edgeSeams.some(Boolean));
     const singular = new Float64Array(12);
     await assert.rejects(sessions[0].exactPlacement(cutter.handle, singular), /finite|singular|affine/i);
 

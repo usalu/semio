@@ -1,5 +1,5 @@
 /** 📬️ Crosses one bounded original-media frame through the signed action mailbox. */
-import type { BrowserActorActionResultV1, SignedOriginalMediaInput, SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { BrowserActorActionResultV1, SignedOriginalMediaInput, SignedOriginalMediaLoan, SignedOriginalMediaPreview } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { OriginalMediaCompletionRefused } from "./original-media-sender.ts";
 import type { OriginalMediaExchange } from "./original-media-wire.ts";
 
@@ -8,6 +8,7 @@ type Driver = Readonly<{
   active(): boolean;
   dispatch(payload: SignedOriginalMediaInput): Promise<BrowserActorActionResultV1>;
   publish(result: BrowserActorActionResultV1): Promise<"applied" | "unavailable">;
+  preview?(page: SignedOriginalMediaPreview, signal: AbortSignal): Promise<boolean>;
 }>;
 
 export function createSignedOriginalMediaExchange(issued: SignedOriginalMediaLoan, driver: Driver): OriginalMediaExchange {
@@ -17,7 +18,7 @@ export function createSignedOriginalMediaExchange(issued: SignedOriginalMediaLoa
   return {
     current: driver.current,
     cancelAccepted: () => cancelled,
-    async cross(frame, bytes, owned) {
+    async cross(frame, bytes, owned, signal, previewProgress) {
       const cancel = frame.kind === "cancel";
       if (closed || !driver.active()) {
         if (cancel) return;
@@ -30,6 +31,7 @@ export function createSignedOriginalMediaExchange(issued: SignedOriginalMediaLoa
       const payload: SignedOriginalMediaInput = { kind: "original-media", issued, frame: frame.kind === "begin"
         ? { phase: "begin", extent: frame.byteLength, name: frame.name, mediaType: frame.mediaType }
         : frame.kind === "page" ? { phase: "page", index: frame.index, bytes: Array.from(bytes ?? []) }
+        : frame.kind === "complete" && driver.preview ? { phase: "complete", preview: true }
         : { phase: frame.kind } };
       if (frame.kind === "page" ? bytes?.length !== frame.byteLength : bytes !== undefined) throw new Error("signed-original-media.changed-bytes");
       active = true;
@@ -45,11 +47,24 @@ export function createSignedOriginalMediaExchange(issued: SignedOriginalMediaLoa
           const result = await driver.dispatch(payload);
           const receipt = result.originalMediaReceipt;
           if (!receipt) throw new Error("signed-original-media.missing-receipt");
+          const pageIndex = frame.kind === "page" ? frame.index : undefined;
+          if (receipt.operationId !== issued.loan.operationId || receipt.phase !== frame.kind || receipt.pageIndex !== pageIndex) {
+            throw new Error("signed-original-media.foreign-receipt");
+          }
           if (receipt.result === "accepted" && (cancel || frame.kind === "complete") || cancel && receipt.result === "stale") closed = true;
           if (cancel && receipt.result === "accepted") cancelled = true;
           if (driver.current() && await driver.publish(result) !== "applied" && !cancel) throw new Error("signed-original-media.application-ambiguous");
+          const page = receipt.preview;
+          if (page !== undefined && driver.preview && signal !== undefined && !signal.aborted && driver.current() && owned()) {
+            const accepted = await driver.preview(page, signal);
+            if (!signal.aborted && owned()) {
+              const end = page.offset + page.bytes.length;
+              if (accepted) previewProgress?.(end, page.extent);
+              if (end === page.extent) previewProgress?.(0, null);
+            }
+          }
           if (receipt.result === "accepted" || cancel && receipt.result === "stale") return;
-          if (frame.kind === "complete" && receipt.phase === "complete" && receipt.result === "refused" && result.commit === null) throw new OriginalMediaCompletionRefused();
+          if (frame.kind === "complete" && receipt.result === "refused" && result.commit === null) throw new OriginalMediaCompletionRefused();
           if (receipt.result === "refused" || receipt.result === "stale") throw new Error("original-media." + receipt.result);
           await new Promise<void>(resolve => setTimeout(resolve, 0));
         }

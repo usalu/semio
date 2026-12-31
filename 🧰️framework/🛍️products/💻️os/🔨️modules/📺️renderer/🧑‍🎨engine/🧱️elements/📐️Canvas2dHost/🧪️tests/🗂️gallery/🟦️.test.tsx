@@ -6,7 +6,7 @@ import Ajv from "ajv";
 import { DatabaseSync } from "node:sqlite";
 import { createElement } from "react";
 import { Canvas2dHost } from "../../🟦️.tsx";
-import { canvasGalleryV1 } from "../../🗂️gallery/🟦️.tsx";
+import { CanvasGalleryV1, canvasGalleryV1 } from "../../🗂️gallery/🟦️.tsx";
 import { afterEach, expect, it, vi } from "vitest";
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "./🔣️.schema.json" with { type: "json" };
@@ -125,4 +125,18 @@ it("mounts inline records and restores focus only after a focused gallery leaves
     view.rerender(createElement(Canvas2dHost, { node: node(fixture.ordinary), onAction: () => {} } as never));
     expect(document.activeElement).toBe(outside);
   } finally { outside.remove(); }
+});
+
+it("keeps gallery cards as adjacent shared-border cells with actionable buttons", () => {
+  const gallery = canvasGalleryV1([{ kind: "meta", gallery: fixture.label }, ...fixture.cards, ...fixture.previews])!;
+  const run = vi.fn();
+  const view = render(createElement(CanvasGalleryV1, { gallery, run }));
+  const list = view.getByRole("list");
+  expect(list.hasAttribute("data-shared-border-frame")).toBe(true);
+  expect([...list.children].every(row => row.hasAttribute("data-shared-border-cell"))).toBe(true);
+  const button = list.querySelector<HTMLButtonElement>("button")!;
+  button.focus();
+  expect(document.activeElement).toBe(button);
+  fireEvent.click(button);
+  expect(run).toHaveBeenCalledTimes(1);
 });

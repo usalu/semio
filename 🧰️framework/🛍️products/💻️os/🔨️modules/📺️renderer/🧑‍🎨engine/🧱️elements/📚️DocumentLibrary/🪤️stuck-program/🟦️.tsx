@@ -8,7 +8,7 @@ import { createStuckWatchV1, stuckProgramTextV1 } from "./🟦️.ts";
 export function StuckProgramPanelV1({ locale, unsaved, onGoOn }: Readonly<{ locale: string; unsaved: boolean; onGoOn: () => void }>): React.ReactElement {
   const sentence = React.useId();
   return <div role="alertdialog" aria-modal="true" aria-labelledby={sentence} data-semio-stuck-program={unsaved ? "unsaved" : "saved"} className="fixed inset-0 z-[100] flex overflow-y-auto bg-background/80 p-double">
-    <SharedBorderRow orientation="vertical" className="m-auto w-full max-w-lg shrink-0 bg-background text-sm shadow-lg">
+    <SharedBorderRow orientation="vertical" className="m-auto w-full max-w-lg shrink-0 bg-background text-sm">
       <p id={sentence} data-shared-border-cell="" className="p-single [overflow-wrap:anywhere]">{stuckProgramTextV1(locale, unsaved ? "unsaved" : "saved")}</p>
       <button data-shared-border-cell="" type="button" autoFocus className="min-h-6 px-single underline pointer-coarse:min-h-11" data-semio-stuck-program-go-on="" onClick={onGoOn}>{stuckProgramTextV1(locale, "goOn")}</button>
     </SharedBorderRow>
@@ -16,12 +16,14 @@ export function StuckProgramPanelV1({ locale, unsaved, onGoOn }: Readonly<{ loca
 }
 
 /** 👁️ Looks once a second whether a held lane stopped moving, and then lays the dialog over everything. */
-export function StuckProgramCoverV1({ locale, unsaved }: Readonly<{ locale: string; unsaved: boolean }>): React.ReactElement | null {
-  const [stuck, setStuck] = React.useState(false);
+export function StuckProgramCoverV1({ locale, unsaved, actorId }: Readonly<{ locale: string; unsaved: boolean; actorId: string | null }>): React.ReactElement | null {
+  const [stuckActor, setStuckActor] = React.useState<string | null>(null);
   React.useEffect(() => {
+    setStuckActor(null);
+    if (actorId === null) return;
     const watch = createStuckWatchV1();
-    const look = setInterval(() => { if (watch.stuck(commandStallWatch.stalls(), performance.now())) setStuck(true); }, 1_000);
+    const look = setInterval(() => { setStuckActor(watch.stuck(commandStallWatch.stalls().filter((stall) => stall.actorId === actorId), performance.now()) ? actorId : null); }, 1_000);
     return () => clearInterval(look);
-  }, []);
-  return stuck ? <StuckProgramPanelV1 locale={locale} unsaved={unsaved} onGoOn={() => window.location.reload()} /> : null;
+  }, [actorId]);
+  return actorId !== null && stuckActor === actorId ? <StuckProgramPanelV1 locale={locale} unsaved={unsaved} onGoOn={() => window.location.reload()} /> : null;
 }

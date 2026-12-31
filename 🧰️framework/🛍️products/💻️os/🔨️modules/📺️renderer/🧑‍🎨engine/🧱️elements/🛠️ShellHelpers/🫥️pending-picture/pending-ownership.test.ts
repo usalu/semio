@@ -1,22 +1,34 @@
-import {afterEach,expect,test,vi} from "vitest";
-import {createPendingPicturesV1,decodePendingPictureV1} from "./🟦️.ts";
+import { File } from "node:buffer";
+import sharp from "sharp";
+import { afterEach, expect, test, vi } from "vitest";
+import { createPendingPicturesV1, decodePendingPictureV1 } from "./🟦️.ts";
 import rows from "./🧪️tests/ownership.json";
 import cancellations from "./🧪️tests/cancellation.json";
 afterEach(()=>vi.unstubAllGlobals());
-for(const row of rows)test(row.name,async()=>{
- let current=row.name!=="before-header";
- const head=new Uint8Array(24),view=new DataView(head.buffer);view.setUint32(0,0x89504e47);view.setUint32(16,400);view.setUint32(20,200);
- const header=Promise.withResolvers<ArrayBuffer>(),bitmap=Promise.withResolvers<ImageBitmap>(),close=vi.fn(),file=new File([head],"test.png",{type:"image/png"});
- const slice=vi.fn(()=>({arrayBuffer:()=>header.promise}) as Blob);file.slice=slice;
- const create=vi.fn(()=>bitmap.promise);vi.stubGlobal("createImageBitmap",create);
- const result=decodePendingPictureV1(file,()=>current);
- if(row.name==="during-header")current=false;
- header.resolve(head.buffer);await Promise.resolve();await Promise.resolve();
- if(row.name==="during-bitmap")current=false;
- bitmap.resolve({width:200,height:100,close} as unknown as ImageBitmap);
- const decoded=await result;
- expect(slice).toHaveBeenCalledTimes(row.header);expect(create).toHaveBeenCalledTimes(row.bitmap);expect(close).toHaveBeenCalledTimes(row.close);expect(Boolean(decoded)).toBe(row.result);
- if(decoded)expect([decoded.width,decoded.height]).toEqual([400,200]);
+test.each(rows)("$name", async row => {
+  let current = row.name !== "before-header";
+  const png = await sharp({ create: { width: 400, height: 200, channels: 3, background: "#606060" } }).png().toBuffer();
+  const { width, height } = await sharp(png).metadata();
+  const file = new File([png], "test.png", { type: "image/png" });
+  const prefix = file.slice(0, 33), readPrefix = prefix.arrayBuffer.bind(prefix);
+  const header = Promise.withResolvers<void>(), decoding = Promise.withResolvers<void>();
+  const bitmap = Promise.withResolvers<ImageBitmap>(), close = vi.fn();
+  const readHeader = vi.fn(async () => { await header.promise; return readPrefix(); });
+  vi.spyOn(file, "slice").mockReturnValue(Object.assign(prefix, { arrayBuffer: readHeader }));
+  const create = vi.fn(() => { decoding.resolve(); return bitmap.promise; });
+  vi.stubGlobal("createImageBitmap", create);
+  const result = decodePendingPictureV1(file, () => current);
+  if (row.name === "during-header") current = false;
+  header.resolve();
+  if (row.bitmap > 0) expect(await Promise.race([decoding.promise.then(() => true), result.then(() => false)])).toBe(true);
+  if (row.name === "during-bitmap") current = false;
+  bitmap.resolve({ width: 200, height: 100, close } as ImageBitmap);
+  const decoded = await result;
+  expect(readHeader).toHaveBeenCalledTimes(row.header);
+  expect(create).toHaveBeenCalledTimes(row.bitmap);
+  expect(close).toHaveBeenCalledTimes(row.close);
+  expect(Boolean(decoded)).toBe(row.result);
+  if (decoded) expect([decoded.width, decoded.height]).toEqual([width, height]);
 });
 
 for (const row of cancellations) test(`cancels only the exact ${row.name}`, () => {

@@ -18,6 +18,12 @@
     "transferCancelled": true
   },
   {
+    "phase": "cache quota",
+    "deadline": null,
+    "registrations": 0,
+    "transferCancelled": true
+  },
+  {
     "phase": "available storage",
     "deadline": null,
     "registrations": 1,

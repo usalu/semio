@@ -2,6 +2,22 @@
 
 use super::*;
 
+fn world_nudge_delivery_allowed(interactive: bool, tool_owns: bool) -> bool {
+    interactive && !tool_owns
+}
+
+#[cfg(test)]
+mod world_nudge_delivery_tests {
+    use super::*;
+    #[test]
+    fn current_tool_and_interactivity_can_cancel_a_pending_move() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️nudge-delivery.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            assert_eq!(world_nudge_delivery_allowed(row["interactive"].as_bool().unwrap(), row["toolOwns"].as_bool().unwrap()), row["allowed"].as_bool().unwrap(), "{row}");
+        }
+    }
+}
+
 //#region ShellInput
 /// 🔁️ The deferred action flush, the ui chain, the settle pump steps and the owed refresh of the Shell.
 #[allow(async_fn_in_trait)]
@@ -55,7 +71,7 @@ pub trait PointerDeferred {
     #[cfg(not(target_arch = "wasm32"))]
     fn submit_native_import_drop(
         &mut self, path: std::path::PathBuf, owner: (String, u32), controller_id: String,
-        port: semio_framework::FileDropPort, args: Option<semio_framework::DslValue>,
+        port: semio_framework::FileDropPort, guard: Option<(&str, semio_renderer_wgpu_shell_doc_open::NativePickWitness)>,
     );
 
     #[cfg(target_arch = "wasm32")]
@@ -192,7 +208,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         let picker_started = 0;
         self.sync_suggestion_submenu().await;
         self.as_window_actions().arm_window_activation_note();
-        self.windows.arm_window_blur_host_event(&mut self.settle, &self.plugins, &self.docs);
+        self.as_session().arm_window_blur_host_event();
         if self.as_window_actions().arm_host_window_blur() {
             semio_renderer_wgpu_scene_state::set_canvas_space_held(false);
             semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
@@ -348,6 +364,19 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             }
             worked = worked.saturating_add(actions.len()).saturating_add(invocations.len()).saturating_add(file_opens);
             for entry in actions {
+                if let Some(witness) = &entry.window_blur {
+                    if !self.as_session().window_blur_witness_is_live(witness) { continue; }
+                }
+                if let Some(witness) = &entry.world_nudge {
+                    let mounted = self.dock.mounted_window(self.docs, self.plugins, &witness.window_id).is_some_and(|(session, _)| entry.owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id));
+                    let scene = &witness.scene;
+                    let current = semio_renderer_wgpu_ui_engine::retained_ui_engine::scene_pointer_target_is_live(scene)
+                        && self.windows.window_control_mounts.accepts(&witness.window_id, Some(&witness.mount))
+                        && self.surfaces.world3d_window_ids.get(&scene.host_id) == Some(&scene.window_id)
+                        && self.surfaces.world3d_states.get(&scene.host_id).is_some_and(|state| state.session.surface_id == scene.surface_id && state.session.window_instance_id.as_deref() == Some(witness.window_id.as_str()) && world_nudge_delivery_allowed(state.selection.selection_interactive, state.selection.engaged_everywhere()))
+                        && self.dock.window_declares_action(self.docs, self.plugins, &witness.window_id, "translateSelection");
+                    if !mounted || !current { continue; }
+                }
                 let id = entry.action.action.clone();
                 let owned = entry.owner.is_some();
                 let previous = self.chrome.chrome_build.agent.replacement_guard.enter(entry.cause);
@@ -424,7 +453,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             count += 1;
             let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &request.owner, &request.controller_id, &request.import_action);
             self.settle.submit_shell_io_future(async move {
-                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, Some(witness)).await)
+                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, Some(witness), None).await)
             });
         }
         let drops = std::mem::take(&mut self.opening.pending_guarded_drops);
@@ -439,9 +468,9 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                 continue;
             }
             if !self.settle.can_submit_shell_io() { self.opening.pending_guarded_drops.push((path, owner, controller_id, port, sequence)); continue; }
+            let Some(witness) = self.opening.pick_schedule.capture_native_witness(&owner, &sequence) else { continue; };
             count += 1;
-            let args = Some(semio_renderer_wgpu_shell_doc_open::pick_sequence_args(None, &sequence));
-            self.submit_native_import_drop(path, owner, controller_id, port, args);
+            self.submit_native_import_drop(path, owner, controller_id, port, Some((&sequence, witness)));
         }
         count
     }
@@ -449,15 +478,19 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
     #[cfg(not(target_arch = "wasm32"))]
     fn submit_native_import_drop(
         &mut self, path: std::path::PathBuf, owner: (String, u32), controller_id: String,
-        port: semio_framework::FileDropPort, args: Option<semio_framework::DslValue>,
+        port: semio_framework::FileDropPort, guard: Option<(&str, semio_renderer_wgpu_shell_doc_open::NativePickWitness)>,
     ) {
         let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &owner, &controller_id, &port.action);
+        let (args, witness) = match guard {
+            Some((sequence, witness)) => (Some(semio_renderer_wgpu_shell_doc_open::pick_sequence_args(None, sequence)), Some(witness)),
+            None => (None, None),
+        };
         let request = semio_renderer_wgpu_shell_doc_open::PendingFileOpen {
             owner, controller_id, accept: String::new(), read_as: Some(port.read_as.into()), import_action: port.action,
             pick_guarded: args.is_some(), args, multiple: false, max_file_bytes: Some(port.maximum_bytes), vector_picture_maximum_pixels: None,
         };
         self.settle.submit_shell_io_future(async move {
-            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::read_native_action_import(vec![path], None, request, schema.as_deref()))
+            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::read_native_action_import(vec![path], None, request, schema.as_deref(), witness.as_ref(), None))
         });
     }
 
@@ -497,7 +530,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                     refusal = answer.refusal;
                 }
                 if refusal.is_some() { opened.clear(); }
-                ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal })
+                ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal, #[cfg(not(target_arch = "wasm32"))] native_catalog: None })
             });
         }
         count
@@ -604,7 +637,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                     }
                     self.settle.submit_shell_io_future(async move {
                         let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, &accept, port.read_as, port.maximum_bytes, port.vector_picture_maximum_pixels).await;
-                        ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action: port.action, opened, args, multiple: false, refusal })
+                        ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action: port.action, opened, args, multiple: false, refusal, #[cfg(not(target_arch = "wasm32"))] native_catalog: None })
                     });
                     continue;
                 }
@@ -709,7 +742,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
     fn focused_tool_measures_owed(&self) -> bool {
         let focused = self.windows.active_window_id.as_deref();
         self.windows.tool_measures_window_id.as_deref() != focused
-            && self.docs.input_session(focused, &self.plugins).is_some_and(|session| !session.app.tools.is_empty())
+            && self.dock.input_session(self.docs, focused, &self.plugins).is_some_and(|session| !session.app.tools.is_empty())
     }
 
     /// 🪟️ The first body of a newly created window is a prerequisite for its own journal note.
@@ -798,6 +831,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             }
             if let Some(window_view) = view_state.for_window_instance(&window_id) {
                 let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(window_view);
+                self.dock.tree_windows.project_window_viewport(&mut window_view, &kind.body_key, &window_id);
                 #[cfg(not(target_arch = "wasm32"))]
                 semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind, self.plugins.permits_draw_authored_raster_render(&program,&session.plugin_id,session.instance_id,&session.app,&kind.id,&kind.body_key));
                 let authored = kind.surface_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
@@ -815,7 +849,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             engagements: scope.wants_section(UiDirtySection::Engagements),
             measures: scope.wants_section(UiDirtySection::Measures),
             tools: scope.wants_section(UiDirtySection::Tools)
-                && self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id)
+                && self.dock.input_session(self.docs, self.windows.active_window_id.as_deref(), &self.plugins).is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id)
                 && !self.docs.tool_panel_tabs(self.windows.active_window_id.as_deref(), &self.plugins, &self.prefs).is_empty(),
         };
         if semio_framework_job::runtime_diagnostics_enabled() {

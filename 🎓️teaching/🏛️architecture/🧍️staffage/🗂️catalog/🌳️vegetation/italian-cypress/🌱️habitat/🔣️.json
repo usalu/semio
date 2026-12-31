@@ -584,7 +584,7 @@
         "reference": "wikipedia-en"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmestMonthC",
@@ -594,12 +594,12 @@
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.spacingM",
       "site.notes",
       "regions.mediterranean",
       "regions.california",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -609,7 +609,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Cupressus sempervirens. Hardiness: USDA zones 7a to 10b.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Cupressus sempervirens. Hardiness: USDA zones 7a to 10b. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/cupressus-sempervirens/"
       },
       {

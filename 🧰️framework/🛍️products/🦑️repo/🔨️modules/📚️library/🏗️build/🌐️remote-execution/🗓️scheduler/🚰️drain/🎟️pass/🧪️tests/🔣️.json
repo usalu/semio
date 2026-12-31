@@ -1,0 +1,119 @@
+{
+ "workers": {"m17": true, "m18": true, "m20": false},
+ "hub": "g1-server",
+ "vector": {"token": "000102030405060708090a0b0c0d0e0f", "digest": "d65df89f702eec58ca3c7bf2001c9ffc", "origin": "m17", "mark": "pass.m17.d65df89f702eec58ca3c7bf2001c9ffc"},
+ "cases": [
+  {"id": "named-job-passes", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "ask", "job": "early", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "at", "seconds": 4},
+   {"do": "ask", "job": "named", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"},
+   {"do": "ask", "job": "again", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"},
+   {"do": "ask", "job": "plain", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained"}
+  ]},
+  {"id": "wrong-and-old-token", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "wrong", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "x"},
+   {"do": "ask", "job": "none", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained"},
+   {"do": "pass", "origin": "m17", "token": "b", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "old", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"},
+   {"do": "ask", "job": "new", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "b"}
+  ]},
+  {"id": "two-machines", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "mark", "origin": "m18", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "elsewhere", "pin": "m18", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"},
+   {"do": "ask", "job": "named", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"}
+  ]},
+  {"id": "only-a-remote-operation-of-the-hub", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "unit", "pin": "m17", "kind": "unit", "by": "g1-server", "expect": "drained", "token": "a"},
+   {"do": "ask", "job": "checkout", "pin": "m17", "kind": "checkout", "by": "g1-server", "expect": "drained", "token": "a"},
+   {"do": "ask", "job": "foreign", "pin": "m17", "kind": "operation", "by": "m16", "expect": "drained", "token": "a"},
+   {"do": "ask", "job": "named", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"}
+  ]},
+  {"id": "no-mark-no-pass", "steps": [
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "loose"},
+   {"do": "ask", "job": "free", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"}
+  ]},
+  {"id": "at-most-ten-minutes", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 11, "expect": "span"},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 0, "expect": "span"},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 10, "expect": "issued"},
+   {"do": "at", "seconds": 599},
+   {"do": "ask", "job": "named", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"}
+  ]},
+  {"id": "ends-by-itself", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "at", "seconds": 300},
+   {"do": "ask", "job": "late", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"}
+  ]},
+  {"id": "never-past-the-mark", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 120},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 10, "expect": "issued"},
+   {"do": "at", "seconds": 120},
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "ask", "job": "after", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"}
+  ]},
+  {"id": "mark-cleared", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "clear", "origin": "m17"},
+   {"do": "ask", "job": "open", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"},
+   {"do": "at", "seconds": 10},
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "ask", "job": "after", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"}
+  ]},
+  {"id": "mark-set-anew", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "at", "seconds": 10},
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "ask", "job": "old", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"},
+   {"do": "pass", "origin": "m17", "token": "b", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "new", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "b"}
+  ]},
+  {"id": "an-older-worker-stays-shut", "steps": [
+   {"do": "mark", "origin": "m20", "seconds": 3600},
+   {"do": "pass", "origin": "m20", "token": "a", "minutes": 5, "expect": "unread"},
+   {"do": "ask", "job": "named", "pin": "m20", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"}
+  ]},
+  {"id": "a-restart-revives-no-used-pass", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "named", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"},
+   {"do": "restart"},
+   {"do": "ask", "job": "again", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "a"}
+  ]},
+  {"id": "an-unused-pass-outlives-a-restart", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "restart"},
+   {"do": "ask", "job": "named", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"}
+  ]},
+  {"id": "one-pass-job-at-a-time", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "first", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "a"},
+   {"do": "pass", "origin": "m17", "token": "b", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "second", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "drained", "token": "b"},
+   {"do": "done", "job": "first"},
+   {"do": "ask", "job": "third", "pin": "m17", "kind": "operation", "by": "g1-server", "expect": "assigned", "token": "b"}
+  ]},
+  {"id": "class-marks-stay", "steps": [
+   {"do": "mark", "origin": "m17", "seconds": 3600},
+   {"do": "hold", "klass": "test-file"},
+   {"do": "pass", "origin": "m17", "token": "a", "minutes": 5, "expect": "issued"},
+   {"do": "ask", "job": "held", "pin": "m17", "kind": "test", "by": "g1-server", "expect": "held", "token": "a"},
+   {"do": "open", "klass": "test-file", "origin": "m17"},
+   {"do": "ask", "job": "without", "pin": "m17", "kind": "test", "by": "g1-server", "expect": "held"},
+   {"do": "ask", "job": "named", "pin": "m17", "kind": "test", "by": "g1-server", "expect": "assigned", "token": "a"}
+  ]}
+ ]
+}

@@ -37,6 +37,25 @@ pub struct PickedImport {
     pub args: Option<semio_framework::DslValue>,
     pub opened: Vec<OpenedFile>,
     pub multiple: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_catalog: Option<NativePickedCatalog>,
+}
+
+/// 🪪️ Document actor identity captured by the shell before a native catalog file is read.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NativeCatalogDocument {
+    pub document: String,
+    pub binding_generation: u64,
+    pub actor_generation: u64,
+}
+
+/// 📦️ A picked catalog's private attachment source and the captured actor identity.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Debug)]
+pub struct NativePickedCatalog {
+    pub destination: NativeCatalogDocument,
+    pub attachments: semio_renderer_wgpu_native_archive::native_portable_catalog::NativeCatalogAttachments,
 }
 
 /// 🧺️ A browser selection held without reading its file bytes.

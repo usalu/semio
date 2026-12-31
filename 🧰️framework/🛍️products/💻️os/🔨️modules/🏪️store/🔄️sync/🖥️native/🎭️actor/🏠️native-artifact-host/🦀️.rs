@@ -59,7 +59,8 @@ impl ArtifactHost {
         let _ = self.close_key(&document_key);
         let generation = self.core.state().claim_generation();
         let (channel_backbone, remote) = ChannelBackbone::pair(&format!("actor://{document_id}")).await;
-        let (cmd_tx, cmd_rx) = artifact_mailbox_pair();
+        let (mut cmd_tx, cmd_rx) = artifact_mailbox_pair();
+        cmd_tx.bind_catalog_generation(generation);
         let (event_tx, _event_rx) = broadcast::channel(256);
         let document_cancel = self.core.cancel.child_now();
         let runner = spawn_actor(self.core.pool.clone(), generation, config, remote, cmd_rx, event_tx.clone(), self.core.credential.clone(), self.core.socket_grant_source.clone(), document_execution_target_lease, seed, document_cancel.clone()).await;

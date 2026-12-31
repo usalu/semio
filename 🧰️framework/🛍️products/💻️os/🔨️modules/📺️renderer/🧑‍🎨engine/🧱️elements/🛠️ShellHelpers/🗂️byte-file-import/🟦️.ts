@@ -159,6 +159,7 @@ export function createByteFileStagingV1(store?: ByteFileStore) {
       if (signal.aborted || pending.has(staged.url) || submitted.has(staged.url)) await staged.release();
       else pending.set(staged.url, staged);
       signal.throwIfAborted();
+      if (submitted.has(staged.url)) throw new Error("byte-file.already-submitted");
       return staged.url;
     })();
     writing.add(task);

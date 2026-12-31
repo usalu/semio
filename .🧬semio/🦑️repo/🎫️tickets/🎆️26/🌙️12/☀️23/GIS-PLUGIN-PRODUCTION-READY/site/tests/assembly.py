@@ -73,6 +73,14 @@ class AssemblyTests(unittest.TestCase):
         self.assertFalse((self.pages / ".semio-artifact.json").exists())
         self.assertEqual((self.pages / "module/🧾️receipt.json").read_text(), "runtime")
 
+    def test_excludes_native_sources_from_the_browser_inventory(self):
+        (self.map / "icons.cs").write_text("generated native source")
+        (self.map / "icons.svg").write_text("<svg/>")
+        self.assemble()
+        self.assertFalse((self.pages / "icons.cs").exists())
+        self.assertNotIn("/icons.cs", (self.pages / "offline.js").read_text())
+        self.assertTrue((self.pages / "icons.svg").is_file())
+
     def test_publish_preserves_checkout_and_removes_managed_stale_files(self):
         (self.map / "old.js").write_text("old")
         self.assemble()

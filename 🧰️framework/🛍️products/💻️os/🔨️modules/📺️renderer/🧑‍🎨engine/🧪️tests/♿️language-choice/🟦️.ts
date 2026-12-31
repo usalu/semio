@@ -18,6 +18,9 @@ import { windowFaultTextV1 } from "../../🧱️elements/🏛️ShellHost/🩺�
 import { iconExportProgressText, iconExportText } from "../../🧱️elements/🖼️IconRenderHost/📤️export/🟦️.ts";
 import regional from "./🧫️fixtures/🔣️regional-locales.json";
 
+import { importReportV1 } from "../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🧾️import-report/🟦️.ts";
+import { identicalImportTextV1 } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🛬️import-outcome/🟦️.ts";
+
 const elements = resolve(__dirname, "../../🧱️elements");
 const targets = resolve(__dirname, "../../🎯️targets");
 const skipped = new Set(["node_modules", "📖️stories", "🧪️tests", "target", "🌐️World3dHost"]);
@@ -61,6 +64,13 @@ describe("no default language", () => {
       return lines.filter((line, index) => twoWayChoice.test(line) && !/\?\s*"de"\s*:\s*"en"/u.test(line) && !/[=!]==\s*["']en["']/u.test(lines.slice(Math.max(0, index - 6), index + 2).join("\n"))).map((line) => `${file}: ${line.trim()}`);
     });
     expect(found).toEqual([]);
+  });
+
+  it("uses regional language and shows both import notices for an unknown locale", () => {
+    for (const text of [(locale: string) => importReportV1([], 2, 1024, locale)!.text, (locale: string) => identicalImportTextV1("a", "b", locale)]) {
+      expect(text("de-CH")).toBe(text("de"));
+      expect(text("fr")).toBe(`${text("en")} | ${text("de")}`);
+    }
   });
 
   it("writes each language's numbers in that language while the locale names none", () => {

@@ -753,6 +753,11 @@
         "id": "wiki-rhodo",
         "citation": "Wikipedia, Rhododendron ponticum",
         "url": "https://en.wikipedia.org/wiki/Rhododendron_ponticum"
+      },
+      {
+        "id": "rhs-ponticum",
+        "citation": "Royal Horticultural Society, plant details: Rhododendron ponticum. Read: spread 2.5-4 m, acid soil, hardiness H6.",
+        "url": "https://www.rhs.org.uk/plants/100610/rhododendron-ponticum/details"
       }
     ],
     "observations": [
@@ -778,7 +783,7 @@
         "reference": "forestry-commission-fcpg017"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -790,7 +795,6 @@
       "site.soil",
       "site.ph",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.british-isles",
       "regions.europe-cultivated",

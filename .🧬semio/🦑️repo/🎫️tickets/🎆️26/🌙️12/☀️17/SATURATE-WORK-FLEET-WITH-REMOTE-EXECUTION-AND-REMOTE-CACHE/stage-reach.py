@@ -67,6 +67,12 @@ def stamp_lines(rows,why=None):
         if raised:out.append(f'GRAPH STAMP RAISED: {name}, {records} stored project records go stale. '+('STOP. Lands only on the word of the coordinating session, gathered with others (31 December, 14:12); then the reason goes into stage.json as "graphStampReason"' if stamp_stop([(name,raised,touched,records)],why) else 'passed with the reason: '+why.strip()[:200]))
         else:out.append(f'graph stamp NOT raised, but {len(touched)} of its files change: {name} ('+', '.join(p[-60:] for p in touched[:3])+f'). If its output changes for the same inputs the stamp has to be raised, and {records} stored project records go stale; the author says which')
     return out
+POLICY=LIB+'🏗️build/🔣️policy.json'
+def policy_stop(paths,why):
+    """The build policy file when a stage changes it without `policyReason` of at least 20 characters in its stage.json: every module of the stored import graph leans on the whole file, so a change makes the whole graph of every machine invalid."""
+    return [POLICY] if POLICY in paths and len((why or '').strip())<20 else []
+def test_policy():
+    assert policy_stop([POLICY],None)==[POLICY]==policy_stop([POLICY],'short') and policy_stop([POLICY],'coordinating session, batch of 2 January')==[]==policy_stop([LIB+'🏗️build/🔣️other.json'],None)
 def test_stamps():
     protocol=lambda a,b:json.dumps({'definitions':{'Protocol':{'const':{'derived':[],'inferrers':{'targets':{'stamp':a,'scope':'project','sources':['graph/targets/']},'rust':{'stamp':b,'scope':'native','sources':['graph/rust/']},'edges':{'stamp':'e/1','scope':'environment','sources':['graph/edges/']}}}}}})
     owners=json.dumps({'owners':[{'manifest':m} for m in ('a/Cargo.toml','b/Cargo.toml','c/📋️project.json')]});base={STAMPS:protocol('t/1','r/1'),'📋️build-owners.json':owners,'x/graph/targets/a.mjs':'1','x/graph/targets/🧪️tests/a.ts':'1','x/other.ts':'1','x/graph/edges/a.mjs':'1'}
@@ -126,7 +132,7 @@ def test_unsent():
         out=unsent({'a/x.ts','a/y.ts'},d,listing);assert len(out)==2 and ': 1; list of' in out[0] and 'g1-m05' in out[0] and 'g1-m02' in out[1] and 'g1-m08' not in out[1],out
         assert unsent({'c.ts'},d,listing)[0].count(': 0; list of')==1
 def test():
-    test_graph();test_unsent();test_stamps()
+    test_graph();test_unsent();test_stamps();test_policy()
     a='🧰️framework/🛍️products/🦑️repo/🔨️modules/'
     r=reach({a+'x/🦀️.rs',a+'x/a.json',a+'🤝️shared-worktree/b.ts',a+'🤝️shared-worktree/🧪️tests/b.ts','c.json',a+'x/fine.ts','.🧬semio/🦑️repo/🎫️tickets/n/🦀️.rs'},{'c.json'},{a+'x/a.json'})
     assert {k:len(v) for k,v in r.items()}=={'contract':1,'rust':1,'native':1,'worktree':1},r;assert sum(map(len,reach({a+'x/fine.ts'},set(),set()).values()))==0
@@ -136,7 +142,7 @@ contract=set(open(F,encoding='utf8').read().split('\n'))-{''};native=taken();fou
 L='.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/🗑️generated/sync-digest-now.txt'
 listed={x.split('\t')[-1].strip() for x in open(L,encoding='utf8')} if os.path.exists(L) else None
 for n in sys.argv[1:]:
-    p=files(H+n);r=reach(p,contract,native);why=json.load(open(H+n+'/stage.json',encoding='utf8')).get('graphStampReason');raised=stamps(p,reader('.'),reader(H+n+'/tree'));stop=stamp_stop(raised,why);r.update({'stamp':stop} if stop else {});print('STOP ' if any(r.values()) else 'clean',n,len(p),'files:',', '.join(f'{k} {len(v)}' for k,v in r.items()))
+    p=files(H+n);r=reach(p,contract,native);why=json.load(open(H+n+'/stage.json',encoding='utf8')).get('graphStampReason');raised=stamps(p,reader('.'),reader(H+n+'/tree'));stop=stamp_stop(raised,why);r.update({'stamp':stop} if stop else {});held=policy_stop(p,json.load(open(H+n+'/stage.json',encoding='utf8')).get('policyReason'));r.update({'build policy':held} if held else {});print('STOP ' if any(r.values()) else 'clean',n,len(p),'files:',', '.join(f'{k} {len(v)}' for k,v in r.items()))
     for k,v in r.items():
         for x in sorted(v)[:6]:print('     ',k,x[-95:])
     d=sorted(x for x in p if listed is not None and x in listed);print('      sync digest (no stop; weigh it, no restart seen from such changes on 30 December):','list missing' if listed is None else len(d),*[x[-70:] for x in d[:5]])

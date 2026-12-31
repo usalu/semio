@@ -329,7 +329,7 @@ impl KernelPoolState {
             if matches!(&effect, Effect::SpawnJob { kind, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND) {
                 continue;
             }
-            if let Effect::SendMessage { target: MessageEndpoint::Shell { instance: target_instance }, payload } = &effect {
+            if let Effect::SendMessage { target: MessageEndpoint::Shell { instance: target_instance }, payload, origin: None } = &effect {
                 if target_instance.0 == instance.to_string() {
                     if let Some(page) = TypedOperationResultPage::decode_guest_message(payload).filter(|page| page.token.receiver == instance) {
                         typed_results.push(page);

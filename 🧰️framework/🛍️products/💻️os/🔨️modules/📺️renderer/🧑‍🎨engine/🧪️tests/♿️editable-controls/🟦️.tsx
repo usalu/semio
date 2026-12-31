@@ -959,11 +959,14 @@ for (const [provider, label] of [["xlsx-formula-en", "Function suggestions"], ["
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: "=SU", selectionStart: 3, selectionEnd: 3 } });
   expect(view.getByRole("listbox", { name: label })).toBeDefined();
-  expect(view.getByRole("option", { name: "SUBSTITUTE", selected: true }).id).toBe(input.getAttribute("aria-activedescendant"));
+  expect(view.getByRole("option", { name: "SUBSTITUTE" }).getAttribute("aria-selected")).toBe("true");
+  expect(view.getByRole("option", { name: "SUBSTITUTE" }).id).toBe(input.getAttribute("aria-activedescendant"));
   fireEvent.keyDown(input, { key: "ArrowDown" });
-  expect(view.getByRole("option", { name: "SUBTOTAL", selected: true }).id).toBe(input.getAttribute("aria-activedescendant"));
+  expect(view.getByRole("option", { name: "SUBTOTAL" }).getAttribute("aria-selected")).toBe("true");
+  expect(view.getByRole("option", { name: "SUBTOTAL" }).id).toBe(input.getAttribute("aria-activedescendant"));
   fireEvent.keyDown(input, { key: "ArrowDown" });
-  expect(view.getByRole("option", { name: "SUM", selected: true }).id).toBe(input.getAttribute("aria-activedescendant"));
+  expect(view.getByRole("option", { name: "SUM" }).getAttribute("aria-selected")).toBe("true");
+  expect(view.getByRole("option", { name: "SUM" }).id).toBe(input.getAttribute("aria-activedescendant"));
   fireEvent.keyDown(input, { key: "Enter" });
   expect(input.value).toBe("=SUM(");
   expect(view.getByRole("status", { name: provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments" }).textContent).toContain(provider === "xlsx-formula-de" ? "Zahl1" : "number1");

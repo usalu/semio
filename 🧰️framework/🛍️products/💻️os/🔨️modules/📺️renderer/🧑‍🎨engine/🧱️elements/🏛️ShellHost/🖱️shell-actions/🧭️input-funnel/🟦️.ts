@@ -326,7 +326,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     }
 
     if (action.action === FOCUS_WINDOW_ACTION_ID) return handleFocusWindowAction({ action, session, core, refuse, applied });
-    if (action.action === FOCUS_ROW_CONTROL_ACTION_ID) return handleFocusRowControlAction({ action, core, refuse, applied });
+    if (action.action === FOCUS_ROW_CONTROL_ACTION_ID) return handleFocusRowControlAction({ action, core, windowIsCurrent, refuse, applied });
     if (action.action === NODE_GRAPH_FIT_ACTION_ID) return handleFitGraphAction({ action, core, refuse, applied });
     if (action.action === START_INTRODUCTION_ACTION_ID) {
       dispatch({ type: "SET_INTRODUCTION_STEP", value: 0 });

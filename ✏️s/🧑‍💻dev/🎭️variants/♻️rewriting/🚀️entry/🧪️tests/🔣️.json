@@ -1,0 +1,8 @@
+{
+  "pluginId": "trinity",
+  "apps": [
+    "s.trinity.rewriting@1/*#editor",
+    "s.trinity.rewriting@1/*#viewer"
+  ],
+  "kind": "board-2d"
+}

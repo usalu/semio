@@ -1,0 +1,122 @@
+{
+ "rules": [
+  {
+   "path": "w/channel.rs",
+   "pattern": "pub const CHANNEL_VERSION: u32 = (\\d+);",
+   "value": "29",
+   "reason": {
+    "en": "70 of 84 plug-in descriptors are made for a fixed channel; it stays until play is released",
+    "de": "70 von 84 Plug-in-Deskriptoren sind für einen festen Kanal gebaut; er bleibt, bis Play veröffentlicht ist"
+   },
+   "lifts": {
+    "en": "the coordinating session",
+    "de": "die koordinierende Sitzung"
+   }
+  }
+ ],
+ "cases": [
+  {
+   "id": "the value is raised",
+   "members": [
+    "w/channel.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "after": "pub const CHANNEL_VERSION: u32 = 30;\n",
+   "red": [
+    "30"
+   ],
+   "elsewhere": []
+  },
+  {
+   "id": "the file changes, the value stays",
+   "members": [
+    "w/channel.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "after": "pub const CHANNEL_VERSION: u32 = 29;\npub const OTHER: u32 = 1;\n",
+   "red": [],
+   "elsewhere": []
+  },
+  {
+   "id": "the value was already off before the set",
+   "members": [
+    "w/channel.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 30;\n",
+   "after": "pub const CHANNEL_VERSION: u32 = 30;\n// more\n",
+   "red": [],
+   "elsewhere": [
+    "30"
+   ]
+  },
+  {
+   "id": "the set moves it on from a wrong value",
+   "members": [
+    "w/channel.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 30;\n",
+   "after": "pub const CHANNEL_VERSION: u32 = 31;\n",
+   "red": [
+    "31"
+   ],
+   "elsewhere": []
+  },
+  {
+   "id": "the set brings the value back",
+   "members": [
+    "w/channel.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 30;\n",
+   "after": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "red": [],
+   "elsewhere": []
+  },
+  {
+   "id": "the line is removed",
+   "members": [
+    "w/channel.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "after": "pub const OTHER: u32 = 1;\n",
+   "red": [
+    "nothing"
+   ],
+   "elsewhere": []
+  },
+  {
+   "id": "the file is deleted",
+   "members": [
+    "w/channel.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "after": null,
+   "red": [
+    "nothing"
+   ],
+   "elsewhere": []
+  },
+  {
+   "id": "another file holds nothing",
+   "members": [
+    "w/other.rs"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "after": "pub const CHANNEL_VERSION: u32 = 30;\n",
+   "red": [],
+   "elsewhere": []
+  },
+  {
+   "id": "a set that carries the list is refused",
+   "members": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🚦️gate/🧬️schema/🧊️frozen.json"
+   ],
+   "before": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "after": "pub const CHANNEL_VERSION: u32 = 29;\n",
+   "red": [
+    "landing"
+   ],
+   "elsewhere": []
+  }
+ ]
+}
+

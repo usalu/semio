@@ -72,7 +72,7 @@ fn spawned_documents_and_actions_keep_their_exact_owning_session() {
                 assert_eq!(invocation.arguments.get("windowId").and_then(DslValue::as_str), owner.view_state.window_id.as_deref());
             }
             let command_owner = semio_framework::manifest::CommandOwnerAddress::App { plugin_id: owner.plugin_id.clone(), app_id: owner.app.id.clone() };
-            assert!(shell.docs.command_session(&command_owner, owner.view_state.window_id.as_deref(), &shell.plugins).is_some_and(|session| same_session(session, owner)));
+            assert!(shell.docs.command_session(&command_owner, Some(owner), &shell.plugins).is_some_and(|session| same_session(session, owner)));
         }
         if law["ownerPath"] == "/spawned" {
             let selected = shell.docs.action_session(&action, &shell.plugins).unwrap().clone();

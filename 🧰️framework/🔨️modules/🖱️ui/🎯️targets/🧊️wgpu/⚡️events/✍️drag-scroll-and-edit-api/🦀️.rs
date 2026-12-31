@@ -10,13 +10,30 @@ pub(super) fn is_reversible_submit(action: &semio_ui_declaration::layout::Action
     action.args.as_ref().and_then(|args| args.get("reversible")).and_then(DslValue::as_bool) == Some(true)
 }
 
+/// 🧮️ Advances one viewport axis and leaves the unused wheel movement for its ancestor.
+fn consume_scroll_delta(offset: f32, delta: &mut f32, extent: f32) -> f32 {
+    if *delta == 0.0 { return offset; }
+    let extent = extent.max(0.0);
+    let start = offset.clamp(0.0, extent);
+    let next = (start + *delta).clamp(0.0, extent);
+    *delta -= next - start;
+    next
+}
+
 impl EventRouter {
-    /// 📜️ A press on a scrollbar of `from`'s nearest scroll host: on a thumb it starts a thumb drag, beside it the host pages one viewport towards the press. `false` when the press is not on a scrollbar.
+    /// 📜️ Presses the nearest scrollbar under the pointer, starting a thumb drag or paging toward the press.
     pub(super) fn press_scrollbar(&mut self, tree: &mut UiTree, from: NodeId, x: f32, y: f32, pointer_id: u64) -> bool {
-        let Some(scrollable) = nearest_scrollable_ancestor(tree, from) else { return false };
         let rtl = self.flow.inline == FlowInline::Rtl;
-        let Some(bar) = [true, false].into_iter().filter_map(|vertical| scrollbar_for(tree, scrollable, vertical, rtl)).find(|bar| bar.track.contains(x, y)) else { return false };
-        let offset = tree.node(scrollable).map(|node| node.state.scroll_offset).unwrap_or_default();
+        let mut target = None;
+        bubble(tree, from, |id| {
+            target = [true, false].into_iter()
+                .filter_map(|vertical| scrollbar_for(tree, id, vertical, rtl))
+                .find(|bar| bar.track.contains(x, y))
+                .map(|bar| (id, bar));
+            target.is_some()
+        });
+        let Some((scrollable, bar)) = target else { return false };
+        let offset = tree.node(scrollable).map(|node| node.content_scroll_offset()).unwrap_or_default();
         if bar.thumb.contains(x, y) {
             self.capture.target = Some((pointer_id, scrollable, CaptureKind::ScrollThumb(if bar.vertical { ScrollAxis::Vertical } else { ScrollAxis::Horizontal })));
             self.thumb_start = Some((x, y, offset.0, offset.1));
@@ -29,28 +46,26 @@ impl EventRouter {
 
     pub(super) fn route_scroll(&mut self, tree: &mut UiTree, root: NodeId, x: f32, y: f32, delta_x: f32, delta_y: f32) {
         let Some(hit) = self.hit_test(tree, root, x, y) else { return };
-        if self.scroll_text_area(tree, hit, delta_y) {
-            return;
-        }
+        let mut delta_x = if delta_x.is_finite() { delta_x } else { 0.0 };
+        let mut delta_y = if delta_y.is_finite() { delta_y } else { 0.0 };
+        self.scroll_text_area(tree, hit, &mut delta_y);
         let mut from = Some(hit);
         while let Some(start) = from {
+            if delta_x == 0.0 && delta_y == 0.0 { return; }
             let Some(scrollable) = nearest_scrollable_ancestor(tree, start) else { return };
             let Some(viewport) = tree.accepted_layout(scrollable) else { return };
-            let (content_width, content_height) = tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold((0.0_f32, 0.0_f32), |(width, height), child| (width.max(child.x + child.width), height.max(child.y + child.height)));
-            let max_x = (content_width - viewport.width).max(0.0);
-            let max_y = (content_height - viewport.height).max(0.0);
-            let (offset_x, offset_y) = tree.node(scrollable).map_or((0.0, 0.0), |node| node.state.scroll_offset);
-            let moves_x = delta_x != 0.0 && (max_x > 0.0 || offset_x > 0.0);
-            let moves_y = delta_y != 0.0 && (max_y > 0.0 || offset_y > 0.0);
-            if !moves_x && !moves_y {
-                from = tree.node(scrollable).and_then(|node| node.parent);
-                continue;
+            let Some((width, height)) = tree.content_scroll_extent(scrollable) else { return };
+            let Some(node) = tree.node_mut(scrollable) else { return };
+            let (offset_x, offset_y) = node.content_scroll_offset();
+            let next = (
+                consume_scroll_delta(offset_x, &mut delta_x, width - viewport.width),
+                consume_scroll_delta(offset_y, &mut delta_y, height - viewport.height),
+            );
+            from = node.parent;
+            if next != node.state.scroll_offset {
+                node.state.scroll_offset = next;
+                tree.mark_dirty(scrollable, NodeFlags::DIRTY_PAINT);
             }
-            if let Some(node) = tree.node_mut(scrollable) {
-                node.state.scroll_offset = ((offset_x + delta_x).clamp(0.0, max_x), (offset_y + delta_y).clamp(0.0, max_y));
-            }
-            tree.mark_dirty(scrollable, NodeFlags::DIRTY_PAINT);
-            return;
         }
     }
 
@@ -59,28 +74,26 @@ impl EventRouter {
         let vertical = axis == ScrollAxis::Vertical;
         let Some(bar) = scrollbar_for(tree, scrollable, vertical, self.flow.inline == FlowInline::Rtl) else { return };
         let Some(node) = tree.node_mut(scrollable) else { return };
-        node.state.scroll_offset = if vertical { (start_x, bar.offset_for_thumb_drag(start_y, y - origin_y)) } else { (bar.offset_for_thumb_drag(start_x, x - origin_x), start_y) };
+        let (current_x, current_y) = node.content_scroll_offset();
+        node.state.scroll_offset = if vertical { (current_x, bar.offset_for_thumb_drag(start_y, y - origin_y)) } else { (bar.offset_for_thumb_drag(start_x, x - origin_x), current_y) };
         tree.mark_dirty(scrollable, NodeFlags::DIRTY_PAINT);
     }
 
     /// 🛞️ A wheel turn over a textarea that holds a laid-out text, focused or not, scrolls it while it has room that way.
-    pub(super) fn scroll_text_area(&mut self, tree: &mut UiTree, id: NodeId, delta_y: f32) -> bool {
-        let Some(node) = tree.node_mut(id) else { return false };
+    fn scroll_text_area(&mut self, tree: &mut UiTree, id: NodeId, delta_y: &mut f32) {
+        let Some(node) = tree.node_mut(id) else { return };
         let live = match (&node.state.edit, &node.spec.0) {
             (Some(edit), _) => Some(edit.text.as_str()),
             (None, UiNode::Input(input)) => Some(input.value.as_str()),
             _ => None,
         };
-        let Some(laid) = node.state.edit_layout.as_ref().filter(|laid| laid.multi && live == Some(laid.text.as_str())) else { return false };
-        let max = laid.max_scroll().1;
+        let Some(laid) = node.state.edit_layout.as_ref().filter(|laid| laid.multi && live == Some(laid.text.as_str())) else { return };
         let offset = node.state.scroll_offset;
-        let next = (offset.1 + delta_y).clamp(0.0, max);
-        if delta_y == 0.0 || next == offset.1 {
-            return false;
+        let next = consume_scroll_delta(offset.1, delta_y, laid.max_scroll().1);
+        if next != offset.1 {
+            node.state.scroll_offset = (offset.0, next);
+            tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
         }
-        node.state.scroll_offset = (offset.0, next);
-        tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
-        true
     }
 
     /// 👆️ The caret position under a pointer at `(x, y)` in a field whose laid-out draft is current, `None` while it is not or mid-composition.
@@ -235,25 +248,30 @@ impl EventRouter {
         }
     }
 
-    pub(super) fn advance_stepper_repeat(&mut self, tree: &mut UiTree, seconds: f64) -> bool {
+    pub(super) fn advance_stepper_repeat(&mut self, tree: &mut UiTree, seconds: f64, commands: &mut Vec<UiCommand>) -> bool {
         let Some(mut repeat) = self.stepper_repeat else { return false };
         if seconds + STEPPER_REPEAT_CLOCK_EPSILON_SECONDS < repeat.next_at {
             return false;
         }
-        if !tree.node(repeat.node).is_some_and(|node| matches!(node.spec.0, UiNode::NumberStepper(_)) && node.spec.0.presence().state != UiState::Disabled) {
-            self.stepper_repeat = None;
-            return true;
+        self.stepper_repeat = None;
+        let Some(node) = tree.node(repeat.node) else { return false };
+        let UiNode::NumberStepper(stepper) = &node.spec.0 else { return false };
+        if node.spec.0.presence().state == UiState::Disabled || !number_stepper_can_step(node, stepper, repeat.sign) { return false; }
+        let ticks = (((seconds + STEPPER_REPEAT_CLOCK_EPSILON_SECONDS - repeat.next_at) / STEPPER_REPEAT_INTERVAL_SECONDS).floor().max(0.0) as u32).saturating_add(1);
+        let previous = number_stepper_live_value(node, stepper);
+        let next = constrain_stepper_value(previous + repeat.sign * stepper.step * f64::from(ticks), stepper);
+        if next == previous { return false; }
+        let limit = if repeat.sign < 0.0 { stepper.min } else { stepper.max };
+        let fired = number_stepper_fired(node, stepper, next - previous, next);
+        self.apply_stepper_local_value(tree, repeat.node, next);
+        if let Some(fired) = fired {
+            let fired = if fired.trigger == Trigger::Change { pressed(tree, &self.window_id, repeat.node, fired, true) } else { fired };
+            self.push_app_command(tree, repeat.node, fired, commands);
         }
-        let ticks = ((seconds + STEPPER_REPEAT_CLOCK_EPSILON_SECONDS - repeat.next_at) / STEPPER_REPEAT_INTERVAL_SECONDS).floor().max(0.0) as u32 + 1;
-        let step = tree.node(repeat.node).and_then(|node| match &node.spec.0 {
-            UiNode::NumberStepper(stepper) => Some(stepper.step),
-            _ => None,
-        });
-        if let Some(step) = step {
-            self.apply_stepper_local_delta(tree, repeat.node, repeat.sign * step * f64::from(ticks));
+        if limit != Some(next) {
+            repeat.next_at += STEPPER_REPEAT_INTERVAL_SECONDS * f64::from(ticks);
+            self.stepper_repeat = Some(repeat);
         }
-        repeat.next_at += STEPPER_REPEAT_INTERVAL_SECONDS * f64::from(ticks);
-        self.stepper_repeat = Some(repeat);
         true
     }
 

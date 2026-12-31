@@ -28,6 +28,10 @@ impl<'ctx> PointerCtx<'ctx> {
     /// 🧭️ Pointer and keyboard activation use the window captured when the menu opened.
     pub async fn activate_menu_descriptor(&mut self, descriptor: ActionDescriptor) -> Result<(), String> {
         if descriptor.controller_id == SHELL_MENU_CONTROLLER_ID {
+            if descriptor.action == semio_framework::FOCUS_WINDOW_ACTION_ID {
+                let (action, owner) = self.docs.window_focus_activation(&descriptor, self.plugins).ok_or("window focus owner retired")?;
+                return self.as_actions().dispatch_action_for_owner(action, Some(owner)).await;
+            }
             return self.activate_palette_action(&descriptor.action).await;
         }
         match descriptor.action.as_str() {
@@ -36,7 +40,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 let Some(args) = descriptor.args.as_ref() else { return Ok(()) };
                 let Some(id) = args.get("windowId").and_then(|value| value.as_str()) else { return Ok(()) };
                 let Some(action) = args.get("actionId").and_then(|value| value.as_str()) else { return Ok(()) };
-                let Some(session) = self.docs.input_session(Some(id), &self.plugins) else { return Ok(()) };
+                let Some(session) = self.dock.input_session(self.docs, Some(id), &self.plugins) else { return Ok(()) };
                 let Some((_, kind)) = self.dock.menu_window(&self.docs, &self.windows, &self.plugins, Some(id)) else { return Ok(()) };
                 if session.app.controller_id != descriptor.controller_id || !semio_framework::resolve_window_actions(&session.app, kind).iter().any(|entry| entry.id == action && entry.in_palette && semio_framework::args_require_staged_form(&entry.args)) {
                     return Ok(());

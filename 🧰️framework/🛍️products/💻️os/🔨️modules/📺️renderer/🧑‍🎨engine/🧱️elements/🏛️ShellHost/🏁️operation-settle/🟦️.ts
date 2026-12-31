@@ -6,6 +6,9 @@
 import { shellDialogSessionIsCurrentV1, type ShellDialogSessionV1 } from "../🗨️dialog-origin/🟦️.ts";
 import { type ShellInputActionV1 } from "../🎯️input-ledger/🟦️.ts";
 import { type ShellHistoryProjectionV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+import { backgroundWorkOvertakenV1 } from "./background-fault.ts";
+
+export { backgroundWorkOvertakenV1 } from "./background-fault.ts";
 
 //#region FrameworkOsShell
 //#region 🏁️OperationSettle
@@ -85,13 +88,6 @@ export function startedTypedOperationV1(output: unknown): StartedTypedOperationV
 
 const CANCEL_TYPED_OPERATION_ACTION_ID_V1 = "cancelTypedOperation";
 const exactU64HexV1 = (value: bigint): string => value.toString(16).padStart(16, "0");
-/** 🌱️ Whether a fault no awaiting call received only says that the program's own background work was overtaken by a newer
- * document: it was cancelled unapplied and the program asks again for the new revision, while a command a person gave is
- * rerun by its own dispatch. Such work is logged and never told as a problem. */
-export function backgroundWorkOvertakenV1(code: string): boolean {
-  return code === "interactive-job.stale";
-}
-
 /** 🔁️ How often a command is given again after newer documents overtook it. */
 export const OVERTAKEN_RETRY_LIMIT_V1 = 8;
 

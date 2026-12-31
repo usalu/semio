@@ -1,3 +1,4 @@
+import { localizedLabelTextV1 } from "../../../📣️replay-refusal/🟦️.ts";
 import { equalDocumentArchives, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 
 /** 📮️ What the shell did with a program's host effects: a whole-document load began, was shown or ended without being
@@ -67,7 +68,7 @@ export function noteImportEffectV1(handle: object, instanceId: number, effect: R
 }
 
 export function identicalImportTextV1(file: string, documentName: string, locale: string): string {
-  return locale.startsWith("de") ? `${file} ist gleich wie ${documentName}. Es wurde nichts geändert.` : `${file} is identical to ${documentName}. Nothing was changed.`;
+  return localizedLabelTextV1({ en: `${file} is identical to ${documentName}. Nothing was changed.`, de: `${file} ist gleich wie ${documentName}. Es wurde nichts geändert.` }, locale);
 }
 
 /** ⏱️ How long an import whose document has not changed waits for the program's effects before it is told as failed. */

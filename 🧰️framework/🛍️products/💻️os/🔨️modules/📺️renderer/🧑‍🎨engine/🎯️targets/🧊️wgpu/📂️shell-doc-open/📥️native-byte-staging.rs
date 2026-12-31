@@ -18,6 +18,17 @@ pub fn stage_validated_stream(
     stage_reader_with(reader, size, maximum, cancelled, progress, &mut |hash, bytes| folder.write_content(bytes).map_err(|error| error.to_string()).and_then(|address| if address == address_text(&hash) { Ok(()) } else { Err("model.blob-address".into()) }))
 }
 
+/// 📦️ Stages a validated stream in the exact private source owned by a pending import.
+pub(super) fn stage_validated_owned_stream(
+    source: &semio_framework_blob_folder::OwnedBlobSource, reader: &mut dyn std::io::Read, size: u64, maximum: u64,
+    cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
+) -> Result<String, String> {
+    stage_reader_with(reader, size, maximum, cancelled, progress, &mut |hash, bytes| {
+        let address = source.write(bytes).map_err(|error| error.to_string())?;
+        if address == hash { Ok(()) } else { Err("model.blob-address".into()) }
+    })
+}
+
 fn stage_with(
     bytes: &[u8], maximum: u64, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
     store: &mut dyn FnMut([u8; 32], &[u8]) -> Result<(), String>,

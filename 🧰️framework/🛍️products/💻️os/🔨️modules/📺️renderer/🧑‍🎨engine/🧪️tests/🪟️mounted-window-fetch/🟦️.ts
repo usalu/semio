@@ -1,3 +1,4 @@
+import { createWindowMountRegistryV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/mount.ts";
 /** 🪟️ The mounted-window fetch law: a `refresh-ui` pass asks the guest only for the windows the mode
  * layout actually mounts. Before this, every pass asked for every window the app DECLARES — in the
  * generation3d editor that meant re-rendering the three generate-mode windows, the generate preview's
@@ -89,7 +90,7 @@ it("refreshes Navigator and the remaining Composite when the base Composite clos
     activeSpawnedEntry: undefined, activeSpawnedApp: undefined, spawnedWorkspacesRef: { current: new SpawnedWorkspaceStoreV1() },
     session, extraWindowInstances: [{ id: split, windowKindId: composite, title: "Right" }],
     appLabelsOverlay: normalizeAppLabelsOverlay(undefined), uiTerminology: "native", uiLocale: "en",
-    effectiveModeLayoutRef: { current: null }, mountedWindowIdsRef: { current: new Set() }, mountedWindowOwnersRef: { current: new Map() },
+    effectiveModeLayoutRef: { current: null }, mountedWindowIdsRef: { current: new Set() }, mountedWindowOwnersRef: createWindowMountRegistryV1(),
     sessionRef: { current: session }, unmountedSkippedWindowBodiesRef: { current: new Map() },
     refreshUi, dropForRetiredInstance: () => false, dispatch: vi.fn(), noteShellCommand: vi.fn(),
   };

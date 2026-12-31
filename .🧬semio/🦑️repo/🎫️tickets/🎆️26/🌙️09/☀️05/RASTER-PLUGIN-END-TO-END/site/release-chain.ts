@@ -2,12 +2,12 @@
  * repo tools exec --light bun -- <this file> --inventory-source=<native build snapshot> [--descriptor-source=<emitter output>] [--engines-source=<engine checkout>] [--engine-packages=<packaged engines>] [--component-source=<retained digest>] [--from=<stage>] [--to=<stage>] [--pages=<absolute Pages checkout>] [--baseline=<absolute receipt>] [--light]
  * Stages: link, component, inventory, catalog, session, artifacts, vite, proof, release. `proof` reads site metadata. `release` stages into the named Pages checkout only after browser and evidence gates, and runs when named by --to. */
 import { appendFileSync, closeSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { cp } from "node:fs/promises";
+import { copyFile, cp } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { rasterChainPagesArgs } from "./raster-stage-flow.ts";
 import { rasterReleaseInventoryArgsV1 } from "./release/engine-evidence.ts";
-import { copyRasterBrowserSupportV1 } from "./release/module-copy.ts";
+import { copyRasterBrowserSupportV1, copyWritableRasterModuleV1 } from "./release/module-copy.ts";
 
 const ticket = resolve(import.meta.dirname, ".."), workspace = resolve(ticket, "../../../../../../..");
 const site = join(ticket, "site"), logs = join(ticket, "🗑️generated", "chain");
@@ -72,14 +72,13 @@ const stages: Record<string, () => Promise<void>> = {
       const built = join(live, ".cache/b/p/m/browser/release/modules/🖨️raster"), owner = "🌎️hub/🧩️compositions/🖨️raster/🧩️component";
       if (existsSync(built)) {
         rmSync(module, { recursive: true, force: true });
-        await run("component", ["cp", "-c", "-R", built, module]);
-        await run("component", ["chmod", "-R", "u+w", module]);
+        await copyWritableRasterModuleV1(built, module);
         const descriptorSource = option("descriptor-source");
         const ownerNames = readdirSync(join(live, owner)).filter((entry) => /descriptor|\.semio$|\.json$/u.test(entry));
         for (const name of ownerNames) {
           const emitted = name === "🔣️.json" || name === "🛂️.descriptor.semio";
           const from = emitted && descriptorSource ? resolve(descriptorSource) : join(live, owner);
-          await run("component", ["cp", "-c", join(from, name), join(workspace, owner, name)]);
+          await copyFile(join(from, name), join(workspace, owner, name));
         }
       }
     }

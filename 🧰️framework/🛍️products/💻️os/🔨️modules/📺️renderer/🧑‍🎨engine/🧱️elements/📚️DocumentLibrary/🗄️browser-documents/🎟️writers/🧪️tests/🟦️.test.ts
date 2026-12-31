@@ -3,6 +3,53 @@ import { expect, test } from "bun:test";
 import { createBrowserDocumentWritersV1 } from "../🟦️.ts";
 import vectors from "./🔣️.json" with { type: "json" };
 
+test("releasing one opening keeps the writer reserved by another opening", async () => {
+  const { key, epoch, attached, cancelled, successor } = vectors.provisional;
+  const db = new Database(":memory:");
+  let held: number | undefined;
+  const tab = {
+    claim: async () => ({ role: "editor" as const, epoch: held ??= epoch }),
+    epoch: () => held,
+    release: () => { held = undefined; },
+  };
+  const writers = createBrowserDocumentWritersV1(async () => tab);
+  const ready = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+  const owner = { handle: {}, instanceId: attached }, signal = new AbortController().signal;
+  try {
+    db.run("CREATE TABLE owners (id INTEGER PRIMARY KEY, epoch INTEGER NOT NULL)");
+    const reserve = db.query("INSERT INTO owners VALUES (?, ?)");
+    const release = db.query("DELETE FROM owners WHERE id = ?");
+    const remaining = db.query<{ count: number }, [number]>("SELECT count(*) AS count FROM owners WHERE epoch = ?");
+    const first = await writers.reserve(key, signal);
+    reserve.run(cancelled, epoch);
+    const second = await writers.reserve(key, signal);
+    reserve.run(successor, epoch);
+    const refusing = writers.open(key, owner, signal, async () => { ready.resolve(); await finish.promise; return null; });
+    await ready.promise;
+    const retired = first.release();
+    finish.resolve();
+    await refusing;
+    await retired;
+    release.run(cancelled);
+    await writers.releaseIfUnused(tab, key, epoch);
+    expect(remaining.get(epoch)?.count).toBe(1);
+    expect(tab.epoch()).toBe(epoch);
+    const binding = await writers.open(key, owner, signal, async binding => binding);
+    reserve.run(attached, epoch);
+    expect(binding?.epoch).toBe(epoch);
+    await second.release();
+    release.run(successor);
+    expect(tab.epoch()).toBe(epoch);
+    await writers.release(binding!);
+    release.run(attached);
+    expect(remaining.get(epoch)?.count).toBe(0);
+    expect(tab.epoch()).toBeUndefined();
+  } finally {
+    finish.resolve();
+    db.close();
+  }
+});
+
 test("reopening waits for the previous writer release and accepts only the new binding", async () => {
   const { key, owner, firstEpoch, secondEpoch } = vectors.reopen;
   const db = new Database(":memory:");
@@ -42,13 +89,14 @@ test("reopening waits for the previous writer release and accepts only the new b
     finish.resolve();
     await released;
     const second = await reopened;
-    expect(second?.epoch).toBe(secondEpoch);
+    if (second === null) throw new Error("reopened writer was refused");
+    expect(second.epoch).toBe(secondEpoch);
     expect(claims).toEqual([firstEpoch, secondEpoch]);
     db.run("INSERT INTO writer VALUES (?, ?)", [key, secondEpoch]);
     await writers.release(first!);
     expect(db.run("DELETE FROM writer WHERE key = ? AND epoch = ?", [key, firstEpoch]).changes).toBe(0);
     expect(writers.binding(key, program)).toBe(second);
-    await writers.release(second!);
+    await writers.release(second);
   } finally {
     finish.resolve();
     db.close();
@@ -154,7 +202,8 @@ test("recovery transfers only the exact live binding and retains the epoch", asy
   db.run("UPDATE claims SET owner = ? WHERE entry = ? AND epoch = ? AND owner = ?", [successor, key, epoch, previous]);
   await writers.release(old);
   expect(db.query("SELECT entry, epoch, owner FROM claims").get()).toEqual({ entry: key, epoch: held, owner: successor });
-  expect(writers.binding(key, newOwner)).toBe(result?.receipt);
+  if (result === null) throw new Error("replacement writer was refused");
+  expect(writers.binding(key, newOwner)).toBe(result.receipt);
   expect(claims).toBe(1);
   expect(releases).toBe(0);
   if (result) await writers.release(result.receipt);

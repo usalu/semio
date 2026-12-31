@@ -5,6 +5,7 @@
     "Publication": {
       "const": {
         "maximumOwnersPerSegment": 16,
+        "maximumCollisionRetries": 3,
         "maximumCachedRowHashes": 16384,
         "fingerprintYieldRows": 1024
       }

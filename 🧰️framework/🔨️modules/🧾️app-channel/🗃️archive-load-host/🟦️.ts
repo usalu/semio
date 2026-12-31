@@ -1,6 +1,6 @@
 /** 🗃️ App channel document archive load host: the archive load steps, outcomes, fault error and the host that drives a load to its answer. */
 
-import { unthrottledPause } from "../../⏳️async/🪃️continuation/🟦️.ts";
+import { unthrottledPause, unthrottledTimeout } from "../../⏳️async/🪃️continuation/🟦️.ts";
 import type { Fault } from "@semio-tech/framework";
 import { type AppCommandValue, type AppFrameValue, type DocumentArchiveLoadStatus, type DocumentArchivePack } from "../../🪢️wire-contracts/🟦️.ts";
 
@@ -50,7 +50,7 @@ type DocumentArchiveLoadSent = "admit" | "poll" | "cancel" | "acknowledge";
  * document the program already shows is a merge ({@link merging}): the same exchange under its own admission command. */
 export class DocumentArchiveLoadHost {
   private archive: DocumentArchivePack | null;
-  private admitted: number | null = null;
+  private admitted: bigint | null = null;
   private sent: { readonly seq: number; readonly kind: DocumentArchiveLoadSent } | null = null;
   private cancelRequested = false;
   private cancelSent = false;
@@ -88,7 +88,8 @@ export class DocumentArchiveLoadHost {
 
   /** 🎞️ A load the guest admitted itself under `operation`, the host sequence of the command that started it (a `MediaIn` of a
    * whole document of the app's own schema answers its pending status): driven from its first poll like an admission this host sent. */
-  static admitted(operation: number): DocumentArchiveLoadHost {
+  static admitted(operation: bigint): DocumentArchiveLoadHost {
+    if (operation < 0n || operation > 0xffff_ffff_ffff_ffffn) throw new RangeError("archive operation: u64 range");
     const host = new DocumentArchiveLoadHost({ parent_pack: [], parent_spr: [], members: [] });
     host.archive = null;
     host.admitted = operation;
@@ -96,9 +97,11 @@ export class DocumentArchiveLoadHost {
   }
 
   /** 🔢️ The admitted operation, once the admission was sent. */
-  get operation(): number | null {
+  get operation(): bigint | null {
     return this.admitted;
   }
+
+  get settled(): boolean { return this.outcome !== null; }
 
   /** ⏭️ The events the program holds that the archive lacks, as its acknowledged ready terminal counted them: what a writer
    * persists again for. 0 for a replacement and before the operation ended ready. */
@@ -119,6 +122,7 @@ export class DocumentArchiveLoadHost {
   step(nextSeq: () => number): DocumentArchiveLoadStep {
     if (this.outcome) return { kind: "finished", outcome: this.outcome };
     const seq = nextSeq();
+    if (!Number.isSafeInteger(seq) || seq < 0) throw new RangeError("archive sequence: safe unsigned integer required");
     const operation = this.admitted;
     const archive = this.archive ?? { parent_pack: [], parent_spr: [], members: [] };
     const [kind, command]: readonly [DocumentArchiveLoadSent, AppCommandValue] =
@@ -127,7 +131,7 @@ export class DocumentArchiveLoadHost {
       : this.cancelRequested && !this.cancelSent ? ["cancel", { CancelDocumentArchiveLoad: { seq, operation } }]
       : ["poll", { PollDocumentArchiveLoad: { seq, operation } }];
     if (kind === "admit") {
-      this.admitted = seq;
+      this.admitted = BigInt(seq);
       this.archive = null;
     }
     this.sent = { seq, kind };
@@ -230,7 +234,13 @@ export function archiveStallWatchV1(patienceMs: number, now: () => number = Date
 export const archivePollPauseMsV1 = (advanced: boolean): number => (advanced ? 0 : 32);
 
 /** ⏳️ Lets archive maintenance run between progress requests and gives the page time to handle input and cancellation. */
-export function nextArchivePollTurnV1(advanced: boolean): Promise<void> {
-  return unthrottledPause(archivePollPauseMsV1(advanced));
+export function nextArchivePollTurnV1(advanced: boolean, signal?: AbortSignal): Promise<void> {
+  if (!signal) return unthrottledPause(archivePollPauseMsV1(advanced));
+  if (signal.aborted) return Promise.resolve();
+  return new Promise(resolve => {
+    const finish = () => { cancel(); signal.removeEventListener("abort", finish); resolve(); };
+    const cancel = unthrottledTimeout(finish, archivePollPauseMsV1(advanced));
+    signal.addEventListener("abort", finish, { once: true });
+  });
 }
 //#endregion 🔖️AppChannelClient

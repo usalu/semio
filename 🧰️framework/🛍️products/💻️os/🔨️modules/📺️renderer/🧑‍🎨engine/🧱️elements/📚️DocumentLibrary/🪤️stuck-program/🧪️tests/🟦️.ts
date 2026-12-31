@@ -1,6 +1,7 @@
 /** 🪤️ Laws: a lane is stuck only when it has not moved for the whole bound; the cover is a named dialog with one way on, in the person's language, that no window edge clips. */
 import { expect, test } from "bun:test";
 import { createElement } from "react";
+import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createStuckWatchV1 } from "../🟦️.ts";
 import { StuckProgramPanelV1 } from "../🟦️.tsx";
@@ -25,7 +26,7 @@ test("the cover names itself by its sentence, offers one way on and can be scrol
     const label = /aria-labelledby="([^"]+)"/.exec(markup)?.[1];
     expect(markup).toContain('role="alertdialog"');
     expect(markup).toContain('aria-modal="true"');
-    expect(markup).toContain(`<p id="${label}">${sentence}</p>`);
+    expect(new JSDOM(markup).window.document.getElementById(label!)?.textContent).toBe(sentence);
     expect(markup.match(/<button/g)).toHaveLength(1);
     expect(markup).toContain(`>${goOn}</button>`);
     expect(markup).toContain("overflow-y-auto");

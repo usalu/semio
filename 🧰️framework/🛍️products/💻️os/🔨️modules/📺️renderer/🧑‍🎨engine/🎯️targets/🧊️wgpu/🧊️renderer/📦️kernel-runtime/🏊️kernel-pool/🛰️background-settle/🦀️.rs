@@ -356,7 +356,7 @@ mod tests {
         let instance = 1_940_041;
         assert!(super::super::operation_custody::activate(instance, &owner, "app"));
         assert!(super::super::operation_custody::birth(instance, &owner, "app", 42, 3));
-        assert!(super::super::operation_custody::bind_window(instance, &owner, "app", 42, 3, windows.issue(instance, "window").unwrap()));
+        assert!(super::super::operation_custody::bind_window("plugin", instance, &owner, "app", 42, 3, windows.issue("plugin", instance, "app", "window").unwrap()));
         let token = TypedOperationResultToken { receiver: instance, operation: 42, generation: 3, sequence: 5, attempt: 2 };
         let page = TypedOperationResultPage::try_copy_from(token, 9, b"retained-byte-range-v1").unwrap();
         publish(instance, Vec::new(), vec![page], Vec::new(), None);

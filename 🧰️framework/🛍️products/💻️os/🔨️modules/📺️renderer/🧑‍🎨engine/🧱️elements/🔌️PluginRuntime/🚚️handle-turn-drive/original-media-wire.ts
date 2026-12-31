@@ -14,7 +14,8 @@ export type OriginalMediaRequest = Readonly<{
 export type OriginalMediaExchange = Readonly<{
   current(): boolean;
   cancelAccepted?(): boolean;
-  cross(frame: OriginalMediaFrame, bytes: Uint8Array | undefined, current: () => boolean, signal?: AbortSignal): Promise<void>;
+  cross(frame: OriginalMediaFrame, bytes: Uint8Array | undefined, current: () => boolean, signal?: AbortSignal,
+    previewProgress?: (completed: number, total: number | null) => void): Promise<void>;
 }>;
 
 export type OriginalMediaAckIdentity = Readonly<{
@@ -85,7 +86,9 @@ export function originalMediaCrossing(
   const identity = { loan, owner, seq, kind, phase, pageIndex, extent };
   if (phase !== "page") {
     if (bytes !== undefined) throw new Error("original-media.control-body");
-    const control = phase === "begin" ? { tag: phase, val: { name: frame.name, mediaType: frame.mediaType } } : { tag: phase };
+    const control = phase === "begin" ? { tag: phase, val: { name: frame.name, mediaType: frame.mediaType } }
+      : phase === "complete" ? { tag: phase, val: { preview: false } }
+      : { tag: phase };
     return { identity, events: [{ kind: "original-media-control", payload: { loan, owner, seq, kind, extent, control } }] };
   }
   if (ACTOR_BYTE_PAGE_BYTES !== ORIGINAL_MEDIA_PAGE_BYTES) throw new Error("original-media.page-contract");

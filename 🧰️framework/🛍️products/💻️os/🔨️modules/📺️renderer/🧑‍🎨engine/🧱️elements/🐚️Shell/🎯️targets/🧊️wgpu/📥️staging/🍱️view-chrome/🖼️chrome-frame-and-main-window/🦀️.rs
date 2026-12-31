@@ -265,11 +265,37 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         }
         self.dock.observe_device_hooks(&self.docs, self.chrome.screen_w, if self.prefs.locale_id == "de" { "de" } else { "en" });
         self.dock.dock_view = self.dock.dock.render_view(self.dock.dock_drag.as_ref().map(|drag| &drag.payload));
-        if self.plugins.space_mode && self.docs.spawned_ui.is_some() {
-            self.dock.dock_window_plan = vec![("spawned".to_string(), rect)];
+        let hosted = self.dock.hosted_workspace.as_ref().zip(self.docs.spawned_session.as_ref()).filter(|(workspace, session)| {
+            self.plugins.space_mode && workspace.owner == (session.plugin_id.clone(), session.instance_id, session.app.id.clone())
+        }).and_then(|(workspace, session)| {
+            let mut view = workspace.dock.clone();
+            for (id, _) in view.window_instances() {
+                if !self.docs.window_ui.contains_key(&id) { view.close_window(&id); }
+            }
+            if view.window_instances().is_empty() { return None; }
+            view.mobile = self.chrome.mobile_panel_active();
+            let labels: HashMap<String, String> = view.window_instances().into_iter().map(|(id, kind_id)| {
+                let label = session.app.window_kinds.iter().find(|kind| kind.id == kind_id).map_or(kind_id, |kind| kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string());
+                (id, label)
+            }).collect();
+            let drag = self.dock.hosted_gesture.as_ref().filter(|gesture| self.dock.hosted_gesture_current(gesture, &self.docs, &self.windows)).and_then(|_| self.dock.dock_drag.as_ref().map(|drag| &drag.payload));
+            Some((view.render_view(drag), labels))
+        });
+        if let Some((view, labels)) = hosted {
+            self.dock.dock_view = view;
+            let (bodies, frames) = self.dock.dock_view.stack_body_rects_with_frames(rect, theme, &labels, atlas);
+            self.dock.dock_window_plan = bodies.iter().filter(|(_, _, id)| !id.is_empty()).map(|(_, body, id)| (id.clone(), *body)).collect();
+            self.dock.window_content_rects = bodies.iter().filter(|(_, _, id)| !id.is_empty()).map(|(_, body, id)| (id.clone(), *body)).collect();
+            self.dock.window_frames = frames;
+            self.dock.dock_drop_tab_bars = self.dock.dock_view.stack_corner_tab_bar_rects(rect, theme, atlas, &labels);
+            self.dock.dock_drop_bodies = bodies;
+            return;
+        }
+        if let Some(window) = self.dock.hosted_body_window_id(&self.docs).filter(|_| self.plugins.space_mode) {
+            self.dock.dock_window_plan = vec![(window.to_owned(), rect)];
             self.dock.dock_drop_bodies = Vec::new();
             self.dock.dock_drop_tab_bars = Vec::new();
-            self.dock.window_content_rects = HashMap::from([("spawned".to_string(), rect)]);
+            self.dock.window_content_rects = HashMap::from([(window.to_owned(), rect)]);
             self.dock.window_frames = HashMap::new();
             return;
         }

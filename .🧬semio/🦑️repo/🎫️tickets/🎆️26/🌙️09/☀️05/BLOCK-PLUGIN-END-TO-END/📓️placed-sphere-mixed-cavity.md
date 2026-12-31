@@ -1,0 +1,17 @@
+# Placed spherical cuts with mixed cavities
+
+A translated, placed B-rep spherical stock with one transverse cutter, an overlapping enclosed cutter and an independent enclosed cutter previously failed with “Cavity must be disjoint from transverse cutter.” The placement now recognizes precisely one overlapping enclosed cutter, checks the other cavities pairwise, runs the existing certified interacting-cut generator and then the certified disjoint-cavity appender. Pair qualification yields and is cancellable; staging progress remains monotone. Source indices and generated section metadata follow the reordered cavity ownership.
+
+The fixture-based placement tests use Three.js meshes with native B-rep flags and independently check volume against the preexisting analytic fixture and section area against polygon-clipping. They exercise actual placement, baking and analytic section dispatch, reordered cutters, progress, and cancellation during cavity generation. A second two-transverse-plus-cavity case checks integrated cross-section and volume against polygon clipping and independent numerical integration. These tests do not load a GLB or prove native attachment import.
+
+Run `20261231T162652754Z-10212-hk6tz0` passed all 16 placed tests and 77 assertions. Focused managed typecheck was requested and awaits capacity; the coordinator owns the production closure check.
+
+## Actual source-only GLB and mesh fallback
+
+The genuine pinned Block Sphere preview was read through Three.js GLTFLoader. Its `SEMIO_brep` attachment matched all 708 original SBRP bytes and had no topology attachment. The placed path previously refused cutting this source. It now conservatively considers any B-rep operand for mesh subtraction without using its preview bounds to establish exact source separation, labels the resulting cut `cutAccuracy: "mesh"`, clears the obsolete exact GLB and analytic claims, and keeps the original uncut source asset intact. A wrong spherical hint is rejected by the source/mesh corroboration and follows the same marked mesh path. Malformed carrier policy at the importer remains separate.
+
+Run `20261231T163201640Z-25271-d7a1sy` loaded the actual pinned sphere GLB and verified the original carrier, one and two placed cutters, and mismatched hint fallback. Three.js measured volumes of 0.00002046894 and 0.00001278899 m³ versus analytic sphere-difference values of 0.00002303835 and 0.00001256637 m³; the input is a coarse 80-triangle approximation. The probe is retained as `🧪️imported-sphere-placement.ts`; its input files are generated pinned artifacts, so this is not a current managed native build or mounted Block acceptance. Run `20261231T163302484Z-28289-399092` passed both placed suites, 26 tests and 351 assertions.
+
+The result contract `IconRenderResult` currently has only `dataUrl` and optional `svgMarkup`; its progress callback accepts numeric counts. The renderer internally sees `cutAccuracy` on placed templates, but neither result nor preview UI has a typed warning/status field. Surfacing the distinction requires a result contract, localized strings and UI/export propagation; no existing noninvasive status surface was found.
+
+The imported two-cutter probe also sections the actual fallback triangles: run `20261231T163354329Z-30882-4hdgox` measured 0.0002928203 m² against the independent analytic two-circle difference of 0.0002739413 m². This remains a mesh approximation and a fixture-seeded native preview, not a mounted Block acceptance.

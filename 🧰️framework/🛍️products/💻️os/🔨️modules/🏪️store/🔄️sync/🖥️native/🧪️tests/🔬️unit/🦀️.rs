@@ -233,4 +233,46 @@ mod archive_images {
         }
         assert!(conflicts.iter().any(|code| code == "blob.references-unreadable"), "{conflicts:?}");
     }
+    #[semio_framework_async_macros::async_test]
+    async fn operation_admission_distinguishes_unowned_pending_and_stored_archives() {
+        use semio_framework_replication_mutation::{ByteTreeWriter, StoredReference};
+        use semio_os_store_sync_native::native_actor::PersistenceAdmission;
+        let law: serde_json::Value = serde_json::from_str(include_str!("🧫️persistence-admission.json")).unwrap();
+        let (_, remote) = ChannelBackbone::pair(DOCUMENT).await;
+        let (_, receiver) = artifact_mailbox_pair();
+        let (events, _) = tokio::sync::broadcast::channel(16);
+        let pool = Arc::new(semio_framework_async::WorkerPool::new(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, 1)));
+        let actor_identity_grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 64 };
+        let config = ArtifactActorConfig { actor_identity_grant, document_id: DOCUMENT.into(), schema: SCHEMA.into(), bindings: Vec::new(), watch_external: false, actor: "local".into() };
+        let mut detached = ArtifactActor::new(pool, config, remote, receiver, events, Arc::new(RwLock::new(None)), Arc::new(RwLock::new(None)), None, semio_framework_async::CancelToken::root_now()).await;
+        assert_eq!(detached.persist_operations_test(&[received(39)]).await.as_str(), law["cases"]["noFolder"].as_str().unwrap());
+        let directory = Folder::new("admission");
+        let (mut actor, _) = actor(&directory).await;
+        let event = received(40);
+        assert_eq!(actor.persist_operations_test(std::slice::from_ref(&event)).await.as_str(), law["cases"]["missingBaseline"].as_str().unwrap());
+        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: archive().await, references: Vec::new() }).await;
+        let mut malformed = received(41); malformed.references = Some("invalid".into());
+        assert_eq!(actor.persist_operations_test(&[malformed]).await.as_str(), law["cases"]["invalidReference"].as_str().unwrap());
+        assert_eq!(actor.persist_operations_test(std::slice::from_ref(&event)).await.as_str(), law["cases"]["stored"].as_str().unwrap());
+        assert_eq!(actor.persist_operations_test(std::slice::from_ref(&event)).await, PersistenceAdmission::AlreadyPresent);
+        let writes_before_refusal = actor.folder_writes_test();
+        let mut foreign = received(44); foreign.diff.schema.0 = "foreign.schema".into();
+        assert_eq!(actor.persist_atomic_operations_test(&[foreign]).await, PersistenceAdmission::Refused);
+        let mut transition = received(45); transition.diff.schema.0 = semio_os_spr::HISTORY_TRANSITION_SCHEMA.into();
+        assert_eq!(actor.persist_atomic_operations_test(&[transition]).await, PersistenceAdmission::Refused);
+        assert_eq!(actor.folder_writes_test(), writes_before_refusal);
+        let fresh = received(43);
+        assert_eq!(actor.persist_atomic_operations_test(&[fresh.clone(), event]).await, PersistenceAdmission::Refused);
+        assert_eq!(actor.persist_operations_test(&[fresh]).await, PersistenceAdmission::Persisted);
+        let mut pages = Vec::new(); let mut writer = ByteTreeWriter::default();
+        writer.push(format!("admission-{}", std::process::id()).as_bytes(), &mut |hash, bytes| pages.push((hash, bytes))).unwrap();
+        let reference = writer.finish(&mut |hash, bytes| pages.push((hash, bytes))).unwrap();
+        let mut pending = received(42); pending.references = StoredReference::line(&[reference.into()]);
+        assert!(actor.admit_references_test(std::slice::from_ref(&pending)).await);
+        assert_eq!(actor.persist_operations_test(&[pending]).await.as_str(), law["cases"]["missingBlob"].as_str().unwrap());
+        let store = BlobFolder::in_folder(&directory.0); for (hash, bytes) in &pages { place(&store, hash, bytes); }
+        actor.retry_folder_write_test().await;
+        assert!(actor.folder_write_acknowledgment_test().0);
+    }
+
 }

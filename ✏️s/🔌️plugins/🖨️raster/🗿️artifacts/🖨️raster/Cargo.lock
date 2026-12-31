@@ -3000,12 +3000,26 @@ name = "semio-framework-replication-causal"
 version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
+ "semio-framework-replication-causal-core",
  "semio-framework-replication-codec",
  "semio-framework-replication-edit",
  "semio-framework-replication-error",
  "semio-framework-replication-ids",
  "semio-framework-replication-mutation",
  "semio-framework-replication-wire-core",
+ "semio-framework-value",
+ "serde",
+]
+
+[[package]]
+name = "semio-framework-replication-causal-core"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-codec",
+ "semio-framework-replication-edit",
+ "semio-framework-replication-error",
+ "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "serde",
 ]
@@ -3495,6 +3509,9 @@ dependencies = [
 [[package]]
 name = "semio-framework-ui-row-thumbnail"
 version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+]
 
 [[package]]
 name = "semio-framework-unicode-mappings"
@@ -4482,6 +4499,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-presence",
  "semio-os-channel-projection",
  "serde",
  "serde_json",
@@ -4512,6 +4530,15 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
+]
+
+[[package]]
+name = "semio-os-channel-presence"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-command-ingress",
+ "semio-framework-replication-error",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -4685,6 +4712,19 @@ dependencies = [
  "semio-framework-value",
  "semio-os-history-schema",
  "semio-os-pack",
+]
+
+[[package]]
+name = "semio-os-history-head-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-os-history",
 ]
 
 [[package]]
@@ -5212,6 +5252,7 @@ dependencies = [
  "semio-os-store-one-item",
  "semio-os-store-one-item-publication",
  "semio-os-store-owned-schema-decode",
+ "semio-os-store-snapshot-receiving",
  "semio-os-store-space-history",
  "semio-os-store-space-schema",
  "semio-os-store-text-io",
@@ -5314,6 +5355,7 @@ dependencies = [
  "semio-os-pack",
  "semio-os-spr",
  "semio-os-store-backbone",
+ "semio-os-store-document-mounted-pack",
  "semio-os-store-engine",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
@@ -5329,6 +5371,17 @@ dependencies = [
  "semio-os-store-space-schema",
  "semio-os-store-text-io",
  "semio-os-vcs",
+]
+
+[[package]]
+name = "semio-os-store-document-mounted-pack"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-os-pack",
+ "semio-os-store-owned-schema-decode",
 ]
 
 [[package]]
@@ -5832,11 +5885,13 @@ name = "semio-os-store-initialization-runtime"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "semio-framework-artifact-reference",
  "semio-framework-hash",
  "semio-framework-pack",
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-snapshot-read",
+ "semio-os-directory-schema",
  "semio-os-identity",
  "semio-os-io",
  "semio-os-spr",
@@ -6283,6 +6338,27 @@ dependencies = [
  "semio-os-store-command",
  "semio-os-store-one-item",
  "semio-os-store-one-item-publication",
+]
+
+[[package]]
+name = "semio-os-store-snapshot-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-hash",
+ "semio-framework-job-failure",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-os-pack",
+ "semio-os-semio",
+ "semio-os-spr",
+ "semio-os-store-text-io",
+ "semio-os-vcs",
+ "serde",
 ]
 
 [[package]]
@@ -7268,6 +7344,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "semio-os-history-head-receiving",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",
@@ -7639,6 +7716,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-job-worker",
  "semio-framework-job-worker-authority",
+ "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
@@ -8358,10 +8436,15 @@ dependencies = [
  "semio-framework",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-job-worker",
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
+ "semio-plugin-decl-media",
+ "semio-plugin-operation",
+ "semio-plugin-ownership",
  "semio-ui-contract",
 ]
 
@@ -10003,11 +10086,13 @@ dependencies = [
  "semio-s-artifact-raster-raster-editor-commands",
  "semio-s-artifact-raster-raster-editor-content-work",
  "semio-s-artifact-raster-raster-editor-draft-preview",
+ "semio-s-artifact-raster-raster-editor-export-work",
  "semio-s-artifact-raster-raster-editor-geometry-work",
  "semio-s-artifact-raster-raster-editor-mask-work",
  "semio-s-artifact-raster-raster-editor-merge",
  "semio-s-artifact-raster-raster-editor-modes",
  "semio-s-artifact-raster-raster-editor-panels",
+ "semio-s-artifact-raster-raster-editor-layer-preview",
  "semio-s-artifact-raster-raster-editor-session",
  "semio-s-artifact-raster-raster-editor-store-preparation",
  "semio-s-artifact-raster-raster-editor-stroke",
@@ -10016,6 +10101,7 @@ dependencies = [
  "semio-s-artifact-raster-raster-examples",
  "semio-s-artifact-raster-raster-fault-notices",
  "semio-s-artifact-raster-raster-host",
+ "semio-s-artifact-raster-raster-editor-psd-ingress",
  "semio-s-artifact-raster-raster-import-ingress",
  "semio-s-artifact-raster-raster-io",
  "semio-s-artifact-raster-raster-io-formats",
@@ -10026,6 +10112,51 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-export-work"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-export",
+ "semio-framework-pixels-export-scale",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-commands-2",
+ "semio-s-artifact-raster-raster-import-ingress",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-io-formats",
+ "semio-s-artifact-raster-raster-model",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-layer-preview"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async-macros",
+ "semio-framework-job",
+ "semio-framework-ui-row-thumbnail",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-thumbnail-work",
+ "semio-s-artifact-raster-raster-host",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-model",
+ "semio-ui-contract",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-psd-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-import-ingress",
+ "semio-s-artifact-raster-raster-io-psd",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
 ]
 
 [[package]]
@@ -10615,6 +10746,7 @@ dependencies = [
  "semio-s-artifact-raster-raster-io",
  "semio-s-artifact-raster-raster-merge-set",
  "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-editor-thumbnail-work",
  "semio-s-artifact-stdio-semio-image",
  "semio-ui-contract",
  "semio-ui-contract-values",
@@ -10842,6 +10974,16 @@ dependencies = [
  "semio-s-artifact-stdio-semio-image",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-thumbnail-work"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-ui-row-thumbnail",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-model",
 ]
 
 [[package]]
@@ -11115,6 +11257,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-raster-raster-diff",
  "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-io-psd",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
  "semio-s-artifact-stdio-bmp",
@@ -11123,7 +11266,6 @@ dependencies = [
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-pdf",
  "semio-s-artifact-stdio-png",
- "semio-s-artifact-stdio-psd",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-drawing",
  "semio-s-artifact-stdio-semio-drawing-export",
@@ -11132,6 +11274,24 @@ dependencies = [
  "semio-s-artifact-stdio-semio-image-import",
  "semio-s-artifact-stdio-svg",
  "semio-s-artifact-stdio-tiff",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-io-psd"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-stdio-psd",
+ "semio-s-artifact-stdio-psd-document-pixels",
+ "semio-s-artifact-stdio-psd-document-plan",
+ "semio-s-artifact-stdio-semio-image",
  "serde_json",
 ]
 
@@ -16625,6 +16785,34 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-deflate",
  "semio-framework-value",
+ "semio-s-artifact-stdio-psd-compression",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-psd-compression"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-psd-document-pixels"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-value",
+ "semio-s-artifact-stdio-psd",
+ "semio-s-artifact-stdio-psd-document-plan",
+ "semio-s-artifact-stdio-psd-compression",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-psd-document-plan"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-s-artifact-stdio-psd",
 ]
 
 [[package]]

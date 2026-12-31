@@ -7,6 +7,7 @@ import {availableParallelism,loadavg,tmpdir} from "node:os";
 import {join} from "node:path";
 import {fleetHeadersV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import type {RemoteExecutionPropertyV1} from "../../../🟦️.ts";
+import {schedulerDrainPassCarriedV1} from "../../../🗓️scheduler/🚰️drain/🎟️pass/🟦️.ts";
 import {RemoteExecutionContentErrorV1} from "../../../🗄️content/🟦️.ts";
 import {remoteExecutionOriginV1} from "../../../🌡️load/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadStatusMillisecondsV1} from "../../📐️policy/🟦️.ts";
@@ -255,7 +256,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
      const capability:RemoteExecutionPropertyV1={name:REMOTE_OPERATION_PROPERTY_V1,value:resolved.row.spec.capability},platform=[...checkoutTestPlatformV1(host,origin,pin,undefined,undefined,pin===undefined),capability,{name:OFFLOAD_POLICY_V1.property.peak,value:String(budget.memoryMegabytes)}].sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
      let uploadStage:string|undefined;
      enter("upload");
-     const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({onStage:stage=>{uploadStage=stage;},spec:{files,arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content:checkoutContentRecoveryV1(content,ports.now,ports.sleep,{retryStoreFull:input.id==="test-file"}),instance,platform,signal}),{cancelled,milliseconds:CHECKOUT_TEST_POLICY_V1.timeouts.uploadMilliseconds,discard:value=>{if(!("declined" in value))void value.release().catch(()=>{});}});
+     const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({onStage:stage=>{uploadStage=stage;},spec:{files,arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content:checkoutContentRecoveryV1(content,ports.now,ports.sleep,{retryStoreFull:input.id==="test-file"}),instance,platform:schedulerDrainPassCarriedV1(platform,input.environment,pin),signal}),{cancelled,milliseconds:CHECKOUT_TEST_POLICY_V1.timeouts.uploadMilliseconds,discard:value=>{if(!("declined" in value))void value.release().catch(()=>{});}});
      if(phase.kind==="cancelled")return fault("cancelled",{operation:input.id});
      if(phase.kind==="timeout"){
       input.onDeclined?.(asked,"upload-timeout",uploadStage===undefined?undefined:{phase:"upload",reason:uploadStage});

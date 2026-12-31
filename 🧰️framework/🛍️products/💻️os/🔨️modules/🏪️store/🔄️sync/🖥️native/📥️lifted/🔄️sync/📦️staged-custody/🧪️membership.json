@@ -1,0 +1,242 @@
+[
+  {
+    "name": "present",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": true,
+    "expect": true
+  },
+  {
+    "name": "missing-root",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": false,
+    "expect": false
+  },
+  {
+    "name": "unlisted",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": false,
+    "present": true,
+    "expect": false
+  },
+  {
+    "name": "different-document",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "other",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": true,
+    "expect": false
+  },
+  {
+    "name": "different-generation",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 4,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": true,
+    "expect": false
+  },
+  {
+    "name": "different-plugin",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "other",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": true,
+    "expect": false
+  },
+  {
+    "name": "different-instance",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 5,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": true,
+    "expect": false
+  },
+  {
+    "name": "different-pick",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "other",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": true,
+    "expect": false
+  },
+  {
+    "name": "different-operation",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 6,
+      "operation_generation": 6
+    },
+    "allowed": true,
+    "present": true,
+    "expect": false
+  },
+  {
+    "name": "different-operation_generation",
+    "scope": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 6
+    },
+    "claim": {
+      "document": "doc",
+      "generation": 3,
+      "plugin": "plugin",
+      "instance": 4,
+      "pick": "pick",
+      "operation": 5,
+      "operation_generation": 7
+    },
+    "allowed": true,
+    "present": true,
+    "expect": false
+  }
+]

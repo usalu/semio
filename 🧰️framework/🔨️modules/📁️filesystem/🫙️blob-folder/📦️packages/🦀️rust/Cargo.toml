@@ -25,4 +25,5 @@ path = "../../🦀️.rs"
 semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+blake3 = "1.8.2"
 serde_json = { workspace = true }

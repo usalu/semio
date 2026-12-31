@@ -56,3 +56,31 @@ fn raw_plane_work_is_budgeted_source_bound_and_paid_closed() {
     let wrong = match Arc::try_unwrap(wrong) { Ok(snapshot) => snapshot, Err(_) => panic!("wrong witness is not retained") };
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(wrong);
 }
+
+#[test]
+fn raw_plane_work_streams_nested_layer_and_mask_samples() {
+    let source = include_bytes!("../../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/mounted-editable-synthetic.psd");
+    let (decoded, _) = semio_s_artifact_stdio_psd::decode_psd(source, Default::default(), &mut |_| true).unwrap();
+    let snapshot = Arc::new(super::super::super::raster_snapshot_from_decoded_psd(&decoded, &mut || Ok(())).unwrap().snapshot);
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("raw-plane-work.json")).unwrap();
+    let path: Vec<u8> = serde_json::from_value(fixture["nested"]["path"].clone()).unwrap();
+    for (channel, expected) in fixture["nested"]["planes"].as_object().unwrap() {
+        let expected: Vec<u8> = serde_json::from_value(expected.clone()).unwrap();
+        let channel = channel.parse::<i16>().unwrap();
+        let mut turn = OriginalRetirementPump::new().turn(4096, u64::MAX, default_now_us, grant()).unwrap();
+        let (mut work, _) = turn.with_effect(|effect| PsdRawPlaneWork::admit_layer(&snapshot, &path, channel, expected.len(), effect))
+            .unwrap().unwrap().0.result.unwrap().unwrap();
+        for (index, expected) in expected.iter().enumerate() {
+            let mut output = [0x55; 2];
+            let mut turn = OriginalRetirementPump::new().turn(4096, u64::MAX, default_now_us, grant()).unwrap();
+            let step = turn.with_effect(|effect| work.advance(&snapshot, &mut output, 1, effect)).unwrap().unwrap().0.result.unwrap().unwrap();
+            assert_eq!(output, [*expected, 0x55]);
+            assert_eq!(step.written_bytes, 1);
+            assert_eq!(step.done, index == 1);
+        }
+        let mut turn = OriginalRetirementPump::new().turn(4096, u64::MAX, default_now_us, grant()).unwrap();
+        assert!(turn.with_effect(|effect| work.close(&snapshot, effect)).unwrap().unwrap().0.result.unwrap().is_some());
+    }
+    let snapshot = Arc::try_unwrap(snapshot).unwrap_or_else(|_| panic!("all plane aliases returned"));
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
+}

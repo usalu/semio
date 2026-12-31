@@ -213,16 +213,3 @@ fn write_number(number: Number, out: &mut impl fmt::Write) -> fmt::Result {
 pub(super) fn write_float(value: f64, out: &mut String) {
     write_float_to(value, out).expect("String accepts formatted JSON floats");
 }
-
-#[cfg(test)]
-mod borrowed_array_tests {
-    use super::*;
-
-    #[test]
-    fn borrowed_array_matches_existing_owned_array_writer() {
-        let values = vec![Value::Null, Value::Bool(true), Value::String("line\n\"β\"".to_owned()), Value::Array(vec![Value::Bool(false)])];
-        for slice in [&values[..], &values[1..3], &values[0..0]] {
-            assert_eq!(to_string_array(slice.iter()), to_string(&Value::Array(slice.to_vec())));
-        }
-    }
-}

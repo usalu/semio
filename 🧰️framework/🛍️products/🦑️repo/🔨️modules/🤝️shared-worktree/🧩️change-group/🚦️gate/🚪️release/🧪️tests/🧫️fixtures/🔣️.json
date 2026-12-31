@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "a passing gate lets the set go as passed", "missing": false, "verdict": "passed", "leaves": true, "how": "passed", "held": null, "asked": true},
+  {"name": "no verdict in time frees this gate and counts as unchecked", "missing": false, "verdict": "unchecked", "leaves": true, "how": "unchecked", "held": null, "asked": true},
+  {"name": "a set to blame stays held", "missing": false, "verdict": "red", "leaves": false, "how": null, "held": "compile", "asked": true},
+  {"name": "a set without an answer waits", "missing": false, "verdict": "none", "leaves": false, "how": null, "held": null, "asked": true},
+  {"name": "a set that lacks a file is not compiled and stays whatever a compiler would say", "missing": true, "verdict": "unchecked", "leaves": false, "how": null, "held": "missing", "asked": false}
+ ]
+}
+

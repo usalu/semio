@@ -37,3 +37,15 @@ pub mod children_root_read;
 
 #[path = "📍️query-frame/📄️paged-query.rs"]
 pub mod children_paged_query;
+
+/// 🧺️ Original-bound member read custody.
+#[path = "📍️query-frame/🧺️member-read.rs"]
+pub mod children_member_read;
+
+/// 🧵️ Exact Store-bound child-row queries.
+#[path = "📍️query-frame/🧬️scoped-row.rs"]
+pub mod children_scoped_row;
+
+/// 🧮️ Child-dependent publication frontier.
+#[path = "📍️query-frame/🧮️frontier.rs"]
+pub mod children_frontier;

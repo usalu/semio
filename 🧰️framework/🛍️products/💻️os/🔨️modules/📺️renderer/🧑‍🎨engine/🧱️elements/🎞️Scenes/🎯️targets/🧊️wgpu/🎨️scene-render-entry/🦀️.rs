@@ -436,7 +436,7 @@ pub fn render_component_scene_step(
             if scene.component_kind == SurfaceKind::NodeGraph {
                 let Some(graph) = scene.node_graph.as_ref() else { return cursor.finish() };
                 let Some(item) = graph.find_items.get(cursor.item()) else { return cursor.finish() };
-                let find = ShellFindItem { id: item.id.clone(), label: item.label.clone(), description: None, category: Some(item.category.clone()), surface_id: scene.surface_id.clone(), node_id: item.id.clone() };
+                let find = ShellFindItem { id: format!("{}:{}:{}:{}:{}", hosts.window_id.len(), hosts.window_id, scene.host_id.len(), scene.host_id, item.id), label: item.label.clone(), description: None, category: Some(item.category.clone()), surface_id: scene.surface_id.clone(), node_id: item.id.clone(), window_id: hosts.window_id.to_owned(), window_generation: document_generation, host_id: scene.host_id.clone(), owner: None };
                 if try_push_find_item(find).is_err() || cursor.advance_item().is_err() {
                     return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
                 }

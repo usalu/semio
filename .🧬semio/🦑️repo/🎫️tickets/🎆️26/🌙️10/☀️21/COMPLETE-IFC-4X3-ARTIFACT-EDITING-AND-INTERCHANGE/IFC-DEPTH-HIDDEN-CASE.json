@@ -1,0 +1,13 @@
+{
+  "product": 512,
+  "handover": {
+    "en": {
+      "guidance": "Choose “Show hidden objects” to edit extrusion depth.",
+      "target": "4."
+    },
+    "de": {
+      "guidance": "Wählen Sie „Ausgeblendete Objekte anzeigen“, um die Extrusionstiefe zu bearbeiten.",
+      "target": "4,"
+    }
+  }
+}

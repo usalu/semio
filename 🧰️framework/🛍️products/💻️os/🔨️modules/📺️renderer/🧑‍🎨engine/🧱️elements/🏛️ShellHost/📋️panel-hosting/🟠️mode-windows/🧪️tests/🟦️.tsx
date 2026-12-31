@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 /** 🪟️ Primary browser-actor intents use the surface identity of both base and additional windows. */
-import { renderHook } from "@testing-library/react";
-import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
+import { fireEvent, render, renderHook, waitFor } from "@testing-library/react";
+import { Children, createElement, isValidElement, type ComponentProps, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { InterpretedUiNode } from "../../../../🗣️Interpreter/🟦️.tsx";
 import { EMPTY_APP_LABELS_OVERLAY } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { createToolRegistersV1, createVersionedRegisterV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import search from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🧪️tests/🧫️fixtures/window-search.json";
 import gestures from "./gesture.json";
+import panes from "../../../../🛠️ShellHelpers/🌳️tree-windows/🧪️tests/pane-viewports.json";
+import { createTreeWindowContextV1, createTreeWindowSchedulerV1 } from "../../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+import { treeRefreshRequestsForOwnersV1 } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { UiDocumentStore } from "../../../../📃️UiDocumentStore/🟦️.tsx";
+import { treeWindowRowHeightPx } from "../../../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import { useModeWindows } from "../🟦️.tsx";
 
 type ModeWindowsPorts = Parameters<typeof useModeWindows>[0];
@@ -45,6 +50,57 @@ function harness() {
   } as unknown as ModeWindowsPorts;
   return { ports, actor, actorIntent, shellIntent };
 }
+
+it("keeps measured sibling tree windows separate through the mounted renderer", async () => {
+  const { ports } = harness();
+  const scheduler = createTreeWindowSchedulerV1({ refresh: () => {}, setTimer: () => 1, clearTimer: () => {} });
+  const contexts = new Map<string, ReturnType<typeof createTreeWindowContextV1>>();
+  const context = (id: string) => {
+    let value = contexts.get(id);
+    if (!value) { value = createTreeWindowContextV1(`window:${id}`, scheduler); contexts.set(id, value); }
+    return value;
+  };
+  const store = (id: string) => {
+    const result = new UiDocumentStore(id);
+    const record = (nodeId: number, key: string, component: object, children: number[]) => ({ id: nodeId, key, component, layout: { kind: "leaf", width: "hug", height: "hug" }, style: {}, activity: "idle", disabled: false, accessibility: {}, bindings: [], children });
+    result.loadSnapshot({ surface: id, revision: 1, root: 1, nodes: [
+      record(1, "tree", { type: "tree", interactionDomain: "outliner" }, [2]),
+      record(2, panes.node, { type: "treeSection", label: "Objects", defaultOpen: true, headerToolbar: null, window: { rowExtent: "standard", total: 200, offset: 0 } }, [3]),
+      record(3, "row", { type: "treeItem", label: "Row", rowActions: [] }, []),
+    ] } as never);
+    return result;
+  };
+  const windows = panes.windows.map((row, index) => ({ ...row, id: index === 0 ? "main" : "secondary" }));
+  const actor = { sessionInstanceId: 7, windows: new Map(windows.map(window => [window.id, store(window.id)])) };
+  const session = { ...ports.session!, app: { ...ports.session!.app, windowKinds: ports.session!.app.windowKinds.map(kind => ({ ...kind, bodyKey: panes.body })) } };
+  const { result } = renderHook(() => useModeWindows({ ...ports, session, currentBrowserActorUi: actor, windowTreeContext: context } as ModeWindowsPorts));
+  const view = render(createElement("div", {}, ...windows.map(window => createElement("section", { key: window.id, "data-pane": window.id, style: { overflowY: "auto" } }, result.current.modeWindows.find(entry => entry.id === window.id)!.children))));
+  const pitch = treeWindowRowHeightPx();
+  for (const window of windows) {
+    const pane = view.container.querySelector(`[data-pane="${window.id}"]`) as HTMLElement;
+    const tree = pane.querySelector("[data-tree-window-path]") as HTMLElement;
+    expect(tree).toBeTruthy();
+    Object.defineProperty(pane, "clientHeight", { configurable: true, value: window.rows * pitch });
+    Object.defineProperty(pane, "scrollHeight", { configurable: true, value: 200 * pitch });
+    pane.getBoundingClientRect = () => ({ top: 0, bottom: window.rows * pitch, height: window.rows * pitch, left: 0, right: 0, width: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    tree.getBoundingClientRect = () => ({ top: -window.offset * pitch, bottom: (200 - window.offset) * pitch, height: 200 * pitch, left: 0, right: 0, width: 0, x: 0, y: -window.offset * pitch, toJSON: () => ({}) }) as DOMRect;
+    for (const row of tree.querySelectorAll<HTMLElement>("[data-tree-window-row]")) row.getBoundingClientRect = () => ({ top: -window.offset * pitch, bottom: (1 - window.offset) * pitch, height: pitch, left: 0, right: 0, width: 0, x: 0, y: -window.offset * pitch, toJSON: () => ({}) }) as DOMRect;
+    fireEvent.scroll(pane);
+  }
+  await waitFor(() => {
+    const first = scheduler.viewStateFields("window:main").treeWindows?.[0]?.offset;
+    const second = scheduler.viewStateFields("window:secondary").treeWindows?.[0]?.offset;
+    expect(first).toBeTypeOf("number"); expect(second).toBeGreaterThan(first!);
+  });
+  const request = { viewState: {}, windows: windows.map(window => ({ key: window.id, bodyKey: panes.body })) };
+  const projected = treeRefreshRequestsForOwnersV1(request, key => scheduler.viewStateFields(key), id => `window:${id}`, id => `panel:${id}`);
+  expect(projected).toHaveLength(2);
+  expect(projected[0]!.viewState.treeWindows?.[0]?.offset).not.toBe(projected[1]!.viewState.treeWindows?.[0]?.offset);
+  expect(projected.map(item => item.viewState.treeWindows?.[0]?.bodyKey)).toEqual([panes.body, panes.body]);
+  expect(projected.map(item => item.viewState.treeWindows?.[0]?.nodeKey)).toEqual([panes.node, panes.node]);
+  expect(projected.map(item => item.viewState.treeViewportRows)).toEqual(windows.map(window => window.rows));
+  view.unmount();
+});
 
 it("routes an additional primary window through the browser actor using its instance ID", async () => {
   const { ports, actor, actorIntent, shellIntent } = harness();
@@ -135,4 +191,43 @@ it.each([false, true])("retires a peer tool with its mode and preserves its owne
   current();
   expect(dispatch).toHaveBeenCalledTimes(2);
   expect(send).toHaveBeenCalledTimes(2);
+});
+
+
+it.each([false, true])("projects one program tool and separate detached window utilities, hosted %s", hosted => {
+  const { ports } = harness();
+  const app = ports.session!.app;
+  const ids = hosted ? ["child::main", "child::secondary"] : ["main", "secondary"];
+  const toolRegisters = createToolRegistersV1();
+  const utilities = new Map(ids.map(id => [id, createVersionedRegisterV1<string | null>(null)]));
+  const view = {
+    ...ports, hostMode: hosted, toolRegisters, utilityRegisterCell: (id: string) => utilities.get(id)!,
+    spawnedWindowEngagements: {}, spawnedWindowFaults: {}, spawnedWindowMeasures: {}, spawnedWindowActivityByWindowId: {},
+    activeSpawnedApp: hosted ? { ...app, breadcrumb: [], defaultLayout: { windows: [] } } : null,
+    activeSpawnedEntry: hosted ? { id: "child", appId: app.id, pluginId: "puzzle", instanceId: 7 } : null,
+    focusedSpawnedId: hosted ? "child" : null, world3dWindowViewRegistry: { scope: () => ({}) },
+    spawnedWorkspacesRef: { current: { read: () => ({ windows: ["main", "secondary"].map(id => ({ id, windowKindId: "main", bodyKey: id })) }) } },
+  } as unknown as ModeWindowsPorts;
+  const { result } = renderHook(() => useModeWindows(view));
+  function inputProps(children: ReactNode): ComponentProps<typeof InterpretedUiNode> | undefined {
+    for (const child of Children.toArray(children)) {
+      if (!isValidElement<ComponentProps<typeof InterpretedUiNode> & { children?: ReactNode }>(child)) continue;
+      if (child.type === InterpretedUiNode) return child.props;
+      const found = inputProps(child.props.children);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  const inputs = ids.map(id => inputProps(result.current.modeWindows.find(window => window.id === id)?.children));
+  expect(inputs.every(Boolean)).toBe(true);
+  const programKey = (hosted ? "child" : "") + "|puzzle:puzzle5d:7";
+  toolRegisters.forApp(programKey).write("paint", null);
+  utilities.get(ids[0]!)!.write("select", null);
+  utilities.get(ids[1]!)!.write("measure", null);
+  expect(inputs.map(input => input!.readTool!().value)).toEqual(["paint", "paint"]);
+  expect(inputs.map(input => input!.readWindowUtility!().value)).toEqual(["select", "measure"]);
+  toolRegisters.forApp(programKey).write("draw", null);
+  utilities.get(ids[1]!)!.write(null, null);
+  expect(inputs.map(input => input!.readTool!().value)).toEqual(["draw", "draw"]);
+  expect(inputs.map(input => input!.readWindowUtility!().value)).toEqual(["select", null]);
 });

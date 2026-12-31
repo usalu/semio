@@ -312,6 +312,7 @@ fn painted(plan: &PlanLinework, prefix: &str, included: impl Fn(&str) -> bool, m
 
 /// 🫳️ The marks of the hovered elements that are not selected, drawn over the unchanged drawing in the info ink.
 pub fn hover_marks(plan: &PlanLinework, selected: &[String], hovered: &[String], medium: Medium) -> Vec<DslValue> {
+    if hovered.is_empty() { return Vec::new(); }
     let marked = |element: &String| hovered.contains(element) && !selected.contains(element);
     let ink = Colour::Ink(Ink::Info, 1.0);
     let paint = |fill: Option<Colour>| Paint { fill: fill.filter(|_| medium == Medium::Screen), stroke: ink, width: 0.05, dash: Vec::new() };

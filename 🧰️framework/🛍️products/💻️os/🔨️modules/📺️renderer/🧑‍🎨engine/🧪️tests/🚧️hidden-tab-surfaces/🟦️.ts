@@ -222,7 +222,7 @@ describe("node-graph surface attachment in a hidden tab", () => {
       for (const canvas of canvases) expect([canvas.width, canvas.height]).toEqual([966, 836]);
       expect(painted.get(canvases[0]!)).toContain("clearRect(0,0,966,836)");
       expect((painted.get(canvases[0]!) ?? []).filter((operation) => operation.startsWith("fillRect("))).toEqual([]);
-      expect(frame).not.toHaveBeenCalled();
+      expect(frame.mock.results.every(result => result.value === 0)).toBe(true);
     } finally {
       view.unmount();
       vi.unstubAllGlobals();

@@ -18,6 +18,20 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def installation_paths(root, route):
+    """📐️ Include the live path and both paths used by the publication journal."""
+    journal = root.with_name(root.name + ".publishing")
+    return [base.joinpath(*route.parts) for base in (root, journal / "new", journal / "old")]
+
+
+def require_path_budget(root, route):
+    """📏️ Measure the same UTF-16 units on every host before reading a member."""
+    require(
+        all(len(str(path).encode("utf-16-le")) // 2 <= 256 for path in installation_paths(root, route)),
+        f"Pages installation path exceeds 256 UTF-16 units: {route}",
+    )
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("checkout", type=Path)
 parser.add_argument("--replacement-for")
@@ -28,6 +42,10 @@ args = parser.parse_args()
 if args.candidate_manifest_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", args.candidate_manifest_sha256):
     parser.error("--candidate-manifest-sha256 must be a full lowercase SHA-256 digest")
 root = args.checkout.resolve(strict=True)
+require_path_budget(root, PurePosixPath(".static-site.json"))
+journal = root.with_name(root.name + ".publishing")
+for member in ("journal.json.pending", ".semio-installation"):
+    require(len(str(journal / member).encode("utf-16-le")) // 2 <= 256, f"Pages journal path exceeds 256 UTF-16 units: {member}")
 manifest = root / ".static-site.json"
 host = (root / "CNAME").read_text(encoding="utf-8").strip()
 table = json.loads(manifest.read_bytes())
@@ -40,6 +58,7 @@ total = 0
 for row in table["files"]:
     route = PurePosixPath(row["path"])
     require(not route.is_absolute() and ".." not in route.parts and route.as_posix() == row["path"], f"Invalid manifest path: {route}")
+    require_path_budget(root, route)
     require(route not in paths, f"Duplicate manifest path: {route}")
     paths.add(route)
     live = root.joinpath(*route.parts)

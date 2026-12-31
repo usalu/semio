@@ -52,6 +52,7 @@ semio-framework-process-routing-workspace = { path = "../../../../../../../🔨�
 tokio = { version = "1", default-features = false, features = ["sync", "macros"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework-blob-folder = { path = "../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
 tokio = { version = "1", default-features = false, features = ["net"] }
 
 [dev-dependencies]

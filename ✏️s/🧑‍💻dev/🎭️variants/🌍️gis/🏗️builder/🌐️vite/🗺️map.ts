@@ -5,5 +5,7 @@ import { specificOsDevBuildInventoryV1 } from "../../../../🧩️catalog/📦�
 import { declaredEnginesV1 } from "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚙️engine/🧭️omission/🟦️.ts";
 import contribution from "../../🧬️schema/🗺️map.json" with { type: "json" };
 
+import site from "../../🌐️site/🗺️map.json" with { type: "json" };
+
 const workspace = fileURLToPath(new URL("../../../../../..", import.meta.url));
-export default createFrameworkOsDevConfig({ engines: declaredEnginesV1(process.env) ?? contribution.engines, inventory: specificOsDevBuildInventoryV1(), brands: [], browserSessionFactories: [], browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/") });
+export default createFrameworkOsDevConfig({ site, engines: declaredEnginesV1(process.env) ?? contribution.engines, inventory: specificOsDevBuildInventoryV1(), brands: [], browserSessionFactories: [], browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/") });

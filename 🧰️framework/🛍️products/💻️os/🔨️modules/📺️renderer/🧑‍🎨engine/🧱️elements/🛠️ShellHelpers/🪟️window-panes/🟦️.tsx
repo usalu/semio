@@ -265,7 +265,8 @@ export function windowActionPaneNode(
   engagement?: WindowEngagement,
   measures?: readonly WindowMeasure[],
 ): ReactNode {
-  const activeUtilityId = actionPane.activeUtilityByWindowId[windowId] ?? null;
+  const storedUtilityId = actionPane.activeUtilityByWindowId[windowId];
+  const activeUtilityId = storedUtilityId === undefined ? windowKind.initialUtilityId : storedUtilityId;
   const activeUtility = activeUtilityId ? (app.utilities ?? []).find((utility) => utility.id === activeUtilityId) : undefined;
   const disabled = Boolean(activeUtility && activeUtility.allowsActionsWhileActive === false);
   const groups = app.scopes?.windowCatalogue ? windowCatalogueGroups(measures) : undefined;

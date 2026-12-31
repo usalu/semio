@@ -1,0 +1,73 @@
+{
+  "schema": "semio.filesystem.owned-blob-source-fixture/v1",
+  "blobFixtureIndex": 3,
+  "scenarios": [
+    {
+      "name": "shared-addresses",
+      "holders": 2,
+      "afterFirstDrop": "present",
+      "afterLastDrop": "removed",
+      "shared": "present"
+    },
+    {
+      "name": "cancelled-pick",
+      "holders": 1,
+      "afterDrop": "removed"
+    },
+    {
+      "name": "refused-extent",
+      "length": 65537,
+      "outcome": "extent"
+    },
+    {
+      "name": "reader-outlives-owner",
+      "reader": "present",
+      "afterLastDrop": "removed"
+    },
+    {
+      "name": "mixed-source-tree",
+      "sources": [
+        "private",
+        "private",
+        "shared"
+      ],
+      "outcome": "secured"
+    },
+    {
+      "name": "concurrent-same-content",
+      "writers": 4,
+      "outcome": "present"
+    },
+    {
+      "name": "picker-parent",
+      "parent": "picker-blobs",
+      "sibling": "guest-blobs",
+      "unixPermissionMask": "0077",
+      "unixExpected": "0000"
+    },
+    {
+      "name": "binding-isolation",
+      "plugin": "plugin",
+      "app": "puzzle",
+      "instance": 7,
+      "generation": 3,
+      "actor": "actor",
+      "document": "document",
+      "wrong": [
+        "plugin",
+        "app",
+        "instance",
+        "generation",
+        "actor",
+        "document"
+      ],
+      "afterRetire": "reader-present"
+    },
+    {
+      "name": "binding-multiple-registrations",
+      "holders": 2,
+      "afterOneRetired": "one-live",
+      "afterAllRetired": "none"
+    }
+  ]
+}

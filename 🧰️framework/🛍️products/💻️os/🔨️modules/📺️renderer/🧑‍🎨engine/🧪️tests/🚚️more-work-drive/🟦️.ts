@@ -317,14 +317,19 @@ describe("🚚️ the generated shard worker", () => {
     if (law.fairness.stepCeilingStillBoundsDrive) expect(source).toContain("drivePolls + 1 >= driveSteps");
   });
 
-  it("counts every host message and yields a macrotask so the drive can actually see one", () => {
+  it("counts admitted host messages and yields a macrotask so the drive can see one", () => {
     const handler = source.indexOf('self.addEventListener("message", async (event) => {');
-    const mark = source.indexOf("const inputMark = noteHostInput(msg.actorId);", handler);
-    const dispatch = source.indexOf("const { kind } = msg;", handler);
+    const kind = source.indexOf("const { kind } = msg;", handler);
+    const wake = source.indexOf('if (kind === "wakeTurn") {', kind);
+    const mark = source.indexOf("const inputMark = noteHostInput(msg.actorId);", wake);
+    const dispatch = source.indexOf('if (kind === "attachHeartbeatSab") {', mark);
     const yieldAt = source.indexOf("await driveYield();", mark);
     const interrupt = source.indexOf('if (hostInputMoved(inputMark, actorId)) { driveStopped = "input"; break; }', yieldAt);
     expect(handler).toBeGreaterThanOrEqual(0);
-    expect(mark).toBeGreaterThan(handler);
+    expect(kind).toBeGreaterThan(handler);
+    expect(wake).toBeGreaterThan(kind);
+    expect(source.slice(wake, mark)).toContain("actors.get(msg.actorId)?.activationGeneration === msg.activationGeneration) noteHostInput(msg.actorId)");
+    expect(mark).toBeGreaterThan(wake);
     expect(dispatch).toBeGreaterThan(mark);
     expect(yieldAt).toBeGreaterThan(dispatch);
     expect(interrupt).toBeGreaterThan(yieldAt);

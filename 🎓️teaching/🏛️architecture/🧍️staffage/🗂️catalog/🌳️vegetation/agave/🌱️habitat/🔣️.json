@@ -379,9 +379,14 @@
         ],
         "latest": [
           {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 14
+          },
+          {
             "kind": "after",
             "since": "summer-turgid",
-            "days": 90
+            "days": 60
           }
         ]
       },
@@ -431,7 +436,7 @@
         "reference": "rhs-agave"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -445,11 +450,9 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.mediterranean-europe",
-      "regions.north-africa",
-      "regions.south-africa",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -481,6 +484,11 @@
         "id": "nparks-agave",
         "citation": "NParks Flora & Fauna Web, Agave americana",
         "url": "https://www.nparks.gov.sg/florafaunaweb/flora/3/5/3506"
+      },
+      {
+        "id": "wp-agave-range",
+        "citation": "Wikipedia, Agave americana. Read: naturalised in the Mediterranean Basin and Africa.",
+        "url": "https://en.wikipedia.org/wiki/Agave_americana"
       }
     ]
   }

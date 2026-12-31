@@ -33,8 +33,8 @@
         "de": "Jeder tiefgründige, durchlässige Boden; sehr stadtklimafest"
       },
       "ph": [
-        5.0,
-        8.0
+        5,
+        8
       ],
       "elevationM": [
         0,
@@ -670,7 +670,7 @@
         "reference": "jma-ginkgo-leaf-fall"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -688,7 +688,9 @@
       "regions.south-eastern-australia",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -720,6 +722,11 @@
         "id": "jma-ginkgo-leaf-fall",
         "citation": "Japan Meteorological Agency: ginkgo leaf-fall dates; Tokyo 4 December 2025 and 7 December 2026.",
         "url": "https://www.data.jma.go.jp/sakura/data/phn_013.html"
+      },
+      {
+        "id": "cornell-102",
+        "citation": "Cornell University, Woody Plants Database: Ginkgo biloba.",
+        "url": "https://woodyplants.cals.cornell.edu/plant/102"
       }
     ]
   }

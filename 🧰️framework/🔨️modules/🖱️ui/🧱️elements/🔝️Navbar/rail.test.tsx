@@ -1,16 +1,17 @@
-/** 🚧️ Law of the navbar scroll rail on the neutral rail fixture. */
+/** 🚧️ The centered navbar rail uses the free band on the neutral geometry fixture. */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { navbarRailSpanV1 } from "./🟦️.tsx";
+import { navbarCenteredLeftV1, navbarFreeBandV1 } from "./🟦️.tsx";
 
-const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "rail.cases.json"), "utf8")) as { cases: { width: number; panels: [number, number][]; centered: number; reserved: number; span: [number, number] }[] };
+const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "rail.cases.json"), "utf8")) as { cases: { width: number; occupied: [number, number][]; centered: number; band: [number, number]; left: number }[] };
 
-describe("🚧️ the navbar scroll rail stays clear of a panel at the band's start", () => {
-  for (const { width, panels, centered, reserved, span } of fixture.cases)
-    it(`${width} with panels ${JSON.stringify(panels)}`, () => {
-      const rail = navbarRailSpanV1(width, panels.map(([left, right]) => ({ left, right })), centered, reserved);
-      expect([rail.left, rail.right]).toEqual([span[0], expect.closeTo(span[1], 6)]);
-      for (const [left, right] of panels) expect(left > 1 || rail.left >= right).toBe(true);
+describe("🚧️ navbar centered controls avoid occupied chrome", () => {
+  for (const { width, occupied, centered, band, left } of fixture.cases)
+    it(`${width} with occupied ${JSON.stringify(occupied)}`, () => {
+      const free = navbarFreeBandV1(width, occupied.map(([left, right]) => ({ left, right })));
+      expect([free.left, free.right]).toEqual(band);
+      expect(navbarCenteredLeftV1(width, free, centered)).toBe(left);
+      for (const [start, end] of occupied) expect(end <= free.left || start >= free.right).toBe(true);
     });
 });

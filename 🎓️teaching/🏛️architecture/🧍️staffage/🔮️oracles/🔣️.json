@@ -6039,6 +6039,50 @@
       ]
     },
     {
+      "id": "ajv-staffage-house-activity",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "ajv",
+      "version": "8.20.0",
+      "source": {
+        "repository": "https://github.com/ajv-validator/ajv",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "ajv",
+        "implementation": "ajv",
+        "version": "8.20.0"
+      },
+      "capabilities": [
+        "staffage-house-activity"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://ajv.js.org",
+      "rationale": "Ajv decides whether the resolved staffage of a house scene equals the authored condition case; SunCalc finds the twilight samples and the Intl time zone formatter states the civil instants, all sharing no code with the owned scene and calendar.",
+      "packages": [
+        {
+          "package": "suncalc",
+          "version": "1.9.0",
+          "license": "BSD-2-Clause",
+          "homepage": "https://github.com/mourner/suncalc",
+          "role": "independent solar altitude for the twilight samples"
+        }
+      ]
+    },
+    {
       "id": "three-staffage-house-outlook",
       "kind": "third-party-library",
       "ecosystem": "javascript",

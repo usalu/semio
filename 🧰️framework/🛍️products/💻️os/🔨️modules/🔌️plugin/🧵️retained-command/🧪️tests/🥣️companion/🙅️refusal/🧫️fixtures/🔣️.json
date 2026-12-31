@@ -35,6 +35,26 @@
       "heldBytes": 1024,
       "cancel": "after-publication",
       "ends": "fault"
+    },
+    {
+      "name": "borrowed-preview-then-refusal",
+      "code": "app.test.borrowed-preview-refused",
+      "message": "the work refuses after offering an owned preview",
+      "pendingSteps": 1,
+      "heldBytes": 32771,
+      "borrowedPreview": true,
+      "cancel": "never",
+      "ends": "fault"
+    },
+    {
+      "name": "borrowed-preview-then-cancel",
+      "code": "app.test.borrowed-preview-refused",
+      "message": "the work refuses after offering an owned preview",
+      "pendingSteps": 1,
+      "heldBytes": 32771,
+      "borrowedPreview": true,
+      "cancel": "after-preview",
+      "ends": "cancelled"
     }
   ]
 }

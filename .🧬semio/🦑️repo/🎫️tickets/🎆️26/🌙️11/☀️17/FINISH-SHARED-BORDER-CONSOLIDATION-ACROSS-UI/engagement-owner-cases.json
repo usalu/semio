@@ -1,0 +1,8 @@
+[
+  {"controller":"app","local":true,"window":null,"owner":"guest:7","resultWindow":"guest::pane"},
+  {"controller":"app","local":true,"window":"guest::pane","owner":"guest:7","resultWindow":"guest::pane"},
+  {"controller":"app","local":true,"window":"other","owner":"error","resultWindow":"other"},
+  {"controller":"app","local":false,"window":null,"owner":"guest:7","resultWindow":null},
+  {"controller":"framework","local":false,"window":null,"owner":"system","resultWindow":null},
+  {"controller":"foreign","local":true,"window":null,"owner":"error","resultWindow":null}
+]

@@ -1,5 +1,9 @@
 //! 🥞️ Batch projection of an already decoded PSD into editable Raster layers.
-use super::*;
+#![allow(clippy::result_large_err)]
+
+use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterTransform, RASTER_DOCUMENT_SCHEMA};
+use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+use semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioColorspace, SemioImageFrame, SemioImageSnapshot, STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};
 use semio_s_artifact_raster_raster_model::{create_raster_id, image_content_child_handle_with, RasterAssetChild, RasterBlendMode, RasterCanvas, RasterLayerMask, RasterOwnedMap};
 use semio_s_artifact_stdio_psd::{PsdBlend, PsdColorMode, PsdDocument, PsdLayer, PsdRect};
 use std::sync::Arc;
@@ -17,7 +21,8 @@ pub struct RasterPsdImport { pub snapshot: RasterSnapshot, pub losses: Vec<Raste
 
 const MAX_SIDE: usize = 16_384;
 const MAX_OUTPUT: usize = 64 * 1024 * 1024;
-const MAX_NODES: usize = 256;
+/// 🔢️ Maximum layer, group, and section records in one editable Photoshop import.
+pub const RASTER_PSD_MAXIMUM_EDITABLE_RECORDS: usize = 256;
 const MAX_DEPTH: usize = 32;
 
 struct Import<'a> { document: &'a PsdDocument, checkpoint: &'a mut dyn FnMut() -> Result<(), String>, canvas: RasterCanvas, assets: Option<RasterOwnedMap<RasterAssetChild>>, losses: Vec<RasterPsdLoss>, nodes: usize, bytes: usize }
@@ -81,7 +86,7 @@ impl Import<'_> {
         for layer in layers {
             (self.checkpoint)().map_err(RasterPsdImportError::Cancelled)?;
             self.nodes += 1;
-            if self.nodes > MAX_NODES || layer.name.len() > 4096 || layer.blocks.len() > 64 || layer.planes.len() > 64 { return Err(RasterPsdImportError::Limit) }
+            if self.nodes > RASTER_PSD_MAXIMUM_EDITABLE_RECORDS || layer.name.len() > 4096 || layer.blocks.len() > 64 || layer.planes.len() > 64 { return Err(RasterPsdImportError::Limit) }
             if layer.planes.iter().enumerate().any(|(i, plane)| layer.planes[..i].iter().any(|other| other.id == plane.id)) { return Err(RasterPsdImportError::InvalidPlane) }
             if !layer.blocks.is_empty() || !layer.blending_ranges.is_empty() || layer.flags & !3 != 0 || (layer.group.is_some() && (layer.flags & 1 != 0 || layer.planes.iter().any(|plane| plane.id != -2))) || layer.planes.iter().any(|plane| !matches!(plane.id, -2 | -1 | 0 | 1 | 2)) { self.losses.push(RasterPsdLoss::LayerMetadata(layer.name.clone())); }
             if layer.mask.is_none() && layer.plane(-2).is_some() { return Err(RasterPsdImportError::UnsupportedMask) }
@@ -94,14 +99,14 @@ impl Import<'_> {
                 let children = self.nodes(&group.children, depth + 1)?;
                 out.push(RasterLayerNode::Group { id: common_id, name: layer.name.clone(), visible: layer.visible(), locked: false, clipping: layer.clipping, opacity: f32::from(layer.opacity) / 255.0, blend_mode, transform: RasterTransform::default(), mask, children, style: None });
             } else {
-                let (width, height, pixels) = extent(layer.rect)?; self.check_planes(layer, pixels)?; self.charge(pixels)?;
-                let coordinate_limit = semio_s_artifact_raster_raster_model::RASTER_MAXIMUM_COORDINATE;
-                if [self.canvas.x + f64::from(layer.rect.left), self.canvas.x + f64::from(layer.rect.right), self.canvas.y + f64::from(layer.rect.top), self.canvas.y + f64::from(layer.rect.bottom)].iter().any(|value| value.abs() > coordinate_limit) { return Err(RasterPsdImportError::Limit) }
+                let (width, height, transform) = raster_psd_pixel_frame(self.canvas, layer.rect)?;
+                let pixels = width as usize * height as usize;
+                self.check_planes(layer, pixels)?;
+                self.charge(pixels)?;
                 (self.checkpoint)().map_err(RasterPsdImportError::Cancelled)?;
-                let rgba = self.document.layer_rgba8_with(layer, self.checkpoint).map_err(RasterPsdImportError::Cancelled)?; let key = self.asset(width, height, rgba)?;
+                let rgba = self.document.layer_rgba8_with(layer, self.checkpoint).map_err(RasterPsdImportError::Cancelled)?; let key = self.asset(width as usize, height as usize, rgba)?;
                 let mask = self.mask(layer, layer.rect)?;
-                let transform = RasterTransform { x: (f64::from(layer.rect.left) + f64::from(layer.rect.right)) / 2.0 + self.canvas.x, y: (f64::from(layer.rect.top) + f64::from(layer.rect.bottom)) / 2.0 + self.canvas.y, ..RasterTransform::default() };
-                out.push(RasterLayerNode::Pixel { id: common_id, name: layer.name.clone(), visible: layer.visible(), locked: false, clipping: layer.clipping, alpha_locked: layer.flags & 1 != 0, opacity: f32::from(layer.opacity) / 255.0, blend_mode, transform, mask, width: Some(width as u32), height: Some(height as u32), image_key: Some(key), content: None, style: None });
+                out.push(RasterLayerNode::Pixel { id: common_id, name: layer.name.clone(), visible: layer.visible(), locked: false, clipping: layer.clipping, alpha_locked: layer.flags & 1 != 0, opacity: f32::from(layer.opacity) / 255.0, blend_mode, transform, mask, width: Some(width), height: Some(height), image_key: Some(key), content: None, style: None });
             }
         }
         Ok(out)
@@ -128,6 +133,30 @@ pub fn raster_snapshot_from_decoded_psd<'a>(document: &'a PsdDocument, checkpoin
 #[path = "🧪️tests.rs"]
 mod tests;
 
+#[path = "🧩️pages/🦀️.rs"]
+mod pages;
+pub use pages::*;
+
+#[path = "🖼️assets/🦀️.rs"]
+mod assets;
+pub use assets::*;
+
+#[path = "🌳️layers/🦀️.rs"]
+mod layers;
+pub use layers::*;
+
+#[path = "📥️source/🦀️.rs"]
+mod source;
+pub use source::*;
+
 #[path = "📤️export/🦀️.rs"]
 mod export;
 pub use export::*;
+
+#[path = "📋️admission/🦀️.rs"]
+mod admission;
+pub use admission::*;
+
+#[path = "🧾️transaction/🦀️.rs"]
+mod transaction;
+pub use transaction::*;

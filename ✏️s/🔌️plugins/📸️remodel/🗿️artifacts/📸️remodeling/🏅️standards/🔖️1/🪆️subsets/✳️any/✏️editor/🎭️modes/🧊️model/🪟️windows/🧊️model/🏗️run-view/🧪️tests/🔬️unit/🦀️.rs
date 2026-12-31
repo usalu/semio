@@ -66,3 +66,14 @@ fn streamed_transaction_holds_the_model_controls_until_closed() {
         }
     }
 }
+
+#[test]
+fn preset_buttons_share_their_row_border() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let nodes = run_view(&scene(), None, Locale::En).expect("view");
+    let semio_ui_contract::LayoutSpec::Stack(layout) = &nodes[1].layout else { panic!("preset row must be a stack"); };
+    let expected = &table()["presetRow"];
+    assert_eq!(serde_json::to_value(layout.gap).unwrap(), expected["gap"]);
+    assert_eq!(layout.wrap, expected["wrap"].as_bool().unwrap());
+    assert!(nodes[1].children.len() >= expected["minimumControls"].as_u64().unwrap() as usize);
+}

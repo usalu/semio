@@ -200,7 +200,8 @@
   "portableCatalog": {
     "manifestLimit": 262144,
     "archiveLimit": 3145728,
-    "meshLimit": 750000,
+    "inlineMeshLimit": 750000,
+    "storedMeshLimit": 3145728,
     "ordinals": [
       1,
       3

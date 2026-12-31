@@ -89,3 +89,22 @@ export function meanWidth(rings: readonly (readonly { readonly x: number; readon
 
 /** 🕳️ The outline of a narrow shape: its own fill, deepened toward the ink of the theme, so it keeps its colour and stands off the paper on either theme. */
 export const narrowTone = (theme: Theme, fill: string): string => mix(fill, THEMES[theme].ink, TONE_DEPTH_MAX);
+
+/** 📏️ From how many pen widths of mean width on the outline of a filled shape is full ink. */
+export const INKED_PENS = 6;
+
+/** 🌗️ The outline colour of a filled shape `pens` pen widths wide, `null` for full ink: {@link narrowTone} up to {@link NARROW_PENS}, from there to {@link INKED_PENS} passing evenly into the ink, so neighbouring organs of nearly one width never differ visibly. */
+export function outlineTone(theme: Theme, fill: string, pens: number): string | null {
+  const share = Math.max(0, (pens - NARROW_PENS) / (INKED_PENS - NARROW_PENS));
+  return share >= 1 ? null : mix(narrowTone(theme, fill), THEMES[theme].ink, share);
+}
+
+/** 🕸️ From which share of its edge hidden by narrow shapes of its own material a wide shape is part of their lacework and takes their outline. */
+export const LACED_SHARE = 0.25;
+
+/** 🕸️ The share of the edge of closed rings that is gone once the visible stretches are what is left of it. */
+export function hiddenShare(rings: readonly (readonly { readonly x: number; readonly y: number }[])[], visible: readonly (readonly { readonly x: number; readonly y: number }[])[]): number {
+  const length = (line: readonly { readonly x: number; readonly y: number }[]): number => line.reduce((sum, p, i) => (i === 0 ? 0 : sum + Math.hypot(p.x - line[i - 1]!.x, p.y - line[i - 1]!.y)), 0);
+  const edge = rings.reduce((sum, ring) => sum + length(ring.length > 0 ? [...ring, ring[0]!] : ring), 0);
+  return edge > 0 ? Math.min(1, Math.max(0, 1 - visible.reduce((sum, line) => sum + length(line), 0) / edge)) : 0;
+}

@@ -10,7 +10,7 @@ export function parseFileEvidence(output:string,headings:readonly string[],failu
  for(const line of lines){
   const failureHeader=/^(\d+) tests? failed:$/u.exec(line);if(failureHeader){assert.ok(!summary);summary=true;declaredFailures=Number(failureHeader[1]);current=undefined;continue}
   if(/\.test\.ts:$/u.test(line)){assert.ok(!summary&&headings.includes(line)&&!files.has(line),"Unexpected or duplicate file heading: "+line);current=line;files.set(line,{pass:0,fail:0,names:[],failures:[]});continue}
-  const event=/^\((pass|fail|skip|todo|error)\) (.+?) \[[^\]\r\n]+\]$/u.exec(line);
+  const event=/^\((pass|fail|skip|todo|error)\) (.+?) \[[^\]\r\n]+\]$/u.exec(line)??/^\((pass)\) (\S(?:.*\S)?)$/u.exec(line);
   if(event){assert.ok(event[1]==="pass"||event[1]==="fail");if(summary){assert.equal(event[1],"fail");failureSummary.push(event[2]);continue}assert.ok(current,"Result outside a file");const file=files.get(current)!;assert.ok(!file.names.includes(event[2]),"Duplicate test result");file.names.push(event[2]);if(event[1]==="pass")file.pass++;else{file.fail++;file.failures.push(event[2])}continue}
   assert.doesNotMatch(line,/^\((?:pass|fail|skip|todo|error)\)/u,"Unrecognized test result");
  }

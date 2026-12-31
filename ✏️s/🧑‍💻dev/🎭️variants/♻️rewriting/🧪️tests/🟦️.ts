@@ -26,7 +26,7 @@ test("the site declares exactly the contribution's editor, in both languages, wi
   assert.deepEqual(identity, { variant: owned[0]!.variant, pluginId: owned[0]!.pluginId, app: owned[0]!.app });
   assert.deepEqual(site.editors.map((editor: { variant: string }) => editor.variant), owned.map((row) => row.variant));
   for (const editor of site.editors) assert.ok([...new Bun.Glob(`🏅️standards/*/🪆️subsets/*/📚️examples/*${editor.example}`).scanSync({ cwd: join(workspace, artifact), onlyFiles: false })].length > 0, editor.example);
-  assert.deepEqual(site.engines, ["surface", "editor", "graph"]);
+  assert.deepEqual(site.engines, ["surface", "editor", "graph", "puzzle"]);
   for (const picture of [site.icon, ...site.editors.map((editor: { picture: string }) => editor.picture)]) assert.equal(new JSDOM(readFileSync(join(dirname(siteFile), picture), "utf8"), { contentType: "image/svg+xml" }).window.document.documentElement.localName, "svg", picture);
 });
 

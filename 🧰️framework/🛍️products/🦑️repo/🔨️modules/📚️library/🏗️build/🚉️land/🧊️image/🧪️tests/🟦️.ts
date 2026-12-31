@@ -12,7 +12,7 @@ import ts from "typescript";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {landSpecifiersV1} from "../../🔭️scan/🟦️.ts";
-import {landImageBuildV1,landImageDigestV1,landImageInstallV1,landImageTextV1,landImageToolRootV1} from "../🟦️.ts";
+import {landImageBuildV1,landImageDigestV1,landImageInstallV1,landImageTextV1,landImageToolRootV1,runLandImagedV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 type CaseV1=Readonly<{name:string;entry:string;files:Record<string,string>;closure:string[]}>;
@@ -176,6 +176,7 @@ test("the landing entry captures before it loads the command, serves its lazy im
  const expected=oracleOf(original,"🧰️framework/command.ts");
  expect(ended.stderr).toContain("tool image "+expected.digest.slice(0,12));
  expect(ended.stderr).toContain("Werkzeug-Abbild "+expected.digest.slice(0,12));
+ const captured=ended.stderr.indexOf("tool image "+expected.digest.slice(0,12)),importing=ended.stderr.indexOf("importing sealed command"),invoking=ended.stderr.indexOf("invoking sealed command");expect(importing).toBeGreaterThan(captured);expect(invoking).toBeGreaterThan(importing);
 },60000);
 
 test("short commands run from the live tree without a capture",async()=>{
@@ -186,5 +187,14 @@ test("short commands run from the live tree without a capture",async()=>{
  expect(ended.code).toBe(0);expect(ended.stderr).toBe("");
  expect(shortRun.lines.at(-1)).toEqual({late:{value:1},policy:{value:1},gone:{value:7}});
 },60000);
+
+test("every word of the policy that lands nothing answers without an image, and a landing takes one",async()=>{
+ const root=materialize({"🧰️framework/command.ts":"export const runLandCliV1=async(_root:string,args:readonly string[])=>args.length;\n"}),entry=join(root,"🧰️framework/command.ts");
+ for(const [word,captures] of [["checkout",false],["delete",false],["status",false],["change",false],["apply",true]] as const){
+  const told:string[]=[];
+  expect(await runLandImagedV1(entry,root,["--language=en",word,"x"],{},undefined,{notice:line=>{told.push(line);}})).toBe(3);
+  expect([word,told.length>0]).toEqual([word,captures]);
+ }
+});
 
 afterAll(()=>{for(const path of temporary)rmSync(path,{recursive:true,force:true});});

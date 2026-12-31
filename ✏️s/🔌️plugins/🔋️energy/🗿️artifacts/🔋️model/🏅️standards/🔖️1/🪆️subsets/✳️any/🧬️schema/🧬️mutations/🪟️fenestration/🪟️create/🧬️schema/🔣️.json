@@ -516,6 +516,10 @@
           "Constructions"
         ],
         "target": "row"
+      },
+      {
+        "input": "surface_id",
+        "kind": "host-without-doors"
       }
     ],
     "defaultRank": "id-order",

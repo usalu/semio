@@ -18,10 +18,10 @@ describe("actionDescriptionText", () => {
     expect(actionDescriptionText(described, "native", "de")).toBe("Fügt alle Arten hinzu.");
     expect(actionDescriptionText(described, "reuse", "de")).toBe("Fügt alle Posten hinzu.");
   });
-  it("answers nothing for an action without a description or a language outside the shell's", () => {
+  it("omits missing descriptions and shows available languages for unsupported locales", () => {
     expect(actionDescriptionText({ semantics: {} }, "native", "en")).toBeUndefined();
     expect(actionDescriptionText({}, "native", "en")).toBeUndefined();
-    expect(actionDescriptionText(described, "native", "fr")).toBeUndefined();
+    expect(actionDescriptionText(described, "native", "fr")).toBe("Adds every kind. | Fügt alle Arten hinzu.");
   });
 });
 

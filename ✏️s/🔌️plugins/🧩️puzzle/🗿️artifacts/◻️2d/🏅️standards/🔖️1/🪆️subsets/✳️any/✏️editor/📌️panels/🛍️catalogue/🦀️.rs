@@ -1,15 +1,13 @@
-//! 🟢️ snapshot's `meta.kindCatalogs` (falling back to the kinds actually present in the document). Node
-//! 🛍️ Puzzle 2d play app panel — the kind catalogue: node/handle/edge kind rows read from the
-//! rows are drag sources for the canvas; every row also adds a node on click — a catalogue row owns
-//! its own `addNode` binding, so it stays an ordinary interactive row.
+//! 🛍️ Puzzle 2D kind catalogue. Node rows place a node by activation or drag.
+//! Handle and edge rows display the document's available kinds.
 //!
 //! 🪟️ All three sections are windowed: each publishes its full `total` and materialises only the
 //! host's slice (see `📌️panels/🗿️artifact` for the windowing law).
 
 use semio_s_artifact_puzzle_2d_records::editor::puzzle2d::terminology::Puzzle2dLabels;
 use {semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::inferred_kind_entries, semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::kind_catalog_entries, semio_s_artifact_puzzle_2d_interaction::editor::puzzle2d::interaction::ui_label, semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::Puzzle2dScene, semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::PUZZLE2D_PLAY_CONTROLLER_ID};
-use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::puzzle2d_node_kind_rows;
-use semio_plugin::tree_item_with_action;
+use semio_s_artifact_puzzle_2d_mut_any_10::editor::puzzle2d::snapshot::{puzzle2d_node_kind_field, puzzle2d_node_kind_rows};
+use semio_plugin::tree_item_desc;
 use semio_plugin::tree_item_with_action_draggable;
 use semio_plugin::ActionFactory;
 use semio_plugin::BuiltNode;
@@ -59,9 +57,8 @@ fn catalog_kind_label(entry: &Value) -> String {
 fn puzzle2d_catalog_item_drag_data(slice: &str, kind_id: &str, entry: &Value) -> Value {
     let mut payload = json!({ "kindId": kind_id, "catalogSlice": slice });
     if let Some(obj) = payload.as_object_mut() {
-        let presentation = entry.get("presentation");
         for field in ["shape", "radius", "width", "height", "iconKind"] {
-            if let Some(value) = presentation.and_then(|value| value.get(field)).or_else(|| entry.get(field)) {
+            if let Some(value) = puzzle2d_node_kind_field(entry, field) {
                 obj.insert(field, value.clone());
             }
         }
@@ -77,17 +74,16 @@ fn add_node_args(kind_id: &str) -> semio_plugin::UiAssemblyResult<UiValue> {
 }
 
 fn kind_catalog_item(section_id: &str, slice: &str, entry: &Value) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let actions = ActionFactory::new(PUZZLE2D_PLAY_CONTROLLER_ID);
     let kind_id = entry.get("id").and_then(Value::as_str).ok_or_else(|| PluginAssemblyError::new("ui.catalogue", "puzzle2d catalogue kind id is required"))?;
     let id = format!("{section_id}.{kind_id}");
-    let action = actions.action("addNode", Some(add_node_args(kind_id)?))?;
-    if slice == "nodes" {
-        let drag_data = puzzle2d_catalog_item_drag_data(slice, kind_id, entry);
-        let drag_data = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&drag_data));
-        tree_item_with_action_draggable(id, ui_label(catalog_kind_label(entry))?, Some(kind_id.into()), action, &drag_data)
-    } else {
-        tree_item_with_action(id, ui_label(catalog_kind_label(entry))?, Some(kind_id.into()), action)
+    let label = ui_label(catalog_kind_label(entry))?;
+    if slice != "nodes" {
+        return tree_item_desc(id, label, Some(kind_id.into()));
     }
+    let action = ActionFactory::new(PUZZLE2D_PLAY_CONTROLLER_ID).action("addNode", Some(add_node_args(kind_id)?))?;
+    let drag_data = puzzle2d_catalog_item_drag_data(slice, kind_id, entry);
+    let drag_data = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&drag_data));
+    tree_item_with_action_draggable(id, label, Some(kind_id.into()), action, &drag_data)
 }
 
 pub fn render(envelope: &Puzzle2dScene, labels: &Puzzle2dLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {

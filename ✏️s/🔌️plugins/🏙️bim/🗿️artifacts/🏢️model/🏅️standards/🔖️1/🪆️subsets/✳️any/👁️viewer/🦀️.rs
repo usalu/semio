@@ -37,8 +37,26 @@ pub const SET_PLAN_STOREY: &str = "setPlanStorey";
 pub const HIDE_ELEMENTS: &str = "hideElements";
 pub const ISOLATE_ELEMENTS: &str = "isolateElements";
 pub const SHOW_ALL_ELEMENTS: &str = "showAllElements";
+const VIEW_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
+    ArtifactToolPublicationContract { tool_id: SET_CAMERA, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: SET_PROJECTION, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: SET_PROJECTION_PARAMETER, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: SET_STOREY_VISIBLE, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: SET_PLAN_STOREY, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: HIDE_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: ISOLATE_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: SHOW_ALL_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+];
 /// 🏷️ Every dispatchable verb of this viewer, exactly once. All of them write window configuration and nothing else.
-pub const BIM_VIEW_TOOL_IDS: &[&str] = &[SET_CAMERA, SET_PROJECTION, SET_PROJECTION_PARAMETER, SET_STOREY_VISIBLE, SET_PLAN_STOREY, HIDE_ELEMENTS, ISOLATE_ELEMENTS, SHOW_ALL_ELEMENTS];
+pub const BIM_VIEW_TOOL_IDS: &[&str] = &{
+    let mut ids = [""; VIEW_PUBLICATION_CONTRACTS.len()];
+    let mut index = 0;
+    while index < ids.len() {
+        ids[index] = VIEW_PUBLICATION_CONTRACTS[index].tool_id;
+        index += 1;
+    }
+    ids
+};
 const BIM_VIEW_PAYLOAD_SCHEMA: &str = "bim.model.view-command.v1";
 const BIM_VIEW_RAW_BYTES: usize = 8_192;
 const BIM_VIEW_CONTROLLER: &str = "s.bim.model@1/*#viewer";
@@ -336,16 +354,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for BimViewCommandJobFactory {
     const TOOL_IDS: &'static [&'static str] = BIM_VIEW_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = BIM_MODEL_DOCUMENT_SCHEMA;
     /// 🔒️ WINDOW-CONFIG ONLY: naming the artifact lane here would be rejected against a viewer's own emit.
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
-        ArtifactToolPublicationContract { tool_id: SET_CAMERA, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: SET_PROJECTION, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: SET_PROJECTION_PARAMETER, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: SET_STOREY_VISIBLE, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: SET_PLAN_STOREY, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: HIDE_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: ISOLATE_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: SHOW_ALL_ELEMENTS, lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-    ];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = VIEW_PUBLICATION_CONTRACTS;
 }
 //#endregion 🧵️RetainedCommands
 

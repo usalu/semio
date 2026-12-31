@@ -275,6 +275,8 @@ pub trait PluginApp: Send + 'static {
     /// 📤️ Borrows one fixed result page while its operation retains ACK authority.
     fn typed_operation_result_page_demands(&self, receiver: u32) -> Result<RetirementDemand,Fault>;
     fn take_typed_operation_result_page(&mut self, receiver: u32, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(Option<TypedOperationResultPage>,RetainedCloneProgress),Fault>;
+    /// 🏁️ Admits a picker terminal fence behind the exact completed caller's authored records.
+    fn admit_picker_outbound_fence(&mut self, _token: TypedOperationResultToken, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(bool, semio_framework_value::RetainedCloneProgress), semio_framework_value::ValueError> { Ok((true, Default::default())) }
     /// 📨️ ACKs one exact receiver/operation/generation/sequence/attempt token.
     fn acknowledge_typed_operation_result(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault>;
     /// 🪟️ Admits only the exact mounted selection ACK to its operation owner.
@@ -728,7 +730,7 @@ pub trait PluginApp: Send + 'static {
     async fn submit_media_export(&mut self, _port: &str,_receiver:&mut Option<ArtifactMediaExportHandle>,_cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
         Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"media submission has no owning source receiver").into())
     }
-    async fn submit_media_export_checked(&mut self, _port: &str, _expected_parent_document_id: &str, _expected_base_revision: u64,_checkpoint_id:Option<&str>,_receiver:&mut Option<ArtifactMediaExportHandle>,_cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
+    async fn submit_media_export_checked(&mut self, _port: &str, _expected_parent_document_id: &str, _expected_base_revision: u64,_checkpoint_id:Option<&str>,_variant:u32,_receiver:&mut Option<ArtifactMediaExportHandle>,_cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
         Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"checked media submission has no owning source receiver").into())
     }
     /// 📡️ Advances exactly one bounded worker slice and returns current progress/checkpoint/result.

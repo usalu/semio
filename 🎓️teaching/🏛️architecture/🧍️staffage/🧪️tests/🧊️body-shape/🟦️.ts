@@ -9,6 +9,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { tessellateSolid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Asset, AuthoredRepresentation, AuthoredVolume, Shape, VolumeSolid } from "../../🧬️schema/🟦️.ts";
 import { validateAsset } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 import { project, worldSolids } from "../../🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
@@ -26,6 +27,7 @@ type Vectors = {
   solids: VolumeSolid[];
   shapes: Record<string, string[]>;
   cases: { name: string; pose: string; basis: Record<"u" | "v" | "w", number[]>; extents: Record<string, Record<View, Extent>>; areas: Record<string, Partial<Record<View, number>>>; rings: Record<string, Partial<Record<View, number>>>; depth: Record<string, { front: number; plan: number }> }[];
+  twig: { radius: number; segments: number; at: [number, number, number][] };
   refused: { name: string; code: string; schema: boolean; geometry: Record<string, unknown> }[];
 };
 
@@ -125,6 +127,15 @@ export default defineTestAdapter({
           };
         }),
       }),
+    },
+    "bent-twig": {
+      subject: () => {
+        const { radius, segments, at } = vectors.twig;
+        const solid = { id: "twig", kind: "loft", node: "n", material: "m", sections: at.map((point) => ({ at: point, rx: radius, ry: radius })), capStart: true, capEnd: true, segments };
+        const { positions } = tessellateSolid(solid as never, { chordM: 0.001, minSegments: 12, maxSegments: 12 });
+        const points = new Set(Array.from({ length: positions.length / 3 }, (_, v) => [0, 1, 2].map((axis) => Math.round(positions[3 * v + axis]! * 1e6) + 0).join(" ")));
+        return { projection: [...points].sort() };
+      },
     },
     "shapely-union": {
       subject: () => ({

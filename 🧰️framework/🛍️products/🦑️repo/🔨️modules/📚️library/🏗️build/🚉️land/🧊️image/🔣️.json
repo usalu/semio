@@ -54,7 +54,8 @@
   "short": [
     "checkout",
     "delete",
-    "status"
+    "status",
+    "change"
   ],
   "texts": {
     "captured": {
@@ -73,6 +74,8 @@
       "en": "[land] tool image: {count} module(s) still do not parse after {seconds} s, first {path}: {message}; the landing goes on with them",
       "de": "[land] Werkzeug-Abbild: {count} Modul(e) lassen sich nach {seconds} s noch immer nicht lesen, zuerst {path}: {message}; die Landung läuft damit weiter"
     },
+    "importing": {"en": "[land] importing sealed command", "de": "[land] importiere versiegelten Befehl"},
+    "invoking": {"en": "[land] invoking sealed command", "de": "[land] starte versiegelten Befehl"},
     "unseen": {
       "en": "[land] tool image: {count} module(s) were loaded from the live tree because no module of the image names them, first {path}",
       "de": "[land] Werkzeug-Abbild: {count} Modul(e) wurden aus dem Arbeitsbaum geladen, weil kein Modul des Abbilds sie nennt, zuerst {path}"

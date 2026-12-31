@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {nativeDirectoryAnchorBytesV1,nativeDirectoryLayoutV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {selectAnchoredNativeStorageBackendV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/🟦️.ts";
+import * as retire from "../🟦️.ts";
 import {observeOriginalCompilerCaseV1,quarantineOrphanedCompilerStoreV1,retireFoldSafeOriginalCompilerV1,retireOrphanedOriginalCompilerV1,strandedCompilerStoresV1,removeQuarantinedCompilerStoreV1,selectOriginalCompilerRetirementV1} from "../🟦️.ts";
 import {compilerStoreInUseV1,compilerStoreLockOwnerV1,openHoldersV1,openTableNamesV1} from "../🔒️usage.ts";
 import {disposeNativeRecomputablePayloadV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
@@ -17,7 +18,7 @@ const control={signal:new AbortController().signal,remainingMilliseconds:()=>nul
 test("the original compiler partition is retired exactly when it folds case and a case-sensitive lane replaces it",()=>{
  const db=new Database(":memory:");
  try{for(const row of fixture.decisions){
-  const oracle=db.query("select case when ?1='retiring' or ?1='fold-safe' and ?2 then 'retire' when ?1='orphaned' and ?2 then 'quarantine' else 'keep' end as decision").get(row.original,Number(row.lane)) as {decision:string};
+  const oracle=db.query("select case when ?1='retiring' or ?1='fold-safe' and ?2 then 'retire' else 'keep' end as decision").get(row.original,Number(row.lane)) as {decision:string};
   expect(selectOriginalCompilerRetirementV1(row.original as never,row.lane),row.id).toBe(row.decision);expect(oracle.decision,row.id).toBe(row.decision);
  }}finally{db.close();}
 });
@@ -100,18 +101,13 @@ test("an anchor-less store is quarantined and removed, hard links included, only
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 
-test("an interrupted quarantine resumes, and the retirement runs only for an orphaned store beside a lane",async()=>{
+test("an interrupted quarantine resumes",async()=>{
  const base=mkdtempSync(join(tmpdir(),"orphan-")),store=join(base,"r");
  try{
   mkdirSync(store+".orphaned/m",{recursive:true});writeFileSync(store+".orphaned/m/f","x");
   expect(await quarantineOrphanedCompilerStoreV1(store,control,{...real,inUse:()=>false})).toBe(true);
   expect(existsSync(store+".orphaned")).toBe(false);
  }finally{rmSync(base,{recursive:true,force:true});}
- for(const row of fixture.decisions){
-  let calls=0;
-  const removed=await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{observe:()=>row.original as never,lane:()=>row.lane,quarantine:async()=>{calls++;return true;},stranded:()=>[],remove:async()=>true});
-  expect(calls,row.id).toBe(row.decision==="quarantine"?1:0);expect(removed,row.id).toBe(row.decision==="quarantine");
- }
 });
 
 test("stranded quarantines of failed births are found by name and removed beside the lane, never while in use",async()=>{
@@ -121,9 +117,37 @@ test("stranded quarantines of failed births are found by name and removed beside
   mkdirSync(join(quarantine,"m"),{recursive:true});writeFileSync(join(quarantine,"m","a"),"x");linkSync(join(quarantine,"m","a"),join(quarantine,"m","b"));
   expect(await removeQuarantinedCompilerStoreV1(quarantine,control,{...real,inUse:()=>true})).toBe(false);expect(existsSync(quarantine)).toBe(true);
   expect(await removeQuarantinedCompilerStoreV1(quarantine,control,{...real,inUse:()=>false})).toBe(true);expect(existsSync(quarantine)).toBe(false);
-  const seen:string[]=[];
-  expect(await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{observe:()=>"absent",lane:()=>true,quarantine:async()=>true,stranded:()=>["/s1","/s2"],remove:async path=>{seen.push(path);return path==="/s1";}})).toBe(false);
+  const seen:string[]=[],ports={setAside:()=>undefined,undeclared:()=>[]};
+  expect(await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{...ports,lane:()=>true,stranded:()=>["/s1","/s2"],remove:async path=>{seen.push(path);return path==="/s1";}})).toBe(false);
   expect(seen).toEqual(["/s1","/s2"]);
-  expect(await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{observe:()=>"absent",lane:()=>false,quarantine:async()=>true,stranded:()=>["/s1"],remove:async()=>true})).toBe(false);
+  expect(await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{...ports,lane:()=>false,stranded:()=>["/s1"],remove:async()=>true})).toBe(false);
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("a store set aside goes only when every name in it is declared rebuildable",async()=>{
+ const db=new Database(":memory:"),quiet=console.error;let said="";console.error=(text:string)=>{said+=text+"\n";};
+ try{for(const row of fixture.setAside){
+  const base=mkdtempSync(join(tmpdir(),"aside-")),aside=join(base,"r.orphaned");
+  try{
+   mkdirSync(aside);for(const name of row.top){mkdirSync(join(aside,name));if(name!=="m")writeFileSync(join(aside,name,"f"),"x");}
+   for(const name of row.mounted)writeFileSync(join(aside,"m",name),"x");
+   const oracle=db.query("select value as name from json_each(?1) where value<>'m' union all select 'm/'||value from json_each(?2) where value not in (select value from json_each(?3)) order by 1").all(JSON.stringify(row.top),JSON.stringify(row.mounted),JSON.stringify(fixture.declared)) as {name:string}[];
+   expect(oracle.map(found=>found.name),row.id).toEqual(row.undeclared);
+   expect(retire.undeclaredSetAsideNamesV1(aside),row.id).toEqual(row.undeclared);
+   said="";
+   const gone=await retireOrphanedOriginalCompilerV1("/nonexistent-workspace",control,{lane:()=>true,setAside:()=>aside,undeclared:path=>retire.undeclaredSetAsideNamesV1(path),stranded:()=>[],remove:(path,phase)=>removeQuarantinedCompilerStoreV1(path,phase,{...real,inUse:()=>false} as never)});
+   expect(gone,row.id).toBe(row.undeclared.length===0);expect(existsSync(aside),row.id).toBe(row.undeclared.length>0);
+   for(const name of row.undeclared)expect(said,row.id).toContain(name);
+  }finally{rmSync(base,{recursive:true,force:true});}
+ }}finally{console.error=quiet;db.close();}
+});
+
+test("the setup leaves the plain store of repo cargo where it is while no build runs",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"plain-")),workspace=join(base,"w"),store=join(workspace,".cache","b","r"),out=join(store,"m","u","l","out");
+ try{
+  mkdirSync(join(out,".."),{recursive:true});writeFileSync(out,"x");
+  expect(observeOriginalCompilerCaseV1(store)).toBe("orphaned");
+  await retireOrphanedOriginalCompilerV1(workspace,control,{lane:()=>true,observe:observeOriginalCompilerCaseV1,quarantine:(directory:string,phase:never)=>quarantineOrphanedCompilerStoreV1(directory,phase,{...real,inUse:()=>false} as never),setAside:()=>undefined,undeclared:()=>[],stranded:()=>[],remove:async()=>true} as never);
+  expect(existsSync(out)).toBe(true);expect(existsSync(store+".orphaned")).toBe(false);
  }finally{rmSync(base,{recursive:true,force:true});}
 });

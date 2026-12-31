@@ -1,0 +1,59 @@
+{
+  "scene": {
+    "sources": [
+      {
+        "id": "source-a"
+      },
+      {
+        "id": "source-b"
+      }
+    ],
+    "receivers": [
+      {
+        "id": "listener-a"
+      },
+      {
+        "id": "listener-b"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "selection": {
+        "sourceId": "",
+        "receiverId": ""
+      },
+      "ordinals": [
+        0,
+        0
+      ]
+    },
+    {
+      "selection": {
+        "sourceId": "source-b",
+        "receiverId": "listener-a"
+      },
+      "ordinals": [
+        1,
+        0
+      ]
+    },
+    {
+      "selection": {
+        "sourceId": "source-a",
+        "receiverId": "listener-b"
+      },
+      "ordinals": [
+        0,
+        1
+      ]
+    },
+    {
+      "selection": {
+        "sourceId": "removed",
+        "receiverId": ""
+      },
+      "ordinals": null
+    }
+  ]
+}

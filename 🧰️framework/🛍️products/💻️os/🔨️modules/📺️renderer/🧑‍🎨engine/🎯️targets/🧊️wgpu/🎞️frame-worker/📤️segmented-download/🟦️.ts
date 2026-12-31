@@ -3,7 +3,6 @@ import { drainSegmentedMediaExport } from "../../../../🧱️elements/📤️Se
 import type { WgpuPluginHandle } from "../../🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts";
 import { requestHostIo } from "../📦️assets-and-host-io/🟦️.ts";
 import { bootAbort } from "../🧵️state/🟦️.ts";
-import { requestFault } from "../🧯️close-and-fault/🟦️.ts";
 
 const mounted = new WeakSet<WgpuPluginHandle>();
 const active = new Set<Promise<void>>();
@@ -12,7 +11,7 @@ export async function settleWgpuDownloadDelivery(): Promise<void> {
   await Promise.allSettled([...active]);
 }
 
-export function attachWgpuDownloadDelivery(handle: WgpuPluginHandle): void {
+export function attachWgpuDownloadDelivery(handle: WgpuPluginHandle, requestFault: (code: string, detail: string) => void): void {
   if (mounted.has(handle)) return;
   mounted.add(handle);
   const pending: { instanceId: number; operation: bigint; effect: { tag?: string; val?: unknown } }[] = [];

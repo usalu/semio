@@ -611,6 +611,7 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
                     {interruptedRun === null ? null : (
                       <InterruptedRunBand
                         run={interruptedRun.marker.label}
+                        toolId={interruptedRun.marker.toolId}
                         locale={uiLocale}
                         onRestart={interruptedRun.restart === null ? null : () => void onActionStable(actionBindingToActionDescriptor(interruptedRun.restart!))}
                         onDismiss={() => interruptedRuns.dismiss(interruptedRun.marker)}

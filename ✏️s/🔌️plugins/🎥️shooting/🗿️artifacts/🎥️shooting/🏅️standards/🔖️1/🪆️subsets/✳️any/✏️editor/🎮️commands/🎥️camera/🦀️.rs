@@ -150,7 +150,7 @@ pub mod use_current_view {
 
     /// 📸️ Writes the scene camera to the addressed shots. While the scene shows the fit of the model the shot is fitted
     /// by the same rule; a view the user has posed is taken as the shot's frame over the scene holds it. A parallel view
-    /// whose size in the viewport is unknown, its zoom never reported or no viewport, is fitted instead.
+    /// whose zoom is invalid or viewport unavailable is fitted instead.
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "use-current-view")]
     pub struct UseCurrentView {
@@ -163,7 +163,7 @@ pub mod use_current_view {
         let framed = scene_is_framed(cfg.snapshot);
         let parallel = scene.projection.as_deref() == Some("orthographic");
         let mutations = write_shot_cameras(doc.snapshot, &targets, scene, |shot, _| match shot_zoom_factor(scene, &ctx.viewport, shot) {
-            Some(factor) if !framed && !(parallel && scene.zoom == 1.0) => (ShootingCamera { zoom: scene.zoom * factor, ..scene.clone() }, false),
+            Some(factor) if !framed && scene.zoom.is_finite() && scene.zoom > 0.0 => (ShootingCamera { zoom: scene.zoom * factor, ..scene.clone() }, false),
             _ => (scene.clone(), framed || parallel),
         });
         Ok(Emit::mutations(mutations))
@@ -277,6 +277,9 @@ pub mod set_camera {
         /// 📏️ Only the viewport changed: the camera stays as it is.
         #[value(default)]
         pub resized: bool,
+        /// 🔄️ A host synchronization updates the camera without declaring a user pose.
+        #[value(default)]
+        pub synchronized: bool,
     }
 
     /// 🎥️ A viewport gesture carries no projection, so the current one is kept, and marks the camera as posed by the
@@ -289,7 +292,7 @@ pub mod set_camera {
         }
         let camera = ShootingCamera { projection: payload.camera.projection.clone().or_else(|| cfg.snapshot.camera.projection.clone()), ..payload.camera.clone() };
         let mut edits = vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera })];
-        if cfg.snapshot.fit_revision & CAMERA_POSED == 0 {
+        if !payload.synchronized && cfg.snapshot.fit_revision & CAMERA_POSED == 0 {
             edits.push(ShootingConfigMutation::SetFitRevision(SetFitRevision { value: cfg.snapshot.fit_revision | CAMERA_POSED }));
         }
         Ok(Emit::config(edits))

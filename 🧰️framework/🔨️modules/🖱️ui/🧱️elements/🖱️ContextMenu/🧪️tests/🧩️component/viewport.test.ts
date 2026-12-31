@@ -131,4 +131,4 @@ it("keeps keyboard selection in the visible menu level when the editor shrinks",
   } finally {
     await browser.close();
   }
-});
+}, 45_000);

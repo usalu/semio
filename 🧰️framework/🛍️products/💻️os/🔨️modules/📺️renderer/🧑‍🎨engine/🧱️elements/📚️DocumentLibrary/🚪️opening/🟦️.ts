@@ -40,21 +40,43 @@ export type BrowserDocumentOpeningPortV1 = Readonly<{
   recovered?(): void;
 }>;
 
+/** 🪝️ Waits for an opening phase until it is cancelled and retires a late result that holds resources. */
+export async function awaitBrowserOpeningPhaseV1<T>(signal: AbortSignal, start: () => Promise<T>, retire?: (value: T) => Promise<void>): Promise<T> {
+  signal.throwIfAborted();
+  const cancelled = Promise.withResolvers<never>();
+  const abort = () => cancelled.reject(signal.reason);
+  signal.addEventListener("abort", abort, { once: true });
+  let adopted = false;
+  const task = Promise.resolve().then(() => { signal.throwIfAborted(); return start(); });
+  try {
+    const value = await Promise.race([task, cancelled.promise]);
+    signal.throwIfAborted();
+    adopted = true;
+    return value;
+  } finally {
+    signal.removeEventListener("abort", abort);
+    if (!adopted && retire) void task.then(retire).catch(() => {});
+  }
+}
+
 /** 🚪️ Opens one stored document through the shell's own path: a fresh program, the stored archive, the browser binding, then publication. Anything refused or cancelled discards the program. A document that never held bytes keeps the program's empty one first. */
 export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, entry: Pick<BrowserEntryV1, "id" | "name" | "schema">, signal: AbortSignal): Promise<void> {
-  signal.throwIfAborted();
-  const program = await port.start(entry.schema);
+  const program = await awaitBrowserOpeningPhaseV1(signal, () => port.start(entry.schema), async value => { await value?.discard(); });
   if (program === null) throw new Error("browser-document.program-unavailable");
   try {
     signal.throwIfAborted();
-    const stored = await port.store.read(entry.id);
-    if (stored !== null) await program.load(stored.bytes, signal, stored.revision);
+    const stored = await awaitBrowserOpeningPhaseV1(signal, () => port.store.read(entry.id));
+    signal.throwIfAborted();
+    if (stored !== null) await awaitBrowserOpeningPhaseV1(signal, () => program.load(stored.bytes, signal, stored.revision));
     else {
-      const written = await port.writeInitial(entry.id, await program.archive(), entry.schema);
+      const archive = await awaitBrowserOpeningPhaseV1(signal, () => program.archive());
+      signal.throwIfAborted();
+      const written = await port.writeInitial(entry.id, archive, entry.schema);
       if (!written.ok) throw Object.assign(new Error("browser-document.not-stored"), { name: written.reason === "quota" ? "QuotaExceededError" : "Error" });
     }
     signal.throwIfAborted();
-    const documentId = await program.identity();
+    const documentId = await awaitBrowserOpeningPhaseV1(signal, () => program.identity());
+    signal.throwIfAborted();
     if (documentId === null) throw new Error("browser-document.identity-unavailable");
     if (!(await program.attach(documentId, entry.id))) throw new Error("browser-document.attachment-refused");
     signal.throwIfAborted();

@@ -1,12 +1,13 @@
-/** 🧱️ Contract: every worker tells the fleet what its `.cache/b` partitions hold (files, logical and allocated bytes, biggest holders) in its store record, within a budget, so a full partition of a machine nobody can reach is read from the store. The independent oracle is the Python standard library walking the same tree.
+/** 🧱️ Contract: every worker tells the fleet what its `.cache/b` partitions hold (files, logical and allocated bytes, that is the blocks really held so a sparse image does not count its maximum size, biggest holders) in its store record, within a budget, so a full partition of a machine nobody can reach is read from the store. The independent oracle is the Python standard library walking the same tree.
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+import{closeSync,existsSync,fsyncSync,ftruncateSync,mkdirSync,mkdtempSync,openSync,readFileSync,rmSync,utimesSync,writeFileSync,writeSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{PARTITION_CENSUS_POLICY_V1 as policy,createPartitionCensusMirrorV1,partitionCensusV1}from"../🟦️.ts";
 import receipts from"./🧾️receipts.json"with{type:"json"};
+import blocks from"./🧮️blocks.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{storeGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
@@ -106,5 +107,34 @@ test("a partition reports the capacity its image.json was born with, so fullness
   expect(record.partitions.find(row=>row.name==="l")!.capacityBytes).toBeUndefined();
   const run=spawnSync("python3",["-I","-c","import json,sys;print(json.load(open(sys.argv[1]))['maximumPhysicalBytes'])",join(root,".cache/b/r/image.json")],{encoding:"utf8"});
   expect(Number(run.stdout)).toBe(67108864);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the allocated bytes of the language-neutral vectors are the blocks held, as an independent Python model says",async()=>{
+ const model=spawnSync("python3",["-I",join(import.meta.dir,"🐍️blocks.py"),join(import.meta.dir,"🧮️blocks.json")],{encoding:"utf8"});
+ expect(model.status,model.stderr).toBe(0);
+ expect(model.stdout.trim().split("\n").map(line=>JSON.parse(line) as unknown)).toEqual(blocks.cases.map(({bytes,allocatedBytes,top})=>({bytes,allocatedBytes,top})));
+ for(const row of blocks.cases){
+  const root=mkdtempSync(join(tmpdir(),"partition-blocks-")),base=join(root,".cache","b","p"),stats=new Map(row.files.map(file=>[join(base,...file.path.split("/")),{size:file.size,...file.blocks===null?{}:{blocks:file.blocks},mtimeMs:0}]));
+  try{
+   for(const path of stats.keys()){mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,"");}
+   const record=await partitionCensusV1(root,{origin:"g1-test",platform:row.platform as "darwin"|"linux"|"win32",stat:path=>stats.get(path)!}),got=record.partitions[0]!;
+   expect([row.name,got.bytes,got.allocatedBytes,got.top.map(({path,allocatedBytes})=>({path,allocatedBytes}))]).toEqual([row.name,row.bytes,row.allocatedBytes,row.top]);
+   expect(validateJsonSchemaSubset(schema.definitions.Record,record,schema)).toEqual([]);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});
+
+test.skipIf(process.platform==="win32")("a real sparse image counts the blocks du counts, not its size",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"partition-sparse-")),image=join(root,".cache","b","p","fixed.dmg");
+ try{
+  mkdirSync(join(image,".."),{recursive:true});
+  const file=openSync(image,"w");
+  try{ftruncateSync(file,67108864);writeSync(file,Buffer.alloc(1048576,1),0,1048576,0);fsyncSync(file);}finally{closeSync(file);}
+  const row=(await partitionCensusV1(root,{origin:"g1-test"})).partitions[0]!,du=spawnSync("du",["-k",image],{encoding:"utf8"});
+  expect(du.status,du.stderr).toBe(0);
+  const held=Number(du.stdout.split("\t")[0])*1024;
+  expect([row.bytes,row.allocatedBytes,row.top[0]!.allocatedBytes]).toEqual([67108864,held,held]);
+  expect(held).toBeLessThan(67108864);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

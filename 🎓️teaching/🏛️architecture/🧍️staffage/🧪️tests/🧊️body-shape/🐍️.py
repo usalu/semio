@@ -102,6 +102,25 @@ def shapely_union(ctx):
     return Outcome(rows)
 
 
+def bent_twig(ctx):
+    twig = DATA["twig"]
+    at = np.array(twig["at"], float)
+    t = np.array([at[min(len(at) - 1, i + 1)] - at[max(0, i - 1)] for i in range(len(at))])
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    x = np.array([1.0, 0, 0]) - t[0] * t[0][0]
+    x /= np.linalg.norm(x)
+    angle = 2 * np.pi * np.arange(twig["segments"]) / twig["segments"]
+    points = [at[0], at[-1]]
+    for i, centre in enumerate(at):
+        if i:
+            axis, cosine = np.cross(t[i - 1], t[i]), float(t[i - 1] @ t[i])
+            skew = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+            x = (np.eye(3) + skew + skew @ skew / (1 + cosine)) @ x
+        y = np.cross(t[i], x)
+        points.extend(centre + twig["radius"] * (np.cos(angle)[:, None] * x + np.sin(angle)[:, None] * y))
+    return Outcome(sorted({" ".join(str(int(np.floor(v * 1e6 + 0.5))) for v in p) for p in points}))
+
+
 def guard_lattice(ctx):
     return Outcome([{"pose": pose, "shapes": {name: {view: {"boxEqual": True, "latticeApart": 0} for view in VIEWS} for name in DATA["shapes"]}} for pose in POSES])
 
@@ -171,6 +190,7 @@ def adapter() -> Adapter:
         Adapter("python")
         .oracle("hand-vectors", hand_vectors)
         .oracle("shapely-union", shapely_union)
+        .oracle("bent-twig", bent_twig)
         .oracle("guard-lattice", guard_lattice)
         .oracle("one-body", one_body)
         .oracle("skin-blend", skin_blend)

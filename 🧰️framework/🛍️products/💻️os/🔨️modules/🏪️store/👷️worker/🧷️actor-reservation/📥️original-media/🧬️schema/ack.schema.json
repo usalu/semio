@@ -102,6 +102,62 @@
         "stale",
         "refused"
       ]
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "extent",
+        "offset",
+        "bytes"
+      ],
+      "properties": {
+        "extent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4190208,
+          "multipleOf": 4096
+        },
+        "bytes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "preview"
+        ]
+      },
+      "then": {
+        "properties": {
+          "phase": {
+            "const": "complete"
+          },
+          "result": {
+            "const": "pending"
+          }
+        },
+        "not": {
+          "required": [
+            "commit"
+          ]
+        }
+      }
+    }
+  ]
 }

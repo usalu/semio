@@ -31,13 +31,19 @@
       "areaM2": 1.5,
       "heightM": 1.0,
       "sillM": 1.0,
-      "surface": "partition"
+      "surface": "partition",
+      "uValueWM2K": 2.0,
+      "shgc": 0.5,
+      "vlt": 0.7
     },
     "Patio door": {
       "areaM2": 3.3,
       "heightM": 2.2,
       "sillM": 0.0,
-      "surface": "a-south"
+      "surface": "a-south",
+      "uValueWM2K": 2.0,
+      "shgc": 0.5,
+      "vlt": 0.7
     }
   }
 }

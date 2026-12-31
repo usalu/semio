@@ -557,7 +557,7 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::TranslateSelection(translate_selection::TranslateSelection { asset_ids: vec!["a1".into(), "a2".into()], dx: 1.0, dy: -2.0, dz: 3.5 }),
         ShootingCommand::RotateSelection(rotate_selection::RotateSelection { asset_ids: vec!["a1".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 1.5 }),
         ShootingCommand::ScaleSelection(scale_selection::ScaleSelection { asset_ids: vec!["a1".into()], sx: 2.0, sy: 2.0, sz: 2.0 }),
-        ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 9.0, 9.0]), viewport: Vec::new(), resized: false }),
+        ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 9.0, 9.0]), viewport: Vec::new(), resized: false, synchronized: false }),
         ShootingCommand::LoadSavedCamera(load_saved_camera::LoadSavedCamera { id: "cam1".into() }),
         ShootingCommand::SetCenterModel(set_center_model::SetCenterModel { pressed: Some(true) }),
         ShootingCommand::SetShotSelection(set_shot_selection::SetShotSelection { shot_ids: vec!["s1".into()] }),
@@ -658,9 +658,10 @@ fn command_from_action_bridges_host_control_contracts() {
         ShootingPlayApp::command_from_action("translateSelection", &mut Some((args(json!({ "mode": "object", "ids": ["a1"], "dx": 1, "dy": 0, "dz": -2.5 }))).clone()), &mut None).expect("gumball bridge"),
         ShootingCommand::TranslateSelection(translate_selection::TranslateSelection { asset_ids: vec!["a1".into()], dx: 1.0, dy: 0.0, dz: -2.5 })
     );
-    let ShootingCommand::SetCamera(set_camera::SetCamera { camera, .. }) = ShootingPlayApp::command_from_action("setCamera", &mut Some((args(json!({ "windowId": "w1", "camera": { "position": [1, 2, 3], "target": [0, 0, 0], "zoom": 2 } }))).clone()), &mut None).expect("viewport bridge") else {
+    let ShootingCommand::SetCamera(set_camera::SetCamera { camera, synchronized, .. }) = ShootingPlayApp::command_from_action("setCamera", &mut Some((args(json!({ "windowId": "w1", "synchronized": true, "camera": { "position": [1, 2, 3], "target": [0, 0, 0], "zoom": 2 } }))).clone()), &mut None).expect("viewport bridge") else {
         panic!("setCamera must bridge to SetCamera");
     };
+    assert!(synchronized);
     assert_eq!(camera.position, [1.0, 2.0, 3.0]);
     assert_eq!(camera.zoom, 2.0);
     assert_eq!(camera.fov, crate::default_fov());
@@ -837,7 +838,7 @@ async fn undo_redo_round_trip_through_the_wrapper() {
 async fn camera_drag_never_creates_a_document_undo_step() {
     let mut app = shooting_app().await;
     for position in [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]] {
-        dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false })).await;
+        dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false, synchronized: false })).await;
     }
     async fn camera_position(app: &mut ShootingApp) -> Value {
         let scene = context::world_scene(app).await;
@@ -992,9 +993,9 @@ async fn new_shot_keeps_captured_camera_after_viewport_navigation() {
     let captured: [f64; 3] = serde_json::from_value(fixture["captured"].clone()).expect("captured position");
     let navigated: [f64; 3] = serde_json::from_value(fixture["navigated"].clone()).expect("navigated position");
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(captured), viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(captured), viewport: Vec::new(), resized: false, synchronized: false })).await;
     dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into(), sheet: None })).await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(navigated), viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(navigated), viewport: Vec::new(), resized: false, synchronized: false })).await;
     let snapshot = app.snapshot().expect("snapshot");
     let shot = crate::active_shot(&snapshot).expect("new shot");
     let camera = semio_s_artifact_shooting_shooting_inferences::shooting_resolve_shot_camera(&snapshot, shot, &default_camera(navigated));
@@ -1011,7 +1012,7 @@ async fn retained_camera_and_selection_publish_presence_and_preserve_each_other(
     let mut app = shooting_app().await;
     let initial = app.snapshot().expect("initial document");
     dispatch(&mut app, ShootingCommand::SetShotSelection(set_shot_selection::SetShotSelection { shot_ids: selected.clone() })).await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false, synchronized: false })).await;
     let local = app.stores.presence_store.local();
     assert_eq!(serde_json::json!({"selectedShotIds": local.selected_shot_ids, "cameraPosition": local.camera.position}), expected);
     dispatch(&mut app, ShootingCommand::SetShotSelection(set_shot_selection::SetShotSelection { shot_ids: Vec::new() })).await;
@@ -1038,10 +1039,10 @@ async fn saved_camera_load_and_new_shot_publish_the_same_ephemeral_presence() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/👥️presence/🔣️.json")).expect("presence fixture");
     let position: [f64; 3] = serde_json::from_value(fixture["cameraPosition"].clone()).expect("camera oracle");
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false, synchronized: false })).await;
     dispatch(&mut app, ShootingCommand::SaveCamera(save_camera::SaveCamera { label: "Presence Camera".into() })).await;
     let camera_id = app.snapshot().expect("saved camera document").saved_cameras.last().expect("saved camera").id.clone();
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 8.0, 7.0]), viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 8.0, 7.0]), viewport: Vec::new(), resized: false, synchronized: false })).await;
     dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into(), sheet: None })).await;
     let selected = app.stores.presence_store.local().selected_shot_ids.clone();
     assert_eq!(selected.len(), 1);

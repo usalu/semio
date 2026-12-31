@@ -1,10 +1,12 @@
 """🧪️ Verify a staged Shooting startup update before local Pages promotion."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import runpy
 from subprocess import CalledProcessError
+from time import time_ns
 
 TICKET = Path(__file__).resolve().parent
 release = runpy.run_path(str(TICKET / "release-after-native.py"))
@@ -36,6 +38,7 @@ def main(argv=None):
     receipt = candidate / ".semio-site.json"
     accepted = sha(receipt)
     pinned = [candidate, "--receipt-sha256", accepted]
+    started = time_ns() // 1_000_000
     failures = []
 
     def check(name, command, **kwargs):
@@ -94,6 +97,10 @@ def main(argv=None):
     if args.remaining_only:
         print(f"Shooting browser diagnostics passed for {accepted}", flush=True)
         return None
+    if args.journey_output:
+        with (output / "browser-accepted.json").open("x", encoding="utf-8") as file:
+            json.dump({"candidate": str(candidate), "receiptSha256": accepted, "startedAtMs": started}, file)
+            file.write("\n")
     print(acceptance_receipt_mark(accepted), flush=True)
     return accepted
 

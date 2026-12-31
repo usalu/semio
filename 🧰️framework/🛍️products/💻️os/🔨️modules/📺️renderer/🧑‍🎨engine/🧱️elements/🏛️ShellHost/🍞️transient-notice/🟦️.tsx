@@ -3,6 +3,7 @@ import * as React from "../../⚛️react-port/🟦️.ts";
 import { cn, SharedBorderRow } from "@semio-tech/ui-react";
 import { scheduleShellTransientNoticeDismissV1, TRANSIENT_NOTICE_TONE_CLASS } from "../🎚️shell-model/🟦️.tsx";
 import type { Severity } from "@semio-tech/framework";
+import chromeParity from "../../../../../../../../🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🧮️values.json";
 
 export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined; action?: Readonly<{ label: string; run(): void; available?(): boolean }> | undefined; details?: Readonly<{ label: string; items: readonly string[] }> | undefined; held?: boolean | undefined }>;
 
@@ -56,7 +57,8 @@ function TransientNoticeFrame(props: Readonly<{ notice: TransientNoticeViewV1; c
         setFocused(true);
       }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
-      className={cn("pointer-events-auto absolute top-[var(--navbar-band-height)] left-1/2 z-50 max-h-[min(60vh,100%)] w-max max-w-[min(90vw,40rem)] -translate-x-1/2 text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
+      style={{ maxWidth: `min(${chromeParity.toast.maxWidthFraction * 100}%, ${chromeParity.toast.maxWidthRem}rem)` }}
+      className={cn("pointer-events-auto absolute top-[var(--navbar-band-height)] left-1/2 z-50 max-h-[min(60vh,100%)] w-max -translate-x-1/2 text-sm", TRANSIENT_NOTICE_TONE_CLASS[props.notice.kind])}
     >
       <div data-shared-border-cell="" className="flex min-h-0 flex-col">
         <SharedBorderRow orientation="vertical" framed={false} scrollable>

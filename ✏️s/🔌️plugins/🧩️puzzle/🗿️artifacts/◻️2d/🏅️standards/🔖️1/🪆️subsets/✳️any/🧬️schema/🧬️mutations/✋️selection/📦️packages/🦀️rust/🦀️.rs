@@ -50,21 +50,6 @@ pub mod standards {
                             pub mod tests_keeps_a_zero_offset;
                         }
                         #[path = "."]
-                        pub mod rotate_selection {
-                            #[cfg(test)]
-                            #[path = "../../🔄️rotate-selection/🧪️tests/🧱️repeated-targets/🦀️.rs"]
-                            pub mod tests_repeated_targets;
-                            #[cfg(test)]
-                            #[path = "../../🔄️rotate-selection/🧪️tests/⚠️skips-locked-ghost/🦀️.rs"]
-                            pub mod tests_skips_locked_ghost;
-                            #[cfg(test)]
-                            #[path = "../../🔄️rotate-selection/🧪️tests/🚫️rejects-ghosts/🦀️.rs"]
-                            pub mod tests_rejects_ghosts;
-                            #[cfg(test)]
-                            #[path = "../../🔄️rotate-selection/🧪️tests/⏸️keeps-a-zero-angle/🦀️.rs"]
-                            pub mod tests_keeps_a_zero_angle;
-                        }
-                        #[path = "."]
                         pub mod scale_selection {
                             #[cfg(test)]
                             #[path = "../../🔍️scale-selection/🧪️tests/⛔️negative-factor/🦀️.rs"]

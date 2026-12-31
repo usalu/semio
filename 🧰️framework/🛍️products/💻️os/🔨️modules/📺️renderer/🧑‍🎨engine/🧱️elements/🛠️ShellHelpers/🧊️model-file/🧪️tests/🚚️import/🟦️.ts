@@ -407,7 +407,7 @@ async function pickedOriginal(file: File, { normalize = true, abortOnPage = fals
   const effectOwner = { inputSeq: 3, plugin: handle, session, browserActor: { current: () => true, crossOriginalMedia: async (input: SignedOriginalMediaInput) => {
     frames.push(input.frame);
     if (abortOnPage && input.frame.phase === "page") abort.abort();
-    return { originalMediaReceipt: { result: "accepted" } };
+    return { originalMediaReceipt: { operationId: loan.operationId, phase: input.frame.phase, ...(input.frame.phase === "page" ? { pageIndex: input.frame.index } : {}), result: "accepted" } };
   } } };
   const core = {
     openDocumentSessionsRef: { current: new Map(attached === undefined ? [] : [[attached.documentId, attached]]) },

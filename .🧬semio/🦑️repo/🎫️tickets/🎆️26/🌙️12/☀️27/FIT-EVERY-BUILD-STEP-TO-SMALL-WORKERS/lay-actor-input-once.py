@@ -27,18 +27,7 @@ for path in open(sys.argv[1]).read().split('\n'):
     if after == text: continue
     bases[path] = hashlib.sha256(text.encode()).hexdigest(); count += 1
     os.makedirs(os.path.dirname(NEW + 'tree/' + path), exist_ok=True); open(NEW + 'tree/' + path, 'w', encoding='utf-8', newline='').write(after)
-MAIN = ('Cargo.lock', '✏️s/Cargo.lock', '🌎️hub/Cargo.lock', '🧰️framework/Cargo.lock'); LIMIT = 24 << 20
-def seal(name, paths, deletes, after, title):
-    root = S + name + '/'
-    if root != NEW: shutil.rmtree(root + 'tree', ignore_errors=True)
-    for path in paths:
-        if root != NEW and path not in deletes: os.makedirs(os.path.dirname(root + 'tree/' + path), exist_ok=True); os.replace(NEW + 'tree/' + path, root + 'tree/' + path)
-    os.makedirs(root, exist_ok=True); json.dump({'version': 1, 'id': name, 'lane': 'agent', 'title': title, 'bases': {p: bases[p] for p in paths}, 'deletes': deletes, 'after': after}, open(root + 'stage.json', 'w'), ensure_ascii=False, indent=1)
-    print(name, len(paths), 'files', sum(os.path.getsize(root + 'tree/' + p) for p in paths if p not in deletes) >> 20, 'MiB')
-locks = [p for p in bases if p.endswith('Cargo.lock') and p not in MAIN]; batches = [[]]; size = 0
-for path in locks:
-    n = os.path.getsize(NEW + 'tree/' + path)
-    if size + n > LIMIT: batches.append([]); size = 0
-    batches[-1].append(path); size += n
-for i, batch in enumerate(batches, 1): seal(f'actor-input-is-decoded-once-locks-{i}-stage', batch, [], ['actor-input-is-decoded-once-stage'], f'Lock files after the actor input crates, part {i} of {len(batches)}')
-seal('actor-input-is-decoded-once-stage', [p for p in bases if p not in locks], old['deletes'], [], 'Actor input: one crate instantiates the typed JSON receiver')
+def seal(name, paths, deletes, title):
+    json.dump({'version': 1, 'id': name, 'lane': 'agent', 'title': title, 'bases': {p: bases[p] for p in paths}, 'deletes': deletes}, open(NEW + 'stage.json', 'w'), ensure_ascii=False, indent=1)
+    print(name, len(paths), 'files,', count, 'locks,', sum(os.path.getsize(NEW + 'tree/' + p) for p in paths if p not in deletes) >> 20, 'MiB')
+seal('actor-input-is-decoded-once-stage', list(bases), old['deletes'], 'Actor input: one crate instantiates the typed JSON receiver, with its lock files')

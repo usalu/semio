@@ -661,7 +661,7 @@
         "reference": "wikipedia-de"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -673,12 +673,12 @@
       "site.soil",
       "site.ph",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.north-america",
       "regions.north-west-america",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -693,7 +693,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Taxus baccata. Hardiness: USDA zones 6a to 7b.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Taxus baccata. Hardiness: USDA zones 6a to 7b. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/taxus-baccata/"
       },
       {

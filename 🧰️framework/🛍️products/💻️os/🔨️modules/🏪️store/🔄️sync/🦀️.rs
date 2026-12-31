@@ -319,3 +319,6 @@ mod command_rejection_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🏠️local-only-operation/🦀️.rs"]
 mod local_only_operation_tests;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use artifact_mailbox::{ArtifactMailboxItem, AtomicFrameSendRefusal, AtomicMailboxFrame, AtomicMailboxSendError, AtomicPortScope, ByteReference, OwnedBlobSource, CatalogFileOutcome, CatalogMailboxMessage, CatalogMailboxSendError, CatalogSourceScope};

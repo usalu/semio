@@ -1,0 +1,1 @@
+const fs=require('fs');let p="/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎬️media-slots/🦀️.rs";let s=fs.readFileSync(p,'utf8');let a='"outputPort", "revision", "generation"';if(!s.includes(a))throw Error('missing identity');fs.writeFileSync(p,s.replace(a,'"outputPort", "revision", "generation", "variant"'));

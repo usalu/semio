@@ -18,7 +18,7 @@ it.each(cases)("shares activation across callers when $abort cancel", async ({ab
   if (waiting) expect(await shared.ensure(undefined, "another")).toBe("actor");
   expect(start).toHaveBeenCalledTimes(1);
   expect(start).toHaveBeenCalledWith("0", "normal");
-  expect(await shared.retire()).toBe(waiting ? "actor" : undefined);
+  expect(await shared.retire()).toBe(waiting ? "actor" : null);
 });
 
 it("retries a failed open and refuses a retired handle", async () => {

@@ -3,6 +3,10 @@
  "title": "ChangeGate",
  "description": "EN: the compile gate of a closed change set: its policy, the facts it plans from, the checks, the answers of a check, the verdict and the vectors. DE: die Übersetzungsprüfung einer geschlossenen Änderung: Regeln, Planungsgrundlagen, Prüfungen, Antworten einer Prüfung, Urteil und Testfälle.",
  "definitions": {
+  "FrozenValues": {"description": "EN: values that no change set may move: the file, a regular expression with one group, the value, why, and who lifts it by a landing. DE: Werte, die kein Änderungssatz verschieben darf: die Datei, ein regulärer Ausdruck mit einer Gruppe, der Wert, warum, und wer ihn mit einer Landung aufhebt.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "pattern", "value", "reason", "lifts"], "properties": {"path": {"type": "string"}, "pattern": {"type": "string"}, "value": {"type": "string"}, "reason": {"$ref": "#/definitions/BothTexts"}, "lifts": {"$ref": "#/definitions/BothTexts"}}}},
+  "BothTexts": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}},
+  "TaxonomyFixture": {"description": "EN: a taxonomy before and after a set, its members, which of them are new and the files the tree already has; what is red and what was there before. DE: eine Taxonomie vor und nach einer Änderung, ihre Mitglieder, welche davon neu sind und die schon vorhandenen Dateien; was rot ist und was schon vorher da war.", "type": "object", "additionalProperties": false, "required": ["id", "before", "after", "members", "added", "existing", "red", "elsewhere", "unread"], "properties": {"id": {"type": "string"}, "before": {"type": ["object", "null"]}, "after": {"type": ["object", "string"]}, "members": {"$ref": "#/definitions/Paths"}, "added": {"$ref": "#/definitions/Paths"}, "existing": {"$ref": "#/definitions/Paths"}, "red": {"type": "array", "items": {"$ref": "#/definitions/TaxonomyFinding"}}, "elsewhere": {"type": "array", "items": {"$ref": "#/definitions/TaxonomyFinding"}}, "unread": {"type": "boolean"}}},
+  "TaxonomyFinding": {"type": "object", "additionalProperties": false, "required": ["kind", "folder"], "properties": {"kind": {"enum": ["emoji", "unlisted"]}, "folder": {"type": "string"}, "neighbour": {"type": "string"}}},
   "GatePolicy": {
    "description": "EN: the wait for a verdict, how often the members are looked at while waiting, the pause before another worker is asked, whether an answer of this machine counts (`runHere`, never by default: the gate compiles nowhere but on workers), the most paths of one check, the most time of one search for importers (`namesSearchMs`), the one exit code with which each tool reports errors (0 is clean, every other code is no verdict), and which files a compiler reads. DE: die Wartezeit auf ein Urteil, wie oft die Mitglieder währenddessen geprüft werden, die Pause vor der nächsten Anfrage, ob eine Antwort dieser Maschine zählt (`runHere`, standardmäßig nie), die meisten Pfade einer Prüfung, die längste Suche nach Importierenden (`namesSearchMs`), der eine Exit-Code, mit dem jedes Werkzeug Fehler meldet (0 ist fehlerfrei, jeder andere Code ist kein Urteil), und welche Dateien ein Übersetzer liest.",
    "type": "object",
@@ -48,7 +52,7 @@
    "properties": {
     "importers": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Paths"}},
     "owners": {"type": "object", "additionalProperties": {"type": "string"}},
-    "crates": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "manifest", "directory", "workspace", "dependents"], "properties": {"name": {"type": "string"}, "manifest": {"type": "string"}, "directory": {"type": "string"}, "workspace": {"type": "string"}, "dependents": {"$ref": "#/definitions/Paths"}}}}
+    "crates": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "manifest", "directory", "workspace", "dependents"], "properties": {"name": {"type": "string"}, "manifest": {"type": "string"}, "directory": {"type": "string"}, "workspace": {"type": "string"}, "dependents": {"$ref": "#/definitions/Paths"}, "roots": {"$ref": "#/definitions/Paths"}}}}
    }
   },
   "Check": {"type": "object", "additionalProperties": false, "required": ["id", "kind", "paths", "scope"], "properties": {"id": {"type": "string"}, "kind": {"enum": ["typecheck", "cargo"]}, "paths": {"$ref": "#/definitions/Paths"}, "scope": {"$ref": "#/definitions/Paths"}}},
@@ -64,7 +68,8 @@
     "green": {"type": "object", "additionalProperties": {"type": "boolean"}},
     "causes": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Cause"}},
     "changed": {"$ref": "#/definitions/Paths"},
-    "expired": {"type": "boolean"}
+    "expired": {"type": "boolean"},
+    "local": {"type": "object", "additionalProperties": false, "required": ["elsewhere"], "properties": {"elsewhere": {"type": "array", "items": {"$ref": "#/definitions/Problem"}}, "unread": {"type": "string"}}}
    }
   },
   "Verdict": {"type": "object", "additionalProperties": false, "required": ["kind", "reason", "problems"], "properties": {"kind": {"enum": ["passed", "unchecked", "red", "stale"]}, "reason": {"type": "string"}, "problems": {"type": "array", "items": {"$ref": "#/definitions/Problem"}}, "cause": {"$ref": "#/definitions/Cause"}, "detail": {"type": "string"}}},

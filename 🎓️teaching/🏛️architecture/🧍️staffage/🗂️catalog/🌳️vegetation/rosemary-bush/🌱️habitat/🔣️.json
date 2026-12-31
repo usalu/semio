@@ -21,7 +21,7 @@
       ],
       "precipitationMm": [
         300,
-        1200
+        2700
       ],
       "limitC": -8.0
     },
@@ -33,8 +33,8 @@
         "de": "Leichter, steiniger oder sandiger, durchlässiger Boden, kalkverträglich."
       },
       "ph": [
-        5.5,
-        8.5
+        4.5,
+        8.7
       ],
       "elevationM": [
         0,
@@ -499,19 +499,16 @@
         "reference": "pfaf-rosmarinus"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.notes",
-      "regions.europe-gardens",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -526,6 +523,16 @@
         "id": "ncsu-rosmarinus",
         "citation": "North Carolina Extension Gardener Plant Toolbox: Salvia rosmarinus. Hardiness: USDA zones 8a to 10b.",
         "url": "https://plants.ces.ncsu.edu/plants/salvia-rosmarinus/"
+      },
+      {
+        "id": "fao-ecocrop-9326",
+        "citation": "FAO Ecocrop data sheet: Rosmarinus officinalis. Read: soil pH, yearly rain and highest altitude (absolute ranges).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=9326"
+      },
+      {
+        "id": "wp-rosemary",
+        "citation": "Wikipedia, Rosemary. Read: grown in Britain since the 14th century.",
+        "url": "https://en.wikipedia.org/wiki/Rosemary"
       }
     ]
   }

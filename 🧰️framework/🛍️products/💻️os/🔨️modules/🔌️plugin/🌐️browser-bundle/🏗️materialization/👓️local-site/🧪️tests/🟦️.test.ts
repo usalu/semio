@@ -2,12 +2,13 @@ import {test,expect} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {createHash} from "node:crypto";
+import {resolve} from "node:path";
 import schema from "./🔣️schema.json" with {type:"json"};
 import fixture from "./🔣️cases.json" with {type:"json"};
 import original from "../../🧾️transpile-receipt/🧫️fixtures/🔣️.json" with {type:"json"};
 import projection from "./🔣️projection.json" with {type:"json"};
 import {encodePackValue} from "@semio-tech/framework/packs";
-import {selectedTranspileCoresV1} from "../../🧾️transpile-receipt/🟦️.ts";
+import {admitTranspileReceiptV1,selectedTranspileCoresV1} from "../../🧾️transpile-receipt/🟦️.ts";
 import {verifyOrdinaryBrowserBindingV1} from "../🟦️.ts";
 const bytes=(s:string)=>new TextEncoder().encode(s),sha=(b:Uint8Array)=>createHash("sha256").update(b).digest("hex"),pack=encodePackValue(JSON.parse(projection.model));
 test("release browser bytes match the actual held model before use",()=>{
@@ -15,10 +16,10 @@ test("release browser bytes match the actual held model before use",()=>{
  const db=new Database(":memory:");
  try{for(const row of fixture.cases){
   const model={pluginId:projection.pluginId,receipt:bytes("model-receipt-A"),sources:bytes("source-A"),descriptor:bytes(projection.model),pack,rawComponentSha256:"a".repeat(64),base:original.transpile.key.tools.base};
-  const browser={receipt:model.receipt,sources:model.sources,descriptor:bytes(projection.browser),pack:model.pack};
+  const browser={root:resolve("fixture-browser"),receipt:model.receipt,sources:model.sources,descriptor:bytes(projection.browser),pack:model.pack};
   const receipt=structuredClone(original);receipt.componentReceiptSha256=sha(model.receipt);receipt.rawComponentSha256=model.rawComponentSha256;
-  const cores=[...selectedTranspileCoresV1(receipt)];
-  if(["receipt","source","descriptor","pack"].includes(row.mutation))browser[(row.mutation==="source"?"sources":row.mutation) as keyof typeof browser]=bytes("other");
+  const cores=[...selectedTranspileCoresV1(admitTranspileReceiptV1(receipt))];
+  if(["receipt","source","descriptor","pack"].includes(row.mutation))browser[(row.mutation==="source"?"sources":row.mutation) as "receipt"|"sources"|"descriptor"|"pack"]=bytes("other");
   if(row.mutation==="raw")receipt.rawComponentSha256="b".repeat(64);
   if(row.mutation==="core")cores.length=0;
   if(row.mutation==="profile"){receipt.profile="prototype";receipt.optimized=[];}
@@ -31,12 +32,12 @@ test("release browser bytes match the actual held model before use",()=>{
 
 test("a model mismatch refuses before output publication",async()=>{
  const {publishViteAfterValidationV1}=await import("../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🟦️.ts");
- const receipt=structuredClone(original),model={pluginId:projection.pluginId,receipt:bytes("model-A"),sources:bytes("source-A"),descriptor:bytes(projection.model),pack,rawComponentSha256:"a".repeat(64),base:receipt.transpile.key.tools.base};
+ const receipt=structuredClone(original),model={root:resolve("fixture-browser"),pluginId:projection.pluginId,receipt:bytes("model-A"),sources:bytes("source-A"),descriptor:bytes(projection.model),pack,rawComponentSha256:"a".repeat(64),base:receipt.transpile.key.tools.base};
  receipt.componentReceiptSha256=sha(model.receipt);receipt.rawComponentSha256=model.rawComponentSha256;
- const cores=selectedTranspileCoresV1(receipt),events:string[]=[];
- await expect(publishViteAfterValidationV1(async()=>verifyOrdinaryBrowserBindingV1(model,{...model,receipt:bytes("model-B")},receipt,cores),async()=>{events.push("published")})).rejects.toThrow();
+ const cores=selectedTranspileCoresV1(admitTranspileReceiptV1(receipt)),events:string[]=[];
+ await expect(publishViteAfterValidationV1(async()=>{verifyOrdinaryBrowserBindingV1(model,{...model,receipt:bytes("model-B")},receipt,cores)},async()=>{events.push("published")})).rejects.toThrow();
  expect(events).toEqual([]);
- await publishViteAfterValidationV1(async()=>verifyOrdinaryBrowserBindingV1(model,{...model,descriptor:bytes(projection.browser)},receipt,cores),async()=>{events.push("published")});
+ await publishViteAfterValidationV1(async()=>{verifyOrdinaryBrowserBindingV1(model,{...model,descriptor:bytes(projection.browser)},receipt,cores)},async()=>{events.push("published")});
  expect(events).toEqual(["published"]);
 });
 
@@ -127,9 +128,9 @@ test("browser JSON must be the exact canonical projection of the held semantic P
  const db=new Database(":memory:");
  try{
   expect((db.query("select json_extract(?1,'$.executionProtocol.appChannelVersion') = json_extract(?2,'$.executionProtocol.appChannelVersion') as equal").get(vector.model,vector.browser) as {equal:number}).equal).toBe(1);
-  const receipt=structuredClone(original),model={pluginId:vector.pluginId,receipt:bytes("model-A"),sources:bytes("source-A"),descriptor:bytes(vector.model),pack:encodePackValue(JSON.parse(vector.model)),rawComponentSha256:"a".repeat(64),base:receipt.transpile.key.tools.base};
+  const receipt=structuredClone(original),model={root:resolve("fixture-browser"),pluginId:vector.pluginId,receipt:bytes("model-A"),sources:bytes("source-A"),descriptor:bytes(vector.model),pack:encodePackValue(JSON.parse(vector.model)),rawComponentSha256:"a".repeat(64),base:receipt.transpile.key.tools.base};
   receipt.componentReceiptSha256=sha(model.receipt);receipt.rawComponentSha256=model.rawComponentSha256;
-  const cores=selectedTranspileCoresV1(receipt),browser={...model,descriptor:bytes(vector.browser)};
+  const cores=selectedTranspileCoresV1(admitTranspileReceiptV1(receipt)),browser={...model,descriptor:bytes(vector.browser)};
   expect(()=>verifyOrdinaryBrowserBindingV1(model,browser,receipt,cores)).not.toThrow();
   for(const changed of [vector.noncanonical,vector.changed])expect(()=>verifyOrdinaryBrowserBindingV1(model,{...browser,descriptor:bytes(changed)},receipt,cores)).toThrow();
   expect(()=>verifyOrdinaryBrowserBindingV1({...model,pluginId:"foreign"},browser,receipt,cores)).toThrow();

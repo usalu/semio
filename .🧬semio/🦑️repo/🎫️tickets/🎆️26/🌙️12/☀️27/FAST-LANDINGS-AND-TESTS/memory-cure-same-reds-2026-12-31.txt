@@ -1,0 +1,27 @@
+DIFFERENT 🧪️tests/🧾️grant-record/🟦️.ts: | a normal grant: the row on disk is a Grant, its measurements are a GrantStats sidecar and status reads it
+  live : pass 
+  stage: fail error: expect(received).toBe(expected) ; Expected: true ; Received: false
+DIFFERENT 🧪️tests/🧾️grant-record/🟦️.ts: | a unit growth of a parent grant: the row on disk is a Grant, its measurements are a GrantStats sidecar and status reads it
+  live : pass 
+  stage: fail error: expect(received).toBe(expected) ; Expected: true ; Received: false
+SAME      🧮️scheduler-room/🧪️tests/🟦️.ts: | the scheduler counts the budget and the spare memory exactly as the gate does (floor, light lane, charge)
+          both: error: evidence-5000-needs-502-more ; -   "budgetMegabytes": 11140, ; -   "spareMegabytes": 4498, ; +   "budgetMegabytes": 11933, ; +   "spareMegabytes": 5291, ; - Expected  - 2 ; + Received  + 2
+SAME      🧪️tests/🪶️small-request/🟦️.test.ts: | the live ledgers decide as the fixture says
+          both: error: own process 1: 2893 MB spare, the 1240 MB of the borrower's reservation it does not hold pay two of its three test-file requests (light-lane), the third is no lane request any more and waits for memory; the cargo head is admitted by the memory the borrower's reservation never lent: testfile00000003 ; -   "wait", ; -   "memory", ; +   "admit", ; +   "fits", ; - Expected  - 2 ; + Received  + 2
+SAME      🧪️tests/🪶️small-request/🟦️.test.ts: | the spare under a loan is available - floor - charge - reserved-not-resident, read by an independent SQL computation
+          both: Expected: 984 ; Received: 1803
+SAME      🧪️tests/🧰️small-queries/🟦️.ts: | a test-file that books 768 MB is admitted at its 512 MB least need
+          both: +   "id": "pending-1234", ; "jobs": 1, ; "reason": "light-lane", ; -   "reservedMegabytes": 512, ; +   "reservedMegabytes": 768, ; "verdict": "admit", ; - Expected  - 1 ; + Received  + 2
+SAME      🧪️tests/💸️spare-arithmetic/🟦️.test.ts: | a 16384 MB host with no grant of ours: spare is available - floor - the named lane
+          both: Expected: 3276 ; Received: 2457
+SAME      🧪️tests/💸️spare-arithmetic/🟦️.test.ts: | without a light lane or a pressure charge spare is exactly available - floor
+          both: Expected: 6363 ; Received: 7182
+SAME      🧪️tests/💸️spare-arithmetic/🟦️.test.ts: | lane and pressure charge are named and the waiting and status lines add up in both languages
+          both: Expected: 4111 ; Received: 5954
+SAME      🧪️tests/🎟️lane-loan/🌱️growth.test.ts: | a growth of the only running grant borrows the idle lane and a second running grant keeps it waiting
+          both: error: idle host: the growth of the only grant is admitted by the lane loan ; "admit", ; -   "lane-loan", ; +   "fits", ; - Expected  - 1 ; + Received  + 1
+SAME      🧪️tests/🔓️loan-hold/🟦️.ts: | every waiter is parked, admitted or kept waiting for memory exactly as the independent Python oracle says, and none of them waits for ever
+          both: error: 16 GB topology (floor 3276, lane 1024): 400 + 400 MB of own follow-ups fit the lane and the borrower's reservation, the third 400 MB exceed the lane: ownThirdAAAAAAAAAAAAAA ; Expected: "admit" ; Received: "wait"
+SAME      🧪️tests/🎟️lane-loan/🟦️.test.ts: | the borrower is traced as a lane loan and its spare is available - floor - charge with the lane given back
+          both: "admit", ; -   "lane-loan", ; +   "fits", ; - Expected  - 1 ; + Received  + 1
+10 of 12 red cases the same

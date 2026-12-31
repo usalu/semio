@@ -72,6 +72,7 @@ pub(super) enum ArtifactRetainedCommandPhase {
 #[derive(Clone,Copy)]
 pub(super) enum ArtifactCommandPublication {
     Static { kind: JobPublicationKind, bytes: &'static [u8] },
+    WorkPreview { address: usize, length: usize },
     Checkpoint,
 }
 
@@ -410,15 +411,20 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
             if result.is_some() { (self.publication_delivered, self.fault_delivered) = (true, true); }
             return Ok(result);
         }
-        match self.pending_publication {
-            Some(ArtifactCommandPublication::Static { kind, bytes }) => {
-                let result = self.publication.advance_from_source(kind, bytes, cx).map_err(|failure|failure.primary_value().cloned().unwrap_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication advance refused")))?;
-                if result.is_some() { self.publication_delivered = true; }
-                Ok(result)
+        let (kind, bytes) = match self.pending_publication {
+            Some(ArtifactCommandPublication::Static { kind, bytes }) => (kind, bytes),
+            Some(ArtifactCommandPublication::WorkPreview { address, length }) => {
+                let bytes = self.work.as_ref().and_then(|work| work.preview_payload())
+                    .filter(|bytes| bytes.as_ptr() as usize == address && bytes.len() == length)
+                    .ok_or_else(|| ValueError::invariant("retained work preview source changed before publication"))?;
+                (JobPublicationKind::Preview, bytes)
             }
-            Some(ArtifactCommandPublication::Checkpoint) => self.checkpoint(cx),
-            None => Ok(None),
-        }
+            Some(ArtifactCommandPublication::Checkpoint) => return self.checkpoint(cx),
+            None => return Ok(None),
+        };
+        let result = self.publication.advance_from_source(kind, bytes, cx).map_err(|failure|failure.primary_value().cloned().unwrap_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication advance refused")))?;
+        if result.is_some() { self.publication_delivered = true; }
+        Ok(result)
     }
 
     fn restore_checkpoint(&mut self) -> Result<(), Fault> {
@@ -451,8 +457,15 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
         if self.checkpoint_steps >= self.checkpoint_interval { self.checkpoint_steps = 0; self.checkpoint_due(); }
     }
 
-    /// 🔭️ Counts one work callback and publishes a preview only when the contract's progress interval elapses, independent of the checkpoint interval.
+    /// 🔭️ Publishes ready work previews immediately and paces static progress independently of checkpoints.
     pub(super) fn work_preview(&mut self, bytes: &'static [u8]) {
+        if self.reports_progress() {
+            if let Some(source) = self.work.as_ref().and_then(|work| work.preview_payload()).filter(|source| !source.is_empty()) {
+                self.progress_steps = 0;
+                self.pending_publication = Some(ArtifactCommandPublication::WorkPreview { address: source.as_ptr() as usize, length: source.len() });
+                return;
+            }
+        }
         self.progress_steps = self.progress_steps.saturating_add(1);
         if self.progress_steps >= self.progress_interval { self.progress_steps = 0; self.preview(bytes); }
     }

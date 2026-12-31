@@ -1,5 +1,6 @@
 /** ✅️ Drives the built site like a person: selection keys, geometry, colouring, exports, undo, reload and terrain brushes. Usage: node acceptance.mjs <origin> [screenshot folder] */
 import { launchBrowser } from "./browser.mjs";
+import { selectedCount } from "./buffer-artifact-observation.mjs";
 const [origin, shots] = process.argv.slice(2);
 const square = (x, y, size) => [[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]];
 const feature = (properties, geometry) => ({ type: "Feature", properties, geometry });
@@ -31,16 +32,16 @@ const drop = (name, text) => page.evaluate(([file, body]) => {
 }, [name, text]);
 const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.jpg`, type: "jpeg", quality: 60 }); };
 const menuAt = async ([x, y], ...names) => { await page.mouse.click(x, y, { button: "right" }); for (const name of names) await page.getByRole("menuitem", { name }).first().click({ timeout: 5000 }); };
-const selected = (count) => until((text) => text.includes(`${count} features selected`));
+const selected = (count) => until((text) => selectedCount(text, count));
 const focusEvidence = (mode) => page.evaluate((mode) => {
   const describe = (node) => {
     if (!node) return null;
     const rect = node.getBoundingClientRect();
     const ancestors = [];
-    for (let current = node; current; current = current.parentElement) if (current.hidden || current.inert || current.getAttribute("aria-hidden") === "true" || current.hasAttribute("data-window-focus-boundary")) ancestors.push({ tag: current.tagName, id: current.id, hidden: current.hidden, inert: current.inert, ariaHidden: current.getAttribute("aria-hidden"), owner: current.getAttribute("data-window-focus-owner") });
+    for (let current = node; current; current = current.parentElement) if (current.hidden || current.inert || current.getAttribute("aria-hidden") === "true" || current.hasAttribute("data-window-focus-boundary") || current.hasAttribute("data-surface-id")) ancestors.push({ tag: current.tagName, id: current.id, hidden: current.hidden, inert: current.inert, ariaHidden: current.getAttribute("aria-hidden"), owner: current.getAttribute("data-window-focus-owner"), surface: current.getAttribute("data-surface-id"), controller: current.getAttribute("data-controller-id") });
     return { html: node.outerHTML.slice(0, 500), rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, display: getComputedStyle(node).display, visibility: getComputedStyle(node).visibility, ancestors };
   };
-  return { mode, active: describe(document.activeElement), canvases: [...document.querySelectorAll("canvas[role=application]")].map(describe), dialogs: [...document.querySelectorAll("[role=dialog]")].map(describe), status: [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent.trim()).filter(Boolean) };
+  return { mode, active: describe(document.activeElement), canvases: [...document.querySelectorAll("canvas")].map(describe), surfaces: [...document.querySelectorAll("[data-surface-id]")].map(describe), dialogs: [...document.querySelectorAll("[role=dialog]")].map(describe), controls: [...document.querySelectorAll("button,[role=menuitem]")].filter((node) => node.getClientRects().length).map((node) => ({ role: node.getAttribute("role"), label: node.getAttribute("aria-label"), text: node.textContent.trim(), disabled: node.disabled })), status: [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent.trim()).filter(Boolean) };
 }, mode);
 try {
   await openEditor("map");
@@ -98,7 +99,7 @@ try {
   await page.waitForTimeout(500);
   await page.keyboard.press("ControlOrMeta+z");
   await page.waitForTimeout(1500);
-  const editorCanvas = page.locator("[data-surface-id=\"gis2d.play.composite\"] canvas[role=application]:visible");
+  const editorCanvas = page.locator("[data-surface-id=\"window:gis2d-main\"] canvas[role=application]:visible");
   await editorCanvas.focus();
   const baselineFocused = await editorCanvas.evaluate((canvas) => document.activeElement === canvas);
   if (!baselineFocused) console.log("editor baseline focus evidence", JSON.stringify(await focusEvidence("editor-baseline")));
@@ -112,7 +113,7 @@ try {
   const zoomed = await page.evaluate(() => [...document.querySelectorAll("*")].map((node) => node.childElementCount === 0 ? node.textContent.trim() : "").find((text) => /^[\d.,]+ k?m$/.test(text)) ?? "");
   check("the viewer opens where the features are", /^(?:[1-9]\d?|100) km$/.test(zoomed), zoomed);
   await shot("viewer");
-  const mapCanvas = page.locator("[data-surface-id=\"gis2d.view.composite\"] canvas[role=application]:visible");
+  const mapCanvas = page.locator("[data-surface-id=\"window:gis2d-view-map\"] canvas[role=application]:visible");
   await mapCanvas.focus();
   const viewerFocused = await mapCanvas.evaluate((canvas) => document.activeElement === canvas);
   if (!viewerFocused) console.log("viewer focus evidence", JSON.stringify(await focusEvidence("viewer")));
@@ -124,7 +125,7 @@ try {
   await editorCanvas.focus();
   const editorFocused = await editorCanvas.evaluate((canvas) => document.activeElement === canvas);
   await page.keyboard.press("ControlOrMeta+a");
-  const viewerUnchanged = await until((text) => Boolean(baselineCount) && new RegExp("(?:^|\\D)" + baselineCount + " features selected\\b").test(text));
+  const viewerUnchanged = await until((text) => Boolean(baselineCount) && selectedCount(text, baselineCount));
   if (!editorFocused || !viewerUnchanged[0]) console.log("editor focus evidence", JSON.stringify({ baselineCount, ...(await focusEvidence("editor")) }));
   check("editor map receives focus", editorFocused);
   check("the viewer changes nothing", ...viewerUnchanged);
@@ -134,28 +135,53 @@ try {
   check("typed coordinates", ...(await until((text) => /46\.948/.test(text))));
   await shot("map");
 
-  await page.getByRole("button", { name: "New document" }).click();
-  await page.waitForTimeout(4000);
+  const openLibrary = async () => {
+    await page.getByRole("menubar", { name: "Menu bar" }).getByRole("menuitem", { name: "File", exact: true }).click();
+    await page.getByRole("menuitem", { name: /^Documents in this browser/ }).click();
+    await page.getByRole("heading", { name: "Documents in this browser" }).waitFor();
+  };
+  const library = page.locator("[data-semio-document-library]");
+  const rows = library.locator("[data-semio-document-id]");
+  await openLibrary();
+  await page.waitForFunction(() => document.querySelectorAll("[data-semio-document-library] [data-semio-document-id]").length === 1);
+  const firstDocument = await rows.first().getAttribute("data-semio-document-id");
+  check("initial document is listed", Boolean(firstDocument), firstDocument);
+  await library.getByRole("button", { name: "New document", exact: true }).click();
+  await library.waitFor({ state: "hidden" });
+  await editorCanvas.waitFor({ state: "visible" });
   await drop("second.geojson", JSON.stringify({ type: "FeatureCollection", features: sample.features.slice(3, 5) }));
-  await page.waitForTimeout(4000);
+  check("second document is saved", ...(await until((text) => text.includes("Saved in this browser"), 30000)));
+  await editorCanvas.focus();
   await page.keyboard.press("ControlOrMeta+a");
   check("a new document takes an import", ...(await selected(2)));
-  await page.waitForTimeout(2500);
   await page.reload();
-  await until((text) => text.includes("Saved in this browser"), 30000);
   await ready();
-  await page.waitForTimeout(2500);
+  await editorCanvas.focus();
   await page.keyboard.press("ControlOrMeta+a");
   check("reload opens the newest document", ...(await selected(2)));
-  const kept = await page.getByRole("button", { name: /Saved documents/ }).innerText();
-  check("reload leaves no copies", kept.includes("(2)"), kept);
-  await page.getByRole("button", { name: "Forget saved copy" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.waitForTimeout(5000);
-  await page.reload();
-  await page.waitForTimeout(8000);
+  await openLibrary();
+  await page.waitForFunction(() => document.querySelectorAll("[data-semio-document-library] [data-semio-document-id]").length >= 2);
+  const ids = await rows.evaluateAll((items) => items.map((item) => item.getAttribute("data-semio-document-id")));
+  const secondDocument = await rows.locator("button[aria-current=true]").locator("xpath=ancestor::li[1]").getAttribute("data-semio-document-id");
+  check("reload leaves exactly two documents", ids.length === 2 && ids.includes(firstDocument) && Boolean(secondDocument) && secondDocument !== firstDocument, ids);
+  const previous = library.locator(`[data-semio-document-id="${firstDocument}"]`);
+  await previous.getByRole("button", { name: /^Open / }).click();
+  await library.waitFor({ state: "hidden" });
+  await editorCanvas.waitFor({ state: "visible" });
+  await editorCanvas.focus();
   await page.keyboard.press("ControlOrMeta+a");
-  check("a forgotten document stays away", !(await status()).includes("2 features selected"), await status());
+  check("the first document remains available", ...(await selected(7)));
+  await openLibrary();
+  const secondRow = library.locator(`[data-semio-document-id="${secondDocument}"]`);
+  await secondRow.getByRole("button", { name: /^Delete / }).click();
+  await secondRow.waitFor({ state: "detached" });
+  check("the second document is removed from the list", await rows.count() === 1, await rows.count());
+  await library.getByRole("button", { name: "Back to the document" }).click();
+  await page.reload();
+  await ready();
+  await editorCanvas.focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  check("a deleted document stays away", ...(await selected(7)));
 
   await openEditor("terrain");
   await page.waitForTimeout(2500);
@@ -171,6 +197,47 @@ try {
   check("terrain: a click selects one", ...one);
   await page.mouse.click(300, 200);
   check("terrain: a click beside it clears", ...(await until((text) => /Selection cleared/i.test(text))));
+  const water = page.getByRole("checkbox", { name: "Water level", exact: true });
+  if (!(await water.isVisible())) {
+    await page.locator("summary").filter({ hasText: "Elevation · Hypsometric" }).click();
+  }
+  await water.click();
+  const waterLabel = { name: "Height of the water level in metres", exact: true };
+  const waterSlider = page.getByRole("slider", waterLabel);
+  const waterNumber = page.getByRole("spinbutton", waterLabel);
+  const previousSlider = Number(await waterSlider.inputValue());
+  await waterSlider.press("ArrowRight");
+  const nextSlider = Number(await waterSlider.inputValue());
+  check("terrain: water slider increases with Right", nextSlider > previousSlider, [previousSlider, nextSlider]);
+  const previousNumber = Number(await waterNumber.inputValue());
+  await waterNumber.press("ArrowUp");
+  const nextNumber = Number(await waterNumber.inputValue());
+  check("terrain: water number increases by 0.1 m with Up", Math.abs(nextNumber - previousNumber - 0.1) < 1e-8, [previousNumber, nextNumber]);
+  check("terrain: native water controls show the same height", Math.abs(Number(await waterSlider.inputValue()) - nextNumber) < 1e-8, nextNumber);
+  await water.click();
+  const terrainViewport = page.getByRole("group", { name: "Terrain view", exact: true });
+  const readCamera = async () => JSON.parse(await terrainViewport.getAttribute("data-viewport-camera-json"));
+  const waitForCameraMovement = async (field, before) => {
+    try {
+      await page.waitForFunction(([axis, previous]) => {
+        const node = document.querySelector('[aria-label="Terrain view"][data-viewport-camera-json]');
+        return node && JSON.stringify(JSON.parse(node.getAttribute("data-viewport-camera-json"))[axis]) !== JSON.stringify(previous);
+      }, [field, before], { timeout: 5000 });
+    } catch (error) {
+      if (error.name !== "TimeoutError") throw error;
+      return false;
+    }
+    return true;
+  };
+  const beforeOrbit = await readCamera();
+  await terrainViewport.press("Alt+ArrowRight");
+  const orbitMoved = await waitForCameraMovement("position", beforeOrbit.position);
+  const afterOrbit = await readCamera();
+  check("terrain: Alt+Right orbits around the same target", orbitMoved && JSON.stringify(beforeOrbit.target) === JSON.stringify(afterOrbit.target), [beforeOrbit, afterOrbit]);
+  await terrainViewport.press("Alt+Shift+ArrowUp");
+  const panMoved = await waitForCameraMovement("target", afterOrbit.target);
+  const afterPan = await readCamera();
+  check("terrain: Alt+Shift+Up pans the viewport", panMoved, [afterOrbit, afterPan]);
   await page.getByText("Top", { exact: true }).click();
   await page.waitForTimeout(1500);
   const north = () => page.evaluate(() => [...document.querySelectorAll("button")].map((node) => node.getAttribute("aria-label") ?? "").find((label) => /North up/.test(label)));
@@ -190,6 +257,7 @@ try {
   check("the grid is saved", ...(await until((text) => text.includes("Saved in this browser"), 10000)));
   check("no page errors", problems.length === 0, problems);
 } catch (error) {
+  try { console.error("failure DOM evidence", JSON.stringify(await focusEvidence("failure"))); } catch (evidenceError) { console.error("failure DOM evidence unavailable", evidenceError); }
   await shot("failed");
   console.error(error);
   check("script", false, String(error));

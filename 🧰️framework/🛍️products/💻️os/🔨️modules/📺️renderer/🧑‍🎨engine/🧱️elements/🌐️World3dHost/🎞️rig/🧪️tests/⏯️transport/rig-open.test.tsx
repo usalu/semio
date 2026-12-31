@@ -400,6 +400,12 @@ it.each([
     await draw();
     expect(view.queryByRole("status")).toBeNull();
     expect(changed.getVertexPosition(0, new Vector3()).x).toBe(shortened.validWithMorph);
+    for (let vertex = 0; vertex < indices.count; vertex++) indices.setX(vertex, 0);
+    indices.needsUpdate = true;
+    await draw();
+    expect(view.queryByRole("status")).toBeNull();
+    expect(changed.getVertexPosition(0, new Vector3()).x).toBe(shortened.retargetedWithMorph);
+    expect(changed.geometry.boundingBox!.containsPoint(changed.getVertexPosition(0, new Vector3()))).toBe(true);
   } finally {
     view.unmount(); disposeShellI18nInstance(ui);
     for (const mesh of [changed, other]) { mesh.geometry.dispose(); mesh.material.dispose(); }

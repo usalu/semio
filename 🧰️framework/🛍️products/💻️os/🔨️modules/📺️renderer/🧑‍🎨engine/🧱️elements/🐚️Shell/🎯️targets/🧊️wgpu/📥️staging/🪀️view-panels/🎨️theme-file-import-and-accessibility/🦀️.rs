@@ -300,9 +300,10 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 }
             }
             if let Some(window_id) = self.input.accessibility_focused_control_id.as_deref().and_then(keyboard_window_stop) {
-                let kind_id = self.dock.dock.window_instances().into_iter().find(|(id, _)| id == window_id).map(|(_, kind_id)| kind_id);
-                let kind = self.docs.session.as_ref().zip(kind_id).and_then(|(session, kind_id)| session.app.window_kinds.iter().find(|kind| kind.id == kind_id));
-                let label = self.windows.window_title_override(window_id, &self.docs).map(str::to_string).or_else(|| kind.map(|kind| kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())).unwrap_or_else(|| window_id.to_string());
+                let label = self.dock.mounted_window(self.docs, self.plugins, window_id).map(|(session, kind)| {
+                    self.windows.window_title_override(window_id, session).map(str::to_string)
+                        .unwrap_or_else(|| kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())
+                }).unwrap_or_else(|| window_id.to_string());
                 let mut stop = chrome_status_accessibility_node(nodes.len() as u64 + 1, &keyboard_window_key(window_id), label);
                 stop.role = "tabpanel".to_string();
                 stop.live = ui_contract::liveness_name(ui_contract::Liveness::Off).to_string();

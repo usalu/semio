@@ -72,10 +72,18 @@ impl ShellDockState {
             let Some(kind) = session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id) else {
                 continue;
             };
-            labels.insert(window_id.clone(), windows.window_title_override(&window_id, docs).map(str::to_string).or_else(|| instance_titles.get(&window_id).cloned()).unwrap_or_else(|| kind.label.resolve(terminology, locale).to_string()));
-            let icon_id = dock_tab_icon_id_v1(kind.icon_id.as_str(), windows.window_icon_override(&window_id, docs), windows.world_projection_template.get(&window_id).map(String::as_str));
+            labels.insert(window_id.clone(), windows.window_title_override(&window_id, session).map(str::to_string).or_else(|| instance_titles.get(&window_id).cloned()).unwrap_or_else(|| kind.label.resolve(terminology, locale).to_string()));
+            let icon_id = dock_tab_icon_id_v1(kind.icon_id.as_str(), windows.window_icon_override(&window_id, session), windows.world_projection_template.get(&window_id).map(String::as_str));
             if !icon_id.is_empty() {
                 icon_ids.insert(window_id, icon_id);
+            }
+        }
+        if let Some((workspace, session)) = self.hosted_workspace.as_ref().zip(docs.spawned_session.as_ref()).filter(|(workspace, session)| workspace.owner == (session.plugin_id.clone(), session.instance_id, session.app.id.clone())) {
+            for (window_id, kind_id) in workspace.dock.window_instances() {
+                let Some(kind) = session.app.window_kinds.iter().find(|kind| kind.id == kind_id) else { continue };
+                labels.insert(window_id.clone(), windows.window_title_override(&window_id, session).map(str::to_string).unwrap_or_else(|| kind.label.resolve(terminology, locale).to_string()));
+                let icon_id = dock_tab_icon_id_v1(kind.icon_id.as_str(), windows.window_icon_override(&window_id, session), windows.world_projection_template.get(&window_id).map(String::as_str));
+                if !icon_id.is_empty() { icon_ids.insert(window_id, icon_id); }
             }
         }
         (labels, icon_ids)

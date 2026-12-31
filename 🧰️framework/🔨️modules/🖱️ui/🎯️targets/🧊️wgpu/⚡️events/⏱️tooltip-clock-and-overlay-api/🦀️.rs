@@ -159,29 +159,30 @@ impl EventRouter {
         }
         self.clock_seconds = seconds;
         let (caret, caret_changed) = self.advance_caret(tree, seconds);
-        let mut changed = caret_changed | self.advance_stepper_repeat(tree, seconds);
+        let mut commands = Vec::new();
+        let mut changed = caret_changed | self.advance_stepper_repeat(tree, seconds, &mut commands);
         if let Some(deadline) = self.tooltip_dismiss_at {
             if seconds >= deadline {
                 self.tooltip_dismiss_at = None;
                 changed = true;
                 if self.overlays.topmost().is_some_and(|overlay| overlay.kind == OverlayKind::Tooltip) {
-                    let commands = self.close_topmost_overlay(tree);
+                    commands.extend(self.close_topmost_overlay(tree));
                     return RouterClockStep { tooltip: TooltipStep::Dismissed, caret, commands, changed, next_deadline: self.next_clock_deadline() };
                 }
             }
-            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands: Vec::new(), changed, next_deadline: self.next_clock_deadline() };
+            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands, changed, next_deadline: self.next_clock_deadline() };
         }
         if self.overlays.topmost().is_some_and(|overlay| overlay.kind == OverlayKind::Tooltip) {
-            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands: Vec::new(), changed, next_deadline: self.next_clock_deadline() };
+            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands, changed, next_deadline: self.next_clock_deadline() };
         }
         let Some((leaf, entered)) = self.hover_since else {
-            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands: Vec::new(), changed, next_deadline: self.next_clock_deadline() };
+            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands, changed, next_deadline: self.next_clock_deadline() };
         };
         if self.hover_revealed == Some(leaf) || seconds < entered + TOOLTIP_DWELL_SECONDS {
-            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands: Vec::new(), changed, next_deadline: self.next_clock_deadline() };
+            return RouterClockStep { tooltip: TooltipStep::Idle, caret, commands, changed, next_deadline: self.next_clock_deadline() };
         }
         self.hover_revealed = Some(leaf);
-        RouterClockStep { tooltip: TooltipStep::Reveal(leaf), caret, commands: Vec::new(), changed: true, next_deadline: self.next_clock_deadline() }
+        RouterClockStep { tooltip: TooltipStep::Reveal(leaf), caret, commands, changed: true, next_deadline: self.next_clock_deadline() }
     }
 
 

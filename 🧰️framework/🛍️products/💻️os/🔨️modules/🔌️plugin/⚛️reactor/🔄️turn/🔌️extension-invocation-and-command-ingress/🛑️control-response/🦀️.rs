@@ -227,7 +227,7 @@ impl ReactorTurnState {
         let Some((payload, _taken)) = home.owner.as_mut().expect("control frame owner").take_wire(child)? else { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "funded control frame transfer was refused").into()) };
         home.owner = None;
         let target = home.target.take().expect("funded control target owner");
-        home.publication = Some(Effect::SendMessage { target: MessageEndpoint::Shell { instance: PluginInstanceId(target) }, payload });
+        home.publication = Some(Effect::SendMessage { target: MessageEndpoint::Shell { instance: PluginInstanceId(target) }, payload , origin: None });
         let progress = RetainedCloneProgress { copied_items: 2, copied_bytes: copy, retained_capacity_bytes: retained, released_bytes: released, ..Default::default() };
         cx.consume_retained(progress)?;
         let marked = slot.mark_offered(response, RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: offer.copy_bytes, ..grant });
@@ -351,7 +351,7 @@ impl ReactorTurnState {
             let demand = RetirementDemand { copy_bytes: size_of::<Option<Effect>>() + size_of::<Option<ControlledRetirement<(String, Vec<u8>)>>>() + size_of::<(String, Vec<u8>)>(), depth: 1, ..Default::default() };
             cx.with_original_retirement(|cx| {
                 semio_framework_job::close_original_retained_step(cx, demand, |_| {
-                    let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } = home.publication.take().expect("control effect owner") else { unreachable!("control response targets Shell") };
+                    let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload , .. } = home.publication.take().expect("control effect owner") else { unreachable!("control response targets Shell") };
                     home.refused = Some(ControlledRetirement::retain((instance.0, payload)));
                     RetainedWorkOutcome { work: 1, result: Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })) }
                 })?;

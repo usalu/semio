@@ -99,6 +99,8 @@ vi.mock("three", async (importOriginal) => {
   return { ...actual, BufferGeometry: RecordingBufferGeometry, InstancedMesh: RecordingInstancedMesh, LineDashedMaterial: RecordingLineDashedMaterial };
 });
 
+vi.mock("../../🌤️view-environment/🟦️.ts", async (original) => ({ ...await original<typeof import("../../🌤️view-environment/🟦️.ts")>(), worldWebglAvailable: () => true }));
+
 vi.mock("@react-three/fiber", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const three = await import("three");
@@ -118,7 +120,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   };
 });
 
-vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
+vi.mock("@semio-tech/framework/infinite/world/r3f", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const passthrough = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
   return {
@@ -181,7 +183,7 @@ function sceneNode(toolRunTrace: string | null, world: Record<string, unknown> =
 }
 
 function runFrames(): void {
-  for (const frame of recorded.frames.splice(0)) frame({ clock: { elapsedTime: 0 } }, 0);
+  for (const frame of recorded.frames.splice(0)) frame({ camera: recorded.camera, clock: { elapsedTime: 0 } }, 0);
 }
 
 function mountedBatches(ledger: ToolRunTraceStore): Batch[] {
@@ -491,7 +493,7 @@ describe("🎬️ world 3d host tool run trace mount", () => {
     setRuntimeDiagnostics(false);
     render(sceneNode(null));
     const runMountedFrames = () => {
-      for (const frame of [...recorded.frames]) frame({ clock: { elapsedTime: 0 } }, 0);
+      for (const frame of [...recorded.frames]) frame({ camera: recorded.camera, clock: { elapsedTime: 0 } }, 0);
     };
     runMountedFrames();
     expect(info).not.toHaveBeenCalled();

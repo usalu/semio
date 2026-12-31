@@ -5,7 +5,7 @@
  * @see ../../🔗️contracts/🟦️.ts — `JobControl`
  */
 import type { Asset, Text } from "../../../🧬️schema/🟦️.ts";
-import { CancelledError, type Operation, type Quality } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { CancelledError, type Operation, type Quality, type TriangleBudget } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { JobControl } from "../../🔗️contracts/🟦️.ts";
 
 /** 🧩️ One weighted phase of a job. */
@@ -40,7 +40,7 @@ export async function cancellable<T>(control: JobControl, work: () => Promise<T>
 }
 
 /** 📏️ The roundness rule of the 3D models: the smallest feature of a scale is `paperFeatureM` of paper (0.15 mm: 7.5, 15, 30 and 75 mm at 1:50, 1:100, 1:200 and 1:500); the chord deviation is at most `chordPerFeature` of that feature and at most 1/`largestPerChord` of the largest dimension of the asset at the finest scale `referenceScale` (a quarter of a pixel when the asset fills 800 pixels), growing in proportion to the denominator from there like the feature itself, so that a solid sized by the scale (a marker of one feature) keeps its segments and the chord never falls towards a coarser scale; a full circle whose radius exceeds one feature has at least `roundSegments` segments and no circle fewer than `minSegments`; the validators measure at a chord of 1/`referencePerChord` of the largest dimension, clamped to `referenceChordM`. */
-export const ROUNDNESS = { paperFeatureM: 0.00015, chordPerFeature: 0.02, largestPerChord: 3200, referenceScale: 50, roundSegments: 24, minSegments: 12, referencePerChord: 800, referenceChordM: [0.0005, 0.02] } as const;
+export const ROUNDNESS = { paperFeatureM: 0.00015, paperDeviationM: 0.00002, chordPerFeature: 0.02, largestPerChord: 3200, referenceScale: 50, roundSegments: 24, minSegments: 12, referencePerChord: 800, referenceChordM: [0.0005, 0.02] } as const;
 
 /** 🧢️ The most segments of one full circle at a scale: 96 up to 1:20, 64 up to 1:50, 48 up to 1:100, 40 up to 1:200 and 32 beyond, so that a coarser scale never has more triangles than a finer one and the triangle budgets hold. */
 export const maxSegmentsAt = (scale: number): number => (scale <= 20 ? 96 : scale <= 50 ? 64 : scale <= 100 ? 48 : scale <= 200 ? 40 : 32);
@@ -52,6 +52,12 @@ export function qualityOf(asset: Asset, scale?: number): Quality {
   const featureM = ROUNDNESS.paperFeatureM * scale;
   return { chordM: Math.min((largest * Math.max(scale, ROUNDNESS.referenceScale)) / (ROUNDNESS.referenceScale * ROUNDNESS.largestPerChord), ROUNDNESS.chordPerFeature * featureM), minSegments: ROUNDNESS.minSegments, maxSegments: maxSegmentsAt(scale), round: { radiusM: featureM, segments: ROUNDNESS.roundSegments } };
 }
+
+/** 🧮️ The budget a scene of a 3D model is tessellated within: {@link MODEL_TRIANGLES} triangles; a denser scene is meshed by visible deviation from 0.02 mm on paper up (`meshingWithin`). */
+export const sceneBudget = (scale: number): TriangleBudget => ({ triangles: MODEL_TRIANGLES, withinM: ROUNDNESS.paperDeviationM * scale });
+
+/** 🔺️ The most triangles one scene (one mode at one scale) of a 3D model holds. */
+export const MODEL_TRIANGLES = 400_000;
 
 /** 🏷️ The phases every export shares. */
 export const PHASES = {

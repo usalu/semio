@@ -8,11 +8,16 @@ if (!root) throw new Error("Provide a generated profile directory");
 await mkdir(root, { recursive: true });
 const profile = await mkdtemp(join(root, "profile-"));
 try {
-  const context = await firefox.launchPersistentContext(profile, { headless: true, timeout: 10_000, ...(process.argv[3] ? { executablePath: process.argv[3] } : {}) });
+  const executablePath = process.argv[3] === "--ephemeral" ? undefined : process.argv[3];
+  const options = { headless: true, timeout: 10_000, executablePath };
+  const browser = process.argv[3] === "--ephemeral" ? await firefox.launch(options) : undefined;
   try {
-    const page = await context.newPage();
-    await page.setContent("<title>Firefox profile probe</title>");
-    if (await page.title() !== "Firefox profile probe") throw new Error("Unexpected page title");
-    console.log("Firefox persistent profile launched and loaded a page");
-  } finally { await context.close(); }
+    const context = browser ? await browser.newContext() : await firefox.launchPersistentContext(profile, options);
+    try {
+      const page = await context.newPage();
+      await page.setContent("<title>Firefox profile probe</title>");
+      if (await page.title() !== "Firefox profile probe") throw new Error("Unexpected page title");
+      console.log("Firefox loaded a page using a " + (browser ? "managed temporary" : "explicit persistent") + " profile");
+    } finally { await context.close(); }
+  } finally { await browser?.close(); }
 } finally { await rm(profile, { recursive: true, force: true }); }

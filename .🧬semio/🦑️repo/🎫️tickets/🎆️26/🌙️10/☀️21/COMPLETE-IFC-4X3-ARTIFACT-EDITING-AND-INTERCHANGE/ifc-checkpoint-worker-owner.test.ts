@@ -71,3 +71,57 @@ test("throwing owner fence is retired without a result or unhandled error", asyn
   await Bun.sleep(0);
   expect(sent).toEqual([]);
 });
+
+test("completed and canceled observations cannot be re-admitted on the same mailbox", async () => {
+  const sent: unknown[]=[];
+  let captures=0;
+  let hold!: () => void;
+  const gate=new Promise<void>(resolve=>{hold=resolve});
+  const worker=new CheckpointWorkerOwnerV1(()=>({
+    current:()=>true,
+    async read(){if(++captures===2)await gate;return evidence},
+  }),value=>sent.push(value));
+  worker.observe(request);
+  await Bun.sleep(0);
+  expect(sent).toHaveLength(1);
+  worker.observe(request);
+  await Bun.sleep(0);
+  expect(captures).toBe(1);
+  worker.observe({...request,sequence:2});
+  worker.cancel({kind:"checkpoint-cancel",owner,sequence:2});
+  worker.observe({...request,sequence:2});
+  hold();await Bun.sleep(0);
+  expect(captures).toBe(2);
+  expect(sent).toHaveLength(1);
+});
+
+test("an unresponsive operation expires and releases its worker slot", async () => {
+  const started:AbortSignal[]=[];
+  const sent:unknown[]=[];
+  let first!:()=>void;
+  const gate=new Promise<void>(resolve=>{first=resolve});
+  const worker=new CheckpointWorkerOwnerV1(()=>({
+    current:()=>true,
+    async read(signal){started.push(signal);if(started.length===1)await gate;return evidence;},
+  }),value=>sent.push(value),1,2);
+  worker.observe(request);
+  await Bun.sleep(25);
+  expect(started[0]?.aborted).toBe(true);
+  worker.observe(request);
+  worker.observe({...request,sequence:2});
+  await Bun.sleep(0);
+  first();await Bun.sleep(0);
+  expect(started).toHaveLength(2);
+  expect(sent).toEqual([{kind:"checkpoint-result",owner,sequence:2,outcome:"answered",evidence}]);
+});
+
+test("a closing output port does not cause a second reply or unhandled rejection",async()=>{
+  let sends=0;
+  const worker=new CheckpointWorkerOwnerV1(()=>({current:()=>true,async read(){return evidence}}),()=>{
+    sends++;
+    throw Error("retired port");
+  });
+  worker.observe(request);
+  await Bun.sleep(0);
+  expect(sends).toBe(1);
+});

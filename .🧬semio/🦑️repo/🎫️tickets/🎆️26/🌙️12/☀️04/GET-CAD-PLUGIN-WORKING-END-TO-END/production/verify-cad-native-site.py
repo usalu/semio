@@ -95,20 +95,98 @@ def verify_core(root, paths, raw, encoded=None, source=None):
     return {"bytes": size, "sha256": raw_digest, "parts": len(paths)}
 
 
-def release_core_observations(root, rows, directory, plugin, package_id, base):
+
+def native_roster(data, components):
+    schema = json.loads(Path(__file__).with_name("cad-native-roster.schema.json").read_bytes())
+
+    def validate(value, rule):
+        fields = rule.get("properties")
+        if fields is not None:
+            require(type(value) is dict and value.keys() == fields.keys(), "Invalid native roster fields")
+            for key, field in fields.items():
+                validate(value[key], field)
+        if "items" in rule:
+            require(type(value) is list and rule["minItems"] <= len(value) <= rule["maxItems"], "Invalid native roster count")
+            for item in value:
+                validate(item, rule["items"])
+        if "pattern" in rule:
+            require(type(value) is str and re.fullmatch(rule["pattern"], value), "Invalid native roster string")
+        if "enum" in rule:
+            require(value in rule["enum"], "Invalid native roster value")
+        if "const" in rule:
+            require(type(value) is type(rule["const"]) and value == rule["const"], "Invalid native roster version")
+        if rule.get("type") == "integer":
+            require(type(value) is int and rule["minimum"] <= value <= 9007199254740991, "Invalid native roster size")
+
+    def unique_object(pairs):
+        value = dict(pairs)
+        require(len(value) == len(pairs), "Duplicate native roster field")
+        return value
+
+    value = json.loads(data, object_pairs_hook=unique_object)
+    validate(value, schema)
+    require([row["pluginId"] for row in value["components"]] == list(components), "Expected all five CAD native components in order")
+    for row in value["components"]:
+        base = components[row["pluginId"]]["package"].replace("-", "_")
+        paths = [core["path"] for core in row["cores"]]
+        require(paths == sorted(set(paths)) and f"{base}.core.wasm" in paths
+                and all(re.fullmatch(re.escape(base) + r"\.core[0-9]*\.wasm", path) for path in paths),
+                f"Invalid native core roster for {row['pluginId']}")
+    return {row["pluginId"]: row for row in value["components"]}
+
+
+def read_native_roster(path):
+    require(not path.is_symlink() and path.is_file(), "Expected a regular native roster file")
+    with path.open("rb") as stream:
+        data = stream.read(65537)
+    require(len(data) <= 65536, "Native roster exceeds its byte limit")
+    return data
+
+
+def verify_pinned_raw_cores(root, prefix, rows, manifest, directory, load, routes, selected, primary, materialized, source):
+    require(routes == {f"{directory}/{name}" for name in selected}, "Raw CAD core routes differ from native roster")
+    evidence = {}
+    for name, raw in selected.items():
+        path = f"{directory}/{name}"
+        exact = materialized / name if materialized else source if name == primary else None
+        if path in manifest:
+            split = manifest[path]
+            require(core_observation(split) == core_observation(raw), f"Raw split core differs from native roster: {path}")
+            parts = list(split_core_paths(prefix, rows, split, path, load, False))
+            evidence[name] = verify_core(root, parts, raw, source=exact)
+        else:
+            require(load == "startup" and core_observation(rows[path]) == core_observation(raw),
+                    f"Raw direct core differs from native roster: {path}")
+            with (root / path).open("rb") as stream:
+                require(stream.read(8) == b"\x00asm\x01\x00\x00\x00", f"Invalid raw direct core: {path}")
+            size, sha = core_observation(raw)
+            require(digest(root / path) == sha, f"Raw direct core changed during verification: {path}")
+            require(not exact or (exact.is_file() and exact.stat().st_size == size and digest(exact) == sha),
+                    f"Raw direct core differs from materialized guest: {path}")
+            evidence[name] = {"bytes": size, "sha256": sha, "parts": 0}
+    return evidence[primary]
+
+
+def release_core_observations(root, rows, directory, plugin, package_id, base, pinned):
     component_path = f"{directory}/🧾️receipt.json"
     transpile_path = f"{directory}/🧾️transpile.json"
     require({component_path, transpile_path} <= rows.keys(), f"Missing release core provenance {plugin}")
-    component = json.loads((root / component_path).read_bytes())
+    component_bytes = (root / component_path).read_bytes()
+    component = json.loads(component_bytes)
     proof = json.loads((root / transpile_path).read_bytes())
     require((component.get("schema"), component.get("pluginId"), component.get("packageId"), component.get("profile"))
             == ("semio.plugin.component-receipt/v1", plugin, package_id, "release"),
             f"Wrong component receipt {plugin}")
+    component_sha = hashlib.sha256(component_bytes).hexdigest()
     require(proof.get("version") == 1 and proof.get("profile") == "release"
-            and proof.get("componentReceiptSha256") == rows[component_path]["sha256"]
+            and proof.get("componentReceiptSha256") == component_sha == rows[component_path]["sha256"]
             and re.fullmatch(r"[0-9a-f]{64}", component.get("wasmSha256", ""))
             and proof.get("rawComponentSha256") == component["wasmSha256"],
             f"Transpile evidence differs from its release component {plugin}")
+    if pinned:
+        require(component_sha == pinned["componentReceiptSha256"]
+                and component["wasmSha256"] == pinned["rawComponentSha256"],
+                f"Packed component identity differs from native roster: {plugin}")
     transpile = proof["transpile"]
     require(transpile["key"]["tools"]["base"] == base, f"Wrong transpile package {plugin}")
     pattern = re.compile(re.escape(base) + r"\.core[0-9]*\.wasm")
@@ -135,7 +213,7 @@ def release_core_observations(root, rows, directory, plugin, package_id, base):
     return optimized or selected
 
 
-def verify_component_cores(root, prefix, rows, manifest, plugin, component, source, modules):
+def verify_component_cores(root, prefix, rows, manifest, plugin, component, source, modules, pinned=None):
     extension = "extends" in component
     load = "on-demand" if extension else "startup"
     module_root = "🧩️extension-modules" if extension else "🔌️plugin-modules"
@@ -147,6 +225,11 @@ def verify_component_cores(root, prefix, rows, manifest, plugin, component, sour
     routes = {route for route in rows.keys() | manifest.keys() if pattern.fullmatch(route.rsplit("/", 1)[-1])}
     materialized = modules / component["directory"] if modules else None
 
+    pinned_cores = {core["path"]: core for core in pinned["cores"]} if pinned else None
+    if pinned_cores and expected + ".gz.bin" not in routes:
+        return verify_pinned_raw_cores(root, prefix, rows, manifest, directory, load, routes,
+                                       pinned_cores, primary, materialized, source)
+
     if expected in manifest:
         require({route for route in routes if route.endswith("/" + primary)} == {expected}
                 and not any(route.endswith(".gz.bin") for route in routes), f"Ambiguous core routes {plugin}")
@@ -155,7 +238,11 @@ def verify_component_cores(root, prefix, rows, manifest, plugin, component, sour
         return verify_core(root, paths, raw, source=materialized / primary if materialized else source)
 
     require(expected + ".gz.bin" in routes, f"Missing primary core route {plugin}")
-    selected = release_core_observations(root, rows, directory, plugin, component["packageId"], base)
+    selected = release_core_observations(root, rows, directory, plugin, component["packageId"], base, pinned)
+    if pinned_cores:
+        require({name: core_observation(row) for name, row in selected.items()} ==
+                {name: core_observation(row) for name, row in pinned_cores.items()},
+                f"Packed core observations differ from native roster: {plugin}")
     required = {f"{directory}/{name}.gz.bin" for name in selected}
     require(routes == required, f"Unexpected release core routes {plugin}")
     evidence = {}
@@ -174,7 +261,7 @@ def verify_component_cores(root, prefix, rows, manifest, plugin, component, sour
             evidence[name]["parts"] = 0
     return evidence[primary]
 
-def verify(root, source, modules=None, require_extensions=False):
+def verify(root, source, modules=None, require_extensions=False, roster_data=None):
     receipt = json.loads((root / ".static-site.json").read_bytes())
     site = json.loads((root / "semio-site.json").read_bytes())
     release = receipt["release"]
@@ -210,6 +297,7 @@ def verify(root, source, modules=None, require_extensions=False):
     require(set(re.findall(r"/r/([0-9a-f]{12})/", index)) == {release}, "Landing page selects a different release")
     require(site["entries"] and all(entry.startswith("/" + prefix) and unquote(entry[1:]) in rows for entry in site["entries"]), "Missing release entry")
     components = json.loads(Path(__file__).with_name("cad-release-components.json").read_text(encoding="utf-8"))
+    roster = native_roster(roster_data, components) if roster_data is not None else {}
     manifest = {}
     for row in site["files"]:
         route = unquote(row["path"])
@@ -218,9 +306,10 @@ def verify(root, source, modules=None, require_extensions=False):
         manifest[route[1:]] = row
     cores = {}
     for plugin, component in components.items():
-        if "extends" not in component or modules or require_extensions:
-            cores[plugin] = verify_component_cores(root, prefix, rows, manifest, plugin, component, source, modules)
+        if "extends" not in component or modules or require_extensions or roster:
+            cores[plugin] = verify_component_cores(root, prefix, rows, manifest, plugin, component, source, modules, roster.get(plugin))
     return {
+        **({"nativeRosterSha256": hashlib.sha256(roster_data).hexdigest()} if roster else {}),
         "release": release,
         "files": len(rows),
         "bytes": total,
@@ -266,6 +355,7 @@ if __name__ == "__main__":
     materialized.add_argument("--core", type=Path)
     materialized.add_argument("--modules", type=Path)
     parser.add_argument("--require-extensions", action="store_true")
+    parser.add_argument("--native-roster", type=Path)
     parser.add_argument("--installed", type=Path)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--deployed-release")
@@ -276,7 +366,8 @@ if __name__ == "__main__":
         parser.error("--deployed-release requires --installed and --baseline")
     if args.core and args.require_extensions:
         parser.error("--require-extensions can be used with --modules or without a materialized input")
-    proof = verify(args.stage, args.core, args.modules, args.require_extensions)
+    roster_data = read_native_roster(args.native_roster) if args.native_roster else None
+    proof = verify(args.stage, args.core, args.modules, args.require_extensions, roster_data)
     if args.installed:
         proof["installed"] = verify_install(args.stage, args.installed, args.baseline, args.deployed_release)
     print(json.dumps(proof, sort_keys=True))

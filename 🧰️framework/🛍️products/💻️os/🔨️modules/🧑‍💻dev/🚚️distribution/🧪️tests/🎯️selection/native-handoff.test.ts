@@ -12,7 +12,7 @@ test("native site forwards the exact live proof and verified core observer acros
  obj.invocation=invocation;obj.repoRoot="/";let received:unknown;obj.buildDistributionV1=async(_args:unknown,options:unknown)=>{received=options;return "built";};
  const published=async(value:unknown)=>expect(value).toBe(proof),observe=(value:unknown)=>expect(value).toBe(cores);
  expect(await obj.runWithNativeGenerationsV1(["neutral","react","release"],generation,support,pinned,published,observe)).toBe("built");
- const options=received as {onPublished:(generation:unknown,proof:unknown)=>Promise<void>;onCores:(cores:unknown)=>void};await options.onPublished({},proof);options.onCores(cores);
+ const options=received as {onPublished:(proof:unknown)=>Promise<void>;onCores:(cores:unknown)=>void};await options.onPublished(proof);options.onCores(cores);
  const source=readFileSync(base,"utf8"),tree=ts.createSourceFile("distribution.ts",source,ts.ScriptTarget.Latest,true),rows:string[]=[];
  const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&["buildViteArtifact","withLocalSiteBrowserGroupV1"].includes(node.expression.getText(tree)))rows.push(node.getText(tree));ts.forEachChild(node,visit);};visit(tree);
  const db=new Database(":memory:");db.run("create table calls(text text)");for(const row of rows)db.run("insert into calls values (?)",[row]);
@@ -23,9 +23,25 @@ test("native site forwards the exact live proof and verified core observer acros
 test("publication observer preserves native proof and regular release record",async()=>{
  const {distributionPublicationObserverV1}=await import("../../📜️script.ts");
  const generation={path:"/artifact",owner:"owner",files:[]},proof={} as never,seen:unknown[]=[];
- const native=distributionPublicationObserverV1("release",true,false,async(value,token)=>{seen.push(value,token)},()=>{throw Error("native must not write regular receipt")});
- await native!(generation,proof);expect(seen).toEqual([generation,proof]);
+ const native=distributionPublicationObserverV1("release",true,false,async(value)=>{seen.push(value)},()=>{throw Error("native must not write regular receipt")});
+ await native!(generation,proof);expect(seen).toEqual([proof]);
  const regular=distributionPublicationObserverV1("release",false,false,undefined,value=>seen.push(value));await regular!(generation,proof);expect(seen.at(-1)).toBe(generation);
  expect(distributionPublicationObserverV1("prototype",false,false,undefined,()=>{})).toBeUndefined();
  expect(distributionPublicationObserverV1("release",false,true,undefined,()=>{})).toBeUndefined();
+});
+
+test("the Vite artifact publisher forwards its invocation-bound proof",()=>{
+ const file=new URL("../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🟦️.ts",import.meta.url);
+ const tree=ts.createSourceFile("vite.ts",readFileSync(file,"utf8"),ts.ScriptTarget.Latest,true);
+ const observerCalls:ts.CallExpression[]=[];
+ const visit=(node:ts.Node):void=>{
+  if(ts.isCallExpression(node)&&ts.isNonNullExpression(node.expression)&&ts.isPropertyAccessExpression(node.expression.expression)
+      &&node.expression.expression.name.text==="onPublished")observerCalls.push(node);
+  ts.forEachChild(node,visit);
+ };
+ visit(tree);
+ expect(observerCalls).toHaveLength(1);
+ const [generation,proof]=observerCalls[0]!.arguments;
+ expect(proof?.getText(tree)).toBe("proof");
+ expect(generation&&ts.isCallExpression(generation)&&generation.arguments[0]?.getText(tree)).toBe(proof?.getText(tree));
 });

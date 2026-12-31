@@ -55,7 +55,28 @@ async function prove(source:string,product:bigint,control:Control,records:Map<bi
  for(const [id,owner] of [[shape.id,wall.id],[axis.id,shape.id],[body.id,shape.id],[line.id,axis.id],[solid.id,body.id],[profile.id,solid.id]])only(id,owner);
  const owners=(incoming.get(product)??[]).map(id=>entities.get(id));if(owners.some(e=>!e||!["IFCRELCONTAINEDINSPATIALSTRUCTURE","IFCRELDEFINESBYTYPE","IFCRELASSOCIATESMATERIAL","IFCRELDEFINESBYPROPERTIES"].includes(e.name)))fail();
  const wallTypes=owners.filter(e=>e.name==="IFCRELDEFINESBYTYPE");if(wallTypes.length>1)fail();if(wallTypes.length){protectedIds.add(wallTypes[0].id);const type=get(v.reference(wallTypes[0].args[5]),"IFCWALLTYPE",10),sets=v.aggregate(type.args[5]);if(sets)for(const item of sets){const p=get(v.reference(item),"IFCPROPERTYSET",5),items=v.aggregate(p.args[4]);if(!items)fail();for(const item of items){const property=get(v.reference(item),"IFCPROPERTYSINGLEVALUE",4),typed=v.typed(property.args[2]);if(!typed||!["IFCLABEL","IFCTEXT","IFCIDENTIFIER","IFCBOOLEAN","IFCLOGICAL"].includes(typed.name))fail()}}}
- const qrels=owners.filter(e=>e.name==="IFCRELDEFINESBYPROPERTIES");if(qrels.length!==1||one(qrels[0].args[4])!==product)fail();const rel=qrels[0],set=get(v.reference(rel.args[5]),"IFCELEMENTQUANTITY",6);protectedIds.add(rel.id);only(set.id,rel.id);
+ const qrels:typeof owners=[];
+ for(const relation of owners){
+  if(relation.name!=="IFCRELDEFINESBYPROPERTIES")continue;
+  if(relation.args.length!==6||one(relation.args[4])!==product)fail();
+  const id=v.reference(relation.args[5]),definition=id===undefined?undefined:entities.get(id);
+  if(definition?.name==="IFCELEMENTQUANTITY"){qrels.push(relation);continue;}
+  const properties=get(id,"IFCPROPERTYSET",5),items=v.aggregate(properties.args[4]);
+  if(v.text(properties.args[2])!=="Pset_WallCommon"||!items?.length)fail();
+  only(properties.id,relation.id);protectedIds.add(relation.id);
+  for(const item of items){
+   const property=get(v.reference(item),"IFCPROPERTYSINGLEVALUE",4),value=v.typed(property.args[2]);
+   const name=v.text(property.args[0]);
+   const independent=name==="Reference"&&(value?.name==="IFCLABEL"||value?.name==="IFCIDENTIFIER")||
+     (name==="LoadBearing"||name==="IsExternal")&&value?.name==="IFCBOOLEAN";
+   if(!independent||!v.unset(property.args[3]))fail();
+   only(property.id,properties.id);
+   protectedIds.delete(property.id);
+   await step();
+  }
+  await step();
+ }
+ if(qrels.length!==1)fail();const rel=qrels[0],set=get(v.reference(rel.args[5]),"IFCELEMENTQUANTITY",6);protectedIds.add(rel.id);only(set.id,rel.id);
  if(v.text(set.args[2])!=="Qto_WallBaseQuantities")fail();const qvalues=v.aggregate(set.args[5]);if(!qvalues||qvalues.length!==8)fail();const names=["Length","Width","Height","GrossFootprintArea","GrossSideArea","NetSideArea","GrossVolume","NetVolume"],types=["IFCQUANTITYLENGTH","IFCQUANTITYLENGTH","IFCQUANTITYLENGTH","IFCQUANTITYAREA","IFCQUANTITYAREA","IFCQUANTITYAREA","IFCQUANTITYVOLUME","IFCQUANTITYVOLUME"];
  const byName=new Map<string,any>();for(const value of qvalues){const id=v.reference(value),q=id===undefined?undefined:entities.get(id),name=q&&v.text(q.args[0]);if(typeof name!=="string"||!names.includes(name)||byName.has(name))fail();byName.set(name,q)}const quantities=names.map(name=>byName.get(name));
  for(let i=0;i<8;i++){const q=quantities[i];if(!q||q.name!==types[i]||q.args.length!==5||v.text(q.args[0])!==names[i]||!v.unset(q.args[2])||q.args[3].kind!=="real"||!v.unset(q.args[4]))fail();protectedIds.add(q.id);only(q.id,set.id)}

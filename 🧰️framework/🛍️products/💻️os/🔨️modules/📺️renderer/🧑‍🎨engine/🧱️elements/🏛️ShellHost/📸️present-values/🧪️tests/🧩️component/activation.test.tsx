@@ -1,6 +1,7 @@
 /** 🧰️ A delayed app control must never act on the next focused editor. */
 import { renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { resolveDispatchTarget } from "../../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { useCommandState } from "../../../🔎️command-bar/🔸️command/🟦️.tsx";
 import owners from "./owners.json";
 import trace from "./activation.json";
@@ -61,4 +62,27 @@ it("keeps live actions across window focus and expires commands, resets and meas
   view.unmount();
   live.onCommand(address);
   expect(submit).toHaveBeenCalledOnce();
+});
+
+
+it("routes a windowless app command to the focused sibling program", () => {
+  const focused = owners.spawned[1]!;
+  const primary = { pluginId: "host", instanceId: 1, app: { id: "home", controllerId: "host" }, viewState: {} };
+  const target = { pluginId: focused.pluginId, instanceId: focused.instanceId, app, viewState: {} };
+  const ports = { hostMode: true, panel: { spawnedApps: owners.spawned }, loadedPlugins: [{ handle: { pluginId: "draw" }, manifest: { apps: [app] } }], activeWindowIdRef: { current: null }, spawnedIdsRef: { current: owners.spawned.map(row => row.id) }, contributorInstancesRef: { current: new Map() }, session: primary };
+  const routed: number[] = [];
+  const submit = vi.fn(async (action: Parameters<typeof resolveDispatchTarget>[0]["action"]) => {
+    routed.push(resolveDispatchTarget({ ...ports, action } as never).targetSession.instanceId);
+    return { kind: "applied" };
+  });
+  const view = renderHook(() => useCommandState({
+    scope: { rootRef: { current: null } }, focusedApp: app, focusedModeId: "edit", focusedProgram: { ...focused, spawnedId: focused.id },
+    session: primary, resolveSyncTargetSession: () => target, resolvedCommands: [{ address, definition }], commandCategoryList: [],
+    toolMeasuresByToolIdRef: { current: {} }, expandedCommandIdRef: { current: null }, commandStagedArgsByCommandIdRef: { current: {} },
+    replayShellOwnedCommandRef: { current: null }, dispatch: vi.fn(), onActionStable: submit, tutorialRecordingRef: { current: false },
+    tutorialDrivenRef: { current: { active: false } }, uiLocale: "en", uiTerminology: "native", directBrowserActorForSession: () => null,
+    historyStore: { get: () => ({}) },
+  } as never));
+  view.result.current.onCommand(address);
+  expect(routed).toEqual([focused.instanceId]);
 });

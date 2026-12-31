@@ -39,7 +39,7 @@ const number = (id: number, key: string, label: string, value: number) => ({ ...
 const bodies = (guest: Guest, locale: Locale) => ({
   layers: [tree(1, "layers", [2]), section(2, "layers.section", fixture.layersLabel[locale], fixture.document.layers.map((_, index) => 3 + index)), ...fixture.document.layers.map((layer, index) => item(3 + index, `layer.${layer.id}`, layer.name, { selected: guest.selected === layer.id, target: { scope: "raster", version: 1, activation: "selectLayer", args: { layerId: layer.id } } }))],
   inspection: [tree(1, "inspector", [2]), section(2, "inspector.properties", fixture.inspection[locale], [3]), item(3, "inspector.opacity", fixture.opacityLabel[locale], {}, [4]), number(4, "inspector.opacity.input", fixture.opacityLabel[locale], guest.opacity[guest.selected]!)],
-  image: [tree(1, "image", imagePanel.sections.map((_, index) => 2 + index)), ...imagePanel.sections.map((entry, index) => section(2 + index, `raster-inspector.${entry.key}`, entry[locale], [5 + index])), ...imagePanel.sections.map((entry, index) => item(5 + index, `${entry.key}.row`, entry[locale], { target: { scope: "raster", version: 1, activation: "noop", args: null } }))],
+  image: [tree(1, "image", imagePanel.sections.map((_, index) => 2 + index)), ...imagePanel.sections.map((entry, index) => section(2 + index, `raster-inspector.${entry.key}`, entry[locale], [2 + imagePanel.sections.length + index])), ...imagePanel.sections.map((entry, index) => item(2 + imagePanel.sections.length + index, `${entry.key}.row`, entry[locale], { target: { scope: "raster", version: 1, activation: "noop", args: null } }))],
 });
 
 function Body({ surface, nodes, onIntent }: { readonly surface: string; readonly nodes: readonly unknown[]; readonly onIntent: (intent: any) => void }) {
@@ -126,6 +126,8 @@ describe("⌨️ raster editor by keyboard alone", () => {
       const user = userEvent.setup();
       const guest = { current: undefined as unknown as Guest };
       const view = render(<Journey locale={locale} guestRef={guest} />);
+      const imageNodes = bodies(guest.current, locale).image;
+      expect(new Set(imageNodes.map(node => node.id)).size).toBe(imageNodes.length);
       const press = (keys: string) => act(() => user.keyboard(keys));
       const tabTo = async (what: string, found: (element: Element) => boolean) => {
         for (let step = 0; step < 40; step += 1) {

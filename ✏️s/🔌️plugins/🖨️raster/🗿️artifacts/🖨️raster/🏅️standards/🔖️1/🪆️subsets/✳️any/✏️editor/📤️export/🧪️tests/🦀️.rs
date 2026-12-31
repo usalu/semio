@@ -477,3 +477,31 @@ fn document_exports_stream_the_stdio_leaf_bytes() {
         close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
     }
 }
+
+#[test]
+fn natural_psd_save_composites_a_blank_canvas() {
+    let mut document = empty_raster_snapshot();
+    document.canvas = semio_s_artifact_raster_raster_model::RasterCanvas::centered(2, 1);
+    let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
+    let mut work = ImageExportWork::natural_photoshop();
+    let mut bytes = Vec::new();
+    for _ in 0..100_000 {
+        if let Some(page) = advance_work(&mut work, &document, &mut caller).unwrap() {
+            bytes.extend_from_slice(&page);
+            caller.retire_owned(page, loan());
+        }
+        if work.done { break; }
+    }
+    assert!(work.done, "blank natural PSD Save must complete");
+    assert_eq!(&bytes[..4], b"8BPS");
+    assert_eq!(u16::from_be_bytes(bytes[12..14].try_into().unwrap()), 4);
+    assert_eq!(u32::from_be_bytes(bytes[14..18].try_into().unwrap()), 1);
+    assert_eq!(u32::from_be_bytes(bytes[18..22].try_into().unwrap()), 2);
+    let layer_bytes = u32::from_be_bytes(bytes[34..38].try_into().unwrap()) as usize;
+    assert_eq!(u32::from_be_bytes(bytes[38..42].try_into().unwrap()), 0);
+    assert_eq!(&bytes[38 + layer_bytes..], &[0; 10]);
+    close_work(&mut work, &mut caller);
+    caller.retire_owned(bytes, loan());
+    caller.finish();
+    retire_raster_snapshot(document);
+}

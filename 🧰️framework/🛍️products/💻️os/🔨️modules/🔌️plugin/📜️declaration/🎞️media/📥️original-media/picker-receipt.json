@@ -1,0 +1,30 @@
+{
+  "pageGeneration": 47,
+  "sequence": 7,
+  "cases": [
+    {
+      "name": "exact page receipt",
+      "generation": 47,
+      "sequence": 7,
+      "accepted": true
+    },
+    {
+      "name": "foreign page generation",
+      "generation": 48,
+      "sequence": 7,
+      "accepted": false
+    },
+    {
+      "name": "foreign page sequence",
+      "generation": 47,
+      "sequence": 8,
+      "accepted": false
+    },
+    {
+      "name": "actor generation is not page generation",
+      "generation": 12,
+      "sequence": 7,
+      "accepted": false
+    }
+  ]
+}

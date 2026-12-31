@@ -50,3 +50,37 @@ fn ordinary_admission_reborrows_the_real_sealed_large_source() {
  for source in [&mut first,&mut second]{let(mut closed,_)=funded(|effect|source.take_retirement(effect)).unwrap().unwrap();for _ in 0..100000{if closed.terminal_is_empty(){break}funded(|effect|closed.step(4096,effect)).result.unwrap();}assert!(closed.terminal_is_empty());assert!(source.terminal_is_empty());}
  retire(expected);
 }
+
+#[test]
+fn paid_atomic_receiver_retains_verified_group_until_acceptance_and_closes() {
+ use crate::atomic_transport::{AtomicVerifiedReceiver, AtomicEditAcceptance, AtomicFrameRefusal};
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧩️receiver.json")).unwrap();
+ let hex=include_str!("../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛫️native/📬️.hex").trim();
+ let bytes=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect::<Vec<_>>();
+ let encoded=semio_framework_value::paged::PagedBytes::<65536>::try_from_slice(&bytes).unwrap();
+ let mut rows=semio_os_spr::decode_envelopes(&encoded).unwrap();let expected=rows.remove(0);for row in rows{retire(row)}
+ let mut wire=Some(atomic_frame(&expected));let mut receiver=AtomicVerifiedReceiver::new("bound",[9;32],expected.document_id.0.clone());
+ let refusal=funded(|effect|receiver.offer(&"foreign",&mut wire,effect)).unwrap_err();assert_eq!(refusal,AtomicFrameRefusal::Scope);assert!(wire.is_some());
+ let unfunded=funded(|effect|{let mut limit=grant();limit.maximum_copy_bytes=0;let mut narrow=effect.reborrow(limit,1).unwrap();receiver.offer(&"bound",&mut wire,&mut narrow)}).unwrap();
+ assert!(unfunded.is_none());assert!(wire.is_some());
+ let receipt=funded(|effect|receiver.offer(&"bound",&mut wire,effect)).unwrap().unwrap();
+ assert!(receipt.copied_bytes>=std::mem::size_of::<crate::atomic_transport::AtomicGroupOrder<()>>());assert!(wire.is_none());
+ for _ in 0..100000 {if receiver.ready().is_some(){break}funded(|effect|receiver.advance(effect)).unwrap();}
+ assert_eq!(receiver.ready().unwrap().events().len(),fixture["verifiedEvents"].as_u64().unwrap() as usize);
+ receiver.begin_close();for _ in 0..100000 {if receiver.original_frames_terminal(){break}funded(|effect|receiver.close_step(effect)).unwrap();}
+ assert!(!receiver.terminal_is_empty());
+ let verified=receiver.take_ready(AtomicEditAcceptance::RetryableArchive).unwrap();let(_,events)=verified.into_parts();for event in events{retire(event)}
+ assert!(receiver.terminal_is_empty());retire(expected);
+}
+
+#[test]
+fn paid_atomic_receiver_closes_a_pending_original_frame() {
+ use crate::atomic_transport::AtomicVerifiedReceiver;
+ let hex=include_str!("../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛫️native/📬️.hex").trim();
+ let bytes=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect::<Vec<_>>();
+ let encoded=semio_framework_value::paged::PagedBytes::<65536>::try_from_slice(&bytes).unwrap();
+ let mut rows=semio_os_spr::decode_envelopes(&encoded).unwrap();let expected=rows.remove(0);for row in rows{retire(row)}
+ let mut receiver=AtomicVerifiedReceiver::new(1,[1;32],expected.document_id.0.clone());let mut wire=Some(atomic_frame(&expected));assert!(funded(|effect|receiver.offer(&1,&mut wire,effect)).unwrap().is_some());receiver.begin_close();
+ for _ in 0..100000 {if receiver.terminal_is_empty(){break}funded(|effect|receiver.close_step(effect)).unwrap();}
+ assert!(receiver.terminal_is_empty());retire(expected);
+}

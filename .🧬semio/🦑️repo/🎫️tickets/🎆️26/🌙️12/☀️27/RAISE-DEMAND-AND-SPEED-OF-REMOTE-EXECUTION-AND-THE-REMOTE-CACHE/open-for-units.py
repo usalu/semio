@@ -1,6 +1,6 @@
 """🚪️ Opens one drained worker for compile units and watches it, on the hub, without any session: takes the machine's mark back and sets it again (same reason, with the cause added) when a limit is broken, at the agreed end, or when this program ends in any way; a guard of its own session sets it when this process is killed outright. The class marks are not touched; the short mark of a trial window (class-trial.py takes it back itself) is waited out. A test or type check sent through `repo fleet run` closes it until that job has ended, then it opens again by itself while all limits hold; every other operation is counted and named (word of the main session, 30 December, 19:10). Closes for good at: disk below <GiB>, danger of the memory guard for 60 s, a sync round above <seconds>, a new sync process, or records older than five minutes. Logs every sync round. Usage, from the checkout root on the hub: python3 -I open-for-units.py <worker> <hours> <disk GiB> <round seconds> <log>"""
 import json,os,signal,subprocess,sys,time
-W,hours,floor,longest,log=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]),float(sys.argv[4]),sys.argv[5]
+W,hours,floor,longest,log=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]),float(sys.argv[4]),sys.argv[5];BEAT=sys.argv[6] if len(sys.argv)>6 else None
 os.environ.update(SEMIO_REPO_SELF_REINSTALL="off",BUN_RUNTIME_TRANSPILER_CACHE_PATH="0")
 ENTRY="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🏃️entry/🟦️.ts";BUN=os.path.expanduser("~/.local/bin/bun");MARKS=".cache/f/sidecars/build-scheduler.drain.json";OPS=".cache/f/sidecars/build-scheduler.operations.json";B=f"/Users/Shared/semio-store/v1/origins/{W}/"
 def say(*w):
@@ -68,6 +68,7 @@ try:
         if last/1000>longest:why=f"sync round {last/1000:.0f} s";raise SystemExit(why)
         if a["startedMs"]!=start:why="its sync started anew";raise SystemExit(why)
         if time.time()*1000-min(a["wallMs"],m["atMs"])>3e5:why="its records are older than five minutes";raise SystemExit(why)
+        if BEAT:open(BEAT,"w").write(str(time.time()))
         if time.time()-told>300:told=time.time();say("units",units,"others",others,"disk",round(disk,1),"available",m["host"]["availableMegabytes"],"swap",m["host"]["swapUsedMegabytes"],m["level"],"left",a["total"]-a["done"],"rounds s",[round(x) for x in rounds[-12:]])
     else:why="the agreed end"
 finally:

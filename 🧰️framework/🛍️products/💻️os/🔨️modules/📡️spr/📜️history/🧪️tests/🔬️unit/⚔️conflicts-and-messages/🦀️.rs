@@ -98,6 +98,7 @@ async fn op_meta_messages_round_trip_every_severity_and_target_shape() {
         group_id: None,
         origin: protocol::mutation::MutationOrigin::Owner,
         transaction: None,
+        references: None,
         messages: vec![
             HistoryMessage { level: 0, code: "mutation.cascade".to_string(), message: "cascaded".to_string(), target: Vec::new(), op_index: None },
             HistoryMessage { level: 1, code: "mutation.clamped".to_string(), message: "clamped".to_string(), target: vec!["a".to_string()], op_index: Some(0) },
@@ -124,7 +125,7 @@ async fn op_meta_messages_round_trip_every_severity_and_target_shape() {
 
 #[semio_framework_async_macros::async_test]
 async fn op_meta_without_messages_writes_no_messages_section() {
-    let meta = HistoryOpMeta { op_id: None, dependencies: Vec::new(), base_version: 0, author_id: None, hlt: None, undo_policy: 0, payload_hash: None, group_id: None, origin: protocol::mutation::MutationOrigin::Owner, messages: Vec::new(), transaction: None };
+    let meta = HistoryOpMeta { op_id: None, dependencies: Vec::new(), base_version: 0, author_id: None, hlt: None, undo_policy: 0, payload_hash: None, group_id: None, origin: protocol::mutation::MutationOrigin::Owner, messages: Vec::new(), transaction: None, references: None };
     let mut dict = DictBuilder::new();
     let mut out = ByteWriter::new();
     write_op_meta(&mut out, &meta, &mut dict, &|_: &str| None).await.unwrap();

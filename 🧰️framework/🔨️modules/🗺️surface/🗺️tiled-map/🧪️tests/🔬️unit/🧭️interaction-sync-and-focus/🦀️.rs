@@ -29,7 +29,7 @@ fn sync_interaction_json_resolves_the_declared_granularity_like_the_react_twin()
     host.sync_interaction_json(r#"{"pins":["pin-1"],"paths":[]}"#, "null");
     assert_eq!(host.selected_ids("pin").collect::<Vec<_>>(), ["pin-1"]);
     host.sync_interaction_json(r#"{"pins":["pin-1"],"paths":["path-2"]}"#, r#"{"kind":"path","id":"path-2"}"#);
-    assert_eq!((host.selected_ids("path").collect::<Vec<_>>(), host.selected_ids("pin").count()), (vec!["path-2"], 0), "the first declared pickable layer wins");
+    assert_eq!((host.selected_ids("path").collect::<Vec<_>>(), host.selected_ids("pin").count()), (vec!["path-2"], 1), "each pickable layer remains selected");
     assert_eq!((host.hovered_kind(), host.hovered_id()), (Some("path"), Some("path-2")));
     host.sync_interaction_json(r#"{"pins":[],"paths":[]}"#, r#"{"kind":"pin","id":"pin-1"}"#);
     assert_eq!((host.hovered_kind(), host.hovered_id(), host.selected_ids("pin").count()), (Some("pin"), Some("pin-1"), 0));
@@ -37,6 +37,21 @@ fn sync_interaction_json_resolves_the_declared_granularity_like_the_react_twin()
     assert_eq!((host.selected_ids("pin").collect::<Vec<_>>(), host.hovered_id()), (vec!["pin-1"], None), "a non-pickable layer never selects and a foreign hover never lands");
     host.sync_interaction_json("not json", "null");
     assert_eq!((host.selected_ids("pin").count(), host.hovered_id()), (0, None));
+}
+
+#[test]
+fn mixed_layer_fixture_selects_every_pickable_granularity() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️mixed-selection.json")).unwrap();
+    let mut host = overlay_host();
+    host.sync_interaction_json(&fixture["selection"].to_string(), &fixture["hover"].to_string());
+    for kind in ["pin", "path"] {
+        let expected: Vec<String> = serde_json::from_value(fixture["expected"][kind].clone()).unwrap();
+        assert_eq!(host.selected_ids(kind).collect::<Vec<_>>(), expected);
+    }
+    assert_eq!(host.hovered_kind(), fixture["expected"]["hoverKind"].as_str());
+    assert_eq!(host.hovered_id(), fixture["expected"]["hoverId"].as_str());
+    host.sync_interaction_json("{}", "null");
+    assert_eq!(host.selected_ids("pin").count() + host.selected_ids("path").count(), 0);
 }
 
 #[test]

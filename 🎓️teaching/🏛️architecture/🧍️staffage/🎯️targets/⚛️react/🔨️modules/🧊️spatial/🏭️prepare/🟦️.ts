@@ -1,4 +1,4 @@
-/** 🏭️ The model pipeline of the 3D view: an asset at a request becomes a procedural neutral model for the selected or explicitly requested scales and each mode (`modelOfAsset`), tessellated at each scale's download quality and given feature edges in cancellable cooperative slices. The prepared document is cached by scales, asset, pose or clip and analytic settings; the clip keeps its root motion and complete travel determines the viewer’s camera fit.
+/** 🏭️ The model pipeline of the 3D view: an asset at a request becomes a procedural neutral model for the selected or explicitly requested scales and each mode (`modelOfAsset`), tessellated at each scale's download quality within its triangle budget and given feature edges in cancellable cooperative slices. The prepared document is cached by scales, asset, pose or clip and analytic settings; the clip keeps its root motion and complete travel determines the viewer’s camera fit.
  * The air flow is shown once: the stage animates it live over the model (the flow overlay), so the model of the stage is built without flow geometry (`flowGeometry: false`); the downloads carry the developed flow as geometry instead.
  *
  * Progress is one fraction over four weighted phases (the viewer's own scene preparation is the fourth and is reported by the stage). Cancellation rejects with an `AbortError`, never with a half-built document.
@@ -6,7 +6,7 @@
  * @see ../🟦️.ts — the request, the level of detail and the key
  * @see ../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts — the kernel
  */
-import { ModelRequestError, EDGE_ANGLE_RAD, authoredScales, edgeMaterialOf, modelOfAsset, qualityOf, resolveScenes, seamsOf } from "@teaching/staffage";
+import { ModelRequestError, EDGE_ANGLE_RAD, authoredScales, edgeMaterialOf, modelOfAsset, qualityOf, resolveScenes, sceneBudget, seamsOf } from "@teaching/staffage";
 import type { Asset, AssetModelOptions } from "@teaching/staffage";
 import { CancelledError, featureEdges, type ModelDocument, type Operation } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { exportQuality } from "../../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
@@ -81,7 +81,7 @@ export async function prepareModel(asset: Asset, request: SpatialRequest, contro
     const next: PrepareControl = scoped ? { ...control, progress: (fraction, phase) => control.progress?.(0.15 + fraction * 0.85, phase) } : control;
     if (scoped) await ensureAssetVolumes(asset, request.scales ?? [request.scale], { signal: control.signal, progress: (fraction) => control.progress?.(fraction * 0.15, "model") });
     const procedural = await modelOfAsset(asset, modelOptionsOf(asset, request), operationOf(next, "model"));
-    const resolved = await resolveScenes(procedural, (scale) => exportQuality(qualityOf(asset, scale), request.geometryQuality), operationOf(next, "tessellate"));
+    const resolved = await resolveScenes(procedural, (scale) => exportQuality(qualityOf(asset, scale), request.geometryQuality), operationOf(next, "tessellate"), request.geometryQuality === "fine" ? undefined : sceneBudget);
     const edged = withoutGlyphEdges(await featureEdges(resolved, EDGE_ANGLE_RAD, { material: edgeMaterialOf(procedural), seams: seamsOf(procedural) }, operationOf(next, "edges")));
     let cache = prepared.get(asset);
     if (cache === undefined) prepared.set(asset, (cache = new Map()));

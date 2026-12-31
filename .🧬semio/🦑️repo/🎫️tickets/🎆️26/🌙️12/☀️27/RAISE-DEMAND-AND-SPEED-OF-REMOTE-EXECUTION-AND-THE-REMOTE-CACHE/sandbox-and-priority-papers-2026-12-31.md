@@ -48,3 +48,12 @@ fast-landings' check found `en` and `de` on type `never`: TypeScript does not se
 - Then lean-builds' plugin build as the first real large job on g1-m10.
 - One compile unit of another machine: its value is only to be seen once `a-worker-says-how-a-lent-unit-ran` is live.
 - Way back: the two stages reverted in the opposite order; g1-m10 and g1-m18 stay closed until the proof is there.
+
+## Sidecar test, state at 14:55
+
+- **Live's own text: green, 9 of 9** (14:46, hub load about 45).
+- **With the stages (`sandbox-behind-and-sidecar-CHECK-ONLY-2-stage`): 8 of 9 at 14:25**, red at line 86, `expect(facts?.cache).toBeDefined()`, hub load 85. That the load was the cause is inferred, not shown.
+- **Repeat with the stages: running since 14:51**, `…-203cb43f-1798723532892`. Since live is green, step 2 is free only if this repeat is green.
+- If it is red at a low load, the fault is searched in the stages first.
+- **Result of the repeat: green, 9 of 9, OFFICIAL yes at 14:55:17.** Step 2 is free on the side of the tests; would-promote is still open.
+- **Step 2 is live since 14:56** (fast-landings). Asked 15:00 with `arrived.py sandbox-step-2-givers-stage`: 13 of 15 awake workers have all 7 files. g1-m08 has 6 (keeps its own agent role text; no import of step 3 depends on it). g1-m03 has none (349 files in its queue): step 3 before step 2 there would keep its agent from starting until step 2 arrives.

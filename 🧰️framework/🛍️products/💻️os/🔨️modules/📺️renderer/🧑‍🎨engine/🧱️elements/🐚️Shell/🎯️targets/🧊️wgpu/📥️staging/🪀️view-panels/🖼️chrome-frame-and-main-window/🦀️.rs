@@ -397,12 +397,6 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 if cursor.child.find_rejected.take().is_some() {
                     return false;
                 }
-                if let Some(item) = self.chrome.chrome_build.find_items.pop_front() {
-                    if let Err(item) = self.commands.find_items.try_push(item) {
-                        cursor.child.find_rejected = Some(item);
-                    }
-                    return false;
-                }
                 let binding = match self.chrome.chrome_build.find_items.bind() {
                     Ok(binding) => binding,
                     Err(()) => return false,
@@ -410,6 +404,16 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 let mut overlay_slot = Some(overlay);
                 let complete = self.render_main_window_step(&mut cursor.child, draw, &mut overlay_slot, atlas, icons, input, theme, body, world_resources, cx);
                 drop(binding);
+                if let Some(mut item) = self.chrome.chrome_build.find_items.pop_front() {
+                    let pane = semio_renderer_wgpu_shell_chrome_state::window_pane_owner(&item.window_id).unwrap_or(&item.window_id).to_owned();
+                    let Some((owner, _)) = self.dock.mounted_window(self.docs, self.plugins, &pane) else { return false; };
+                    let Some(mount) = self.windows.window_control_mounts.get(&pane) else { return false; };
+                    item.bind_owner(&pane, mount, &owner.plugin_id, &owner.app.id, owner.instance_id, &owner.app.controller_id);
+                    if let Err(item) = self.commands.find_items.try_push(item) {
+                        cursor.child.find_rejected = Some(item);
+                    }
+                    return false;
+                }
                 if !complete {
                     return false;
                 }
@@ -751,15 +755,15 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     cursor.phase = 5;
                     return false;
                 };
-                let controller = self.docs.window_document_session(&window_id, &self.plugins).map(|session| session.app.controller_id.clone()).unwrap_or_else(|| if window_id == "spawned" { String::new() } else { self.docs.document_controller_id(&self.plugins) });
-                self.windows.apply_initial_world_projection_template(&window_id, &mut self.surfaces);
-                let Some(document) = self.docs.take_window_document(&window_id) else {
+                let controller = self.dock.mounted_window(&self.docs, &self.plugins, &window_id).map(|(session, _)| session.app.controller_id.clone());
+                let Some((controller, document)) = controller.and_then(|controller| self.docs.take_window_document(&window_id).map(|document| (controller, document))) else {
                     cursor.document = UiDocumentFrameCursor::default();
                     cursor.scalar = 0;
                     cursor.flag = false;
                     cursor.phase = 8;
                     return false;
                 };
+                self.windows.apply_initial_world_projection_template(&window_id, &mut self.surfaces);
                 let authored_roster=self.docs.window_document_session(&window_id,&self.plugins).and_then(|session|{
                     let kind=self.dock.window_kind_of(session,&window_id)?;
                     Some(kind.surface_kind==semio_ui_declaration::ui::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_roster(&session.plugin_id,session.instance_id,&session.app,&kind.id,&kind.body_key) && self.docs.has_draw_roster_document(&document,session.instance_id,self.plugins.trusted_draw_roster_digest(session.instance_id)))
@@ -920,7 +924,8 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 }
             }
             5 => {
-                if !(self.plugins.space_mode && self.docs.spawned_ui.is_some()) {
+                let hosted_chrome = self.plugins.space_mode && self.dock.hosted_workspace.as_ref().zip(self.docs.spawned_session.as_ref()).is_some_and(|(workspace, session)| workspace.owner == (session.plugin_id.clone(), session.instance_id, session.app.id.clone()) && workspace.dock.window_instances().iter().any(|(id, _)| self.dock.dock_view.window_kind_id(id).is_some()));
+                if hosted_chrome || !(self.plugins.space_mode && self.dock.hosted_body_window_id(&self.docs).is_some()) {
                     let (labels, icon_ids) = self.dock.dock_chrome_maps(&self.prefs, &self.docs, &self.windows);
                     let bounds = self.dock.dock_canvas_bounds;
                     let german = self.prefs.locale_id == "de";

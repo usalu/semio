@@ -11,7 +11,7 @@ use semio_plugin::{
 };
 
 type Owner = EditorApp<TrinityRewritingPlayApp>;
-pub const TOOL_IDS: &[&str] = &["nodeGraphViewport", "setLodMode"];
+pub const TOOL_IDS: &[&str] = &["setCamera", "setLodMode"];
 const PAYLOAD_SCHEMA: &str = "trinity.rewriting.window-command.v1";
 const RAW_BYTES: usize = 4096;
 
@@ -80,7 +80,7 @@ impl ArtifactOwnedToolJobFactory for RewritingWindowConfigJobFactory {
     const TOOL_IDS: &'static [&'static str] = TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = crate::standards::v1::subsets::any::schema::model::REWRITE_RULE_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] =
-        &[ArtifactToolPublicationContract { tool_id: "nodeGraphViewport", lanes: &[ArtifactToolPublicationLane::WindowConfig] }, ArtifactToolPublicationContract { tool_id: "setLodMode", lanes: &[ArtifactToolPublicationLane::WindowConfig] }];
+        &[ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] }, ArtifactToolPublicationContract { tool_id: "setLodMode", lanes: &[ArtifactToolPublicationLane::WindowConfig] }];
 }
 
 pub fn build_job(request: &mut Option<ArtifactOwnedToolJobRequest<Owner>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {

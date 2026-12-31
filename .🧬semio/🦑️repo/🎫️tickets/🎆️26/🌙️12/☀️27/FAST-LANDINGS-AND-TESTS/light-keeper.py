@@ -6,7 +6,7 @@ Usage: add <stage> [--memory MB] [--again] [--alone] (<test file>... | --list <f
 While the line is paused (`quiet`), only the stages named in `light-turns/quiet-pass` go, one run at a time, in the order of that file."""
 import fcntl,glob,hashlib,json,os,re,shutil,signal,subprocess,sys,tempfile,time
 from concurrent.futures import ThreadPoolExecutor
-H=os.path.dirname(os.path.abspath(__file__));S=os.environ.get("KEEPER_STAGES") or os.path.expanduser("~/.local/share/semio/");D=os.environ.get("LIGHT_TURNS") or S+"light-turns";J=D+"/jobs/";B=D+"/shared/";LIVE=os.environ.get("KEEPER_LIVE") or os.path.expanduser("~/Documents/semio");AHEAD=int(os.environ.get("KEEPER_AHEAD") or 2);MOST=15;LONG=300;GROUP=5
+H=os.path.dirname(os.path.abspath(__file__));S=os.environ.get("KEEPER_STAGES") or os.path.expanduser("~/.local/share/semio/");D=os.environ.get("LIGHT_TURNS") or S+"light-turns";J=D+"/jobs/";B=D+"/shared/";LIVE=os.environ.get("KEEPER_LIVE") or os.path.expanduser("~/Documents/semio");AHEAD=int(os.environ.get("KEEPER_AHEAD") or 2);SIDE=int(os.environ.get("KEEPER_SIDE") or 2);MOST=15;LONG=300;GROUP=5
 RUN=os.environ.get("KEEPER_RUN") or H+"/../FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/parallel-stage-test.sh";REACH=os.environ.get("KEEPER_REACH") or H+"/../../☀️17/SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE/stage-reach.py"
 def write(p,d):
     with open(p+f".{os.getpid()}","w",encoding="utf8") as f:json.dump(d,f,ensure_ascii=False,indent=1)
@@ -26,7 +26,7 @@ def total(stage):
 def born(pid):return subprocess.run(["ps","-o","lstart=","-p",str(pid)],capture_output=True,text=True).stdout.strip()
 def lives(x):
     """💓️ Whether the program of a run or a turn still lives: its number and its start time, so a number used again does not count."""
-    return bool(x and x.get("pid")) and born(x["pid"])==x.get("born")
+    return bool(x and x.get("pid") and x.get("born")) and born(x["pid"])==x["born"]
 def body(p):
     try:return open(p,encoding="utf8",errors="replace").read()
     except OSError:return ""
@@ -54,10 +54,10 @@ def known():
         over=[int(x) for b in glob.glob(d+"/booking.*") for x in re.findall(r"^\[bounded\] ENDED: (\d+) MB in use",body(b),re.M)]
         if over:
             for l in glob.glob(d+"/*.log"):
-                if not os.path.exists(l[:-4]+".exit"):f=files.setdefault(os.path.basename(l)[:-4],{});f["over"]=max(f.get("over",0),max(over))
+                if not os.path.exists(l[:-4]+".exit"):f=files.setdefault(os.path.basename(l)[:-4],{"at":0});f["over"]=max(f.get("over",0),max(over))
         for e in ends:
             h=os.path.basename(e)[:-5];m=re.findall(r"\[([\d.]+)(ms|s)\]\s*$",body(e[:-5]+".log").strip()[-200:]);f=files.setdefault(h,{"at":0})
-            if m and os.path.getmtime(e)>f["at"]:f.update(at=os.path.getmtime(e),seconds=float(m[-1][0])/(1000 if m[-1][1]=="ms" else 1))
+            if m and os.path.getmtime(e)>f.get("at",0):f.update(at=os.path.getmtime(e),seconds=float(m[-1][0])/(1000 if m[-1][1]=="ms" else 1))
             if peaks:f["peak"]=min(f.get("peak",1<<30),max(peaks))
     k["seen"]=sorted(seen);write(D+"/known.json",k);return files
 short=lambda t:hashlib.sha1(t.encode()).hexdigest()[:12]
@@ -75,7 +75,7 @@ def look(j):
     return set(b),why
 def together(wait,files,names,free_long=True):
     """🚌️ The runs of the next turn, by the rules above."""
-    rank=lambda j:(not j.get("first"),longest(j,files)>=LONG,plain(j),place(j,names));wait=sorted(wait,key=rank)
+    rank=lambda j:(not j.get("first"),place(j,names) if j.get("first") else 0,longest(j,files)>=LONG,plain(j),place(j,names));wait=sorted(wait,key=rank)
     if not wait:return []
     with ThreadPoolExecutor(6) as pool:list(pool.map(look,{j["stage"]:j for j in wait if j.get("reached",[None])[0]!=total(j["stage"])}.values()))
     head=wait[0]
@@ -109,6 +109,9 @@ def start(group,files):
     t=dict(id=i,stage=stage,jobs=[j["id"] for j in group],sums={j["id"]:total(j["stage"]) for j in group},tests=tests,memory=env["BOUNDED_MEMORY"],long=any(longest(j,files)>=LONG for j in group),began=time.time());write(B+i+".json",t)
     for j in group:j.update(turn=i,tries=j.get("tries",0)+1,pid=None);write(J+j["id"]+".json",j)
     t["pid"]=detach([sys.executable,"-I",os.path.abspath(__file__),"turn",i],B+i+".log",env,LIVE if os.path.isdir(LIVE) else "/");time.sleep(.3);t["born"]=born(t["pid"]);write(B+i+".json",t)
+def spoils(whole,text,run):
+    """🎯️ What spoils this run of a shared turn: live moving under the copy only when it met a file this run loads (`[moved] <run> yes|no` of moved-by-run.py; without such a line it counts for all); a file loaded from live itself likewise (`[copied]`)."""
+    mark={"live moved under the copy":"moved","a loaded file is live's":"copied"};return [w for w in whole if w not in mark or f"[{mark[w]}] {run} no" not in text]
 def turn(i):
     """🧾️ Runs one shared turn and gives each run its own verdict from the common log."""
     t=read(B+i+".json");exit_=subprocess.call(["sh",RUN,t["stage"],*t["tests"]]);text=body(B+i+".log");last=next((l for l in reversed(text.split("\n")) if l.startswith("OFFICIAL")),None);got={m[2].strip():(int(m[1]),m[0]) for m in re.finditer(r"^\[check\] exit (\d+),.*?((?:🧰️|✏️|\S*/)\S.*)$",text,re.M)}
@@ -118,10 +121,11 @@ def turn(i):
         if not j or os.path.exists(J+k+".result"):continue
         red=[x for x in j["tests"] if got.get(x,(0,))[0]];none=[x for x in j["tests"] if x not in got];lines=[got[x][1] for x in j["tests"] if x in got]+[l for l in text.split("\n") if l.startswith("(fail)")]*bool(red)
         with open(J+k+".log","a",encoding="utf8") as f:f.write(f"[keeper] turn {i} with {len(t['jobs'])} runs, whole log {B+i}.log\n"+"\n".join(lines)+"\n"+("\n".join(l for l in text.split("\n") if l.startswith(("[live]","[slot]")) or " logs /" in l))+"\n")
+        whole_=spoils(whole,text,k)
         if alone:word=last
         elif none or red and not plain(j):
             j.update(alone=True,turn=None);write(J+k+".json",j);continue
-        else:word=f"OFFICIAL {'no' if red or whole else 'yes'} | {j['stage']} | "+("; ".join([f"{len(red)} of {len(j['tests'])} files red"]*bool(red)+whole) or f"{len(j['tests'])} files")+f" (shared turn {i})"
+        else:word=f"OFFICIAL {'no' if red or whole_ else 'yes'} | {j['stage']} | "+("; ".join([f"{len(red)} of {len(j['tests'])} files red"]*bool(red)+whole_) or f"{len(j['tests'])} files")+f" (shared turn {i})"
         if alone and word is None and j.get("tries",0)<4 and "nothing ran" not in text and "Nothing ran" not in text and exit_>128:j.update(turn=None);write(J+k+".json",j);continue
         with open(J+k+".log","a",encoding="utf8") as f:f.write((word or f"no verdict, exit {exit_}")+"\n")
         write(J+k+".result",dict(exit=exit_ if alone else int(bool(red)),official=word,sum=t["sums"][k],same=t["sums"][k]==total(j["stage"])==j["sum"],began=t["began"],ended=time.time(),turn=i,runs=len(t["jobs"])))
@@ -138,17 +142,24 @@ def passes():
     if not os.path.exists(D+"/quiet"):return None
     try:return [n for n in (l.split("#")[0].strip() for l in open(D+"/quiet-pass",encoding="utf8")) if n]
     except OSError:return []
+def records(old):
+    """🧷️ The known times and peaks, or the last ones when they cannot be read: the line never stops because of its own book-keeping."""
+    try:return known()
+    except Exception as e:print(time.strftime("%T"),"the records could not be read, the last ones stay:",repr(e),flush=True);return old
+def calm():
+    """🌡️ Whether a new turn may begin by the load of the hub (`hub-calm.py`, the same figure for everybody)."""
+    return bool(os.environ.get("KEEPER_ANY_LOAD")) or subprocess.run([sys.executable,"-I",H+"/hub-calm.py"],capture_output=True).returncode==0
 def keep():
     f=open(D+"/keeper.lock","a+")
     try:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:return
-    give_back();idle=0;own=os.stat(os.path.abspath(__file__)).st_mtime_ns;files=known();fresh=time.time()
+    give_back();idle=0;own=os.stat(os.path.abspath(__file__)).st_mtime_ns;files=records({});fresh=time.time()
     while idle<720:
         if os.stat(os.path.abspath(__file__)).st_mtime_ns!=own:f.close();os.execv(sys.executable,[sys.executable,"-I",os.path.abspath(__file__),"keeper"])
-        if time.time()-fresh>120:files=known();fresh=time.time()
+        if time.time()-fresh>120:files=records(files);fresh=time.time()
         on=[t for t in every(B) if lives(t)];queued=[t for t in on if "[time]" not in body(B+t["id"]+".log")];wait=[j for j in jobs() if state(j)=="waits"];named=passes()
         if named is not None:queued=[t for t in on if t["stage"] in named];wait=[j for j in wait if j["stage"] in named]
-        if wait and len(queued)<AHEAD-1:
+        if wait and len(queued)<AHEAD-1 and len(on)<SIDE and calm():
             group=together(wait,files,order(),not any(t["long"] for t in on)) if named is None else [min(wait,key=lambda j:(named.index(j["stage"]),j["added"]))]
             if group:start(group,files)
         idle=0 if on or wait else idle+1;time.sleep(float(os.environ.get("KEEPER_REST") or 5))
@@ -192,6 +203,7 @@ def rate():
         if e:d.append(len(e))
     print(time.strftime("%T"),f"last hour: {len(r)} results by the keeper in {len({x.get('turn') or x['began'] for x in r})} turns; all light runs together: {len(d)} turns, {sum(d)} test files")
 def test():
+    gone=subprocess.Popen(["true"]);gone.wait();assert not lives(dict(pid=gone.pid,born="")) and lives(dict(pid=os.getpid(),born=born(os.getpid()))),"a program that ended before its start time was read does not live"
     with tempfile.TemporaryDirectory() as d:
         d=os.path.realpath(d);os.makedirs(d+"/turns");os.makedirs(d+"/live/x");os.makedirs(d+"/tmp");open(d+"/live/x/m","w").write("old");open(d+"/reach.py","w").write("import sys;print('STOP' if sys.argv[1].startswith('native') else 'clean')")
         def stage(n,files):
@@ -201,7 +213,7 @@ def test():
         open(d+"/run.sh","w").write(f'''s=$1;shift;echo "$s $*" >> {d}/began;echo "[time] copy done";while [ ! -e {d}/free ];do sleep .05;done
 for t in "$@";do c=0;case "$t" in t/d.ts)c=1;;t/b.ts)[ -e {d}/b-is-well ]||c=1;;esac;echo "[check] exit $c,  1 pass x/../$t" | sed "s#x/../##";[ $c = 0 ]||bad=1;done
 [ -z "$bad" ] && echo "OFFICIAL yes | $s | $# files" || echo "OFFICIAL no | $s | exit 1";exit ${{bad:-0}}''')
-        env={**os.environ,"KEEPER_STAGES":d+"/","LIGHT_TURNS":d+"/turns","KEEPER_RUN":d+"/run.sh","KEEPER_REACH":d+"/reach.py","KEEPER_LIVE":d+"/live","KEEPER_REST":".2","KEEPER_NONE":"1","TMPDIR":d+"/tmp"};me=[sys.executable,"-I",os.path.abspath(__file__)];say=lambda *a:subprocess.run(me+list(a),env=env,capture_output=True,text=True)
+        env={**os.environ,"KEEPER_STAGES":d+"/","LIGHT_TURNS":d+"/turns","KEEPER_RUN":d+"/run.sh","KEEPER_REACH":d+"/reach.py","KEEPER_LIVE":d+"/live","KEEPER_REST":".2","KEEPER_NONE":"1","KEEPER_ANY_LOAD":"1","KEEPER_SIDE":"9","TMPDIR":d+"/tmp"};me=[sys.executable,"-I",os.path.abspath(__file__)];say=lambda *a:subprocess.run(me+list(a),env=env,capture_output=True,text=True)
         def until(f,why):
             end=time.time()+60
             while not f():assert time.time()<end,(why,say("status").stdout,body(d+"/turns/keeper.log")[-600:]);time.sleep(.1)
@@ -221,7 +233,8 @@ for t in "$@";do c=0;case "$t" in t/d.ts)c=1;;t/b.ts)[ -e {d}/b-is-well ]||c=1;;
         n=len(began());open(d+"/turns/quiet","w").close();open(d+"/turns/quiet-pass","w").write("e-stage # word\n");subprocess.run(me+["keep"],env={**env,"KEEPER_NONE":""});until(lambda:len(began())==n+1,"the named one goes although the line is paused");time.sleep(1.5);assert began()[n:]==["e-stage t/e.ts"],("nobody else",began()[n:]);os.unlink(d+"/turns/quiet");until(lambda:len(began())==n+2,"then the rest");os.environ.pop("KEEPER_NONE",None)
         for p in subprocess.run(["pgrep","-f",os.path.abspath(__file__)+" keeper"],capture_output=True,text=True).stdout.split():
             if d in subprocess.run(["ps","-Eww","-o","command=","-p",p],capture_output=True,text=True).stdout:os.kill(int(p),15)
-        r=d+"/tmp/parallel.over";os.makedirs(r);open(r+"/aa.log","w").close();open(r+"/bb.log","w").close();open(r+"/bb.exit","w").write("0");open(r+"/booking.1","w").write("[bounded] ENDED: 1043 MB in use, limit 1030 | x\n");os.utime(r+"/bb.exit",(1,1));os.environ["TMPDIR"]=d+"/tmp";k.short=lambda x:x;known=k.known();assert known["aa"]["over"]==1043 and "over" not in known["bb"],known
+        assert k.spoils(["live moved under the copy","links not checked"],"x\n[moved] a-1 no | [live] 3 files\n[moved] b-1 yes | y","a-1")==["links not checked"] and k.spoils(["live moved under the copy"],"[moved] a-1 no","b-1")==["live moved under the copy"] and k.spoils(["a loaded file is live's"],"[copied] a-1 no | x\n[moved] b-1 no","a-1")==[] and k.spoils(["a loaded file is live's"],"[copied] a-1 no | x\n[moved] b-1 no","b-1")==["a loaded file is live's"]
+        r=d+"/tmp/parallel.over";os.makedirs(r);open(r+"/aa.log","w").close();open(r+"/bb.log","w").close();open(r+"/bb.exit","w").write("0");open(r+"/booking.1","w").write("[bounded] ENDED: 1043 MB in use, limit 1030 | x\n");os.utime(r+"/bb.exit",(1,1));os.environ["TMPDIR"]=d+"/tmp";k.short=lambda x:x;known=k.known();assert known["aa"]["over"]==1043 and "over" not in known["bb"],known;q=d+"/tmp/parallel.again";os.makedirs(q);open(q+"/aa.log","w").write("Ran 1 test across 1 file. [2.50s]");open(q+"/aa.exit","w").write("0");open(q+"/booking.1","w").write("[bounded] exit 0, peak 900 MB of 2048, 3 s\n");os.utime(q+"/aa.exit",(9,9));known=k.known();assert known["aa"]["seconds"]==2.5 and known["aa"]["over"]==1043,known;j={"x":{"at":1}};broken=k.known;k.known=lambda:1/0;assert k.records(j)==j;k.known=broken
         assert k.memory(["aa"],{"aa":{"peak":824,"over":1043}})==1564 and k.memory(["aa"],{"aa":{"peak":824}})==1030 and k.memory(["aa"],{"aa":{"peak":824}},2048)==2048 and k.memory(["x"],{})==768
     print("passes")
 if __name__=="__main__":

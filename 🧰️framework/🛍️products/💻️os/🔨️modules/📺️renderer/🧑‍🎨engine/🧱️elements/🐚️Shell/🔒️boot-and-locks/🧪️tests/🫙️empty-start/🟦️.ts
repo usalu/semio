@@ -1,5 +1,5 @@
 /** 🫙️ Which fresh documents open their example by themselves. */
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import { createMemoryStoragePort } from "@semio-tech/framework";
 import { keptShownExampleV1, writeShownExampleV1 } from "../../../../🏛️ShellHost/🖼️shown-example/🟦️.ts";
 import { lastDocumentKeyV1 } from "../../../../🏛️ShellHost/🗂️local-documents/🟦️.ts";

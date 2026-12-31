@@ -3,5 +3,10 @@
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🏗️builder/🌐️vite/🟦️.ts",
   "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🚀️entry/🟦️.ts",
   "site": "✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🌐️site/🔣️.json",
-  "browserSessionFactories": []
+  "browserSessionFactories": [
+    {
+      "module": "@semio-tech/puzzle-2d",
+      "engine": "./🌎️hub/🧩️compositions/🧩️puzzle/📦️packages/🦀️rust"
+    }
+  ]
 }

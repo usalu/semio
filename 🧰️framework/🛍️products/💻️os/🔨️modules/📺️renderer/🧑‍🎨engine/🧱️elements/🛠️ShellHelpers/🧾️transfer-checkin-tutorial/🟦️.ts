@@ -235,6 +235,7 @@ export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?
 export type DocumentTransferNoticeV1 =
   | "exported"
   | "export-failed"
+  | "export-size-limit"
   | "export-stalled"
   | "export-cancelled"
   | "file-saved"
@@ -291,6 +292,10 @@ export type DocumentTransferNoticeV1 =
 export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransferNoticeV1, { readonly en: string; readonly de: string }>> = {
   exported: { en: "Exported “{file}”.", de: "„{file}“ exportiert." },
   "export-cancelled": { en: "Export of “{file}” cancelled.", de: "Export von „{file}“ abgebrochen." },
+  "export-size-limit": {
+    en: "“{file}” exceeds the {limit} ZIP export limit.",
+    de: "„{file}“ überschreitet die ZIP-Exportgrenze von {limit}.",
+  },
   "export-failed": { en: "“{file}” could not be exported.", de: "„{file}“ konnte nicht exportiert werden." },
   "export-stalled": { en: "The export of “{file}” stopped making progress and was abandoned.", de: "Der Export von „{file}“ kam nicht mehr voran und wurde abgebrochen." },
   "file-saved": { en: "Saved “{file}”.", de: "„{file}“ gespeichert." },

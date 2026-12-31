@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { attachTouchContextMenuV1 } from "../../../👆️long-press/🟦️.ts";
 import owners from "../../../⌨️editor-input/🧪️tests/🧫️fixtures/viewport-owner.json";
-import { actionSemanticsForKind, createMemoryStoragePort, type ActionDescriptor, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
+import { actionSemanticsForKind, createMemoryStoragePort, type ActionDefinition, type ActionDescriptor, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import { createVersionedRegisterV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { inputBarrierForRootV1 } from "../../../🚦️input-order/🟦️.ts";
@@ -27,6 +27,15 @@ import fixture from "../🧫️fixtures/👆️touch.json";
 import controlTouches from "../🧫️fixtures/longpress-control.json";
 
 const rect = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "getBoundingClientRect");
+
+function touchScope(locale: string) {
+  if (locale !== "en" && locale !== "de") throw new Error(`Unsupported fixture locale ${locale}`);
+  return createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+}
+
+function viewportAction(kind: "view" | "mutation"): ActionDefinition {
+  return { id: "canvasViewport", kind, label: "Viewport", iconId: "box", semantics: actionSemanticsForKind(kind), inPalette: false, args: [] };
+}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -200,7 +209,7 @@ it("preserves a native context menu on a touched gesture control", () => {
 });
 
 it("connects the navigator and touch menu when the Draw scene arrives after the host", async () => {
-  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: lateScene.locale });
+  const scope = touchScope(lateScene.locale);
   const sceneNode = (ready: boolean) => ({
     ...lateScene.node,
     ...(ready ? { canvas2d: { layersJson: JSON.stringify(lateScene.layers) } } : {}),
@@ -236,7 +245,7 @@ it("connects the navigator and touch menu when the Draw scene arrives after the 
 
 it("reports the mounted viewport through its exact pane and republishes after document replacement", async () => {
   const { locale, pluginId, appId, sessionInstanceId, windowId, controllerId, surfaceId, dimensions, attachments } = viewportFixture;
-  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+  const scope = touchScope(locale);
   const owners = new LocalDocumentOwnerRegistryV1();
   const [first, replacement] = attachments.map(attachment => owners.acquire({ pluginId, appId, sessionInstanceId, ...attachment }));
   let settleFirst!: (result: { kind: string }) => void;
@@ -245,14 +254,10 @@ it("reports the mounted viewport through its exact pane and republishes after do
     .mockImplementationOnce(() => firstPublication);
   const node = { surfaceId, controllerId, canvas2d: { layersJson: "[]" } } as Parameters<typeof Canvas2dHost>[0]["node"];
   const kind = { id: surfaceId, actions: [] };
-  const actions = (allowed: boolean) => {
-    const kind = allowed ? "view" as const : "mutation" as const;
-    return [{ id: "canvasViewport", kind, label: "Viewport", iconId: "box", semantics: actionSemanticsForKind(kind), inPalette: false, args: [] }];
-  };
   const view = (owner: typeof first, allowed = true) => <ShellScopeProvider scope={scope}>
     <WindowInstanceIdContext.Provider value={windowId}>
       <LocalDocumentOwnerContext.Provider value={owner!}>
-        <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput({ windowKinds: [kind], actions: actions(allowed) }, kind)}>
+        <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput({ windowKinds: [kind], actions: [viewportAction(allowed ? "view" : "mutation")] }, kind)}>
           <Canvas2dHost node={node} onAction={onAction} />
         </Canvas2dWindowInputContext.Provider>
       </LocalDocumentOwnerContext.Provider>
@@ -304,7 +309,7 @@ it("reports the mounted viewport through its exact pane and republishes after do
 
 it("withdraws a hidden pane and orders a quick reopen after its in-flight withdrawal", async () => {
   const { locale, pluginId, appId, sessionInstanceId, windowId, controllerId, surfaceId, dimensions, attachments, lifecycle } = viewportFixture;
-  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+  const scope = touchScope(locale);
   const owners = new LocalDocumentOwnerRegistryV1();
   const owner = owners.acquire({ pluginId, appId, sessionInstanceId, ...attachments[0]! });
   let settleWithdrawal!: (result: { kind: string }) => void;
@@ -314,7 +319,7 @@ it("withdraws a hidden pane and orders a quick reopen after its in-flight withdr
     .mockImplementationOnce(() => withdrawal);
   const node = { surfaceId, controllerId, canvas2d: { layersJson: "[]" } } as Parameters<typeof Canvas2dHost>[0]["node"];
   const kind = { id: surfaceId, actions: [] };
-  const actions = [{ id: "canvasViewport", kind: "view" as const, label: "Viewport", iconId: "box", semantics: actionSemanticsForKind("view"), inPalette: false, args: [] }];
+  const actions = [viewportAction("view")];
   const view = (shown: boolean) => <ShellScopeProvider scope={scope}>
     <WindowInstanceIdContext.Provider value={windowId}>
       <LocalDocumentOwnerContext.Provider value={owner}>

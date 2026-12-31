@@ -147,7 +147,8 @@ def promote_exact(publisher, site, receipt, pin, previous, previous_pin, plan):
     prior_roster = roster(previous)
     if sha(receipt) != pin or sha(previous) != previous_pin:
         raise ValueError("A Pages receipt changed before publication")
-    command = [*PUBLISH, publisher, "promote", "--candidate", receipt.parent, "--receipt-sha256", pin, "--destination", site]
+    command = [*PUBLISH, publisher, "promote", "--candidate", receipt.parent, "--receipt-sha256", pin, "--destination", site,
+               "--expected-destination-receipt", previous_pin]
     with plan.open("x", encoding="utf-8") as file:
         run([*command, "--dry-run"], stdout=file)
     run([*PYTHON, TICKET / "pages_plan_check.py", site, previous, previous_pin, plan,

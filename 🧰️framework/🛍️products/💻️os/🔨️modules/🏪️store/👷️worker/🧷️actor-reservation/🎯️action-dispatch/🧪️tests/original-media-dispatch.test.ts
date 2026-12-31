@@ -218,3 +218,12 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
   expect(failures).toEqual([]);
   expect(retirement).toBe(0);
 });
+
+test("preview ingress stops reconciliation before another poll and forbids effects", async () => {
+  let polls = 0, routes = 0;
+  const patches = new ReservationUiPatches({ session: { lifetime: {} }, effects: { routeTurnEffects: async () => { routes++; return {}; } }, lanes: { invokePoll: async () => { polls++; return {}; } }, surfaces: { publishMountedIfReady() {} } } as never);
+  const turn = { status: { tag: "more-work" }, commandIngress: {}, effects: [], uiPatches: [] };
+  expect(await patches.driveTurnResult(turn, {} as never, () => {}, null, undefined, () => true)).toBe(0);
+  expect([polls, routes]).toEqual([0, 0]);
+  await expect(patches.driveTurnResult({ ...turn, effects: [{ tag: "mutation" }] }, {} as never, () => {}, null, undefined, () => true)).rejects.toThrow("signed-original-media.preview-with-effects");
+});

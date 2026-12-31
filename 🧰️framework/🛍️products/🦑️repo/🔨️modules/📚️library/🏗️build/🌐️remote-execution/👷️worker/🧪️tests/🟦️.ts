@@ -248,7 +248,7 @@ const rustcEnvironment=()=>({PATH:OFFLOAD_POLICY_V1.environment.path,HOME:`${OFF
 async function codegen(args:readonly string[],threads:(()=>Promise<number>)|undefined):Promise<{seen:{serial:boolean;tokens:number;front:string[]};granted:number|undefined}>{
  const memory=new Memory(),directory=temporary(),stub=join(directory,"rustc-stub");writeFileSync(stub,STUB);chmodSync(stub,0o755);
  const digest=action(memory,{},args,rustcEnvironment(),[OFFLOAD_POLICY_V1.virtual.out,OFFLOAD_POLICY_V1.virtual.root]);
- const result=await run(memory,digest,directory,{actions:"rustc",tools:{rustc:{path:stub,readable:[directory,dirname(process.execPath)]}},sandbox:selectRemoteExecutionSandboxV1("auto"),...threads?{threads}:{}});
+ const result=await run(memory,digest,directory,{actions:"rustc",tools:{rustc:{path:stub,readable:[directory,dirname(process.execPath)]}},sandbox:(()=>{try{return selectRemoteExecutionSandboxV1("auto");}catch{return selectRemoteExecutionSandboxV1("isolated-root");}})(),...threads?{threads}:{}});
  expect(result.status.message).toBe("");expect(result.outcome).toBe("completed");
  const decoded=decodeProtobufV1(REAPI_V1.actionResult,result.actionResult!) as {exit_code:number;execution_metadata:{auxiliary_metadata?:{type_url:string;value:Uint8Array}[]}};
  expect(decoded.exit_code).toBe(0);

@@ -71,5 +71,22 @@
     "promotionOnly": true,
     "changeDuringVerify": true,
     "accepted": false
+  },
+  {
+    "name": "qualification without exact native roster",
+    "noNativeRoster": true,
+    "accepted": false
+  },
+  {
+    "name": "promotion refuses substituted native roster",
+    "promotionOnly": true,
+    "mutateNativeRoster": true,
+    "accepted": false
+  },
+  {
+    "name": "former 30-gate receipt refuses missing proof version",
+    "promotionOnly": true,
+    "version": 3,
+    "accepted": false
   }
 ]

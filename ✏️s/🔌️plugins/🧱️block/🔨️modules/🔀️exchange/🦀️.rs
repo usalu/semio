@@ -16,7 +16,7 @@ pub use brep_picker::issue_brep_picker;
 
 use semio_framework::kernel::Effect;
 use semio_plugin::app::{ArtifactDownloadOutput, ArtifactOutputChunks};
-use semio_plugin::Fault;
+use semio_plugin::{Fault, FaultOrigin};
 use semio_s_plugin_block::BlockRepresentation;
 use semio_s_plugin_puzzle_assembly::delivery::{classify_upload, download, mesh_bytes, part_name};
 pub use semio_s_plugin_puzzle_assembly::{AssemblyFormat, Exported};
@@ -134,6 +134,21 @@ pub fn file_stem(name: &str) -> String {
     let stem: String = name.chars().map(|character| if character.is_alphanumeric() || character == '-' || character == '_' { character } else { '-' }).collect();
     let stem = stem.trim_matches('-');
     if stem.is_empty() { "block".to_string() } else { stem.to_string() }
+}
+
+/// 📏️ Stable refusal and localized words for the retained Puzzle archive limit.
+pub const PUZZLE_CATALOG_ARCHIVE_LIMIT_NOTICE: (&str, &str, &str) = (
+    "catalog-archive-budget-exceeded",
+    "The Puzzle catalog exceeds the 3 MiB ZIP export limit.",
+    "Der Puzzle-Katalog überschreitet die ZIP-Exportgrenze von 3 MiB.",
+);
+
+/// 🚨️ Preserves the archive limit as a declared application refusal on the retained command wire.
+pub fn puzzle_catalog_export_fault(error: &'static str) -> Fault {
+    if error == PUZZLE_CATALOG_ARCHIVE_LIMIT_NOTICE.0 {
+        return Fault::new(FaultOrigin::App, error, error);
+    }
+    Fault::from(error)
 }
 
 /// 🏷️ A portable catalog filename bounded in UTF-8 bytes including its suffix.

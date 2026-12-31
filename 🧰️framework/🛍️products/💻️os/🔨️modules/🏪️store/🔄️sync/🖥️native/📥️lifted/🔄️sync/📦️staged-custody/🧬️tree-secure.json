@@ -1,0 +1,51 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "authorized",
+      "root_present",
+      "children_present",
+      "valid_tree",
+      "cancelled",
+      "destination_writable",
+      "archive_accepted",
+      "secure",
+      "publish"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "authorized": {
+        "type": "boolean"
+      },
+      "root_present": {
+        "type": "boolean"
+      },
+      "children_present": {
+        "type": "boolean"
+      },
+      "valid_tree": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "boolean"
+      },
+      "destination_writable": {
+        "type": "boolean"
+      },
+      "archive_accepted": {
+        "type": "boolean"
+      },
+      "secure": {
+        "type": "boolean"
+      },
+      "publish": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  }
+}

@@ -10,6 +10,7 @@
     "installed",
     "installed"
   ],
+  "sharedInstance": { "instanceId": 12, "retire": "process", "retain": "review" },
   "removalPacks": [
     "old",
     "[]"

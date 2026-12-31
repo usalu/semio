@@ -1,0 +1,67 @@
+[
+  {
+    "id": "exact",
+    "mutation": "none",
+    "accepted": true
+  },
+  {
+    "id": "wrong-owner",
+    "mutation": "owner",
+    "accepted": false
+  },
+  {
+    "id": "wrong-source",
+    "mutation": "route",
+    "accepted": false
+  },
+  {
+    "id": "bad-digest",
+    "mutation": "digest",
+    "accepted": false
+  },
+  {
+    "id": "late-edit",
+    "mutation": "late",
+    "accepted": false
+  },
+  {
+    "id": "extra-file",
+    "mutation": "extra",
+    "accepted": false
+  },
+  {
+    "id": "duplicated-path",
+    "mutation": "duplicate",
+    "accepted": false
+  },
+  {
+    "id": "unattested-model",
+    "mutation": "model",
+    "accepted": false
+  },
+  {
+    "id": "omitted-sources",
+    "mutation": "sources",
+    "accepted": false
+  },
+  {
+    "id": "foreign-sources",
+    "mutation": "foreign-sources",
+    "accepted": false
+  },
+  {
+    "id": "wrong-factory-core",
+    "mutation": "binding",
+    "accepted": false
+  },
+  {
+    "id": "invalid-wasm",
+    "mutation": "wasm",
+    "accepted": false
+  },
+  {
+    "id": "wrong-uncompressed-digest",
+    "mutation": "raw",
+    "accepted": false
+  }
+]

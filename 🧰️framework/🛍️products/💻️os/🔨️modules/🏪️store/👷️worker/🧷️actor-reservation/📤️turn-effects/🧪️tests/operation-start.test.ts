@@ -1,3 +1,4 @@
+import { encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
 import {BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION} from "@semio-tech/framework/browser-bundle/action-handoff";
 import { expect, test } from "bun:test";
 import { encodeAppFrame, encodePackValue } from "../../../../../../🟦️";
@@ -114,4 +115,25 @@ test("a range emitted before the signed start is routed only after the operation
   expect(captured).toEqual([2n]);
   await expect(effects.routeTurnEffects({ ...page, effects: [effect] }, "ordinary", undefined, { ...scope, child: {} as never })).rejects.toThrow("current-byte-range.foreign-source");
   expect(captured).toEqual([2n]);
+});
+
+test("browser drops a bound drained fence before causal decoding", async () => {
+  const sent: Uint8Array[] = [];
+  const session = { documentBinding: { port: { uri: "actor://document", send: (_uri: string, bytes: Uint8Array) => { sent.push(bytes); return true; } } }, documentBackboneReady: true, localEffectTail: Promise.resolve(), localEffectFailure: null };
+  const effects = new ReservationTurnEffects({ session } as never);
+  const make = (uri: string, payload: number[]) => ({ status: { tag: "idle" }, effects: [{ tag: "send-message", val: { target: { tag: "backbone", val: uri }, payload: Uint8Array.from(payload), origin: { operation: 18446744073709551615n, admissionGeneration: 2n, disposition: "drained" } } }] });
+  expect((await effects.routeTurnEffects(make("actor://document", []), "ordinary")).mutations).toBe(0);
+  expect((await effects.routeTurnEffects(make("actor://document", []), "control")).controlOutbound).toEqual([]);
+  expect(sent).toEqual([]);
+  await expect(effects.routeTurnEffects(make("actor://foreign", []), "ordinary")).rejects.toThrow("invalid-fence");
+  await expect(effects.routeTurnEffects(make("actor://document", [1]), "ordinary")).rejects.toThrow("invalid-fence");
+  const malformed = make("actor://document", []);
+  malformed.effects[0]!.val.origin.operation = 9 as never;
+  await expect(effects.routeTurnEffects(malformed, "ordinary")).rejects.toThrow("invalid backbone origin");
+  const part = new Uint8Array(43); part.set([0x80, 0, 0x47, 1]); new DataView(part.buffer).setUint32(36, 1, true); part[42] = 7;
+  const wire = encodeBackboneMessage({ kind: "mutations", envelopes: part });
+  const authored = make("actor://document", Array.from(wire));
+  authored.effects[0]!.val.origin.disposition = "message";
+  expect((await effects.routeTurnEffects(authored, "ordinary")).mutations).toBe(0);
+  expect(sent).toEqual([wire]);
 });

@@ -48,6 +48,7 @@ pub(super) enum PagedAppCommandDecodeState {
     MediaExportSubmitRevision { seq: u64, port: Option<String>, expected_parent_document_id: Option<String> },
     MediaExportSubmitSelection { seq:u64,port:Option<String>,expected_parent_document_id:Option<String>,expected_base_revision:u64 },
     MediaExportSubmitCheckpoint { seq:u64,port:Option<String>,expected_parent_document_id:Option<String>,expected_base_revision:u64 },
+    MediaExportSubmitVariant { seq:u64,port:Option<String>,expected_parent_document_id:Option<String>,expected_base_revision:u64,checkpoint_id:Option<String> },
     MediaExportHandle { seq: u64, kind: u8, decode: PagedMediaExportHandleDecode },
     RejectedFields { fields: Vec<Vec<u8>> },
     Terminal,

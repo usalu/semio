@@ -18,6 +18,7 @@ pub struct BrepPickerPreview {
     receiving: InlineBrepReceiving,
     geometry: ManuallyDrop<Option<InlineBrepPreview>>,
     glb: ManuallyDrop<Option<Vec<u8>>>,
+    preview_offset: u32,
     retirement: RetainedCloneClose,
     closing: bool,
 }
@@ -33,6 +34,20 @@ impl BrepPickerPreview {
                 Err(error)
             }
         }
+    }
+
+    /// 📤 Publishes the verified GLB one paid page at a time before its encoder takes ownership.
+    pub fn publish_preview<T, const N: usize>(&mut self, input: &mut OriginalGuestMediaInput<T, N>, loan: OriginalMediaLoan<'_>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if !input.preview_requested() { return Ok(true); }
+        let glb = self.glb.as_ref().ok_or_else(|| ValueError::invariant("BRep preview has no verified GLB"))?;
+        if glb.is_empty() || glb.len() > 4 * 1024 * 1024 { return Ok(true); }
+        if input.preview_page_pending(loan, cx)? { return Ok(false); }
+        let Some((offset, end)) = preview_page_range(glb.len(), self.preview_offset as usize) else { return Ok(true); };
+        cx.set_stage("brep-preview-page");
+        if input.publish_preview_page(loan, glb.len() as u32, self.preview_offset, &glb[offset..end], cx)? {
+            self.preview_offset = end as u32;
+        }
+        Ok(false)
     }
 
     /// 🏷️ Reads the label shared by the authored source and the attached preview.
@@ -199,5 +214,24 @@ impl BrepPickerPreview {
         self.closing && self.receiving.terminal_is_empty() && self.pages.terminal_is_empty()
             && self.retirement.is_empty() && self.decoded.is_none() && self.prepared.is_none()
             && self.preparation.is_none() && self.bytes.is_none() && self.geometry.is_none() && self.glb.is_none()
+    }
+}
+
+fn preview_page_range(extent: usize, offset: usize) -> Option<(usize, usize)> {
+    if extent == 0 || extent > 4 * 1024 * 1024 || offset >= extent || offset % 4096 != 0 { return None; }
+    Some((offset, (offset + 4096).min(extent)))
+}
+
+#[cfg(test)]
+mod preview_page_tests {
+    #[test]
+    fn bounds_match_language_neutral_fixture() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("preview-pages.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let extent = case["extent"].as_u64().unwrap() as usize;
+            let offset = case["offset"].as_u64().unwrap() as usize;
+            let actual = super::preview_page_range(extent, offset).map(|(start, end)| end - start);
+            assert_eq!(actual, case["length"].as_u64().map(|value| value as usize));
+        }
     }
 }

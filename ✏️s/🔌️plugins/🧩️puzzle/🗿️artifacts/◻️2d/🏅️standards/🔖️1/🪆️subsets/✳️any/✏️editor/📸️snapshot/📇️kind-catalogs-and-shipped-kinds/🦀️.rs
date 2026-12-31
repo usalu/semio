@@ -2,25 +2,23 @@
 
 use super::*;
 use semio_s_artifact_puzzle_2d_snapshot::editor::puzzle2d::terminology::puzzle2d_localized;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
+fn manifest_catalog_row(kind: &semio_framework_graph_manifest::KindDef) -> Value {
+    let mut row = semio_framework_pack_json::Object::new();
+    row.insert("id".to_string(), json!(kind.id));
+    row.insert("name".to_string(), json!(kind.name));
+    if let Some(semio_framework_value::DslValue::Object(presentation)) = kind.presentation.as_ref() {
+        for (key, value) in presentation {
+            row.insert(key.clone(), semio_framework_pack_json::from_dsl_value(value));
+        }
+    }
+    Value::Object(row)
+}
+
 fn manifest_catalog_rows(kinds: &[semio_framework_graph_manifest::KindDef]) -> Value {
-    Value::Array(
-        kinds
-            .iter()
-            .map(|kind| {
-                let mut row = semio_framework_pack_json::Object::new();
-                row.insert("id".to_string(), json!(kind.id));
-                row.insert("name".to_string(), json!(kind.name));
-                if let Some(semio_framework_value::DslValue::Object(presentation)) = kind.presentation.as_ref() {
-                    for (key, value) in presentation {
-                        row.insert(key.clone(), semio_framework_pack_json::from_dsl_value(value));
-                    }
-                }
-                Value::Object(row)
-            })
-            .collect(),
-    )
+    Value::Array(kinds.iter().map(manifest_catalog_row).collect())
 }
 
 fn manifest_board_kind_catalogs(manifest_id: &str) -> Option<Value> {
@@ -268,7 +266,31 @@ pub fn inferred_node_kind_rows(snapshot: &Value) -> Vec<Value> {
     rows
 }
 
-/// 🗂️ Lists shipped and authored kinds in catalog order for the picker and Add Node dialog.
+/// 🧭️ Resolves the selected kind using the same precedence as the catalogue without materializing its other rows.
+pub fn puzzle2d_node_kind_definition<'a>(snapshot: &'a Value, id: &str) -> Option<Cow<'a, Value>> {
+    let authored = kind_catalog_entries(snapshot, "nodes").unwrap_or_default();
+    if let Some(row) = authored.iter().find(|row| row.get("id").and_then(Value::as_str) == Some(id)) {
+        return Some(Cow::Borrowed(row));
+    }
+    let manifest = snapshot.get("meta").and_then(|row| row.get("manifestId")).and_then(Value::as_str)
+        .and_then(crate::standards::v1::subsets::any::schema::graph_manifest::manifest_by_id);
+    if let Some(manifest) = manifest.as_ref().filter(|manifest| !manifest.node_kinds.is_empty()) {
+        return manifest.node_kinds.iter().find(|kind| kind.id == id).map(|kind| Cow::Owned(manifest_catalog_row(kind)));
+    }
+    if !authored.is_empty() {
+        return None;
+    }
+    board_snapshot_nodes(snapshot).iter().find(|node| node.get("nodeKind").and_then(Value::as_str) == Some(id))
+        .map(Cow::Borrowed)
+}
+
+/// 🖼️ Reads one placement property from either an authored presentation or a projected kind definition.
+pub fn puzzle2d_node_kind_field<'a>(row: &'a Value, key: &str) -> Option<&'a Value> {
+    row.get("presentation").and_then(|presentation| presentation.get(key)).filter(|value| !value.is_null())
+        .or_else(|| row.get(key).filter(|value| !value.is_null()))
+}
+
+/// 🗂️ Lists shipped and authored kinds in the document catalogue order.
 pub fn puzzle2d_node_kind_rows(snapshot: &Value) -> Vec<Value> {
     let mut rows = snapshot_manifest_catalogs(snapshot)
         .and_then(|catalogs| catalogs.get("nodeKinds").and_then(Value::as_array).cloned())

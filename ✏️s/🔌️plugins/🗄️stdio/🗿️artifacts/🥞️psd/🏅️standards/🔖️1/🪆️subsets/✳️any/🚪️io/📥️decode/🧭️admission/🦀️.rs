@@ -85,16 +85,16 @@ pub struct PsdRawCompositeStart { pub work: usize, pub width: u32, pub height: u
 /// 📊️ Pixel work completed by one raw composite turn.
 pub struct PsdRawCompositeTurn { pub work: usize, pub done: bool }
 #[derive(semio_framework_value::RetireOwned)]
-struct RawComposite { start: usize, pixels: usize, at: usize, alpha: bool }
+struct RawComposite { start: usize, pixels: usize, at: usize, alpha: bool, sample_bytes: usize }
 
 /// 📦️ Owns the original immutable bytes and resumes section admission without self-borrowing.
 #[derive(semio_framework_value::RetireOwned)]
-pub struct PsdOwnedAdmission { bytes: Vec<u8>, header: PsdHeader, at: usize, next: u8, cancelled: bool, resources: Option<PsdSourceSpan>, resource_at: usize, resource_count: usize, maximum_resources: usize, layers: Option<PsdSourceSpan>, layer_state: Option<LayerState>, maximum_layers: usize, composite: Option<PsdSourceSpan>, raw: Option<RawComposite>, composite_only: bool, maximum_decoded_bytes: u64 }
+pub struct PsdOwnedAdmission { bytes: Vec<u8>, header: PsdHeader, at: usize, next: u8, cancelled: bool, colour: Option<PsdSourceSpan>, resources: Option<PsdSourceSpan>, resource_at: usize, resource_count: usize, maximum_resources: usize, layers: Option<PsdSourceSpan>, layer_state: Option<LayerState>, maximum_layers: usize, composite: Option<PsdSourceSpan>, raw: Option<RawComposite>, composite_only: bool, maximum_decoded_bytes: u64 }
 impl PsdOwnedAdmission {
     /// 🎟️ Takes custody of an existing allocation and validates its fixed header.
     pub fn new(bytes: Vec<u8>, limits: PsdLimits) -> Result<Self, PsdSourceAdmissionFailure> {
         let header = match PsdAdmission::new(&bytes, limits) { Ok(admission) => admission.header(), Err(error) => return Err(PsdSourceAdmissionFailure { bytes, error }) };
-        Ok(Self { bytes, header, at: 26, next: 0, cancelled: false, resources: None, resource_at: 0, resource_count: 0, maximum_resources: limits.maximum_blocks, layers: None, layer_state: None, maximum_layers: limits.maximum_layers, composite: None, raw: None, composite_only: limits.composite_only, maximum_decoded_bytes: limits.maximum_decoded_bytes })
+        Ok(Self { bytes, header, at: 26, next: 0, cancelled: false, colour: None, resources: None, resource_at: 0, resource_count: 0, maximum_resources: limits.maximum_blocks, layers: None, layer_state: None, maximum_layers: limits.maximum_layers, composite: None, raw: None, composite_only: limits.composite_only, maximum_decoded_bytes: limits.maximum_decoded_bytes })
     }
     /// 📋️ Returns the validated header.
     pub fn header(&self) -> PsdHeader { self.header }
@@ -109,6 +109,7 @@ impl PsdOwnedAdmission {
         let start = section.bytes().as_ptr() as usize - self.bytes.as_ptr() as usize;
         let end = start + section.bytes().len();
         self.at = admission.file.at; self.next = admission.next;
+        if self.next == 1 { self.colour = Some(PsdSourceSpan { start, end }); }
         if self.next == 2 { self.resources = Some(PsdSourceSpan { start, end }); }
         if self.next == 3 { self.layers = Some(PsdSourceSpan { start, end }); }
         if self.next == 4 { self.composite = Some(PsdSourceSpan { start, end }); }
@@ -146,6 +147,19 @@ impl PsdOwnedAdmission {
         let result = PsdSourceLayerStart { work: 1, count: state.count, merged_alpha: state.merged_alpha };
         self.layer_state = Some(state); Ok(result)
     }
+    /// 🔒️ Refuses unrepresented document-level colour, resource and global-layer data.
+    pub fn validate_editable_scope(&self) -> Result<(),PsdError> {
+        if self.cancelled { return Err(PsdError::Cancelled) }
+        let colour=self.colour.ok_or(PsdError::Malformed("unadmitted colour section"))?;let resources=self.resources.ok_or(PsdError::Malformed("unadmitted resource section"))?;let layers=self.layers.ok_or(PsdError::Malformed("unadmitted layer section"))?;
+        if self.composite.is_none() || self.resource_at!=resources.end-resources.start { return Err(PsdError::Malformed("unvalidated document sections")) }
+        if colour.start!=colour.end || resources.start!=resources.end { return Err(PsdError::Malformed("unsupported document colour or resources")) }
+        if layers.start==layers.end { return Ok(()) }let state=self.layer_state.as_ref().ok_or(PsdError::Malformed("unframed layer records"))?;if state.read!=state.count || state.end>layers.end { return Err(PsdError::Malformed("incomplete layer records")) }
+        let tail=&self.bytes[state.end..layers.end];if !tail.is_empty() && (tail.len()!=4 || tail.iter().any(|byte|*byte!=0)) { return Err(PsdError::Malformed("unsupported global layer data")) }Ok(())
+    }
+    /// 🛡️ Whether editable layer planning may consume this original source.
+    pub fn editable_layer_source_ready(&self) -> bool { !self.cancelled && !self.composite_only && self.resources.is_some_and(|span| self.resource_at == span.end - span.start) && self.layer_state.as_ref().is_some_and(|state| state.read == 0) }
+    /// 📍️ Current record cursor, enclosing extent, count and consumed records.
+    pub fn layer_record_position(&self) -> Option<(usize, usize, usize, usize)> { self.layer_state.as_ref().map(|state| (state.at, state.end, state.count, state.read)) }
     /// 🧱️ Reads one record with the decoder's shared bounded parser.
     pub fn advance_layer_record(&mut self, budget: usize) -> Result<PsdSourceLayerTurn, PsdSourceFailure> {
         if self.cancelled { return Err(PsdSourceFailure { work: 0, error: PsdError::Cancelled }) }
@@ -167,13 +181,14 @@ impl PsdOwnedAdmission {
         if self.resource_at != resources.end - resources.start { return Err(PsdSourceFailure { work: 0, error: PsdError::Malformed("unvalidated image resources") }) }
         if budget == 0 { return Ok(PsdRawCompositeStart { work: 0, width: self.header.width, height: self.header.height, output_bytes: 0 }) }
         let parse = || -> Result<RawComposite, PsdError> {
-            if !self.composite_only || self.header.source_color_mode != PsdColorMode::Rgb || self.header.depth != 8 || !(3..=4).contains(&self.header.channels) { return Err(PsdError::Malformed("the raw RGB8 composite subset")) }
+            if !self.composite_only || self.header.source_color_mode != PsdColorMode::Rgb || !(self.header.depth == 8 || self.header.depth == 16) || !(3..=4).contains(&self.header.channels) { return Err(PsdError::Malformed("the raw RGB8 composite subset")) }
             let mut reader = Reader::new(&self.bytes[span.start..span.end], "the composite image");
             let compression = reader.u16()?; if compression != 0 { return Err(PsdError::UnsupportedCompression(compression)) }
-            let pixels = raw_composite_extent(self.header.width as usize, self.header.height as usize, 1, usize::from(self.header.channels), reader.left())?;
+            let sample_bytes = usize::from(self.header.depth / 8);
+            let pixels = raw_composite_extent(self.header.width as usize, self.header.height as usize, sample_bytes, usize::from(self.header.channels), reader.left())? / sample_bytes;
             let output = pixels.checked_mul(4).ok_or(PsdError::Malformed("the composite extent"))?;
             if output as u64 > self.maximum_decoded_bytes { return Err(PsdError::Limit { what: "decoded bytes", requested: output as u64, limit: self.maximum_decoded_bytes }) }
-            Ok(RawComposite { start: span.start + reader.at, pixels, at: 0, alpha: self.header.channels == 4 })
+            Ok(RawComposite { start: span.start + reader.at, pixels, at: 0, alpha: self.header.channels == 4, sample_bytes })
         };
         let raw = parse().map_err(|error| PsdSourceFailure { work: 1, error })?;
         let result = PsdRawCompositeStart { work: 1, width: self.header.width, height: self.header.height, output_bytes: raw.pixels * 4 };
@@ -186,7 +201,8 @@ impl PsdOwnedAdmission {
         let count = budget.min(output.len() / 4).min(raw.pixels - raw.at);
         for index in 0..count {
             let pixel = raw.at + index; let start = raw.start;
-            output[index * 4..index * 4 + 4].copy_from_slice(&[self.bytes[start + pixel], self.bytes[start + raw.pixels + pixel], self.bytes[start + raw.pixels * 2 + pixel], if raw.alpha { self.bytes[start + raw.pixels * 3 + pixel] } else { 255 }]);
+            let sample = |channel: usize| { let at = start + (channel * raw.pixels + pixel) * raw.sample_bytes; if raw.sample_bytes == 1 { self.bytes[at] } else { let value = u32::from(u16::from_be_bytes([self.bytes[at], self.bytes[at + 1]])); ((value * 255 + 32767) / 65535) as u8 } };
+            output[index * 4..index * 4 + 4].copy_from_slice(&[sample(0), sample(1), sample(2), if raw.alpha { sample(3) } else { 255 }]);
         }
         raw.at += count; Ok(PsdRawCompositeTurn { work: count, done: raw.at == raw.pixels })
     }

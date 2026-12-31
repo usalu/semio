@@ -6,11 +6,21 @@ use super::*;
 
 //#region ShellLifecycle
 impl ShellDockState {
+    /// 🪟️ The hosted body is drawable only when its address is exclusive in the dock.
+    pub fn hosted_body_window_id<'a>(&self, docs: &'a DocumentState) -> Option<&'a str> {
+        docs.hosted_window_id().filter(|window| docs.window_ui.contains_key(*window) && self.dock.window_kind_id(window).is_none())
+    }
+
     /// 🪟️ Every declared window instance, including siblings hidden by a focused/maximized view.
     /// The committed dock is the retention authority; the paint plan deliberately omits hidden
     /// siblings and therefore cannot decide that their engine owners have closed.
     pub fn live_window_ids(&self, docs: &DocumentState) -> Vec<String> {
-        self.dock.collect_window_ids().into_iter().chain(docs.panel_documents.keys().cloned()).collect()
+        let mut windows = self.dock.collect_window_ids();
+        if let Some(hosted) = self.hosted_body_window_id(docs) {
+            windows.push(hosted.to_owned());
+        }
+        windows.extend(docs.panel_documents.keys().cloned());
+        windows
     }
 
     /// 📇️ Republishes, onto every live World3d surface, the action ids its WINDOW KIND declares.
@@ -21,15 +31,14 @@ impl ShellDockState {
     /// them. This is the ONE declaration of which verbs a surface may emit: the world module offers
     /// no gumball handle whose verb is absent from it
     /// (`infinite_world::world::world3d_offers_transform_gumball`), rather than guessing per role.
-    pub fn sync_world3d_declared_actions(&mut self, surfaces: &mut SurfaceState, docs: &DocumentState) {
-        let Some(session) = docs.session.clone() else { return };
+    pub fn sync_world3d_declared_actions(&mut self, surfaces: &mut SurfaceState, docs: &DocumentState, plugins: &PluginState) {
         let declarations: Vec<(String, Vec<String>)> = surfaces
             .world3d_states
             .keys()
             .filter_map(|host_id| {
                 let window_id = surfaces.world3d_window_ids.get(host_id)?;
-                let kind_id = self.live_window_kind_id(&session, window_id);
-                let action_ids = session.app.window_kinds.iter().find(|kind| Some(kind.id.as_str()) == kind_id).map(|kind| kind.actions.iter().map(|action| action.id.clone()).collect()).unwrap_or_default();
+                let action_ids = self.mounted_window(docs, plugins, window_id)
+                    .map(|(_, kind)| kind.actions.iter().map(|action| action.id.clone()).collect()).unwrap_or_default();
                 Some((host_id.clone(), action_ids))
             })
             .collect();
@@ -333,10 +342,10 @@ impl ShellDockState {
             tab_index: 0,
             ghost_label: window_kind_id.to_string(),
         };
-        docs.revoke_native_window_scopes();
         if !self.dock.apply_drop(&payload, &zone) {
             return false;
         }
+        docs.revoke_primary_native_window_scopes();
         self.seed_new_window_projection(&instance_id, template_id, docs, windows, is_de);
         windows.active_window_id = Some(instance_id.clone());
         self.persist_dock_layout();

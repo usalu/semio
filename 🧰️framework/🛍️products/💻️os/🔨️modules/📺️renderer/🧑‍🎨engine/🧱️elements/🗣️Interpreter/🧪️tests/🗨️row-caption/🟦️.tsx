@@ -64,7 +64,7 @@ describe("an explained property row", () => {
         const rows = await page.evaluate(() => [...document.querySelectorAll('[data-slot="tree-item-row"][data-tree-row-kind="leaf"]')].map((row) => {
           const label = row.querySelector('[data-slot="tree-label"]') as HTMLElement;
           const buttons = [...row.querySelectorAll("button")].filter((button) => button.querySelector('[data-slot="inline-label"]'));
-          return { cut: label.scrollWidth - label.clientWidth, words: buttons.map((button) => button.querySelector('[data-slot="inline-label"]')!.getBoundingClientRect().width), titles: buttons.map((button) => button.title), right: Math.max(...buttons.map((button) => button.getBoundingClientRect().right)) };
+          return { cut: label.scrollWidth - label.clientWidth, words: buttons.map((button) => button.querySelector('[data-slot="inline-label"]')!.getBoundingClientRect().width), titles: buttons.map((button) => button.querySelector('[data-slot="inline-label"]')?.textContent), right: Math.max(...buttons.map((button) => button.getBoundingClientRect().right)) };
         }));
         expect(rows).toHaveLength(names.length);
         for (const row of rows) {

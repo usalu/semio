@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
+import { createElement } from "react";
+import { render } from "@testing-library/react";
+import { TransientNotice } from "../../🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx";
+import widths from "../../../../../../../🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🧫️toast-widths.json";
 import constants from "../../../../../../../🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🧮️values.json";
 import schema from "../../../../../../../🔨️modules/🖱️ui/🧬️schema/📐️chrome-parity-constants/🔣️.json";
 import { ARTIFACT_CREATION_PROGRESS_TEXT_V1 } from "../../🧱️elements/🏛️ShellHost/🌱️artifact-creation/🟦️.tsx";
@@ -14,8 +18,9 @@ const uiSource = (...path: string[]): string => readFileSync(join(elements, ".."
 describe("📐️ chrome parity constants", () => {
   test("the values carry exactly the keys the schema requires", () => {
     for (const key of schema.required) expect(constants).toHaveProperty(key);
-    for (const [section, definition] of Object.entries(schema.properties).filter(([key]) => key !== "$schema")) {
-      expect(Object.keys((constants as Record<string, object>)[section]!).sort()).toEqual([...(definition as { required: string[] }).required].sort());
+    const { $schema, ...sections } = schema.properties;
+    for (const section of Object.keys(sections) as (keyof typeof sections)[]) {
+      expect(Object.keys(constants[section]).sort()).toEqual([...sections[section].required].sort());
     }
   });
 
@@ -30,11 +35,17 @@ describe("📐️ chrome parity constants", () => {
     expect(host).toContain('className="top-workbench left-double max-w-[28rem]"');
   });
 
-  test("the transient notice has no width class, so left-1/2 leaves it the half the schema names", () => {
-    const notice = source("🏛️ShellHost", "🍞️transient-notice", "🟦️.tsx");
-    expect(notice).toContain("left-1/2");
-    expect(notice).not.toMatch(/\b(?:max-)?w-(?:\[|\d)/);
-    expect(constants.toast.maxWidthFraction).toBe(0.5);
+  test("the transient notice centers within the shared width bounds", () => {
+    const view = render(createElement(TransientNotice, { notice: { id: 1, kind: "warning", message: "Long notice", held: true }, closeLabel: "Close", onClose() {} }));
+    try {
+      const notice = view.getByRole("alert");
+      expect(notice.classList.contains("left-1/2")).toBe(true);
+      expect(notice.classList.contains("-translate-x-1/2")).toBe(true);
+      const maximum = notice.style.maxWidth.match(/^min\(([\d.]+)%,\s*([\d.]+)rem\)$/u);
+      expect(maximum).not.toBeNull();
+      const [, fraction, rem] = maximum!;
+      for (const row of widths) expect(Math.min(row.workbench * Number(fraction) / 100, Number(rem) * constants.statusStacks.remPx)).toBe(row.maximum);
+    } finally { view.unmount(); }
   });
 
   test("the panel tab bar's insert slot and nest are drop places, tinted by the shared places cases", () => {
@@ -42,7 +53,7 @@ describe("📐️ chrome parity constants", () => {
     expect(bar).toContain("dropPlaceAttributes(");
     expect(bar).toContain("insertSlot(");
     expect(bar).not.toMatch(/\bw-0\.5\b|bg-accent\/20/);
-    expect(uiSource("🔨️modules", "🎨️chrome-class-names", "🟦️.ts")).toContain("--accent-secondary");
+    expect(uiSource("🎨️styling", "🖌️ui", "🎨️.css")).toMatch(/:root\[data-drag-active\] \[data-drop-place\]\[data-drop-active\][^{]*\{[^}]*var\(--active-base\)/u);
   });
 
   test("the Rust route-admission and artifact-creation copy is React's", () => {

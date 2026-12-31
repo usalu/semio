@@ -44,5 +44,6 @@ mod tests;
 
 pub use semio_s_artifact_raster_raster_host_retirement_bounds::retirement::*;
 use semio_s_artifact_raster_raster_host_retirement_bounds::bounds_census::*;
+pub use semio_s_artifact_raster_raster_host_retirement_bounds::bounds_census::{RasterLayerBoundsAuthority, RasterLayerLocator};
 use semio_s_artifact_raster_raster_host_retirement_bounds::{RASTER_MAXIMUM_NESTED_BYTES, RASTER_MAXIMUM_NESTED_DEPTH, RASTER_MAXIMUM_NESTED_ITEMS, RASTER_COMBINED_DEPTH_CAPACITY};
 use semio_s_artifact_raster_raster_host_pixel_pipeline::*;

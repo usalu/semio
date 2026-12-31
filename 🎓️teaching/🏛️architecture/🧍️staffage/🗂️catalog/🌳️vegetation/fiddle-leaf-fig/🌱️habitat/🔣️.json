@@ -278,7 +278,7 @@
         "reference": "ncsu-winter-houseplants"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -290,7 +290,8 @@
       "site.spacingM",
       "site.notes",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {

@@ -97,6 +97,31 @@ impl ArtifactSerializer for SemioMeshToGltf {
     }
 
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+        Self::serialize_with_image_mode(from, None)
+    }
+}
+
+impl SemioMeshToGltf {
+    /// 📦️ Builds GLB-ready geometry and byte images within a caller-supplied binary-buffer limit.
+    pub fn serialize_with_embedded_images(from: &SemioMeshSnapshot, maximum_buffer_bytes: usize) -> Result<GltfSnapshot, store::PackError> {
+        Self::serialize_with_image_mode(from, Some(maximum_buffer_bytes))
+    }
+
+    fn serialize_with_image_mode(from: &SemioMeshSnapshot, maximum_buffer_bytes: Option<usize>) -> Result<GltfSnapshot, store::PackError> {
+        if let Some(maximum) = maximum_buffer_bytes {
+            let too_large = || store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "SemioMeshToGltf: binary buffer exceeds its limit"));
+            let mut size = 0usize;
+            for primitive in from.meshes.iter().flat_map(|mesh| &mesh.primitives) {
+                for (count, width) in [(primitive.positions.len(), 12usize), (primitive.normals.len(), 12), (primitive.uvs.len(), 8), (primitive.colors.len(), 16), (primitive.indices.len(), 4)] {
+                    size = size.checked_add(count.checked_mul(width).ok_or_else(too_large)?).ok_or_else(too_large)?;
+                }
+            }
+            for texture in &from.textures {
+                if texture.bytes.is_empty() { return Err(too_large()); }
+                size = size.checked_add((4 - size % 4) % 4).and_then(|n| n.checked_add(texture.bytes.len())).ok_or_else(too_large)?;
+            }
+            if size > maximum { return Err(too_large()); }
+        }
         let mut buf: Vec<u8> = Vec::new();
         let mut buffer_views: Vec<GltfBufferView> = Vec::new();
         let mut accessors: Vec<GltfAccessor> = Vec::new();
@@ -202,7 +227,17 @@ impl ArtifactSerializer for SemioMeshToGltf {
         for tex in &from.textures {
             let mime = if tex.mime.is_empty() { "application/octet-stream".to_string() } else { tex.mime.clone() };
             let img_idx = gltf_images.len();
-            gltf_images.push(GltfImage { uri: Some(encode_data_uri(&mime, &tex.bytes)), mime_type: Some(tex.mime.clone()), buffer_view: None, name: Some(tex.id.clone()), extensions: None, extras: None });
+            let (uri, buffer_view) = if maximum_buffer_bytes.is_some() {
+                buf.resize(buf.len() + (4 - buf.len() % 4) % 4, 0);
+                let offset = buf.len();
+                buf.extend_from_slice(&tex.bytes);
+                let view = buffer_views.len();
+                buffer_views.push(GltfBufferView { buffer: 0, byte_offset: offset, byte_length: tex.bytes.len(), byte_stride: None, target: None, name: None, extensions: None, extras: None });
+                (None, Some(view))
+            } else {
+                (Some(encode_data_uri(&mime, &tex.bytes)), None)
+            };
+            gltf_images.push(GltfImage { uri, mime_type: Some(tex.mime.clone()), buffer_view, name: Some(tex.id.clone()), extensions: None, extras: None });
             gltf_textures.push(GltfTexture { sampler: None, source: Some(img_idx), name: Some(tex.id.clone()), extensions: None, extras: None });
         }
 

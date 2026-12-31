@@ -1,9 +1,10 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import { pasteSurfacePointV1, registerSurfacePointV1, surfacePointV1 } from "../🟦️.ts";
 import cases from "./owners.json";
 
-afterEach(() => document.body.replaceChildren());
+beforeEach(() => vi.stubGlobal("PointerEvent", MouseEvent));
+afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); });
 
 function mount(shell: object, view: typeof cases.views[number]) {
   const element = document.createElement("div");

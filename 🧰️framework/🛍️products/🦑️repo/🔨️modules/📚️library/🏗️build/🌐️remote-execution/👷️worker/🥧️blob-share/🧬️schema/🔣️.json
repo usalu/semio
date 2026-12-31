@@ -1,0 +1,11 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "🥧️ The share of a disk the inputs of lent work may keep",
+ "description": "EN: A worker keeps the inputs of lent units, so the next unit need not fetch them again. On a machine with little free disk they may take only `shareBasisPoints` of the room that would be free without them, but at least `minimumBytes`, which holds the inputs of a few large units. The bound of the policy and the disk rules of the worker stay above it. DE: Ein Worker behält die Eingaben geliehener Einheiten, damit die nächste sie nicht neu holen muss. Auf einer Maschine mit wenig freier Platte dürfen sie nur `shareBasisPoints` des Platzes belegen, der ohne sie frei wäre, mindestens aber `minimumBytes`, worin die Eingaben einiger großer Einheiten Platz haben. Die Grenze der Richtlinie und die Plattenregeln des Workers gelten weiter darüber.",
+ "policy": {
+  "shareBasisPoints": 1000,
+  "minimumBytes": 2147483648,
+  "source": "g1-m07 and g1-m10, 31 December 2026: lent units left 0.2 to 0.9 GiB per hundred; the bound of the policy alone is 12 GiB, on disks with 20 to 30 GiB free"
+ }
+}
+

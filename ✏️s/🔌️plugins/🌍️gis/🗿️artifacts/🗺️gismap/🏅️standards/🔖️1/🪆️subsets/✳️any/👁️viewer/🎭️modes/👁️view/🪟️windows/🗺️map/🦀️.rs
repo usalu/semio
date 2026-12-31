@@ -268,7 +268,11 @@ pub struct Marks {
 impl Marks {
     /// 🗺️ The `{positions, routes, regions}` shape the `TiledMapHost` highlights.
     pub fn selection_json(&self, document: &GisMapSnapshot) -> String {
-        let bag = |kind: &str| self.selected.iter().filter(|id| feature_kind(document, id) == Some(kind)).collect::<Vec<_>>();
+        let mut kinds = std::collections::HashMap::new();
+        for (kind, features) in [("position", &document.positions), ("route", &document.routes), ("region", &document.regions)] {
+            for feature in features { kinds.entry(feature.id.as_str()).or_insert(kind); }
+        }
+        let bag = |kind: &str| self.selected.iter().filter(|id| kinds.get(id.as_str()) == Some(&kind)).collect::<Vec<_>>();
         serde_json::json!({ "positions": bag("position"), "routes": bag("route"), "regions": bag("region") }).to_string()
     }
 

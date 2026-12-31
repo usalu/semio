@@ -201,7 +201,7 @@ type Editor = {
     inspectTypeLayerDisplay?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-layer-display"}>>;
     inspectTypeMaterialDisplay?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-material-display"}>>;
     inspectPrivateTypeMaterial?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-material-eligibility"}>>;
-    inspectColumnDepth?(revision:string,product:bigint,control:PropertyWorkControl):Promise<{revision:string;product:bigint;solid:bigint;representation:bigint;value:string;unit:DepthLengthUnit}>;
+    inspectColumnDepth?(revision:string,product:bigint,control:PropertyWorkControl):Promise<{revision:string;product:bigint;solid:bigint;representation:bigint;value:string;unit:DepthLengthUnit;editScope:"depth"|"quantities"|"read-only"}>;
     prepareColumnDepth?(revision:string,request:{product:bigint;value:string},control:PropertyWorkControl):Promise<{product:bigint;representation:bigint;scene:GeometryScene;unchanged:true}|{product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}>;
     depthHistoryPending?(direction:"undo"|"redo"):boolean;
     prepareColumnDepthHistory?(revision:string,direction:"undo"|"redo",control:PropertyWorkControl):Promise<{nonDepth:true}|{product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}>;
@@ -340,7 +340,7 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
   const scalarChanges = new Map<bigint,{slot:number;value:PrivateScalarValue}>();
   let fileNameChange: string | undefined;const activeForks=new Map<bigint,ForkChange>();
   const record = (applied: EditionChange) => {
-    if("kind" in applied&&applied.kind==="wall-depth"&&"fields" in applied){for(const f of (applied as typeof applied & {fields:readonly {id:bigint;before:string;after:string;start:number;end:number}[]}).fields){const existing=railFields.get(f.id);if(existing)existing.after=f.after;else railFields.set(f.id,{start:f.start,end:f.end,before:f.before,after:f.after})}}
+    if("kind" in applied&&(applied.kind==="wall-depth"||applied.kind==="column-depth")&&"fields" in applied){for(const f of (applied as typeof applied & {fields:readonly {id:bigint;before:string;after:string;start:number;end:number}[]}).fields){const existing=railFields.get(f.id);if(existing)existing.after=f.after;else railFields.set(f.id,{start:f.start,end:f.end,before:f.before,after:f.after})}}
     else if("kind" in applied&&(applied.kind==="column-depth"||applied.kind==="wall-depth")){if(!applied.unchanged){if(applied.value===applied.sourceOriginal)depthChanges.delete(applied.id);else{if(!depthChanges.has(applied.id)&&depthChanges.size>=32)throw Error("ifc.depth.capacity");depthChanges.set(applied.id,{value:applied.value,sourceOriginal:applied.sourceOriginal})}}}
     else if("kind" in applied&&applied.kind==="material-replacement"){if(applied.value===applied.sourceOriginal)materialChanges.delete(applied.relation);else materialChanges.set(applied.relation,{product:applied.product,relation:applied.relation,original:applied.sourceOriginal,replacement:applied.value})}
     else if ("kind" in applied && applied.kind === "type-material"){if(!applied.unchanged)nameChanges.set(applied.id,applied.value)}
@@ -394,7 +394,7 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
         const ls = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "LongName" && !row.item.derived && row.item.optional && row.item.typeExpr.kind === "named" && row.item.typeExpr.name === "IFCLABEL");
         const ln = ls.length === 1 ? ls[0] : undefined, lv = ln && entity.args[ln.slot];
         if (index >= 0) entities.push({
-          id: entity.id, globalId, typeName: entity.name, materialType:!entity.complex?.length && ifc4IsSubtype(entity.name,"IFCTYPEOBJECT"), materialOccurrence:!entity.complex?.length && ifc4IsSubtype(entity.name,"IFCOBJECT") && !ifc4IsSubtype(entity.name,"IFCTYPEOBJECT"), name: value?.kind === "string" ? value.value : undefined,
+          id: entity.id, globalId, typeName: entity.name, columnDepthSimple:entity.name==="IFCCOLUMN"&&owner.columnDepthSimple?.(entity.id)===true, materialType:!entity.complex?.length && ifc4IsSubtype(entity.name,"IFCTYPEOBJECT"), materialOccurrence:!entity.complex?.length && ifc4IsSubtype(entity.name,"IFCOBJECT") && !ifc4IsSubtype(entity.name,"IFCTYPEOBJECT"), name: value?.kind === "string" ? value.value : undefined,
           editable: !entity.complex?.length && (value?.kind === "string" || (value?.kind === "unset" && optional)), optional,
           description: dv?.kind === "string" ? dv.value : undefined, descriptionOptional: desc?.item.optional ?? false,
           descriptionEditable: !entity.complex?.length && !!desc && (dv?.kind === "string" || (dv?.kind === "unset" && desc.item.optional)),
@@ -561,6 +561,32 @@ worker.onmessage = async ({ data }) => {
     } else if (data.kind === "properties") {
       const result=await editor.owner.readProperties(data.revision,data.product,data.requestId,(work,limit)=>progress("edition-properties",work,limit));
       worker.postMessage(result);
+    } else if ((data as any).kind === "held-label-hold" || (data as any).kind === "held-label-recheck" || (data as any).kind === "held-label-apply" || (data as any).kind === "held-label-release") {
+      const row=data as any,kind=row.kind,owner=editor.owner as any;
+      const fields=kind==="held-label-hold"?["kind","revision","requestId","product","relation","set","property"]:kind==="held-label-apply"?["kind","revision","requestId","token","value"]:["kind","revision","requestId","token"];
+      if(editorEdition!=="IFC2X3"||Object.keys(row).sort().join()!==fields.sort().join()||typeof row.requestId!=="string"||!/^[a-zA-Z0-9._-]{1,128}$/.test(row.requestId))throw Error("ifc.label.held-input");
+      const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};
+      if(kind==="held-label-hold"){
+        const address={product:row.product,relation:row.relation,set:row.set,property:row.property},ids=Object.values(address);
+        if(!ids.every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)||new Set(ids).size!==4||!owner.holdPrivateLabelV1)throw Error("ifc.label.held-input");
+        const token=await owner.holdPrivateLabelV1(row.revision,address,control);
+        worker.postMessage({kind:"held-label-held",requestId:row.requestId,revision:row.revision,token,...address} as any);
+      }else{
+        if(typeof row.token!=="string"||!/^[0-9a-f-]{36}$/.test(row.token))throw Error("ifc.label.held-input");
+        if(kind==="held-label-recheck"){
+          const proof=await owner.recheckHeldPrivateLabelV1(row.revision,row.token,control);
+          worker.postMessage({kind:"held-label-checked",requestId:row.requestId,...proof} as any);
+        }else if(kind==="held-label-release"){
+          owner.releasePrivateLabelV1(row.token);worker.postMessage({kind:"held-label-released",requestId:row.requestId,revision:row.revision} as any);
+        }else{
+          if(typeof row.value!=="string"||row.value.length>IFC_LABEL_MAX_CODE_UNITS||!row.value.isWellFormed())throw Error("ifc.label.input");
+          validateLabelPayload({value:row.value},"IFC2X3");
+          const encoded=writeIfcStepValue({kind:"string",value:row.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.label.exchange-length");
+          const applied=await owner.applyHeldPrivateLabelV1(row.revision,row.token,row.value,control);
+          editor.record(applied);
+          worker.postMessage({kind:"held-label-edited",requestId:row.requestId,change:applied,state:state(editor.owner)} as any);
+        }
+      }
     } else if (data.kind === "edit") {
       const applied = await change(editor, data.revision, data.edit);
       editor.record(applied);

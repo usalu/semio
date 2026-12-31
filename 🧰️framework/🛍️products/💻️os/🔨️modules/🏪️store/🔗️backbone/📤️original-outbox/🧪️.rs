@@ -6,7 +6,7 @@ fn observed<T>(run:impl FnOnce()->(T,RetainedCloneProgress))->T{let((result,p),h
 fn original_outbox_retains_same_bytes_across_failed_attempts_and_recycles_paid_pages(){
  let f:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
  for cut in std::iter::once(None).chain(f["cancelAt"].as_array().unwrap().iter().map(|v|Some(v.as_u64().unwrap()as usize))){let mut owner=OriginalBackboneOutbox::default();
-  for _ in 0..f["cycles"].as_u64().unwrap(){let mut pointers=Vec::new();for row in f["messages"].as_array().unwrap(){let mut bytes=Some(OriginalBackboneMessageBytes::try_from_slice(row.as_str().unwrap().as_bytes()).unwrap());pointers.push(bytes.as_ref().unwrap().retained_bytes().backing_ptr(0).unwrap());loop{let d=owner.append_demands().unwrap();if owner.can_append(fund(d)).unwrap(){break}crate::test_effect::funded(fund(d),|e|observed(||((),owner.reserve_step(e).unwrap())));}let d=owner.append_demands().unwrap();for axis in 0..5{let mut g=fund(d);let limit=match axis{0=>&mut g.maximum_items,1=>&mut g.maximum_copy_bytes,2=>&mut g.maximum_capacity_bytes,3=>&mut g.maximum_release_bytes,_=>&mut g.maximum_depth};if *limit==0{continue}*limit-=1;let len=owner.len();let(result,h)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.append_reserved(&mut bytes,g).unwrap());assert!(result.is_none());assert_eq!((h.requested_bytes,h.released_bytes),(0,0));assert_eq!(owner.len(),len);assert!(bytes.is_some());}observed(||((),owner.append_reserved(&mut bytes,fund(d)).unwrap().unwrap()));assert!(bytes.is_none());}
+  for _ in 0..f["cycles"].as_u64().unwrap(){let mut pointers=Vec::new();for row in f["messages"].as_array().unwrap(){let mut bytes=Some(OriginalBackboneMessageBytes::try_from_slice(row.as_str().unwrap().as_bytes()).unwrap());pointers.push(bytes.as_ref().unwrap().retained_bytes().backing_ptr(0).unwrap());loop{let d=owner.append_demands().unwrap();if owner.can_append(fund(d)).unwrap(){break}crate::test_effect::funded(fund(d),|e|observed(||((),owner.reserve_step(e).unwrap())));}let d=owner.append_demands().unwrap();for axis in 0..5{let mut g=fund(d);let limit=match axis{0=>&mut g.maximum_items,1=>&mut g.maximum_copy_bytes,2=>&mut g.maximum_capacity_bytes,3=>&mut g.maximum_release_bytes,_=>&mut g.maximum_depth};if *limit==0{continue}*limit-=1;let len=owner.len();let(result,h)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.append_reserved_unscoped(&mut bytes,g).unwrap());assert!(result.is_none());assert_eq!((h.requested_bytes,h.released_bytes),(0,0));assert_eq!(owner.len(),len);assert!(bytes.is_some());}observed(||((),owner.append_reserved_unscoped(&mut bytes,fund(d)).unwrap().unwrap()));assert!(bytes.is_none());}
    for (index,row)in f["messages"].as_array().unwrap().iter().enumerate(){if cut.is_some_and(|cut|index>=cut){break}for _ in 0..3{let front=owner.front().unwrap();assert_eq!(front.retained_bytes().backing_ptr(0).unwrap(),pointers[index]);assert_eq!(front.iter().collect::<Vec<_>>(),row.as_str().unwrap().as_bytes());}let d=owner.acknowledgement_demands().unwrap();observed(||((),owner.acknowledge_delivered(fund(d)).unwrap().unwrap()));while owner.has_delivered_retirement(){let d=owner.delivered_demands(4096).unwrap();crate::test_effect::funded(fund(d),|e|observed(||{let step=owner.close_delivered_step(e).ok().unwrap();((),step.progress())}));}}
    if cut.is_some(){break}assert_eq!(owner.len(),0);for turn in 0..10000{if owner.terminal_is_empty(){break}let d=owner.recycle_demands(4096).unwrap();crate::test_effect::funded(fund(d),|e|observed(||{let step=owner.recycle_step(e).ok().unwrap();((),step.progress())}));assert!(turn<9999);}
   }
@@ -39,14 +39,14 @@ fn a_prepared_replay_reacquires_its_slot_after_prior_delivery_recycles_the_outbo
         panic!("the delivered outbox did not recycle its backing")
     };
     let grant = reserve(&mut outbox);
-    outbox.append_reserved(&mut checkpoint, grant).unwrap().unwrap();
+    outbox.append_reserved_unscoped(&mut checkpoint, grant).unwrap().unwrap();
     let prepared = reserve(&mut outbox);
     outbox.acknowledge_delivered(fund(outbox.acknowledgement_demands().unwrap())).unwrap().unwrap();
     recycle(&mut outbox);
     assert!(!outbox.can_append(prepared).unwrap());
-    assert!(outbox.append_reserved(&mut replay, prepared).unwrap().is_none());
+    assert!(outbox.append_reserved_unscoped(&mut replay, prepared).unwrap().is_none());
     let grant = reserve(&mut outbox);
-    outbox.append_reserved(&mut replay, grant).unwrap().unwrap();
+    outbox.append_reserved_unscoped(&mut replay, grant).unwrap().unwrap();
     assert_eq!(outbox.len(), 1);
     assert_eq!(outbox.front().unwrap().retained_bytes().backing_ptr(0).unwrap(), pointer);
     assert_eq!(outbox.front().unwrap().to_vec_owner(), messages[1].as_str().unwrap().as_bytes());
@@ -56,7 +56,7 @@ fn a_prepared_replay_reacquires_its_slot_after_prior_delivery_recycles_the_outbo
 
 #[test]
 fn installed_backbone_disposer_keeps_original_outbox_until_complete_native_admission(){
- let mut source=OriginalBackboneOutbox::default();let mut payload=Some(OriginalBackboneMessageBytes::try_from_slice("energy λ".as_bytes()).unwrap());let pointer=payload.as_ref().unwrap().retained_bytes().backing_ptr(0).unwrap();loop{let d=source.append_demands().unwrap();if source.can_append(fund(d)).unwrap(){break}crate::test_effect::funded(fund(d),|e|observed(||((),source.reserve_step(e).unwrap())));}let d=source.append_demands().unwrap();observed(||((),source.append_reserved(&mut payload,fund(d)).unwrap().unwrap()));
+ let mut source=OriginalBackboneOutbox::default();let mut payload=Some(OriginalBackboneMessageBytes::try_from_slice("energy λ".as_bytes()).unwrap());let pointer=payload.as_ref().unwrap().retained_bytes().backing_ptr(0).unwrap();loop{let d=source.append_demands().unwrap();if source.can_append(fund(d)).unwrap(){break}crate::test_effect::funded(fund(d),|e|observed(||((),source.reserve_step(e).unwrap())));}let d=source.append_demands().unwrap();observed(||((),source.append_reserved_unscoped(&mut payload,fund(d)).unwrap().unwrap()));
  let d=crate::backbone_retirement::ArtifactStoreBackboneRetirement::original_outbox_birth_demands();for axis in 0..5{let mut g=fund(d);let limit=match axis{0=>&mut g.maximum_items,1=>&mut g.maximum_copy_bytes,2=>&mut g.maximum_capacity_bytes,3=>&mut g.maximum_release_bytes,_=>&mut g.maximum_depth};if *limit==0{continue}*limit-=1;let(result,h)=semio_framework_trace::observe_heap_allocations_on_this_thread(||crate::backbone_retirement::ArtifactStoreBackboneRetirement::admit_original_outbox(&mut source,g).unwrap());assert!(result.0.is_none());assert_eq!(result.1,Default::default());assert_eq!((h.requested_bytes,h.released_bytes),(0,0));assert_eq!(source.front().unwrap().retained_bytes().backing_ptr(0).unwrap(),pointer);}
  let mut owner=observed(||crate::backbone_retirement::ArtifactStoreBackboneRetirement::admit_original_outbox(&mut source,fund(d)).unwrap());assert!(source.terminal_is_empty());for turn in 0..10000{if owner.is_none(){break}let d=semio_framework_value::factory_ticket_demands(owner.as_ref().unwrap(),4096).unwrap();crate::test_effect::funded(fund(d),|e|observed(||{let step=crate::test_effect::step(semio_framework_value::close_factory_ticket(&mut owner,4096,e));((),step.progress())}));assert!(turn<9999);}
 }
@@ -65,7 +65,7 @@ fn installed_backbone_disposer_keeps_original_outbox_until_complete_native_admis
 fn original_transport_moves_original_pages_once_and_retains_both_cancel_frontiers(){
  let law:serde_json::Value=serde_json::from_str(include_str!("transfer.json")).unwrap();let pattern=law["pattern"].as_array().unwrap();let bytes:Vec<_>=(0..law["bytes"].as_u64().unwrap()as usize).map(|i|pattern[i%pattern.len()].as_u64().unwrap()as u8).collect();
  for transfer in [false,true]{let mut source=OriginalBackboneOutbox::default();let mut recipient=OriginalBackboneOutbox::default();let mut payload=Some(OriginalBackboneMessageBytes::try_from_slice(&bytes).unwrap());let pointer=payload.as_ref().unwrap().retained_bytes().backing_ptr(0).unwrap();
-  loop{let d=source.append_demands().unwrap();if source.can_append(fund(d)).unwrap(){break}crate::test_effect::funded(fund(d),|e|observed(||((),source.reserve_step(e).unwrap())));}let d=source.append_demands().unwrap();observed(||((),source.append_reserved(&mut payload,fund(d)).unwrap().unwrap()));
+  loop{let d=source.append_demands().unwrap();if source.can_append(fund(d)).unwrap(){break}crate::test_effect::funded(fund(d),|e|observed(||((),source.reserve_step(e).unwrap())));}let d=source.append_demands().unwrap();observed(||((),source.append_reserved_unscoped(&mut payload,fund(d)).unwrap().unwrap()));
   if transfer{for turn in 0..10000{let d=source.transfer_demands(&recipient).unwrap();assert!(d.copy_bytes<=4096&&d.capacity_bytes<=4096);for axis in 0..5{let mut g=fund(d);let limit=match axis{0=>&mut g.maximum_items,1=>&mut g.maximum_copy_bytes,2=>&mut g.maximum_capacity_bytes,3=>&mut g.maximum_release_bytes,_=>&mut g.maximum_depth};if *limit==0{continue}*limit-=1;let(result,h)=crate::test_effect::funded(g,|e|semio_framework_trace::observe_heap_allocations_on_this_thread(||source.transfer_step(&mut recipient,e).ok().unwrap()));assert!(result.is_none());assert_eq!((h.requested_bytes,h.released_bytes),(0,0));assert_eq!(source.front().unwrap().retained_bytes().backing_ptr(0).unwrap(),pointer);assert_eq!(recipient.len(),0);}let moved=crate::test_effect::funded(fund(d),|e|observed(||{let(moved,p)=source.transfer_step(&mut recipient,e).ok().unwrap().unwrap();(moved,p)}));if moved{break}assert!(turn<9999);}assert_eq!(source.len(),law["expected"]["source"].as_u64().unwrap()as usize);assert_eq!(recipient.len(),law["expected"]["recipient"].as_u64().unwrap()as usize);assert_eq!(recipient.front().unwrap().retained_bytes().backing_ptr(0).unwrap(),pointer);assert_eq!(recipient.front().unwrap().to_vec_owner(),bytes);}else{assert_eq!(source.front().unwrap().retained_bytes().backing_ptr(0).unwrap(),pointer);assert_eq!(recipient.len(),0);}
   for owner in [&mut source,&mut recipient]{owner.begin_close();for turn in 0..10000{if owner.terminal_is_empty(){break}let d=owner.close_demands(4096).unwrap();assert!(d.copy_bytes<=4096&&d.capacity_bytes<=4096);crate::test_effect::funded(fund(d),|e|observed(||{let step=owner.close_step(e).ok().unwrap();((),step.progress())}));assert!(turn<9999);}}
  }
@@ -122,7 +122,7 @@ fn original_local_queue_donation_preserves_pages_and_all_denied_axes() {
             crate::test_effect::funded(fund(d), |e| observed(|| ((), source.reserve_step(e).unwrap())));
         }
         let d = source.append_demands().unwrap();
-        observed(|| ((), source.append_reserved(&mut payload, fund(d)).unwrap().unwrap()));
+        observed(|| ((), source.append_reserved_unscoped(&mut payload, fund(d)).unwrap().unwrap()));
         loop {
             let d = {
                 let queue = queue.lock().unwrap();
@@ -235,4 +235,60 @@ fn member_step_keeps_one_row_through_denial_arrival_and_cancellation(){
  let pointer=active.as_ref().unwrap().ready(&queue[0]).unwrap().unwrap() as *const _;for _ in 0..3{let(state,receipt)=crate::test_effect::funded(grant,|e|active.as_mut().unwrap().advance(&queue[0],e).unwrap());assert_eq!(state,MemberInboundStep::Ready);assert_eq!(receipt,Default::default());assert_eq!(active.as_ref().unwrap().ready(&queue[0]).unwrap().unwrap() as *const _,pointer);}
  assert!(crate::test_effect::funded(denied,|e|active.as_mut().unwrap().cancel(&queue[0],e).unwrap()).is_none());assert!(crate::test_effect::funded(grant,|e|active.as_mut().unwrap().cancel(&queue[0],e).unwrap()).is_some());assert_eq!(active.as_ref().unwrap().ready(&queue[0]).unwrap().unwrap() as *const _,pointer);assert_eq!(crate::test_effect::funded(grant,|e|active.as_mut().unwrap().advance(&queue[0],e).unwrap()).0,MemberInboundStep::Cancelled);
  assert_eq!(queue.len(),3);let demand=crate::backbone_retirement::ArtifactStoreBackboneRetirement::member_active_birth_demands();let mut close=observed(||crate::backbone_retirement::ArtifactStoreBackboneRetirement::admit_member_active(&mut active,&mut queue,fund(demand)).unwrap());for turn in 0..10000{if close.is_none(){break}let d=semio_framework_value::factory_ticket_demands(close.as_ref().unwrap(),4096).unwrap();crate::test_effect::funded(fund(d),|e|observed(||{let step=crate::test_effect::step(semio_framework_value::close_factory_ticket(&mut close,4096,e));((),step.progress())}));assert!(turn<9999);}
+}
+
+#[test]
+fn exact_origin_travels_with_the_original_outbox_record() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️origin.json")).unwrap();
+    let mut source = OriginalBackboneOutbox::default();
+    let mut recipient = OriginalBackboneOutbox::default();
+    for row in fixture["rows"].as_array().unwrap() {
+        let origin = match row["origin"].as_str().unwrap() {
+            "unscoped" => OriginalBackboneOrigin::Unscoped,
+            "operation" => OriginalBackboneOrigin::Operation { operation: row["operation"].as_u64().unwrap(), admission_generation: row["admissionGeneration"].as_u64().unwrap(), binding: None },
+            _ => panic!("unknown origin"),
+        };
+        let mut bytes = Some(OriginalBackboneMessageBytes::try_from_slice(row["text"].as_str().unwrap().as_bytes()).unwrap());
+        loop {
+            let demand = source.append_demands().unwrap();
+            if source.can_append(fund(demand)).unwrap() { break; }
+            crate::test_effect::funded(fund(demand), |effect| { source.reserve_step(effect).unwrap(); });
+        }
+        let demand = source.append_demands().unwrap();
+        let mut denied = fund(demand);
+        denied.maximum_items = 0;
+        assert!(source.append_reserved(&mut bytes, origin, denied).unwrap().is_none());
+        assert!(bytes.is_some());
+        source.append_reserved(&mut bytes, origin, fund(demand)).unwrap().unwrap();
+    }
+    for row in fixture["rows"].as_array().unwrap() {
+        let expected = match row["origin"].as_str().unwrap() {
+            "unscoped" => OriginalBackboneOrigin::Unscoped,
+            _ => OriginalBackboneOrigin::Operation { operation: row["operation"].as_u64().unwrap(), admission_generation: row["admissionGeneration"].as_u64().unwrap(), binding: None },
+        };
+        let original = source.front_record().unwrap();
+        let pointer = original.bytes().retained_bytes().backing_ptr(0).unwrap();
+        assert_eq!(original.origin(), expected);
+        loop {
+            let grant = fund(source.transfer_demands(&recipient).unwrap());
+            let moved = crate::test_effect::funded(grant, |effect| source.transfer_step(&mut recipient, effect).unwrap().unwrap().0);
+            if moved { break; }
+        }
+        let captured = recipient.front_record().unwrap();
+        assert_eq!(captured.origin(), expected);
+        assert_eq!(captured.bytes().retained_bytes().backing_ptr(0).unwrap(), pointer);
+        assert_eq!(captured.bytes().to_vec_owner(), row["text"].as_str().unwrap().as_bytes());
+        recipient.acknowledge_delivered(fund(recipient.acknowledgement_demands().unwrap())).unwrap().unwrap();
+        while recipient.has_delivered_retirement() {
+            let grant = fund(recipient.delivered_demands(4096).unwrap());
+            crate::test_effect::funded(grant, |effect| { recipient.close_delivered_step(effect).ok().unwrap(); });
+        }
+    }
+    for outbox in [&mut source, &mut recipient] {
+        outbox.begin_close();
+        while !outbox.terminal_is_empty() {
+            let grant = fund(outbox.close_demands(4096).unwrap());
+            crate::test_effect::funded(grant, |effect| { outbox.close_step(effect).ok().unwrap(); });
+        }
+    }
 }

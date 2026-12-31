@@ -4,15 +4,17 @@ import { spawn } from "node:child_process";
 import { lstat,readFile } from "node:fs/promises";
 import { dirname,isAbsolute,join,resolve,relative,sep } from "node:path";
 
+import { bimPagesDestinationV1 } from "./bim-pages-destination.ts";
+
 const digest=/^[a-f0-9]{64}$/u;
 const sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
 type Receipt=Readonly<{path:string;pin:string}>;
 type Build=Readonly<{candidateReceipt:string;candidateDigest:string;compiler:Readonly<{componentSha256:string}>}>;
 type Package=Readonly<{
-  candidateReceipt:string;buildReceipt:string;sourceCut:string;componentSha256:string;
+  candidateReceipt:string;buildReceipt:string;baselinePin:string;sourceCut:string;componentSha256:string;
   candidateSha256:string;compact:string;rawReceiptPath:string;rawReceiptSha256:string;
 }>;
-type Request=Readonly<{root:string;sourcePath:string;sourcePin:string;previous:readonly string[];signal:AbortSignal}>;
+type Request=Readonly<{root:string;sourcePath:string;sourcePin:string;baselinePin:string;previous:readonly string[];signal:AbortSignal}>;
 type Phase="build"|"package";
 type Ports<T extends Build>=Readonly<{
   read(path:string):Promise<Uint8Array|undefined>;
@@ -22,16 +24,22 @@ type Ports<T extends Build>=Readonly<{
   output():string;
 }>;
 
-/** 🧾 Provides stable, separately-published receipt paths for one exact source. */
-export function bimArtifactReceiptPathsV1(root:string,sourcePin:string){
+/** 🏗️ Identifies the guarded build for one exact source. */
+export function bimBuildReceiptPathV1(root:string,sourcePin:string){
   assert.ok(isAbsolute(root)&&digest.test(sourcePin),"Exact generated root and BIM source SHA-256 required");
-  return {build:join(root,"bim-build-"+sourcePin.slice(0,24)+".json"),
-    package:join(root,"bim-package-"+sourcePin.slice(0,24)+".json")};
+  return join(root,"bim-build-"+sourcePin.slice(0,24)+".json");
+}
+
+/** 🧾 Identifies a package by the exact source and its reviewed Pages baseline. */
+export function bimArtifactReceiptPathsV1(root:string,sourcePin:string,baselinePin:string){
+  assert.ok(digest.test(baselinePin),"Exact Pages baseline SHA-256 required");
+  const key=sha(Buffer.from(JSON.stringify([sourcePin,baselinePin]))).slice(0,24);
+  return {build:bimBuildReceiptPathV1(root,sourcePin),package:join(root,"bim-package-"+key+".json")};
 }
 
 /** 📦 Resumes the release build and raw pack only from independently readable native receipts. */
 export async function runBimCandidateArtifactsV1<T extends Build>(request:Request,ports:Ports<T>){
-  const {root,sourcePath,sourcePin,previous,signal}=request,paths=bimArtifactReceiptPathsV1(root,sourcePin);
+  const {root,sourcePath,sourcePin,baselinePin,previous,signal}=request,paths=bimArtifactReceiptPathsV1(root,sourcePin,baselinePin);
   assert.ok(isAbsolute(sourcePath)&&dirname(sourcePath)===root&&sourcePath!==paths.build&&sourcePath!==paths.package,"Expected the final owned source receipt");
   signal.throwIfAborted();
   const supplied=await ports.read(sourcePath);
@@ -58,13 +66,13 @@ export async function runBimCandidateArtifactsV1<T extends Build>(request:Reques
     signal.throwIfAborted();
     selected=ports.output();
     validateSite(selected);
-    await ports.execute("package",[sourcePath,sourcePin,paths.build,buildReceipt.pin,selected,...previous]);
+    await ports.execute("package",[sourcePath,sourcePin,paths.build,buildReceipt.pin,selected,baselinePin,...previous]);
     packaged=await ports.read(paths.package);
   }
   signal.throwIfAborted();
   assert.ok(packaged,"The candidate packager did not publish its receipt");
   const receipt:Package=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(packaged));
-  assert.ok(receipt.candidateReceipt===sourcePin&&receipt.buildReceipt===buildReceipt.pin&&receipt.sourceCut===source.digest&&
+  assert.ok(receipt.candidateReceipt===sourcePin&&receipt.buildReceipt===buildReceipt.pin&&receipt.baselinePin===baselinePin&&receipt.sourceCut===source.digest&&
     receipt.componentSha256===build.compiler.componentSha256&&digest.test(receipt.candidateSha256)&&digest.test(receipt.rawReceiptSha256)&&
     isAbsolute(receipt.rawReceiptPath)&&(selected===undefined||receipt.compact===selected),"Packaged candidate differs from the native build");
   validateSite(receipt.compact);
@@ -77,8 +85,7 @@ export async function runBimCandidateArtifactsV1<T extends Build>(request:Reques
 export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:AbortSignal){
   assert.ok(digest.test(sourcePin),"Provide the final BIM source receipt SHA-256");
   const root=join(import.meta.dirname,"🗑️generated"),sourcePath=join(root,"bim-candidate-source-release.json");
-  const baseline=join(root,"pages-resume-baseline-1229.json"),baselinePin="f9b8589c06436fa4e9a3011ca18ebb8cabf39abaf583c41d68a1bc24c960e97a";
-  const checkout="/Users/ueli/Documents/bim.semio-tech.com";
+  const {baseline,baselinePin,checkout}=bimPagesDestinationV1(root);
   const read=async(path:string)=>{
     try{
       assert.ok((await lstat(path)).isFile(),"Expected a physical BIM artifact receipt");
@@ -86,13 +93,14 @@ export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:Abo
     }catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
   };
   const [{expectedUpgradeCohortPinsV1},{assertGuardedBimComponentReceiptV1,readGuardedBimBuildV1},
-    {readSealedBimPagesCandidateV1},{siteModuleRouteV1}]=await Promise.all([
+    {readSealedBimPagesCandidateV1,verifyBimPagesCheckoutV1},{siteModuleRouteV1}]=await Promise.all([
     import("./site/upgrade-custody.mjs"),import("./bim-compiled-component.ts"),import("./pages-install.ts"),import("./bim-site-route.mjs"),
   ]);
   const review=await read(baseline);
   assert.ok(review&&sha(review)===baselinePin,"The reviewed Pages baseline changed");
   const reviewed=JSON.parse(review.toString("utf8"));
   assert.equal(reviewed.root,checkout,"Unexpected Pages checkout in the release baseline");
+  await verifyBimPagesCheckoutV1(reviewed,signal);
   const cohorts=await expectedUpgradeCohortPinsV1(reviewed,checkout,signal);
   const previous=["--baseline",baseline,baselinePin,"--checkout",checkout];
   for(const entry of cohorts){
@@ -107,7 +115,7 @@ export async function collectBimCandidateArtifactsV1(sourcePin:string,signal:Abo
   const {bimBrowserAcceptanceArgsV1,bimBrowserCompilerInputV1}=await import("./bim-candidate-browser-input.ts");
   let browser:Pick<Awaited<ReturnType<typeof readGuardedBimBuildV1>>,"compiler">&{input:Awaited<ReturnType<typeof bimBrowserCompilerInputV1>>}|undefined;
   let releasePin:string|undefined;
-  const result=await runBimCandidateArtifactsV1({root,sourcePath,sourcePin,previous,signal},{
+  const result=await runBimCandidateArtifactsV1({root,sourcePath,sourcePin,baselinePin,previous,signal},{
     read,output:()=>join(root,"bim-site-"+randomBytes(8).toString("hex")),
     async execute(phase,args){
       signal.throwIfAborted();

@@ -5,7 +5,7 @@ import { currentShellLocaleV1 } from "../../../🛠️ShellHelpers/🏷️labels
 import { diagnosticSentenceV1 } from "../../../🛠️ShellHelpers/🗯️fault-sentences/🟦️.ts";
 import { operationFaultIsQuietV1, operationFaultIsSettlingV1 } from "../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import type { PluginOperationCompletion } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { backgroundWorkOvertakenV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { backgroundWorkOvertakenV1 } from "../../🏁️operation-settle/background-fault.ts";
 import { createProgressRefreshPacerV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts";
 import { mergeUiDirtyScopeV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";

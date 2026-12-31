@@ -25,12 +25,18 @@ export function partitionStoreV1(directory:string):PartitionStoreV1{
  return Object.freeze({receipt:look("image.json")===undefined?"missing":capacityOfV1(directory)===undefined?"unreadable":"readable",backing:anchor!==undefined?anchor.size===0?"empty":"folder":P.imageBackings.some(name=>look(name)!==undefined)?"image":"none",mounted:mount!==undefined&&mount.dev!==look(".")!.dev});
 }
 
-const allocated=(bytes:number,cluster:number):number=>bytes===0?0:Math.ceil(bytes/cluster)*cluster;
+/** 🧾️ What `stat` says of one file, as far as the census reads it. */
+export type PartitionFileStatV1=Readonly<{size:number;blocks?:number;mtimeMs:number}>;
 
-/** 📊️ Counts the files, bytes (logical, and rounded up to the allocation cluster, which is what a Windows partition is charged), directories and the biggest holders (the folders up to `holderDepth` levels below the root of a row, so a ticket folder is named, not only `.🧬semio/🦑️repo`) of every partition below `<root>/.cache/b` and, after them, of every other folder of `<root>/.cache` (`cache/<name>`) and of the checkout (`root/<name>`: where a disk grows outside the partitions, such as `target`, `node_modules` or the replica), links never followed. Every row has its own entry budget (a huge partition never starves the next ones) and a fair share of the one time budget (what a row leaves unused goes to the next); a row cut short says `partial`. It yields to the event loop every `yieldEvery` entries and stops on the signal. A read only; a folder that cannot be read is absent from the list. `volume` reports what the volume of the root has free and in total, bytes and inodes.
+const rounded=(bytes:number,cluster:number):number=>bytes===0?0:Math.ceil(bytes/cluster)*cluster;
+/** 💽️ The bytes a file really holds on its volume: its blocks, so a sparse file counts what was written and a preallocated one what is reserved; its size rounded up to the cluster on Windows and where no block count is given.
+ * @see https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/sys_stat.h.html */
+const allocated=(size:number,blocks:number|undefined,platform:string,cluster:number):number=>platform==="win32"||blocks===undefined?rounded(size,cluster):blocks*P.blockBytes;
+
+/** 📊️ Counts the files, bytes (logical, and allocated: the blocks a file holds, or its size rounded up to the allocation cluster, which is what a Windows partition is charged), directories and the biggest holders (the folders up to `holderDepth` levels below the root of a row, so a ticket folder is named, not only `.🧬semio/🦑️repo`) of every partition below `<root>/.cache/b` and, after them, of every other folder of `<root>/.cache` (`cache/<name>`) and of the checkout (`root/<name>`: where a disk grows outside the partitions, such as `target`, `node_modules` or the replica), links never followed. Every row has its own entry budget (a huge partition never starves the next ones) and a fair share of the one time budget (what a row leaves unused goes to the next); a row cut short says `partial`. It yields to the event loop every `yieldEvery` entries and stops on the signal. A read only; a folder that cannot be read is absent from the list. `volume` reports what the volume of the root has free and in total, bytes and inodes.
  * @see ./🧪️tests/🟦️.ts */
-export async function partitionCensusV1(root:string,options:Readonly<{origin:string;platform?:"darwin"|"linux"|"win32";signal?:AbortSignal;now?:()=>number;entryBudget?:number;timeBudgetMilliseconds?:number;yieldEvery?:number;topHolders?:number;holderKeyLimit?:number;clusterBytes?:number;extraRows?:number;volume?:()=>PartitionCensusVolumeV1|null}>):Promise<PartitionCensusRecordV1>{
- const now=options.now??Date.now,started=now(),limit=started+(options.timeBudgetMilliseconds??P.timeBudgetMilliseconds),every=options.yieldEvery??P.yieldEvery,cluster=options.clusterBytes??P.clusterBytes,keys=options.holderKeyLimit??P.holderKeyLimit,top=options.topHolders??P.topHolders,perRow=options.entryBudget??P.entryBudget,extra=options.extraRows??P.extraRows;
+export async function partitionCensusV1(root:string,options:Readonly<{origin:string;platform?:"darwin"|"linux"|"win32";signal?:AbortSignal;now?:()=>number;entryBudget?:number;timeBudgetMilliseconds?:number;yieldEvery?:number;topHolders?:number;holderKeyLimit?:number;clusterBytes?:number;extraRows?:number;volume?:()=>PartitionCensusVolumeV1|null;stat?:(path:string)=>PartitionFileStatV1}>):Promise<PartitionCensusRecordV1>{
+ const now=options.now??Date.now,started=now(),limit=started+(options.timeBudgetMilliseconds??P.timeBudgetMilliseconds),every=options.yieldEvery??P.yieldEvery,cluster=options.clusterBytes??P.clusterBytes,keys=options.holderKeyLimit??P.holderKeyLimit,top=options.topHolders??P.topHolders,perRow=options.entryBudget??P.entryBudget,extra=options.extraRows??P.extraRows,platform=options.platform??(process.platform as "darwin"|"linux"|"win32"),stat:(path:string)=>PartitionFileStatV1=options.stat??lstatSync;
  let counted=0;
  const base=join(root,...P.directory),cache=join(root,P.directory[0]!),list=(path:string)=>{try{return readdirSync(path,{withFileTypes:true});}catch{return[];}};
  const folders=(path:string,skip:(name:string)=>boolean)=>list(path).filter(entry=>entry.isDirectory()&&!entry.isSymbolicLink()&&!skip(entry.name)).sort((first,second)=>first.name<second.name?-1:1);
@@ -49,18 +55,18 @@ export async function partitionCensusV1(root:string,options:Readonly<{origin:str
     if(++counted%every===0)await new Promise<void>(done=>setImmediate(done));
     const full=join(path,child.name);
     if(child.isDirectory()&&!child.isSymbolicLink()){directories++;stack.push(full);continue;}
-    let size=0;try{const row=lstatSync(full);size=child.isSymbolicLink()?0:row.size;writtenMs=Math.max(writtenMs,Math.floor(row.mtimeMs));}catch{continue;}
-    const rounded=allocated(size,cluster);
-    files++;bytes+=size;allocatedBytes+=rounded;
+    let size=0,blocks:number|undefined;try{const row=stat(full);if(!child.isSymbolicLink()){size=row.size;blocks=row.blocks;}writtenMs=Math.max(writtenMs,Math.floor(row.mtimeMs));}catch{continue;}
+    const taken=allocated(size,blocks,platform,cluster);
+    files++;bytes+=size;allocatedBytes+=taken;
     const parts=relative(start,full).split(sep),wanted=parts.slice(0,parts.length===1?1:Math.min(P.holderDepth,parts.length-1)).join("/"),key=holders.has(wanted)||holders.size<keys?wanted:parts[0]!,holder=holders.get(key)??{files:0,bytes:0,allocatedBytes:0};
-    holder.files++;holder.bytes+=size;holder.allocatedBytes+=rounded;holders.set(key,holder);
+    holder.files++;holder.bytes+=size;holder.allocatedBytes+=taken;holders.set(key,holder);
    }
   }
   const capacity=capacityOfV1(start);
   rows.push(Object.freeze({name:target.name.slice(0,100),files,directories,bytes,allocatedBytes,...capacity===undefined?{}:{capacityBytes:capacity},...target.partition?{store:Object.freeze({...partitionStoreV1(start),...files===0?{}:{writtenMs}})}:{},partial,top:Object.freeze([...holders].map(([path,row])=>Object.freeze({path:path.slice(0,300),...row})).sort((first,second)=>second.allocatedBytes-first.allocatedBytes||second.files-first.files||(first.path<second.path?-1:1)).slice(0,top))}));
  }
  const volume=options.volume?.()??null;
- return Object.freeze({version:1 as const,origin:options.origin,platform:options.platform??(process.platform as "darwin"|"linux"|"win32"),atMs:now(),elapsedMs:now()-started,partitions:Object.freeze(rows),...volume===null?{}:{volume}});
+ return Object.freeze({version:1 as const,origin:options.origin,platform,atMs:now(),elapsedMs:now()-started,partitions:Object.freeze(rows),...volume===null?{}:{volume}});
 }
 
 /** 📮️ Publishes the census of the machine into its store record, at most one at a time, the first one `firstDelayMilliseconds` after the start and then every `intervalMilliseconds`; a record that does not validate or cannot be written is dropped and the next interval tries again. A machine without a store says nothing.

@@ -46,3 +46,6 @@ Older pages and forks call herdr AGPL. The LICENSE and README of the official re
 - Without `XDG_CONFIG_HOME` herdr writes into the person's own configuration folder.
 - pi without a sign-in refuses a task ("No API key found"); in the terminal it shows the same as text while its state stays idle.
 - pi does not run a folder's extensions with `--no-approve`, also not when the folder was trusted before.
+
+## Checked again at the source, 31 December, 14:50
+Asked GitHub for both releases by program. For all 11 files the digest and the size agree between GitHub and the pin file of `dashboard-tools-all`, and the digest also with the table above. Nothing was downloaded. This shows that the files are the ones published there, not that they are free of harm.

@@ -90,7 +90,7 @@ impl ArtifactEditor for ShootingPlayApp {
             ShootingMutation::ChangeSceneSunElevation(_) | ShootingMutation::ChangeSceneSunIntensity(_) |
             ShootingMutation::ChangeSceneAmbientIntensity(_) | ShootingMutation::ChangeSceneShadowEnabled(_) |
             ShootingMutation::ChangeSceneMaterialRoughness(_) | ShootingMutation::SetShotDrawing(_) |
-            ShootingMutation::PatchShotCamera(_) | ShootingMutation::SetShotAutoFit(_) |
+            ShootingMutation::PatchShotCamera(_) | ShootingMutation::SetShotAutoFit(_) | ShootingMutation::SetShotSources(_) | ShootingMutation::SetAssetTransformAxis(_) |
             ShootingMutation::SetShotSheet(_) | ShootingMutation::SetShotSection(_) => None,
         };
         let mut used = 0;

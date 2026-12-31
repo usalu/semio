@@ -48,7 +48,7 @@ export type LoftSection = { readonly at: Vec3; readonly rx: number; readonly ry:
 /** 🧵️ Superelliptic sections lofted in order of travel; the skin is always oriented outward whatever the order, the bends and the handedness of a section rotation. `segments` fixes the vertices of every ring instead of the quality rule (a tube thinner than any viewer resolves needs no more). */
 export type LoftSolid = SolidBase & { readonly kind: "loft"; readonly sections: readonly LoftSection[]; readonly capStart: boolean; readonly capEnd: boolean; readonly segments?: number };
 /** 🧊️ Procedural declarative geometry in the node-local frame. */
-/** 🪨️ A closed triangular shell indexed into unique local vertices, wound outward; shaded smoothly, or with `creaseDeg` (0 to 180) with a sharp edge wherever two faces meet at a larger angle. */
+/** 🪨️ One or more closed triangular shells indexed into unique local vertices, each wound outward and free of crossings with itself; the shells may overlap like separate solids (a sprig of leaves is one solid); shaded smoothly, or with `creaseDeg` (0 to 180) with a sharp edge wherever two faces meet at a larger angle. */
 export type PolyhedronSolid = SolidBase & { readonly kind: "polyhedron"; readonly vertices: readonly Vec3[]; readonly triangles: readonly (readonly [number, number, number])[]; readonly creaseDeg?: number };
 
 export type Solid = BoxSolid | EllipsoidSolid | CapsuleSolid | RevolveSolid | ExtrudeSolid | LoftSolid | PolyhedronSolid;

@@ -64,22 +64,8 @@ pub fn set(id: &str) -> SetViewport {
 }
 
 /// 🪟️ The window the viewport `id` would have at `position` and `scale` (each when given, else its own).
-fn recompute(ctx: &ToolContext<'_>, id: &str, position: Option<P>, scale: Option<u32>) -> Option<PlacedViewport> {
-    let row = ctx.snapshot.viewports.get(id)?;
-    if row.table.is_some() {
-        let mut placed = layout(ctx)?.viewports.iter().find(|placed| placed.viewport == id)?.clone();
-        if let Some([x, y]) = position {
-            (placed.window.x, placed.window.y) = (x, y);
-        }
-        return Some(placed);
-    }
-    let view = ctx.snapshot.views.get(&row.view)?;
-    let edited = Viewport { position: position.map_or(row.position, point2), scale: scale.unwrap_or(row.scale), ..row.clone() };
-    Some(place(id, &edited, view, ctx.inference.view_linework.get(&row.view)))
-}
-
-fn ghost(placed: &PlacedViewport, text: String) -> Preview {
-    Preview::of(vec![Mark::path(&corners(&placed.window), true, Style::Ghost), Mark::label([placed.window.x, placed.window.y - 1.0], text)])
+fn ghost(window: &PaperRect, text: String) -> Preview {
+    Preview::of(vec![Mark::path(&corners(window), true, Style::Ghost), Mark::label([window.x, window.y - 1.0], text)])
 }
 
 fn viewport_preview_path(placed: &PlacedViewport, vertices: &[PlanVertex], closed: bool, budget: usize, projection_budget: &mut usize) -> Option<Vec<P>> {
@@ -145,7 +131,7 @@ fn append_viewport_preview_path(preview: &mut Preview, path: &[P], closed: bool,
 }
 
 fn drawing_ghost(placed: &PlacedViewport, drawing: Option<&ViewLinework>, label: String) -> Preview {
-    let mut preview = ghost(placed, label);
+    let mut preview = ghost(&placed.window, label);
     let frame = Rect { x0: placed.window.x, y0: placed.window.y, x1: placed.window.right(), y1: placed.window.bottom() };
     let Some(drawing) = drawing else { return preview };
     let lines: &PlanLinework = drawing.at(placed.scale);
@@ -180,9 +166,19 @@ fn drawing_ghost(placed: &PlacedViewport, drawing: Option<&ViewLinework>, label:
 }
 
 fn arranged_ghost(ctx: &ToolContext<'_>, id: &str, position: Option<P>, scale: Option<u32>, label: String) -> Preview {
-    let Some(placed) = recompute(ctx, id, position, scale) else { return Preview::default() };
-    let drawing = placed.drawn_view().and_then(|view| ctx.inference.view_linework.get(view));
-    drawing_ghost(&placed, drawing, label)
+    let Some(row) = ctx.snapshot.viewports.get(id) else { return Preview::default() };
+    if row.table.is_some() {
+        let Some(mut window) = layout(ctx).and_then(|layout| layout.viewports.iter().find(|placed| placed.viewport == id)).map(|placed| placed.window)
+            else { return Preview::default() };
+        if let Some([x, y]) = position {
+            (window.x, window.y) = (x, y);
+        }
+        return ghost(&window, label);
+    }
+    let Some(view) = ctx.snapshot.views.get(&row.view) else { return Preview::default() };
+    let drawing = ctx.inference.view_linework.get(&row.view);
+    let edited = Viewport { position: position.map_or(row.position, point2), scale: scale.unwrap_or(row.scale), ..row.clone() };
+    drawing_ghost(&place(id, &edited, view, drawing), drawing, label)
 }
 
 /// 🔧️ The scale handles of the selected viewports of a sheet: a dot on the bottom right corner of each window.
@@ -360,7 +356,7 @@ impl Tool for Place {
         let viewport = Self::viewport(ctx, &sheet, &view, at);
         if let Some(table) = &viewport.table {
             let window = PaperRect { x: at[0], y: at[1], width: table.width, height: 10.0 * table.text_size };
-            return Preview::of(vec![Mark::path(&corners(&window), true, Style::Ghost), Mark::label([at[0], at[1] - 1.0], format!("{}, {}", shown(at[0]), shown(at[1])))]);
+            return ghost(&window, format!("{}, {}", shown(at[0]), shown(at[1])));
         }
         let Some(row) = ctx.snapshot.views.get(&view) else { return Preview::default() };
         let drawing = ctx.inference.view_linework.get(&view);

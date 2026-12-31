@@ -68,6 +68,32 @@ pub fn upper_left_first(vertices: &[Vec3]) -> Vec<Vec3> {
     vertices[start..].iter().chain(&vertices[..start]).copied().collect()
 }
 
+/// ✂️ Validates an opening against its host and determines whether EnergyPlus needs triangular pieces.
+pub(super) fn opening_partition(host: &Surface, ring: &mut [Vec3]) -> Option<(Vec<[usize; 3]>, bool)> {
+    use crate::thermal_geometry::{PlanarValidation, polygon_lies_on_plane, triangulate_surface_ring, validate_polygon_planar};
+    let mut normal = surface_normal(ring).filter(|normal| normal.iter().all(|coordinate| coordinate.is_finite()))?;
+    let host_normal = surface_normal(&host.vertices_m)?;
+    if !matches!(validate_polygon_planar(ring, 1e-6), PlanarValidation::Ok) || !polygon_lies_on_plane(ring, &host.vertices_m, 1e-6) {
+        return None;
+    }
+    if dot(normal, host_normal) < 0.0 {
+        ring.reverse();
+        normal = normal.map(|component| -component);
+    }
+    let triangles = triangulate_surface_ring(ring, normal)?;
+    if triangles.len() != ring.len() - 2 || triangles.iter().flatten().any(|index| *index >= ring.len()) {
+        return None;
+    }
+    let convex_quad = ring.len() == 4 && (0..4).all(|corner| {
+        let a = ring[corner];
+        let b = ring[(corner + 1) % 4];
+        let c = ring[(corner + 2) % 4];
+        dot(cross(sub(b, a), sub(c, b)), normal) > 0.0
+    });
+    let split = ring.len() > 4 || (ring.len() == 4 && !convex_quad);
+    Some((triangles, split))
+}
+
 /// 🪟️ Declared convention #2 — the polygon of window `index` of `count` on `host`: the aperture's
 /// own [`Fenestration::vertices_m`] when it carries them, otherwise the rectangle derived from
 /// `area_m2`/`height_m`/`sill_height_m`.

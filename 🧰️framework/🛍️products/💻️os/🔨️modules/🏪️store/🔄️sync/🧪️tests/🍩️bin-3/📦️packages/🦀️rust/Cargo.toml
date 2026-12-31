@@ -46,3 +46,7 @@ semio-os-store-sync = { path = "../../../../📦️packages/🦀️rust", featur
 futures = "0.3"
 semio-os-store-sync-native = { path = "../../../../🖥️native/📦️packages/🦀️rust", features = ["testing"] }
 tokio-tungstenite = "0.26"
+
+[dev-dependencies]
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

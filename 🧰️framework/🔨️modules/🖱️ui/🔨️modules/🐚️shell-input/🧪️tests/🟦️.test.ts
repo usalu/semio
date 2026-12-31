@@ -21,6 +21,25 @@ test("duplicate registrations retain ownership until the last release",()=>{
  try{first();first();expect(activeShellRoot()).toBe(root);second();expect(activeShellRoot()).toBeNull();}finally{first();second();root.remove();}
 });
 
+test("retiring an active nested shell returns page shortcuts to its mounted parent", () => {
+ const roots = { other: document.createElement("section"), parent: document.createElement("section"), child: document.createElement("section") };
+ document.body.append(roots.other, roots.parent); roots.parent.append(roots.child);
+ const releases = fixture.retirement.registered.map(name => registerShellActivityRoot(roots[name as keyof typeof roots]));
+ try {
+  roots.child.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  expect(activeShellRoot()).toBe(roots[fixture.retirement.active as keyof typeof roots]);
+  roots.child.remove(); releases[2]!();
+  expect(activeShellRoot()).toBe(roots[fixture.retirement.after as keyof typeof roots]);
+  expect(shellOwnsInputV1(roots.parent, document.body)).toBe(true);
+  expect(shellOwnsInputV1(roots.other, document.body)).toBe(false);
+  const received: string[] = [];
+  const handle = (event: KeyboardEvent) => { for (const name of ["other", "parent"] as const) if (shellOwnsInputV1(roots[name], event.target)) received.push(name); };
+  document.addEventListener("keydown", handle);
+  try { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); } finally { document.removeEventListener("keydown", handle); }
+  expect(received).toEqual([fixture.retirement.after]);
+ } finally { releases.forEach(release => release()); roots.other.remove(); roots.parent.remove(); }
+});
+
 test("keeps activity and floating layers in the owning document", () => {
   const frame = document.createElement("iframe");
   document.body.append(frame);

@@ -154,9 +154,9 @@ test("dispatches a certified cone through the same owned-body checks", async () 
 
 test("corroborates certified sphere sections against the owned mesh contour", async () => {
   const { view } = modeledSection(horizontal, new THREE.Matrix4());
-  const sphere = { center: [0, 0, 0], radius: 1 };
+  const sphere = { frame: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, radius: 1 };
   const breps = view.breps!.map(brep => ({ ...brep, payload: { version: 2, sphere, edges: [] } }));
   expect((await analyticSectionBodies({ ...view, breps } as unknown as View)).size).toBe(1);
-  const mismatched = breps.map(brep => ({ ...brep, payload: { ...brep.payload, sphere: { ...sphere, radius: 2 } } }));
+  const mismatched = breps.map(brep => ({ ...brep, payload: { ...brep.payload, sphere: { ...sphere, radius: 3 } } }));
   expect((await analyticSectionBodies({ ...view, breps: mismatched } as unknown as View)).size).toBe(0);
 });

@@ -1,3 +1,4 @@
+import { listenWorldOrbitKeysV1, worldOrbitOwnsKeyV1 } from "./⌨️orbit-keys/🟦️.ts";
 /** 🎬️ The world canvas: orbit mouse bindings, the demand frameloop kick, the gated orbit controls, the camera invalidator and the canvas component.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | r3f}, which re-exports every public name below so import specifiers stay unchanged.
@@ -246,6 +247,8 @@ export interface WorldOrbitGatedProps {
   readonly constraints?: { readonly rotate: boolean; readonly minPolar?: number; readonly maxPolar?: number };
   readonly onCamera?: (state: WorldCameraState) => void;
   readonly controlsGate?: boolean;
+  /** ⌨️ The enclosing host routes arrow keys for camera and object actions. */
+  readonly hostHandlesArrowKeys?: boolean;
   readonly reservePrimaryTouch?: boolean;
   readonly onCameraNavigate?: (active: boolean) => void;
   readonly controlsKey?: string | number;
@@ -340,6 +343,7 @@ function WorldOrbitControlsBridge({
   camera,
   enabled,
   reservePrimaryTouch,
+  hostHandlesArrowKeys,
   mouseButtons,
   constraints,
   controlsKey,
@@ -350,6 +354,7 @@ function WorldOrbitControlsBridge({
   readonly camera: Camera;
   readonly enabled: boolean;
   readonly reservePrimaryTouch: boolean;
+  readonly hostHandlesArrowKeys: boolean;
   readonly mouseButtons: ReturnType<typeof resolveWorldOrbitMouseButtonsIdle>;
   readonly constraints?: { readonly rotate: boolean; readonly minPolar?: number; readonly maxPolar?: number };
   readonly controlsKey?: string | number;
@@ -425,9 +430,9 @@ function WorldOrbitControlsBridge({
     const stopEndingPresses = endWorldOrbitPressesV1(controls, pointerTarget);
     const keyTarget = pointerTarget.closest<HTMLElement>('[tabindex="0"]') ?? pointerTarget;
     if (!keyTarget.hasAttribute("tabindex")) keyTarget.tabIndex = 0;
-    controls.listenToKeyEvents(keyTarget);
+    const stopListeningToKeys = listenWorldOrbitKeysV1(controls, keyTarget, hostHandlesArrowKeys);
     const onKeyZoom = (event: KeyboardEvent) => {
-      if (!enabledRef.current || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!worldOrbitOwnsKeyV1(keyTarget, event) || !enabledRef.current || event.altKey || event.ctrlKey || event.metaKey) return;
       const factor = WORLD_ORBIT_KEY_ZOOM_FACTORS[event.key];
       if (factor === undefined) return;
       event.preventDefault();
@@ -454,7 +459,7 @@ function WorldOrbitControlsBridge({
       keyTarget.removeEventListener("keydown", onKeyZoom);
       pointerTarget.removeEventListener("pointerdown", onFocusPointer);
       pointerTarget.removeEventListener("pointerdown", releaseMouseCapture);
-      controls.stopListenToKeyEvents();
+      stopListeningToKeys();
       pointerTarget.removeEventListener("pointerdown", onGestureDown, { capture: true });
       gestureWindow.removeEventListener("pointermove", onGestureMove, { capture: true });
       gestureWindow.removeEventListener("pointerup", onGestureUp, { capture: true });
@@ -467,7 +472,7 @@ function WorldOrbitControlsBridge({
       controlsRef.current = null;
       if (get().controls === controls) set({ controls: null });
     };
-  }, [camera, controlsKey, get, pointerTarget, set]);
+  }, [camera, controlsKey, get, hostHandlesArrowKeys, pointerTarget, set]);
   reactHostPort.useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
@@ -569,6 +574,7 @@ export function WorldOrbitGated(props: WorldOrbitGatedProps): ReactElement | nul
       camera={camera}
       enabled={!gate && !snapGate}
       reservePrimaryTouch={props.reservePrimaryTouch ?? false}
+      hostHandlesArrowKeys={props.hostHandlesArrowKeys ?? false}
       mouseButtons={mouseButtonsIdle}
       constraints={props.constraints}
       controlsKey={props.controlsKey}

@@ -303,7 +303,7 @@
         "reference": "wikipedia-saguaro"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -340,6 +340,11 @@
         "id": "az1933",
         "citation": "Chamberland 2021, Saguaro Horticulture, University of Arizona Extension az1933",
         "url": "https://extension.arizona.edu/sites/default/files/2024-08/az1933-2021.pdf"
+      },
+      {
+        "id": "wp-saguaro-elevation",
+        "citation": "Wikipedia, Saguaro. Read: sea level to 1500 m.",
+        "url": "https://en.wikipedia.org/wiki/Saguaro"
       }
     ]
   }

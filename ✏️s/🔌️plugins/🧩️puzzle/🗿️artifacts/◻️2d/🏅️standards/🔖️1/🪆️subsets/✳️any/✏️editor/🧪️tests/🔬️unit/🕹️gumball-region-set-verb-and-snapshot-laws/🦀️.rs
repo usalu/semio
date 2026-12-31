@@ -296,6 +296,10 @@ async fn portable_block2d_catalog_merges_and_undoes_in_the_editor() {
     assert_eq!(merged["meta"]["kindCatalogs"]["handles"][0]["name"], metadata["handleName"]);
     assert_eq!(kind["handles"][0]["id"], case["handleId"]);
     assert_eq!(merged["meta"]["kindCompatibility"][0]["source"], "joint.α");
+    let handle_kind = merged["meta"]["kindCatalogs"]["handles"][0]["id"].as_str().expect("imported handle kind");
+    let attempted = dispatch(&mut app, "addNode", Some(&json!({"kind":handle_kind})), None).expect("handle-only kind does not place a node");
+    assert_eq!(committed_edits(&attempted), 0);
+    assert_eq!(fixture_of(&app), merged);
     let identities = &source["compatibilityIdentity"];
     assert_eq!(merged["meta"]["kindCompatibility"][0]["id"], identities["id"]);
 

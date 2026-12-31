@@ -18,7 +18,7 @@ it("WGPU restores the role successor before retiring the document owner", () => 
     "load_app_document_archive(instance_id, &archive)",
     "retire_documents_outside(",
     "destroy_app(previous.instance_id)",
-    "self.docs.session = Some(",
+    "self.docs.replace_session(Some(",
     "refresh_ui(UiDirtyScope::Full)",
   ].map(step => body.indexOf(step));
   expect(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1]!))).toBe(true);

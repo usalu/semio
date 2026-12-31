@@ -12,6 +12,7 @@ use {semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_snapshot_from_host_sna
 use semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES;
 use semio_s_artifact_puzzle_3d_io::assembly::part_object;
 pub use semio_s_artifact_puzzle_3d_io::catalog_bundles::{CATALOG_ARCHIVE_BYTES, CATALOG_MANIFEST_BYTES, decode_catalog_bundle};
+use semio_s_artifact_puzzle_3d_io::catalog_bundles::resolve_host_staged_catalog;
 use semio_s_artifact_puzzle_3d_io::import::deserializers::artifacts::zip::v2_0::any::deserialize_bytes as deserialize_zip;
 use semio_s_artifact_puzzle_3d_mutations_object::create_object::mutation::create_object;
 use semio_s_plugin_puzzle_assembly::delivery::{part_name, upload, Upload};
@@ -95,32 +96,49 @@ pub fn puzzle3d_load_document_effect(document: &semio_s_artifact_puzzle_3d_model
     Effect::LoadDocument { pack, spr }
 }
 
-/// 📥 Loads the imported scene_snapshot as the whole document.
+fn staged_catalog_value(args: &Value, portable: bool) -> Result<Value, Puzzle3dImportFault> {
+    if !portable || args.get("fileCatalog").and_then(Value::as_str) != Some("manifest") {
+        return Err(Puzzle3dImportFault::CatalogArchive);
+    }
+    let payload = args.get(IMPORT_ARGUMENT_PAYLOAD).and_then(Value::as_str).ok_or(Puzzle3dImportFault::CatalogArchive)?;
+    let assets = args.get("fileCatalogAssets").and_then(Value::as_str).ok_or(Puzzle3dImportFault::CatalogArchive)?;
+    if payload.len() > CATALOG_MANIFEST_BYTES || assets.len() > CATALOG_MANIFEST_BYTES {
+        return Err(Puzzle3dImportFault::Capacity);
+    }
+    resolve_host_staged_catalog(payload, assets).map_err(|_| Puzzle3dImportFault::CatalogArchive)
+}
+
+/// 📥️ Loads a scene snapshot or merges a portable catalog into the current document.
 pub fn import_snapshot(ctx: &mut Puzzle3dActionCtx<'_>, args: Option<&Value>) {
     let name = args.and_then(|args| args.get("name")).and_then(Value::as_str).unwrap_or_default();
     let payload = args.and_then(|args| args.get(IMPORT_ARGUMENT_PAYLOAD)).and_then(Value::as_str);
     let lower = name.to_ascii_lowercase();
     let portable_catalog = lower.ends_with(".puzzle-catalog.zip");
-    if portable_catalog && payload.is_some_and(|text| text.len() > CATALOG_ARCHIVE_BYTES.div_ceil(3) * 4 + 256) {
-        return refuse(ctx, Puzzle3dImportFault::Capacity);
-    }
-    if portable_catalog && payload.is_none() { return refuse(ctx, Puzzle3dImportFault::CatalogArchive); }
-    let file = payload.filter(|payload| payload.starts_with("data:") || lower.ends_with(".gltf") || lower.ends_with(".glb") || portable_catalog);
-    let opened = match file.map(|payload| upload(name, payload)) {
-        None => args.ok_or(Puzzle3dImportFault::Payload).and_then(puzzle3d_import_value),
-        Some(Some(Upload::Document(text))) if !portable_catalog => puzzle3d_import_text(&text),
-        Some(Some(Upload::Part(bytes))) if !portable_catalog => return import_part_object(ctx, name, &bytes),
-        Some(Some(Upload::Archive(bytes))) if portable_catalog => {
-            if bytes.len() > CATALOG_ARCHIVE_BYTES { return refuse(ctx, Puzzle3dImportFault::Capacity); }
-            decode_catalog_bundle(&bytes).map_err(|_| Puzzle3dImportFault::CatalogArchive)
+    let staged = args.filter(|args| args.get("fileCatalog").is_some() || args.get("fileCatalogAssets").is_some());
+    let opened = if let Some(staged) = staged {
+        staged_catalog_value(staged, portable_catalog)
+    } else {
+        if portable_catalog && payload.is_some_and(|text| text.len() > CATALOG_ARCHIVE_BYTES.div_ceil(3) * 4 + 256) {
+            return refuse(ctx, Puzzle3dImportFault::Capacity);
         }
-        Some(Some(Upload::Archive(bytes))) if bytes.len() > PUZZLE_IMPORT_TOTAL_BYTES => Err(Puzzle3dImportFault::Capacity),
-        Some(Some(Upload::Archive(bytes))) => match deserialize_zip(&bytes) {
-            Ok(document) => return ctx.effects.push(puzzle3d_load_document_effect(&document)),
-            Err(_) => Err(Puzzle3dImportFault::Payload),
-        },
-        Some(_) if portable_catalog => Err(Puzzle3dImportFault::CatalogArchive),
-        Some(_) => Err(Puzzle3dImportFault::Payload),
+        if portable_catalog && payload.is_none() { return refuse(ctx, Puzzle3dImportFault::CatalogArchive); }
+        let file = payload.filter(|payload| payload.starts_with("data:") || lower.ends_with(".gltf") || lower.ends_with(".glb") || portable_catalog);
+        match file.map(|payload| upload(name, payload)) {
+            None => args.ok_or(Puzzle3dImportFault::Payload).and_then(puzzle3d_import_value),
+            Some(Some(Upload::Document(text))) if !portable_catalog => puzzle3d_import_text(&text),
+            Some(Some(Upload::Part(bytes))) if !portable_catalog => return import_part_object(ctx, name, &bytes),
+            Some(Some(Upload::Archive(bytes))) if portable_catalog => {
+                if bytes.len() > CATALOG_ARCHIVE_BYTES { return refuse(ctx, Puzzle3dImportFault::Capacity); }
+                decode_catalog_bundle(&bytes).map_err(|_| Puzzle3dImportFault::CatalogArchive)
+            }
+            Some(Some(Upload::Archive(bytes))) if bytes.len() > PUZZLE_IMPORT_TOTAL_BYTES => Err(Puzzle3dImportFault::Capacity),
+            Some(Some(Upload::Archive(bytes))) => match deserialize_zip(&bytes) {
+                Ok(document) => return ctx.effects.push(puzzle3d_load_document_effect(&document)),
+                Err(_) => Err(Puzzle3dImportFault::Payload),
+            },
+            Some(_) if portable_catalog => Err(Puzzle3dImportFault::CatalogArchive),
+            Some(_) => Err(Puzzle3dImportFault::Payload),
+        }
     };
     let value = match opened {
         Ok(value) => value,

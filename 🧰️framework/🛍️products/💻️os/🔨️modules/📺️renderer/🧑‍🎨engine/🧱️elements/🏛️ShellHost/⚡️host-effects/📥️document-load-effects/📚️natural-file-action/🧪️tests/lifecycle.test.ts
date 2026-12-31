@@ -5,6 +5,7 @@ import cases from "../🧫️fixtures/lifecycle.json";
 
 for (const row of cases) test(row.name, async () => {
   let active = row.active;
+  const abort = new AbortController();
   const events: string[] = [];
   const warn = spyOn(console, "warn").mockImplementation(() => {});
   try {
@@ -15,10 +16,14 @@ for (const row of cases) test(row.name, async () => {
       current: () => active,
       track: name => {
         events.push("track:" + name);
-        return { signal: new AbortController().signal, progress: () => {}, finish: () => { events.push("finish:" + name); } };
+        return { signal: abort.signal, progress: () => {}, finish: () => { events.push("finish:" + name); } };
       },
       send: async (_instance, _declaration, _action, _file, control) => {
         await Promise.resolve();
+        if ("retirementUnconfirmed" in row && row.retirementUnconfirmed) {
+          abort.abort();
+          throw new Error("natural-source.unconfirmed-retirement");
+        }
         if (row.retireDuringSend) active = false;
         control?.notice?.(encodePackValue({ code: "raster.imported" }));
         if (row.refused) throw new Error("file refused");

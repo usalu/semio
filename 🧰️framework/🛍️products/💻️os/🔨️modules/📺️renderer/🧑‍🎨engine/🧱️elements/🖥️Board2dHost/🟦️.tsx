@@ -12,7 +12,7 @@ import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { ContextMenuController, useLabel } from "@semio-tech/ui-react";
+import { ContextMenuController, SharedBorderRow, useLabel } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { withSuggestionSubmenu } from "../🎣️suggestion-submenu/🟦️.ts";
 // 🐢️ Direct element-to-element imports — `World3dHost`/`🟦️Interpreter` already landed in a prior batch.
@@ -30,13 +30,14 @@ import { useBoardContextMenuAndDrop, type BoardCore5 } from "./🖱️board-cont
 //#region Board2dHost
 export function Board2dHost(props: ComponentSceneHostProps) {
   const surfaceLabel = useLabel("ui.host.boardSurface");
+  const snapshotErrorLabel = useLabel("ui.host.boardSnapshotRefused");
   const core = {} as BoardCore5;
   Object.assign(core, useBoardSessionState(props));
   Object.assign(core, useBoardSuggestionsAndEvents(core));
   Object.assign(core, useBoardLifecycleAndSync(core));
   Object.assign(core, useBoardPointerAndKeyboard(core));
   Object.assign(core, useBoardContextMenuAndDrop(core));
-  const { boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, readUtility, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, localSelectionJson, node, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, readContainerSize, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, toolRunTraceCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
+  const { snapshotRefused, boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, readUtility, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, localSelectionJson, node, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, readContainerSize, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, toolRunTraceCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
 
   if (sessionError) {
     const gpu = gpuFailureOfV1(sessionError);
@@ -71,6 +72,7 @@ export function Board2dHost(props: ComponentSceneHostProps) {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
+      {snapshotRefused ? <SharedBorderRow role="alert" className="absolute top-0 left-0 z-10 bg-background text-sm text-foreground"><span data-shared-border-cell="" className="px-single py-single">{snapshotErrorLabel}</span></SharedBorderRow> : null}
       <canvas ref={canvasRef} tabIndex={scene.interactive ? 0 : undefined} aria-label={surfaceLabel} className="absolute inset-0 block size-full touch-none" />
       <ToolRunTrace2dLayer lane={scene.toolRunTrace} camera={toolRunTraceCamera} pathForShape={toolRunTracePathForShape} onCursor={onToolRunTraceCursor} focus={suggestionFocus} />
       <ContextMenuController

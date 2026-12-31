@@ -11,11 +11,12 @@
     "coreSha256",
     "indexSha256",
     "manifestSha256",
-    "packedReceiptSha256"
+    "packedReceiptSha256",
+    "nativeRosterSha256"
   ],
   "properties": {
     "version": {
-      "const": 3
+      "const": 4
     },
     "host": {
       "const": "cad.semio-tech.com"
@@ -32,7 +33,7 @@
         "save",
         "offline",
         "camera",
-      "camera-stability",
+        "camera-stability",
         "workspace",
         "preview",
         "responsive",
@@ -71,6 +72,10 @@
       "pattern": "^[0-9a-f]{64}$"
     },
     "packedReceiptSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nativeRosterSha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
     }

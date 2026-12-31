@@ -29,3 +29,31 @@ export function captureWindowMountV1(current: () => ReadonlyMap<string, symbol>,
   const mount = issued === undefined ? current().get(window) : issued;
   return () => mount != null && current().get(window) === mount && attachmentIsCurrent?.() !== false;
 }
+
+/** 📂️ Keeps a file preview with the issuing window even if focus moves during picker or decode work. */
+export function captureFilePreviewWindowV1(
+  windows: ReturnType<typeof createWindowMountRegistryV1>,
+  inputWindow: string | null | undefined,
+  focusedWindow: string | null,
+) {
+  const id = inputWindow === undefined ? focusedWindow : inputWindow;
+  if (id === null) return null;
+  const current = captureWindowMountV1(() => windows.current, id);
+  return {
+    id,
+    retain(begin: () => () => void): () => void {
+      if (!current()) return () => {};
+      const release = begin();
+      let active = true;
+      const unsubscribe = windows.subscribe(() => { if (!current()) retire(); });
+      function retire(): void {
+        if (!active) return;
+        active = false;
+        unsubscribe();
+        release();
+      }
+      if (!current()) retire();
+      return retire;
+    },
+  };
+}

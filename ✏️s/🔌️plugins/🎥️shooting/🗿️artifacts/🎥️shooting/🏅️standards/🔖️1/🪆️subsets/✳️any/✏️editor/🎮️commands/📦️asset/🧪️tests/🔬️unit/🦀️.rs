@@ -155,3 +155,12 @@ fn every_refusal_is_worded_in_english_and_german() {
         assert!(!english.contains('{') && !german.contains('{'), "{fault:?}");
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn absolute_asset_axis_commits_exactly_and_rejects_invalid_input(){
+ let mut app=shooting_app().await;let id=app.snapshot().unwrap().assets[0].id.clone();
+ let command=|field:&str,value:&str|ShootingCommand::PatchAssets(patch_assets::PatchAssets{asset_ids:vec![id.clone()],field:field.into(),value:value.into()});
+ let result=dispatch(&mut app,command("positionX","0.25")).await;assert!(result.edited_document());assert_eq!(app.snapshot().unwrap().assets[0].origin[0],0.25);
+ let result=dispatch(&mut app,command("scaleX","0.5")).await;assert!(result.edited_document());assert_eq!(crate::shooting_asset_scale(&app.snapshot().unwrap().assets[0])[0],0.5);
+ let result=dispatch(&mut app,command("scaleX","0")).await;assert!(!result.edited_document());assert_eq!(crate::shooting_asset_scale(&app.snapshot().unwrap().assets[0])[0],0.5);
+}

@@ -20,22 +20,30 @@ pub(super) fn extent_on_host(host: &Surface, corners: &[[f64; 3]]) -> (f64, f64,
         }
         None => (0.0, 0.0),
     };
-    let area = if corners.len() == 4 { distance(corners[0], corners[1]) * distance(corners[1], corners[2]) } else { crate::geometry::surface_area_m2(corners) };
+    let area = aperture_area(corners);
     (sill, height, area)
 }
 
 /// 🪞️ The lower-cased names of the second objects of paired openings, noticing links that name nothing and pairs whose sides differ.
-pub(super) fn mirrored_openings(root: &Object, model: &Model, diagnostics: &mut Vec<Notice>) -> std::collections::BTreeSet<String> {
+pub(super) fn mirrored_openings(root: &Object, model: &Model, glazing: &[(String, f64, f64, f64)], geometry: &Geometry, diagnostics: &mut Vec<Notice>) -> std::collections::BTreeSet<String> {
     let rows = objects(root, KIND);
     let mut skipped = std::collections::BTreeSet::new();
-    for (index, (name, fields)) in rows.iter().enumerate() {
+    for (name, fields) in &rows {
         let Some(peer_name) = text(fields, "outside_boundary_condition_object").filter(|peer| !peer.is_empty()) else { continue };
         let Some(peer) = rows.iter().position(|(candidate, _)| candidate.eq_ignore_ascii_case(peer_name)) else {
             diagnostics.push(notice("epjson.fenestration.boundary-object-ignored", KIND, name, format!("its boundary object \"{peer_name}\" is not in the file and is ignored"), format!("sein Randobjekt \"{peer_name}\" steht nicht in der Datei und wird ignoriert")));
             continue;
         };
-        let suffixed = |name: &str| name.ends_with(crate::export::epjson::OTHER_SIDE_SUFFIX);
-        let second = if suffixed(name) == suffixed(rows[peer].0) { index > peer } else { suffixed(name) };
+        let peer_fields = rows[peer].1;
+        let host = model.surfaces.iter().find(|surface| name_matches(&surface.name, text(fields, "building_surface_name")));
+        let peer_host = model.surfaces.iter().find(|surface| name_matches(&surface.name, text(peer_fields, "building_surface_name")));
+        let reciprocal = text(peer_fields, "outside_boundary_condition_object").is_some_and(|back| back.eq_ignore_ascii_case(name));
+        let adjacent = host.zip(peer_host).is_some_and(|(host, peer)| host.outside_boundary_condition == OutsideBoundary::Interzone(peer.id));
+        if !reciprocal || !adjacent {
+            diagnostics.push(notice("epjson.fenestration.boundary-object-ignored", KIND, name, "its boundary object is not a reciprocal opening on the other side of its host", "sein Randobjekt ist keine gegenseitige Öffnung auf der anderen Seite der Trägerfläche"));
+            continue;
+        }
+        let second = host.unwrap().id.0 > peer_host.unwrap().id.0;
         if !second {
             continue;
         }
@@ -48,7 +56,15 @@ pub(super) fn mirrored_openings(root: &Object, model: &Model, diagnostics: &mut 
             layers.reverse();
             layers
         });
-        if layers(fields) != reversed || text(fields, "surface_type") != text(rows[peer].1, "surface_type") {
+        let world = |fields: &Object, host: &Surface| {
+            let zone = model.zones.iter().find(|zone| zone.id == host.zone_id).map_or("", |zone| zone.name.as_str());
+            geometry.world(zone, aperture_corners(fields))
+        };
+        let a = world(fields, host.unwrap());
+        let b = world(peer_fields, peer_host.unwrap());
+        let same_ring = a.len() == b.len() && a.iter().all(|point| b.iter().any(|other| (point[0] - other[0]).hypot(point[1] - other[1]).hypot(point[2] - other[2]) < 1e-6));
+        let optics = |fields: &Object| glazing.iter().find(|(name, _, _, _)| name_matches(name, text(fields, "construction_name"))).map(|(_, u, shgc, vlt)| (*u, *shgc, *vlt));
+        if !same_ring || layers(fields) != reversed || optics(fields) != optics(peer_fields) || !text(fields, "surface_type").unwrap_or("Window").eq_ignore_ascii_case(text(peer_fields, "surface_type").unwrap_or("Window")) {
             diagnostics.push(notice("epjson.fenestration.sides-differ", KIND, name, format!("differs from its other side \"{}\", which alone is kept", rows[peer].0), format!("weicht von der Gegenseite \"{}\" ab, die allein übernommen wird", rows[peer].0)));
         }
     }
@@ -82,6 +98,12 @@ pub(super) fn decode_door(name: &str, fields: &Object, host: &Surface, corners: 
         }
         return opaque;
     };
+    let valid = model.constructions.iter().find(|construction| construction.id == construction_id).is_some_and(|construction| model.door_construction_is_valid(construction));
+    let glazed = model.constructions.iter().find(|construction| construction.id == construction_id).is_some_and(|construction| construction.layer_material_ids.iter().any(|id| model.glazing_materials.iter().any(|pane| pane.id == *id)));
+    if !valid || glazed == opaque {
+        diagnostics.push(notice("epjson.door.invalid-construction", KIND, name, "skipped, its construction does not match the door type or has unsupported layers", "übersprungen, ihr Aufbau passt nicht zum Türtyp oder hat nicht unterstützte Schichten"));
+        return true;
+    }
     if corners.len() < 3 {
         diagnostics.push(notice("epjson.fenestration.degenerate", KIND, name, "skipped, it has fewer than three corners", "übersprungen, es hat weniger als drei Ecken"));
         return true;

@@ -4,17 +4,17 @@
  *
  * @see ../🩺️check/🟦️.ts — the CLI that reports the issues
  * @see ../../../🧪️tests/🧊️model-catalog/🔍️oracles/🟦️.ts — the guard that compares them with the exported files */
-import { scenesOf, tessellateSolid } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { meshingWithin, scenesOf } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Asset } from "../../../🧬️schema/🟦️.ts";
 import type { JobControl } from "../../🔗️contracts/🟦️.ts";
-import { qualityOf } from "../../🧊️volume/⏱️job/🟦️.ts";
+import { MODEL_TRIANGLES, qualityOf, sceneBudget } from "../../🧊️volume/⏱️job/🟦️.ts";
 import { MODES, modelOfAsset } from "../../🧊️volume/🟦️.ts";
 import { writeGlb } from "../../📤️export/🧊️glb/🟦️.ts";
 import { plannedFiles } from "../../📤️export/🗿️model/🟦️.ts";
 import type { Issue } from "../🟦️.ts";
 
 /** 🚨️ The budget of a model: a GLB above 8 MB or a mode above 400 000 triangles at its finest authored scale is an outlier. */
-export const MODEL_BUDGET = { glbBytes: 8 * 1024 * 1024, triangles: 400_000 } as const;
+export const MODEL_BUDGET = { glbBytes: 8 * 1024 * 1024, triangles: MODEL_TRIANGLES } as const;
 
 /** 💰️ The limits one judgement holds a model set to, {@link MODEL_BUDGET} unless a caller tightens them. */
 export type ModelBudget = { readonly glbBytes: number; readonly triangles: number };
@@ -31,13 +31,14 @@ export const glbMessage = (bytes: number, budget: number = MODEL_BUDGET.glbBytes
 /** 📐️ Measures the triangles of every scene and the GLB bytes of every pose, one exported pose (a key pose has no file) at a time so that no more than one GLB is held. */
 export async function measureBudget(asset: Asset, control: JobControl = {}): Promise<BudgetMeasure> {
   const document = await modelOfAsset(asset, { style: "realistic", poses: "all", clips: [] });
-  const scenes = scenesOf(document).map((scene) => {
+  const scenes: { mode: string; scale: number; triangles: number }[] = [];
+  for (const scene of scenesOf(document)) {
+    control.signal?.throwIfAborted();
     const scale = Number(/^s(\d+)-/u.exec(scene.id)![1]);
     const members = new Set(scene.nodes);
-    const quality = qualityOf(asset, scale);
-    const triangles = document.solids.filter((solid) => members.has(solid.node)).reduce((sum, solid) => sum + tessellateSolid(solid, quality).indices.length / 3, 0);
-    return { mode: scene.tags?.find((tag) => (MODES as readonly string[]).includes(tag)) ?? "?", scale, triangles };
-  });
+    const { triangles } = await meshingWithin(document.solids.filter((solid) => members.has(solid.node)), qualityOf(asset, scale), sceneBudget(scale));
+    scenes.push({ mode: scene.tags?.find((tag) => (MODES as readonly string[]).includes(tag)) ?? "?", scale, triangles });
+  }
   const glbs: { pose: string; bytes: number }[] = [];
   for (const planned of plannedFiles(asset, { style: "realistic", clips: [], views: [] }).filter((file) => file.kind === "glb")) {
     control.signal?.throwIfAborted();

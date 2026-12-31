@@ -1,5 +1,10 @@
 {
   "contract": "native-pick-witness-v1",
   "owner": "model-editor",
-  "instance": 7
+  "instance": 7,
+  "droppedCatalog": {
+    "fileSuffix": ".puzzle-catalog.zip",
+    "maximumBytes": 512,
+    "payloadBytes": 513
+  }
 }

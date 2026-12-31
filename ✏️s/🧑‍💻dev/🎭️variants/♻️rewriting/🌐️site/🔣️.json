@@ -14,7 +14,8 @@
   "engines": [
     "surface",
     "editor",
-    "graph"
+    "graph",
+    "puzzle"
   ],
   "editors": [
     {

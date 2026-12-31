@@ -1,6 +1,6 @@
 //! 🔭️ The two views of one rule graph: what each canvas draws, where, and how every role is marked.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::viewer::rewriting::messages::Message;
 use crate::standards::v1::subsets::any::schema::layout::RuleLayout;
@@ -11,9 +11,9 @@ use semio_plugin::{NodeGraphEdgeRecord, NodeGraphNodeRecord, NodeGraphPortRecord
 use semio_ui_locale::Locale;
 
 /// 🔌️ The port id of an endpoint that names no port, on the incoming side.
-pub const ANY_INPUT: &str = "*in";
+pub const ANY_INPUT: &str = "";
 /// 🔌️ The port id of an endpoint that names no port, on the outgoing side.
-pub const ANY_OUTPUT: &str = "*out";
+pub const ANY_OUTPUT: &str = "";
 
 /// ↔️ The canvas a view is drawn on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +38,7 @@ pub struct RuleView {
     pub nodes: Vec<NodeGraphNodeRecord>,
     pub edges: Vec<NodeGraphEdgeRecord>,
     pub marks: Vec<NodeGraphMark>,
+    pub directed_edges: BTreeSet<String>,
 }
 
 /// 🎨️ The mark tone and the words of a role.
@@ -103,7 +104,7 @@ fn port_label(node: &RuleNode, port: &RulePort, side: RuleSide, locale: Locale) 
 
 fn node_record(node: &RuleNode, point: LayoutPoint, side: RuleSide, locale: Locale) -> NodeGraphNodeRecord {
     let column = |incoming: bool| {
-        let mut ports: Vec<NodeGraphPortRecord> = node.ports.iter().filter(|port| draws_port(node, port, side) && (port.direction == Some(RulePortDirection::In)) == incoming).map(|port| port_record(&node.var, &port.id, port_label(node, port, side, locale))).collect();
+        let mut ports: Vec<NodeGraphPortRecord> = node.ports.iter().filter(|port| draws_port(node, port, side) && match port.direction { Some(RulePortDirection::In) => incoming, Some(RulePortDirection::Out) => !incoming, Some(RulePortDirection::Undirected) | None => true }).map(|port| port_record(&node.var, &port.id, port_label(node, port, side, locale))).collect();
         ports.push(port_record(&node.var, if incoming { ANY_INPUT } else { ANY_OUTPUT }, String::new()));
         ports
     };
@@ -145,6 +146,7 @@ pub fn rule_view(rule: &Rule, layout: &RuleLayout, side: RuleSide, locale: Local
             continue;
         }
         let drawn_port = |node: &str, port: &Option<String>| port.clone().filter(|id| rule.node(node).is_some_and(|node| node.ports.iter().any(|port| &port.id == id && draws_port(node, port, side))));
+        if edge.directed { view.directed_edges.insert(edge.var.clone()); }
         view.edges.push(NodeGraphEdgeRecord {
             id: edge.var.clone(),
             source_node_id: edge.source.node.clone(),

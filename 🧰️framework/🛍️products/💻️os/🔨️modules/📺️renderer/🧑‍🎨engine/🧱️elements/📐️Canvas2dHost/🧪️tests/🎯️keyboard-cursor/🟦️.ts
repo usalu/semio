@@ -254,7 +254,9 @@ describe("the keyboard cursor bound to a surface", () => {
     const view = render(createElement(Canvas)), surface = view.container.firstElementChild as HTMLElement;
     surface.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON: () => ({}) });
     fireEvent.keyDown(surface, { key: "ArrowRight" }); fireEvent.keyDown(surface, { key: "Enter" }); fireEvent.keyDown(surface, { key: "ArrowRight" });
-    const lane = session.gestureLane()!; expect(lane.held()).not.toBeNull(); act(() => window.dispatchEvent(new Event("blur")));
+    const lane = session.gestureLane();
+    if (!lane?.held) throw new Error("Missing keyboard gesture lane");
+    expect(lane.held()).not.toBeNull(); act(() => window.dispatchEvent(new Event("blur")));
     expect(lane.held()).toBeNull(); await act(async () => { await Promise.resolve(); });
     expect(calls.filter(call => call.action === "canvasPointerUp")).toHaveLength(1);
     const end = calls.find(call => call.action === "canvasPointerUp")!; expect([end.args.x, end.args.y, end.args.cancelled]).toEqual([408, 300, false]);
@@ -278,7 +280,8 @@ describe("the keyboard cursor bound to a surface", () => {
     const view = render(createElement(Canvas, { json: meta })), surface = view.container.firstElementChild as HTMLElement;
     surface.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON: () => ({}) });
     fireEvent.keyDown(surface, { key: "ArrowRight" }); fireEvent.keyDown(surface, { key: "Enter" }); fireEvent.keyDown(surface, { key: "ArrowRight" });
-    const lane = session.gestureLane()!;
+    const lane = session.gestureLane();
+    if (!lane?.held) throw new Error("Missing keyboard gesture lane");
     expect(lane.held()).not.toBeNull();
     meta = utility === "selectDirect" ? JSON.stringify([{ role: "meta", utility }]) : layers({ mode: "drag", step: undefined }, utility);
     act(() => view.rerender(createElement(Canvas, { json: meta })));
@@ -377,7 +380,6 @@ describe("canvas keyboard ownership", () => {
     document.body.append(root);
     root.innerHTML = ["left", "right"].map(id => `<div data-slot="window" data-active="${id === row.active}"><div id="${id}"><canvas tabindex="0"></canvas><input><button></button></div></div>`).join("");
     const hosts = Array.from(root.querySelectorAll<HTMLElement>("[id]"));
-    if (row.focus) root.querySelector<HTMLElement>(row.focus)!.focus();
     const release = hosts.map(host => trackCanvasSpaceV1(() => host));
     const target = row.target === "body" ? document.body : root.querySelector(row.target === "field" ? "input" : row.target === "button" ? "button" : `#${row.target} canvas`)!;
     const dispatch = (key: string, code: string, shiftKey = false) => {
@@ -428,7 +430,7 @@ describe("keyboard and pointer modifier parity", () => {
     const gesture=()=>{const start=actions.findIndex(item=>item.action==="canvasPointerDown");return start<0?[]:actions.slice(start).filter(item=>item.action.startsWith("canvasPointer"));};
     let sent=0;
     for(const event of row.events){
-      if(event.type === "up") fireEvent.keyUp(surface,event); else fireEvent.keyDown(surface,event);
+      if("type" in event && event.type === "up") fireEvent.keyUp(surface,event); else fireEvent.keyDown(surface,event);
       if(event.key === "Enter" || event.key.startsWith("Arrow") && sent>0){
         sent++;await vi.waitFor(()=>expect(gesture().length).toBeGreaterThanOrEqual(sent));
       }
@@ -462,7 +464,7 @@ it("updates the held keyboard preview on ordinary modifier keydown and keyup", a
   }
   vi.stubGlobal("ResizeObserver",class{observe(){} unobserve(){} disconnect(){}});
   try{
-    const view=render(createElement(ShellScopeProvider,{scope},createElement(Canvas))),surface=view.container.firstElementChild as HTMLElement;
+    const view=render(createElement(ShellScopeProvider,{scope,children:createElement(Canvas)})),surface=view.container.firstElementChild as HTMLElement;
     surface.getBoundingClientRect=()=>({x:0,y:0,left:0,top:0,right:800,bottom:600,width:800,height:600,toJSON:()=>({})});
     fireEvent.keyDown(surface,{key:"ArrowRight"});fireEvent.keyDown(surface,{key:"Enter"});
     await vi.waitFor(()=>expect(calls.some(call=>call.action==="canvasPointerDown")).toBe(true));

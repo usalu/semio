@@ -5,6 +5,41 @@ import { createContext, Script } from "node:vm";
 import { JSDOM } from "jsdom";
 import fixtures from "./offline-controller-ownership.json" with { type: "json" };
 
+for (const row of fixtures.staleUpdate) test(`a stale offline refill preserves a ${row.waiting ? "waiting update" : "reload notice"}`, async () => {
+  const script = await readFile(new URL("../🟨️.js", import.meta.url), "utf8");
+  const code = script.slice(script.indexOf("const offer ="), script.indexOf("/** 🚧️ A preview"));
+  const { window } = new JSDOM("<html><body></body></html>");
+  let posts = 0, reloads = 0;
+  const active = { postMessage() {} };
+  const waiting = Object.assign(new window.EventTarget(), { state: "installed", postMessage() { posts++; } });
+  const workers = Object.assign(new window.EventTarget(), { controller: active, startMessages() {} });
+  const registration = Object.assign(new window.EventTarget(), { waiting: row.waiting ? waiting : null, installing: null });
+  type Notice = { text: string; action?: { run(): void } } | null;
+  let view: Notice = null;
+  const show = Object.assign((next: Notice) => { view = next; }, { waitingUpdate: undefined as (() => Notice | undefined) | undefined });
+  const sendStale = () => {
+    const event = new window.MessageEvent("message", { data: { type: "semio.stale" } });
+    Object.defineProperty(event, "source", { value: active });
+    workers.dispatchEvent(event);
+  };
+  try {
+    new Script(code + "\noffer(registration); keepTheRest();").runInNewContext({
+      registration, navigator: { serviceWorker: workers }, window, document: window.document, show,
+      get view() { return view; }, prepareUpdate: async () => {},
+      reloadWhenSaved() { reloads++; }, setTimeout: () => 1, clearTimeout() {},
+    });
+    sendStale();
+    assert.equal((view as Notice)?.text, row.expected);
+    if (row.waiting) {
+      (view as Notice)?.action?.run();
+      assert.equal(posts, 1);
+      sendStale();
+      assert.equal((view as Notice)?.text, "preparingUpdate");
+      assert.equal(reloads, 0);
+    }
+  } finally { window.close(); }
+});
+
 for (const row of fixtures.mounted) test(`an older mounted Draw tab rejects replacement offline status ${row.replacement}`, async () => {
   const script = await readFile(new URL("../🟨️.js", import.meta.url), "utf8");
   const code = script.slice(script.indexOf("const keepTheRest ="), script.indexOf("/** 🚧️ A preview"));

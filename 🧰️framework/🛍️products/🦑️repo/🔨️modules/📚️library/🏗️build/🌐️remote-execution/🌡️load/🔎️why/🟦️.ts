@@ -1,5 +1,6 @@
 import {errorTextV1,isRepoErrorOfV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {BUILD_TEXTS_V1} from "../../../📖️texts/🟦️.ts";
+import sandboxSchema from "../../🔒️sandbox/🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🔎️ Why the build worker of a machine is not working: a closed code, the same sentence in English and German. */
 export type RemoteExecutionWorkerWhyCodeV1="starting"|"no-scheduler"|"scheduler-unreachable"|"identity-unregistered"|"no-toolchain"|"provisioning"|"partition-detached"|"sandbox-unavailable"|"disk-full"|"policy-off"|"not-registered"|"no-headroom"|"cooling-down"|"failed";
@@ -28,6 +29,12 @@ const TEXTS:Readonly<Record<RemoteExecutionWorkerWhyCodeV1,Readonly<{en:string;d
 export function remoteExecutionWorkerWhyV1(code:RemoteExecutionWorkerWhyCodeV1,detail:string="",fields:Readonly<Record<string,string|number>>={}):RemoteExecutionWorkerWhyV1{
  const text=TEXTS[code],clean=detail.replace(/\s+/gu," ").trim().slice(0,160),fill=(sentence:string):string=>sentence.replace(" ({detail})",clean===""?"":` (${clean})`).replace("{detail}",clean).replace(/\{(\w+)\}/gu,(_,name:string)=>String(fields[name]??"?").replace(/\s+/gu," ").slice(0,80));
  return Object.freeze({code,en:fill(text.en),de:fill(text.de)});
+}
+
+/** 🔒️ Why a worker stays out while its own sandbox does not work: the probe was refused, gave no answer in time, or the sandbox did not start for a unit; the code of a missing sandbox with sentences of its own. */
+export function remoteExecutionSandboxWhyV1(kind:"refused"|"slow"|"lost",detail:string,seconds:number=0):RemoteExecutionWorkerWhyV1{
+ const clean=detail.replace(/\s+/gu," ").trim().slice(0,160),fill=(sentence:string):string=>sentence.replace("{detail}",()=>clean).replace("{seconds}",String(seconds)),text=sandboxSchema.texts[kind];
+ return Object.freeze({code:"sandbox-unavailable",en:fill(text.en),de:fill(text.de)});
 }
 
 /** 🏛️ Why the coordinator has no worker: its policy runs no actions there, as a `policy-off` reason with its own sentence.

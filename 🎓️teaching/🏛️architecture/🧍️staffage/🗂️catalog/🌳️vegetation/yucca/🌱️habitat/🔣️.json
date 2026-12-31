@@ -21,7 +21,7 @@
       ],
       "precipitationMm": [
         500,
-        3000
+        4000
       ],
       "limitC": 0.0
     },
@@ -33,12 +33,12 @@
         "de": "Durchlässiger sandiger Lehm."
       },
       "ph": [
-        5.5,
-        8.0
+        4.5,
+        7.3
       ],
       "elevationM": [
         0,
-        2000
+        2700
       ],
       "spacingM": 5.0,
       "notes": {
@@ -337,22 +337,19 @@
         "reference": "ncsu-yucca"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
       "site.notes",
-      "regions.mediterranean-gardens",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -364,6 +361,21 @@
         "id": "stanford-yucca",
         "citation": "Trees of Stanford, Yucca gigantea",
         "url": "https://trees.stanford.edu/ENCYC/YUCgig.htm"
+      },
+      {
+        "id": "fao-ecocrop-10967",
+        "citation": "FAO Ecocrop data sheet: Yucca elephantipes. Read: soil pH, yearly rain and highest altitude (absolute ranges).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=10967"
+      },
+      {
+        "id": "ferns-yucca",
+        "citation": "Useful Tropical Plants, Yucca gigantea. Read: elevation to 2700 m.",
+        "url": "https://tropical.theferns.info/viewtropical.php?id=Yucca+gigantea"
+      },
+      {
+        "id": "wp-yucca-range",
+        "citation": "Wikipedia, Yucca gigantea. Read: naturalised in Italy, Portugal and Spain.",
+        "url": "https://en.wikipedia.org/wiki/Yucca_gigantea"
       }
     ]
   }

@@ -43,13 +43,15 @@ export async function createMcpNativePreparationV1(workspace:string,invocation:S
             },{exclusiveKey:mcpStagingAdmissionKeyV1(resolve(cut.sourceRoot,MCP_MANIFEST_REL),mode),invocation});
             return 0;
           }
-          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1},{admittedMcpIdentityV1,boundedMcpIdentityV1,mcpIdentityBudgetV1}] = await Promise.all([
+          const [{createMcpFinishedPreparationV1,publishedMcpDigestV1},{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1},{admittedMcpIdentityV1,boundedMcpIdentityV1,mcpIdentityBudgetV1}] = await Promise.all([
+            import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧠️finished/🟦️.ts"),
             import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/flight.ts"),
             import("./mcp-identity.ts"),
             import("../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts"),
             import("./mcp-identity-timeout.ts"),
           ]);
           const manifest=resolve(workspace,MCP_MANIFEST_REL), identityEnvironment=mcpPreparationEnvironmentV1(process.env);
+          const finished=createMcpFinishedPreparationV1(workspace,manifest,mode,()=>publishedMcpDigestV1(workspace,mode,invocation,createRequestedIssuedResourceControlV1(control,0,signal)),progress);
           const probeKey=identityEnvironment===undefined?undefined:mcpPreparationKeyV1(resolve(workspace),manifest,mode,"source-probe",process.execPath,identityEnvironment);
           const identity=async():Promise<string|undefined>=>{
             if(probeKey===undefined)return undefined;
@@ -76,11 +78,11 @@ export async function createMcpNativePreparationV1(workspace:string,invocation:S
               await prepareCompiler(active);
               return withMcpBuildCapacityV1(`mcp staging ${target}`,active,progress,async()=>{
                 progress("[semio-os-mcp] building the owned native publication");
-                const built=await withContainedScriptInvocationV1(invocation,inner=>buildMcpArtifactV1(workspace,inner,scriptCompilerAdmissionControlV1(inner,"dev:mcp:build",0,active),progress));
+                const built=await withContainedScriptInvocationV1(invocation,inner=>buildMcpArtifactV1(workspace,inner,scriptCompilerAdmissionControlV1(inner,"dev:mcp:build",0,active),progress,{built:finished.built}));
                 if(built.status==="failed")throw built.error;
               },{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode),invocation});
             });
-          },signal,progress);
+          },signal,progress,finished);
           return 0;
  };
  return {withPrerequisite,prepareCompiler,stageNative};

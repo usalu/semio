@@ -63,6 +63,8 @@ impl ShellInputState {
     }
 
     pub fn begin_pending_dock_drag(&mut self, pointer_id: ui_render::PointerId, payload: DockDragPayload, x: f32, y: f32, dock: &mut ShellDockState) -> bool {
+        let hosted = dock.hosted_workspace.as_ref().is_some_and(|workspace| workspace.dock.window_instances().iter().any(|(id, _)| dock.dock_view.window_kind_id(id).is_some()));
+        if hosted && (dock.hosted_gesture.is_none() || payload.kind == DockDragKind::NewWindow || dock.hosted_workspace.as_ref().is_none_or(|workspace| workspace.dock.window_instances().len() <= 1)) { return false; }
         if !self.claim_chrome_pointer(pointer_id) {
             return false;
         }

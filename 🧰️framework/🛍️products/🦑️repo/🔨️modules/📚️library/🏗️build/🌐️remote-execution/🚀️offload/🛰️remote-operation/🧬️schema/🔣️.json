@@ -70,7 +70,7 @@
       "anyOf": [
         {"type": "boolean"},
         {"type": "integer"},
-        {"type": "string", "maxLength": 1024},
+        {"type": "string", "maxLength": 8192},
         {"type": "array", "maxItems": 512, "items": {"type": "string", "maxLength": 1024}}
       ]
     },

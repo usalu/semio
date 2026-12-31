@@ -1,4 +1,5 @@
-import { chromium, type BrowserContext, type Page } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { type BrowserContext, type Page } from "playwright";
 import { basename, join } from "node:path";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { strict as assert } from "node:assert";
@@ -12,7 +13,7 @@ if (!url || !model || (route && (!byteFile || baseline))) throw new Error("Usage
 if (!baseline) assert.equal((await stat(model)).size, byteFile ? 367772 : 86112, `Expected the ${byteFile ? "Bridge byte-file" : "Forest inline"} fixture`);
 const out = join(import.meta.dir, "🗑️generated", "browser-acceptance", releaseBaseline ? "release" : baseline ? "baseline" : byteFile ? "bridge" : "forest");
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const previewSelector = ".semio-icon-render-host img";
 const worldSelector = "[data-world-geometry-revision][data-viewport-camera-json]";
 const siteOrigin = new URL(url).origin;

@@ -95,7 +95,7 @@ fn valid_control(control: &OriginalMediaControlEvent) -> bool {
     let file_valid = match &control.control {
         OriginalMediaWireControl::Begin { name, media_type } => !name.is_empty() && name.len() <= 1_020
             && !media_type.is_empty() && media_type.len() <= 255 && control.extent != 0,
-        OriginalMediaWireControl::Complete => control.extent != 0,
+        OriginalMediaWireControl::Complete { .. } => control.extent != 0,
         OriginalMediaWireControl::Cancel => true,
         OriginalMediaWireControl::CustodyPage => control.extent == 0,
         OriginalMediaWireControl::CustodyAck(origin) => control.extent == 0 && origin.activation_generation != 0 && origin.action_sequence != 0,

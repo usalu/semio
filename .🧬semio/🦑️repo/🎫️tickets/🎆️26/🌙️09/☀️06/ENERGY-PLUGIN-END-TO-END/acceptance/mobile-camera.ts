@@ -33,6 +33,13 @@ try {
   }, 20_000, 150);
   assert.ok(steady?.value, "the starter model finished opening before camera input");
   const before = steady.value;
+  const selection = async (): Promise<string[]> => {
+    const value = JSON.parse(await surface.getAttribute("data-selection-json", {timeout: 1000}) ?? "{}");
+    assert.ok(Array.isArray(value.selectedIds) && value.selectedIds.every((id: unknown) => typeof id === "string"),
+      "the preview exposes its selection");
+    return value.selectedIds;
+  };
+  const selectionBefore = await selection();
   const original = await until(async () => await camera(context).catch(() => null), 12_000, 150);
   assert.ok(original?.value);
   const box = await surface.boundingBox();
@@ -44,7 +51,7 @@ try {
     const read = (event: Event) => {
       if (event instanceof PointerEvent) observed.add(`${event.type} ${event.pointerType} ${event.isTrusted}`);
     };
-    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) element.addEventListener(type, read, {capture: true});
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"]) element.addEventListener(type, read, {capture: true});
     Object.assign(window, {takeModelInput: () => { const input = [...observed]; observed.clear(); return input; }});
     return {touchAction: getComputedStyle(element).touchAction, viewZoom: visualViewport?.scale};
   });
@@ -79,6 +86,9 @@ try {
   const orbitInput = await observed();
   context.check("trusted one-finger input reaches the model", trusted(orbitInput), JSON.stringify({input: orbitInput, ...describeInput}));
   context.check("one finger orbits the model", turned, JSON.stringify({before: orbitState, after: await interaction(), camera: await camera(context)}));
+  const selectionAfterOrbit = await selection();
+  context.check("one-finger orbit leaves preview selection intact", JSON.stringify(selectionAfterOrbit) === JSON.stringify(selectionBefore),
+    JSON.stringify({before: selectionBefore, after: selectionAfterOrbit}));
   await context.shot("after-orbit");
 
   const initial = await camera(context), beforePinch = await glazing();
@@ -97,7 +107,46 @@ try {
   context.check("pinch publishes the changed model camera", receipt, JSON.stringify({before: initial, viewport: await camera(context), authored: await authored()}));
   const pinchInput = await observed();
   context.check("trusted two-finger input reaches the model", trusted(pinchInput), JSON.stringify({input: pinchInput, ...describeInput}));
+  await surface.evaluate((element: HTMLElement) => {
+    element.addEventListener("pointerdown", (press: PointerEvent) => {
+      element.addEventListener("gotpointercapture", (captured: PointerEvent) => {
+        const owner = captured.target;
+        if (owner instanceof Element && captured.pointerId === press.pointerId && owner.hasPointerCapture(press.pointerId)) {
+          owner.releasePointerCapture(press.pointerId);
+        }
+      }, {capture: true, once: true});
+      element.setPointerCapture(press.pointerId);
+    }, {capture: true, once: true});
+  });
+  await touch("touchStart", [{id: 1, x, y}]);
+  await touch("touchMove", [{id: 1, x: x + 1, y}]);
+  await touch("touchMove", [{id: 1, x, y}]);
+  await touch("touchEnd", []);
+  const captureInput = await observed();
+  const loss = captureInput.indexOf("lostpointercapture touch true");
+  const release = captureInput.indexOf("pointerup touch true");
+  context.check("the browser takes capture away before touch release", loss >= 0 && release > loss, JSON.stringify(captureInput));
+  const selectionAfterCaptureLoss = await selection();
+  context.check("losing pointer capture leaves preview selection intact", JSON.stringify(selectionAfter) === JSON.stringify(selectionAfterCaptureLoss),
+    JSON.stringify({before: selectionAfter, after: selectionAfterCaptureLoss}));
+
+  const holdPoint = {x, y};
+  assert.ok(await surface.evaluate((element: Element, point: {x: number; y: number}) =>
+    element.contains(document.elementFromPoint(point.x, point.y)), holdPoint));
+  await touch("touchStart", [{id: 1, ...holdPoint}]);
+  await page.waitForTimeout(650);
+  await touch("touchEnd", []);
+  const holdInput = await observed();
+  context.check("trusted long press reaches the model",
+    holdInput.includes("pointerdown touch true") && ["pointerup", "pointercancel"].some(type => holdInput.includes(`${type} touch true`)),
+    JSON.stringify(holdInput));
+  const selectionAfterHold = await selection();
+  context.check("long press leaves preview selection intact", JSON.stringify(selectionAfterCaptureLoss) === JSON.stringify(selectionAfterHold),
+    JSON.stringify({before: selectionAfterCaptureLoss, after: selectionAfterHold}));
   context.check("camera gestures leave instance geometry intact", Boolean(before) && await geometry() === before);
+  const selectionAfter = await selection();
+  context.check("pinch leaves preview selection intact", JSON.stringify(selectionAfter) === JSON.stringify(selectionAfterOrbit),
+    JSON.stringify({before: selectionAfterOrbit, after: selectionAfter}));
   context.check("the phone has no horizontal page overflow", await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   context.check("no browser errors", !context.errors.length, JSON.stringify(context.errors));
   await context.shot("phone");

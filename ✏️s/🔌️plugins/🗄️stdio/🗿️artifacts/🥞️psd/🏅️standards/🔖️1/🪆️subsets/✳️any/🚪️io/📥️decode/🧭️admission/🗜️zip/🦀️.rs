@@ -1,46 +1,10 @@
 //! 🗜️ Funded zlib PSD/PSB merged-image decoding.
 use super::{PsdColorMode, PsdError, PsdOwnedAdmission, PsdRawImage};
-use semio_framework_deflate::{checksum::adler32_update, InflateRunBudget, Inflater, RetainedInflateCloseStep, RetainedInflateFundedError, RETAINED_INFLATE_WINDOW_BYTES};
-use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+use semio_s_artifact_stdio_psd_compression::PsdRetainedInflater;
+use semio_framework_deflate::{checksum::adler32_update, InflateRunBudget, Inflater, RetainedInflateFundedError, RETAINED_INFLATE_WINDOW_BYTES};
+use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
-use semio_framework_value::retirement::{RetireOwned, RetirementCursor, RetirementStep};
 use std::mem::size_of;
-
-struct PsdInflater(Inflater);
-struct PsdInflaterRetirement { owner: Option<PsdInflater> }
-impl RetireOwned for PsdInflater {
-    type RetirementCursor = PsdInflaterRetirement;
-    fn retirement_seed(self) -> Self::RetirementCursor { PsdInflaterRetirement { owner: Some(self) } }
-    fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<PsdInflaterRetirement>()) }
-    fn controlled_retirement_supported() -> bool { true }
-}
-impl PsdInflaterRetirement {
-    fn close_step(&mut self, _: usize, effect: &mut RetainedAllocationEffect<'_>) -> RetirementStep {
-        let grant = effect.grant(); let Some(owner) = self.owner.as_mut() else { return RetirementStep::Complete(0) };
-        let demand = if owner.0.retained_terminal_is_empty() { RetirementDemand { depth: 1, ..Default::default() } } else { owner.0.retained_retirement_demands() };
-        let remaining = match effect.remaining_work_units() { Ok(work) => work, Err(error) => return RetirementStep::Failure(error.into(), 0) };
-        if grant.maximum_items == 0 || !retained_clone_grant_admits(grant, demand) || remaining == 0 { return RetirementStep::BudgetExhausted }
-        if owner.0.retained_terminal_is_empty() {
-            match effect.performed(1) { Ok(true) => {}, Ok(false) => return RetirementStep::BudgetExhausted, Err(error) => return RetirementStep::Failure(error.into(), 0) }
-            self.owner = None; return RetirementStep::Progress(RetainedCloneProgress { copied_items: 1, ..Default::default() }, 1)
-        }
-        let step = owner.0.close_retained_step(grant.maximum_items, grant.maximum_release_bytes); let work = owner.0.last_retained_close_work();
-        if work == 0 { return RetirementStep::BudgetExhausted }
-        let released = match step { RetainedInflateCloseStep::Complete => 0, RetainedInflateCloseStep::Pending { released_bytes, .. } => released_bytes };
-        match effect.performed(work) { Ok(true) => {}, Ok(false) => return RetirementStep::Failure(ValueError::literal(ValueRefusalKind::WorkLimit, "PSD inflater close exceeded its work").into(), u128::from(work)), Err(error) => return RetirementStep::Failure(error.into(), u128::from(work)) }
-        RetirementStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: released, ..Default::default() }, u128::from(work))
-    }
-}
-impl RetirementCursor for PsdInflaterRetirement {
-    semio_framework_value::native_retirement_reply!();
-    fn next_demand(&self, _: usize) -> Result<RetirementDemand, ValueError> { Ok(self.owner.as_ref().map_or(Default::default(), |owner| if owner.0.retained_terminal_is_empty() { RetirementDemand { depth: 1, ..Default::default() } } else { owner.0.retained_retirement_demands() })) }
-    fn next_computational_work(&self, _: usize) -> Result<u64, ValueError> { Ok(1) }
-    fn terminal_is_empty(&self) -> bool { self.owner.is_none() }
-    fn next_close_byte_demand(&self) -> Option<usize> { Some(self.owner.as_ref().and_then(|owner| owner.0.next_retained_release_allocation_bytes()).unwrap_or(0)) }
-    fn next_work_byte_demand(&self) -> Result<usize, ValueError> { Ok(0) }
-    fn next_birth_bytes(&self, _: usize) -> Option<usize> { Some(0) }
-    fn terminal_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
-}
 
 /// 📊️ Bounded zlib composite progress.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,17 +13,17 @@ pub struct PsdZipOwnedProgress { pub phase: u8, pub written: usize, pub total: u
 /// 📦️ A caller-funded zlib inflater, original PSD source and private RGBA output.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct PsdZipOwnedJob {
-    source: PsdOwnedAdmission, inflater: PsdInflater, start: usize, end: usize, read: usize, pending: Option<u8>,
+    source: PsdOwnedAdmission, inflater: PsdRetainedInflater, start: usize, end: usize, read: usize, pending: Option<u8>,
     width: usize, pixels_count: usize, expected: usize, written: usize, expected_adler: u32, adler: u32,
-    prediction: bool, previous: u8, pixels: Vec<u8>, phase: u8, faulted: bool, transferred: bool,
+    prediction: bool, previous: u8, high: u8, previous16: u16, pixels: Vec<u8>, phase: u8, faulted: bool, transferred: bool,
     last_items: usize, last_copy: usize, last_capacity: usize, work_failure: Option<ValueError>,
 }
 impl PsdZipOwnedJob {
-    /// 🎟️ Takes an already framed original source after fixed zlib admission.
+    /// 🎟️ Takes an already framed original source after fixed RGB zlib admission.
     pub fn new(source: PsdOwnedAdmission) -> Result<Self, (PsdError, PsdOwnedAdmission)> {
         let checked = (|| -> Result<(usize, usize, usize, usize, u32, bool, Inflater), PsdError> {
             if source.cancelled { return Err(PsdError::Cancelled) }
-            if !source.composite_only || source.header.source_color_mode != PsdColorMode::Rgb || source.header.depth != 8 || !(3..=4).contains(&source.header.channels) { return Err(PsdError::Malformed("the ZIP RGB8 composite subset")) }
+            if !source.composite_only || source.header.source_color_mode != PsdColorMode::Rgb || !(source.header.depth == 8 || source.header.depth == 16) || !(3..=4).contains(&source.header.channels) { return Err(PsdError::Malformed("the ZIP RGB8 composite subset")) }
             let span = source.composite.ok_or(PsdError::Malformed("an unadmitted composite"))?;
             let resources = source.resources.ok_or(PsdError::Malformed("an unadmitted resource section"))?;
             if source.resource_at != resources.end - resources.start { return Err(PsdError::Malformed("unvalidated image resources")) }
@@ -68,7 +32,7 @@ impl PsdZipOwnedJob {
             let cmf = bytes[2]; let flags = bytes[3];
             if cmf & 15 != 8 || cmf >> 4 > 7 || ((u16::from(cmf) << 8) | u16::from(flags)) % 31 != 0 || flags & 32 != 0 { return Err(PsdError::Malformed("a zlib stream")) }
             let width = source.header.width as usize; let pixels = width.checked_mul(source.header.height as usize).ok_or(PsdError::Malformed("the composite extent"))?;
-            let expected = pixels.checked_mul(usize::from(source.header.channels)).ok_or(PsdError::Malformed("the composite extent"))?;
+            let expected = pixels.checked_mul(usize::from(source.header.channels)).and_then(|value| value.checked_mul(usize::from(source.header.depth / 8))).ok_or(PsdError::Malformed("the composite extent"))?;
             let output = pixels.checked_mul(4).ok_or(PsdError::Malformed("the composite extent"))?;
             let retained = output.checked_add(expected.min(RETAINED_INFLATE_WINDOW_BYTES)).ok_or(PsdError::Malformed("the composite extent"))?;
             if retained as u64 > source.maximum_decoded_bytes { return Err(PsdError::Limit { what: "decoded bytes", requested: retained as u64, limit: source.maximum_decoded_bytes }) }
@@ -79,7 +43,7 @@ impl PsdZipOwnedJob {
         })();
         let (start, end, width, expected, expected_adler, prediction, inflater) = match checked { Ok(value) => value, Err(error) => return Err((error, source)) };
         let pixels_count = width * source.header.height as usize;
-        Ok(Self { source, inflater: PsdInflater(inflater), start, end, read: 0, pending: None, width, pixels_count, expected, written: 0, expected_adler, adler: 1, prediction, previous: 0, pixels: Vec::new(), phase: 0, faulted: false, transferred: false, last_items: 0, last_copy: 0, last_capacity: 0, work_failure: None })
+        Ok(Self { source, inflater: PsdRetainedInflater(inflater), start, end, read: 0, pending: None, width, pixels_count, expected, written: 0, expected_adler, adler: 1, prediction, previous: 0, high: 0, previous16: 0, pixels: Vec::new(), phase: 0, faulted: false, transferred: false, last_items: 0, last_copy: 0, last_capacity: 0, work_failure: None })
     }
     /// 📎️ Borrows the exact original encoded source.
     pub fn source_bytes(&self) -> &[u8] { self.source.bytes() }
@@ -94,7 +58,7 @@ impl PsdZipOwnedJob {
             0 => RetirementDemand { copy_bytes: size_of::<Vec<u8>>(), capacity_bytes: self.pixels_count * 4, depth: 1, ..Default::default() },
             1 => RetirementDemand { copy_bytes: 4, depth: 1, ..Default::default() },
             2 if self.inflater.0.retained_history_funding_demand().is_some() => self.inflater.0.retained_history_funding_demand().unwrap().0,
-            2 => RetirementDemand { copy_bytes: self.inflater.0.next_advance_copy_byte_demand() + size_of::<usize>() * 4 + 2, depth: 1, ..Default::default() },
+            2 => RetirementDemand { copy_bytes: self.inflater.0.next_advance_copy_byte_demand() + size_of::<usize>() * 4 + 5, depth: 1, ..Default::default() },
             _ => Default::default(),
         }
     }
@@ -126,7 +90,7 @@ impl PsdZipOwnedJob {
         if self.phase == 2 {
             let available_work = remaining; if available_work < 2 { return Ok((self.progress(), self.last_turn_progress())) }
             let mut chunk = [0_u8; 256]; let probing = self.written == self.expected; let length = if probing { 1 } else { (self.expected - self.written).min(chunk.len()) };
-            let overhead = size_of::<usize>() * 4 + 2;
+            let overhead = size_of::<usize>() * 4 + 5;
             let budget = InflateRunBudget { actions: grant.maximum_items.min(256), copy_bytes: grant.maximum_copy_bytes, copy_overhead: overhead, work: available_work / 2, read_work: 0 };
             let input = &self.source.bytes[self.start + self.read..self.end];
             let (run, result) = self.inflater.0.advance_run(&mut self.pending, input, true, &mut chunk[..length], budget, keep_going);
@@ -134,8 +98,14 @@ impl PsdZipOwnedJob {
             if !probing && run.written != 0 {
                 self.adler = adler32_update(self.adler, &chunk[..run.written]);
                 for (offset, raw) in chunk[..run.written].iter().copied().enumerate() {
-                    let index = self.written + offset; let channel = index / self.pixels_count; let pixel = index % self.pixels_count;
-                    let value = if self.prediction && pixel % self.width != 0 { raw.wrapping_add(self.previous) } else { raw }; self.previous = value; self.pixels[pixel * 4 + channel] = value;
+                    let index = self.written + offset;
+                    if self.source.header.depth == 16 {
+                        let sample = index / 2; let channel = sample / self.pixels_count; let pixel = sample % self.pixels_count;
+                        if index % 2 == 0 { self.high = raw; } else { let delta = u16::from_be_bytes([self.high, raw]); let sample = if self.prediction && pixel % self.width != 0 { delta.wrapping_add(self.previous16) } else { delta }; self.previous16 = sample; let value = u32::from(sample); self.pixels[pixel * 4 + channel] = ((value * 255 + 32767) / 65535) as u8; }
+                    } else {
+                        let channel = index / self.pixels_count; let pixel = index % self.pixels_count;
+                        let value = if self.prediction && pixel % self.width != 0 { raw.wrapping_add(self.previous) } else { raw }; self.previous = value; self.pixels[pixel * 4 + channel] = value;
+                    }
                 }
                 self.written += run.written;
             }

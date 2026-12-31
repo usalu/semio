@@ -3,7 +3,7 @@ import {sealRetainedFontPreparationV1,withRetainedFontArtifactV1} from "../ðŸŸ¦ï
 
 test("forged retained font claims fail closed",async()=>{
  expect(()=>sealRetainedFontPreparationV1({},{} as never,{} as never,{} as never)).toThrow();
- await expect(withRetainedFontArtifactV1({},{} as never,{} as never,async()=>{})).rejects.toThrow();
+ await expect(withRetainedFontArtifactV1({} as never,{} as never,{} as never,async()=>{})).rejects.toThrow();
 });
 
 test("neutral font selection agrees with SQLite and schema",async()=>{

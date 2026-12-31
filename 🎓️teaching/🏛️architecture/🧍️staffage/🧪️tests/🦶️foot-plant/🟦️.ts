@@ -1,3 +1,4 @@
+/// <reference path="../🧰️support/mathjs-diff.d.ts" />
 /** 🦶️ Subject of the planted-foot root motion of the reference walker; mathjs is the oracle of the verdicts on the sampled positions.
  *
  * @see ./🥒️.feature — the scenarios

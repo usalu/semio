@@ -440,7 +440,7 @@ async fn artifact_host_presence_heartbeat_stamps_the_observed_tool_run_summary()
 #[cfg(not(target_arch = "wasm32"))]
 #[semio_framework_async_macros::async_test]
 async fn op_envelope_from_stored_edit_round_trips_through_ingest() {
-    let edit = semio_os_spr::HistoryEdit { line: None,
+    let mut edit = semio_os_spr::HistoryEdit { line: None,
         id: "ext-1".into(),
         actor: Some("peer".into()),
         started_at: "0".into(),
@@ -454,5 +454,11 @@ async fn op_envelope_from_stored_edit_round_trips_through_ingest() {
     assert_eq!(envelopes[0].mutation_id.0, "ext-1#0", "meta-less fallback: edit id # op index");
     let recovered = <DemoMutation as OpBinary>::decode_op(&envelopes[0].diff.payload.to_vec_owner()).expect("decode op");
     assert_eq!(recovered, DemoMutation::SetN { n: 42 });
+    let transaction = semio_os_spr::TransactionRef { id: "original-transaction".into(), tool: "app#original-media".into() };
+    let references = format!("{}:1b", "0".repeat(64));
+    edit.meta = Some(vec![semio_os_spr::HistoryOpMeta { op_id: Some("actual-op".into()), transaction: Some(transaction.clone()), references: Some(references.clone()), ..Default::default() }].into());
+    let restored = semio_os_store_sync::actor_identity_turn(1, semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, |effect| envelopes_from_history_edit(&edit, "demo", "demo/v1", effect).map_err(|message| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message))).expect("atomic history metadata");
+    assert_eq!(restored[0].transaction.as_ref(), Some(&transaction));
+    assert_eq!(restored[0].references.as_deref(), Some(references.as_str()));
 }
 //#endregion 🧪️Helpers

@@ -287,10 +287,17 @@ pub trait BackboneChannelPort: Send + Sync {
     async fn poll(&self, uri: &str) -> Result<Vec<Vec<u8>>, VcsError>;
 }
 
+/// 📦️ A queued wire body with the exact source operation and drain disposition.
+pub struct ActorBackboneWire {
+    pub bytes: Vec<u8>,
+    pub origin: original_outbox::OriginalBackboneOrigin,
+}
+
 pub struct ActorBackboneChannelState {
     pub uri: String,
+    binding: Option<[u8; 32]>,
     pub inbound: VecDeque<Vec<u8>>,
-    pub outbound: VecDeque<Vec<u8>>,
+    pub outbound: VecDeque<ActorBackboneWire>,
     inbound_bytes: usize,
     outbound_bytes: usize,
     accepting: bool,
@@ -315,14 +322,23 @@ pub fn push_actor_backbone_outbound(state: &Arc<Mutex<ActorBackboneChannelState>
     if state.outbound.len() >= BACKBONE_CHANNEL_MAXIMUM_MESSAGES || next_bytes > BACKBONE_CHANNEL_MAXIMUM_BYTES {
         return Err(VcsError::Backbone("actor backbone outbound queue is saturated".into()));
     }
-    state.outbound.push_back(message.to_vec());
+    state.outbound.push_back(ActorBackboneWire { bytes: message.to_vec(), origin: original_outbox::OriginalBackboneOrigin::Unscoped });
     state.outbound_bytes = next_bytes;
     Ok(())
 }
 
 impl ActorBackboneChannelOwner {
     pub fn pair(uri: &str) -> (Arc<BackboneChannelPorts>, Self) {
-        let state = Arc::new(Mutex::new(ActorBackboneChannelState { uri: uri.to_string(), inbound: VecDeque::new(), outbound: VecDeque::new(), inbound_bytes: 0, outbound_bytes: 0, accepting: true }));
+        Self::pair_with_binding(uri, None)
+    }
+
+    /// 🧷️ Opens an actor channel with its authoritative document binding.
+    pub fn pair_bound(uri: &str, binding: [u8; 32]) -> (Arc<BackboneChannelPorts>, Self) {
+        Self::pair_with_binding(uri, Some(binding))
+    }
+
+    fn pair_with_binding(uri: &str, binding: Option<[u8; 32]>) -> (Arc<BackboneChannelPorts>, Self) {
+        let state = Arc::new(Mutex::new(ActorBackboneChannelState { uri: uri.to_string(), binding, inbound: VecDeque::new(), outbound: VecDeque::new(), inbound_bytes: 0, outbound_bytes: 0, accepting: true }));
         (Arc::new(BackboneChannelPorts::Actor(ActorBackboneChannelPort { state: state.clone() })), Self { state })
     }
 
@@ -345,11 +361,11 @@ impl ActorBackboneChannelOwner {
         Ok(())
     }
 
-    pub fn take_outbound(&self) -> Result<Option<Vec<u8>>, VcsError> {
+    pub fn take_outbound(&self) -> Result<Option<ActorBackboneWire>, VcsError> {
         let mut state = self.state.lock().map_err(|_| VcsError::Backbone("actor backbone channel lock poisoned".into()))?;
         let message = state.outbound.pop_front();
         if let Some(message) = &message {
-            state.outbound_bytes = state.outbound_bytes.saturating_sub(message.len());
+            state.outbound_bytes = state.outbound_bytes.saturating_sub(message.bytes.len());
         }
         Ok(message)
     }
@@ -587,6 +603,18 @@ pub enum Backbones {
 }
 
 impl Backbones {
+    /// 🪪️ Returns the exact binding of the live actor endpoint, if it has one.
+    pub fn actor_binding_witness(&self) -> Result<Option<[u8; 32]>, semio_framework_value::ValueError> {
+        use semio_framework_value::ValueError;
+        let Self::Port(port) = self else { return Ok(None); };
+        let Some(BackboneChannelPorts::Actor(channel)) = port.channel.as_deref() else { return Ok(None); };
+        let state = channel.state.lock().map_err(|_| ValueError::invariant("actor backbone channel lock poisoned"))?;
+        if !state.accepting || state.uri != port.uri {
+            return Err(ValueError::invariant("actor backbone channel is retired or addressed to another URI"));
+        }
+        Ok(state.binding)
+    }
+
     /// 🚇️ Transfers an original document into the attached local queue under the caller's grant.
     pub fn send_original(
         &self, source: &mut original_outbox::OriginalBackboneOutbox,

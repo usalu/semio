@@ -47,7 +47,7 @@ describe("resumable media export wire", () => {
     const client = new AppChannelClient(port, new AppChannelRequestSequence(), 7, "fixture");
     try {
       const submitted = client.submitMediaExport("playback:out", handle.parent_document_id, handle.base_revision);
-      expect(sent.at(-1)).toEqual({ SubmitMediaExport: { seq: 1n, port: "playback:out", expected_parent_document_id: handle.parent_document_id, expected_base_revision: handle.base_revision, checkpoint_id: null } });
+      expect(sent.at(-1)).toEqual({ SubmitMediaExport: { seq: 1n, port: "playback:out", expected_parent_document_id: handle.parent_document_id, expected_base_revision: handle.base_revision, checkpoint_id: null, variant: 0 } });
       const valid: AppFrameValue = { MediaExportSubmitted: { in_reply_to: 1n, handle } };
       broadcast.push({ instanceId: 7, frames: [encodeAppFrame({ MediaExportSubmitted: { in_reply_to: 9007199254740993n, handle } }), encodeAppFrame(valid)] });
       expect(await submitted).toEqual([valid]);
@@ -79,12 +79,21 @@ describe("resumable media export wire", () => {
     for (const [index, name] of ["submit", "poll", "cancel", "takeChunk"].entries()) {
       const row = fixture.commands[name], value = row.fields, seq = BigInt(value.seq);
       const key = ["SubmitMediaExport", "PollMediaExport", "CancelMediaExport", "TakeMediaExportChunk"][index]!;
-      const command = { [key]: index === 0 ? { seq, port: value.port, expected_parent_document_id: value.expectedParentDocumentId, expected_base_revision: BigInt(value.expectedBaseRevision),checkpoint_id:value.checkpointId } : { seq, handle } } as AppCommandValue;
-      const oracle = [37 + index, ...u64(seq), ...(index === 0 ? [...string(value.port), ...string(value.expectedParentDocumentId), ...u64(BigInt(value.expectedBaseRevision)),...(value.checkpointId===null?[0]:[1,...string(value.checkpointId)])] : handleBytes)];
+      const command = { [key]: index === 0 ? { seq, port: value.port, expected_parent_document_id: value.expectedParentDocumentId, expected_base_revision: BigInt(value.expectedBaseRevision),checkpoint_id:value.checkpointId,variant:value.variant } : { seq, handle } } as AppCommandValue;
+      const oracle = [37 + index, ...u64(seq), ...(index === 0 ? [...string(value.port), ...string(value.expectedParentDocumentId), ...u64(BigInt(value.expectedBaseRevision)),...(value.checkpointId===null?[0]:[1,...string(value.checkpointId)]),...u64(BigInt(value.variant))] : handleBytes)];
       expect(oracle).toEqual(row.bytes);
       expect(Buffer.from(row.bytes).toString("hex")).toBe(row.hex);
       expect([...encodeAppCommand(command)]).toEqual(row.bytes);
       expect(decodeAppCommand(Uint8Array.from(row.bytes))).toEqual(command);
+    }
+    {
+      const row = fixture.commands.submitCheckpoint, value = row.fields;
+      const command: AppCommandValue = { SubmitMediaExport: { seq: BigInt(value.seq), port: value.port, expected_parent_document_id: value.expectedParentDocumentId, expected_base_revision: BigInt(value.expectedBaseRevision), checkpoint_id: value.checkpointId, variant: value.variant } };
+      const oracle = [37, ...u64(BigInt(value.seq)), ...string(value.port), ...string(value.expectedParentDocumentId), ...u64(BigInt(value.expectedBaseRevision)), 1, ...string(value.checkpointId), ...u64(BigInt(value.variant))];
+      expect(oracle).toEqual(row.bytes);
+      expect([...encodeAppCommand(command)]).toEqual(row.bytes);
+      expect(decodeAppCommand(Uint8Array.from(row.bytes))).toEqual(command);
+      expect(() => encodeAppCommand({ SubmitMediaExport: { ...command.SubmitMediaExport, variant: 4294967296 } })).toThrow("media-export.variant");
     }
     for (const name of ["submitted", "status", "chunk", "terminalChunk"]) {
       const row = fixture.frames[name], value = row.fields, in_reply_to = BigInt(value.inReplyTo);
@@ -100,7 +109,7 @@ describe("resumable media export wire", () => {
   it("preserves exact large operation authority and rejects incomplete or extra bytes", () => {
     const handle = { app_instance_id: 7, parent_document_id: "Überblick", operation_id: 9007199254740993n, base_revision: 18446744073709551615n, generation: 9007199254740995n };
     const commands = [
-      { SubmitMediaExport: { seq: 1n, port: "playback:out", expected_parent_document_id: handle.parent_document_id, expected_base_revision: handle.base_revision, checkpoint_id: null } },
+      { SubmitMediaExport: { seq: 1n, port: "playback:out", expected_parent_document_id: handle.parent_document_id, expected_base_revision: handle.base_revision, checkpoint_id: null, variant: 0 } },
       { PollMediaExport: { seq: 2n, handle } }, { CancelMediaExport: { seq: 3n, handle } }, { TakeMediaExportChunk: { seq: 4n, handle } },
     ];
     const frames = [

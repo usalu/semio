@@ -10,7 +10,7 @@ vi.mock("@semio-tech/framework", async (original) => ({
   descriptorPackageComponents: () => null,
   descriptorPackageMemory: () => null,
 }));
-vi.mock("../🛰️runtime-singletons/🟦️.ts", async (original) => ({ ...await original<object>(), getActivationRegistry: () => host.registry }));
+vi.mock("../🛰️runtime-singletons/🟦️.ts", async (original) => ({ ...await original<object>(), getActivationRegistry: () => host.registry, getShardClient: () => ({}) }));
 
 describe("group unload", () => {
   it("withdraws the named handles' registrations in one publication and keeps the others", async () => {

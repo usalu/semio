@@ -1,0 +1,6 @@
+- **What is broken on live since 31 December, 17:12:39:** `semio-s-artifact-stdio-psd` depends on the new crate `semio-s-artifact-stdio-psd-compression`, which has no manifest on live. Cargo cannot load any workspace that holds PSD, the hub first of all.
+- **How it came about:** g1-m18 sent the code and the reference, not the new Cargo.toml. The file lay there unsent (read over the mesh, 17:36).
+- **The mend:** that file, byte for byte as on g1-m18 (45891b65). Nothing else.
+- **Cargo's answer** with it, 17:46: `🌎️hub` fits with `--locked`. Without it: "failed to read …/🗜️compression/📦️packages/🦀️rust/Cargo.toml".
+- **Not mended by it:** the PSD workspace itself. Its member list names a second crate that is not on live either, `📥️decode/🧭️admission/🌳️document`, since 17:25:38. g1-m18 did not answer when I looked for it.
+- **Not run:** a compile. No dry run either.

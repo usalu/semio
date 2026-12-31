@@ -26,13 +26,90 @@ fn source_image(snapshot: &RasterSnapshot) -> Result<&SemioImageSnapshot, ValueE
     Ok(image)
 }
 
+#[derive(Clone, Copy)]
+enum PlaneInput {
+    Composite(usize),
+    Layer { path: [u8; 33], depth: usize, channel: i16 },
+}
+
+#[derive(Clone, Copy)]
+enum Sample {
+    Rgba(usize),
+    Mask { invert: bool },
+}
+
+fn layer_image<'a>(snapshot: &'a RasterSnapshot, path: &[u8], channel: i16) -> Result<(&'a SemioImageSnapshot, Sample), ValueError> {
+    let (&last, groups) = path.split_last().ok_or_else(|| fault("raster.psd.layer-path"))?;
+    let mut nodes = snapshot.layers.as_slice();
+    for &index in groups {
+        let Some(RasterLayerNode::Group { children, .. }) = nodes.get(usize::from(index)) else { return Err(fault("raster.psd.layer-path")); };
+        nodes = children.as_slice();
+    }
+    let Some(RasterLayerNode::Pixel { image_key, mask, width, height, .. }) = nodes.get(usize::from(last)) else { return Err(fault("raster.psd.layer-path")); };
+    let get = |key: Option<&String>| {
+        let key = key.filter(|value| !value.is_empty() && value.len() <= 256).ok_or_else(|| fault("raster.psd.image-key"))?;
+        snapshot.assets.get(key).and_then(|child| child.local_owner_ref::<SemioImageSnapshot>()).ok_or_else(|| fault("raster.psd.image-unavailable"))
+    };
+    let image = get(image_key.as_ref())?;
+    if width.unwrap_or(image.width) != image.width || height.unwrap_or(image.height) != image.height {
+        return Err(fault("raster.psd.image-properties"));
+    }
+    match channel {
+        0..=2 => Ok((image, Sample::Rgba(channel as usize))),
+        -1 => Ok((image, Sample::Rgba(3))),
+        -2 => {
+            let mask = mask.as_ref().filter(|mask| mask.linked && mask.transform == RasterTransform::default())
+                .ok_or_else(|| fault("raster.psd.mask-placement"))?;
+            let source = get(mask.image_key.as_ref())?;
+            if (source.width, source.height) != (image.width, image.height)
+                || mask.width.unwrap_or(source.width) != source.width || mask.height.unwrap_or(source.height) != source.height {
+                return Err(fault("raster.psd.mask-extent"));
+            }
+            Ok((source, Sample::Mask { invert: mask.invert }))
+        }
+        _ => Err(fault("raster.psd.channel")),
+    }
+}
+
+fn copy_samples(image: &SemioImageSnapshot, sample: Sample, offset: usize, output: &mut [u8]) -> Result<(), ValueError> {
+    let start = 4 * offset;
+    let end = start + 4 * output.len();
+    let rgba = image.frames.first().and_then(|frame| frame.rgba8.get(start..end)).ok_or_else(|| fault("raster.psd.image-length"))?;
+    for (pixel, byte) in rgba.chunks_exact(4).zip(output) {
+        *byte = match sample {
+            Sample::Rgba(channel) => pixel[channel],
+            Sample::Mask { invert } => {
+                let coverage = semio_framework_pixels::compositing::layers::mask_coverage([pixel[0], pixel[1], pixel[2], pixel[3]]);
+                if invert { 255 - coverage } else { coverage }
+            }
+        };
+    }
+    Ok(())
+}
+
+pub(super) fn write_layer_samples(snapshot: &RasterSnapshot, path: &[u8], channel: i16, offset: usize, output: &mut [u8]) -> Result<(), ValueError> {
+    let (image, sample) = layer_image(snapshot, path, channel)?;
+    copy_samples(image, sample, offset, output)
+}
+
+impl PlaneInput {
+    fn image(self, snapshot: &RasterSnapshot) -> Result<(&SemioImageSnapshot, Sample), ValueError> {
+        match self {
+            Self::Composite(channel) if channel < 4 => Ok((source_image(snapshot)?, Sample::Rgba(channel))),
+            Self::Composite(_) => Err(fault("raster.psd.channel")),
+            Self::Layer { path, depth, channel } => layer_image(snapshot, &path[..depth], channel),
+        }
+    }
+}
+
 /// 📊️ One bounded output turn and the ownership accounting the caller must settle.
 pub struct PsdRawPlaneTurn { pub written_bytes: usize, pub row_complete: bool, pub done: bool, pub progress: RetainedCloneProgress }
 
 /// 🧵️ One selected channel, reborrowed from the same retained snapshot on every turn.
 pub struct PsdRawPlaneWork {
     source: ManuallyDrop<Option<Arc<RasterSnapshot>>>,
-    channel: usize,
+    input: PlaneInput,
+    sample: Sample,
     width: usize,
     total: usize,
     offset: usize,
@@ -42,17 +119,51 @@ pub struct PsdRawPlaneWork {
 impl PsdRawPlaneWork {
     /// 🎟️ Admits a snapshot clone only under the caller's original work and copy grant.
     pub fn admit(source: &Arc<RasterSnapshot>, channel: usize, quota: usize, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<(Self, RetainedCloneProgress)>> {
+        Self::admit_input(source, None, channel, 0, quota, effect)
+    }
+
+    /// ⛽️ Quotes the selected-layer address and source alias before paid construction.
+    pub fn layer_admission_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand {
+            copy_bytes: size_of::<Arc<RasterSnapshot>>() + size_of::<PlaneInput>(),
+            depth: 1, ..Default::default()
+        }
+    }
+
+    /// 🧮️ Quotes the source lookup work for a new plane or a paid copy turn.
+    pub const fn lookup_work() -> u64 { LOOKUP_WORK }
+
+    /// 🎚️ Selects an exact nested layer's Raw red, green, blue, alpha, or user-mask channel.
+    pub fn admit_layer(source: &Arc<RasterSnapshot>, path: &[u8], channel: i16, quota: usize, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<(Self, RetainedCloneProgress)>> {
+        Self::admit_input(source, Some(path), 0, channel, quota, effect)
+    }
+
+    fn admit_input(source: &Arc<RasterSnapshot>, path: Option<&[u8]>, composite: usize, channel: i16, quota: usize, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<(Self, RetainedCloneProgress)>> {
         let before = effect.performed_work();
         let result = (|| {
             let grant = effect.grant();
-            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < size_of::<Arc<RasterSnapshot>>() || effect.remaining_work_units()? < LOOKUP_WORK { return Ok(None); }
+            let copy_bytes = path.map_or(size_of::<Arc<RasterSnapshot>>(), |_| Self::layer_admission_demand().copy_bytes);
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copy_bytes || effect.remaining_work_units()? < LOOKUP_WORK { return Ok(None); }
             if !effect.performed(LOOKUP_WORK)? { return Err(fault("raster.psd.work-limit")); }
-            if channel >= 4 { return Err(fault("raster.psd.channel")); }
-            let image = source_image(source)?;
-            let total = (image.width as usize).checked_mul(image.height as usize).ok_or_else(|| fault("raster.psd.pixel-budget"))?;
+            let input = match path {
+                None => PlaneInput::Composite(composite),
+                Some(path) if !path.is_empty() && path.len() <= 33 => {
+                    let mut fixed = [0; 33];
+                    fixed[..path.len()].copy_from_slice(path);
+                    PlaneInput::Layer { path: fixed, depth: path.len(), channel }
+                }
+                Some(_) => return Err(fault("raster.psd.layer-path")),
+            };
+            let (image, sample) = input.image(source)?;
+            let total = (image.width as usize).checked_mul(image.height as usize)
+                .filter(|&pixels| pixels != 0 && pixels <= MAXIMUM_PIXELS).ok_or_else(|| fault("raster.psd.pixel-budget"))?;
             if total > quota { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "raster.psd.output-quota")); }
-            let work = Self { source: ManuallyDrop::new(Some(source.clone())), channel, width: image.width as usize, total, offset: 0, cancelled: false };
-            Ok(Some((work, RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Arc<RasterSnapshot>>(), ..Default::default() })))
+            if image.schema != STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA || image.bit_depth != 8 || image.colorspace != SemioColorspace::Rgba
+                || image.frames.len() != 1 || image.frames[0].rgba8.len() != total * 4 {
+                return Err(fault("raster.psd.image-properties"));
+            }
+            let work = Self { source: ManuallyDrop::new(Some(source.clone())), input, sample, width: image.width as usize, total, offset: 0, cancelled: false };
+            Ok(Some((work, RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })))
         })();
         RetainedWorkOutcome { result, work: effect.performed_work() - before }
     }
@@ -74,9 +185,8 @@ impl PsdRawPlaneWork {
             if count == 0 { return Ok(None); }
             let work = LOOKUP_WORK + (count as u64) * BYTE_WORK;
             if !effect.performed(work)? { return Err(fault("raster.psd.work-limit")); }
-            let image = source_image(source)?;
-            let rgba = &image.frames[0].rgba8;
-            for (at, byte) in output[..count].iter_mut().enumerate() { *byte = rgba[(self.offset + at) * 4 + self.channel]; }
+            let (image, _) = self.input.image(source)?;
+            copy_samples(image, self.sample, self.offset, &mut output[..count])?;
             self.offset += count;
             Ok(Some(PsdRawPlaneTurn { written_bytes: count, row_complete: count == row_left, done: self.offset == self.total, progress: RetainedCloneProgress { copied_items: 1, copied_bytes: count, ..Default::default() } }))
         })();
@@ -109,5 +219,77 @@ impl Drop for PsdRawPlaneWork {
     fn drop(&mut self) {
         assert!(std::thread::panicking() || self.terminal_is_empty(), "PSD Raw plane source requires paid close");
         if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.source); } }
+    }
+}
+
+/// 🧩️ A borrowed RGBA composite in equally sized pages, except for its last page.
+pub struct PsdMergedFrame<'a> {
+    pub width: u32,
+    pub height: u32,
+    pub pages: &'a [Vec<u8>],
+    pub page_bytes: usize,
+}
+
+impl PsdMergedFrame<'_> {
+    fn key(&self, length: usize) -> Option<usize> {
+        if self.page_bytes == 0 || self.page_bytes % 4 != 0 { return None; }
+        let tail = self.pages.last()?;
+        let extent = self.pages.len().checked_sub(1)?.checked_mul(self.page_bytes)?.checked_add(tail.len())?;
+        (extent == length && !tail.is_empty() && tail.len() <= self.page_bytes).then_some(self.pages.as_ptr() as usize)
+    }
+
+    fn span(&self, offset: usize) -> Option<&[u8]> {
+        self.pages.get(offset / self.page_bytes)?.get(offset % self.page_bytes..)
+    }
+}
+
+/// 🌈️ Walks the four Photoshop merged planes over a single retained Raster composite.
+pub struct PsdMergedPlaneCursor {
+    source: usize,
+    pixels: usize,
+    channel: usize,
+    offset: usize,
+}
+
+impl PsdMergedPlaneCursor {
+    /// 📏️ Binds the exact allocation already held by the completed, funded compositor.
+    pub fn new(frame: &PsdMergedFrame<'_>) -> Result<Self, ValueError> {
+        let (width, height) = (frame.width, frame.height);
+        let pixels = (width as usize).checked_mul(height as usize).filter(|n| (1..=MAXIMUM_PIXELS).contains(n))
+            .ok_or_else(|| fault("raster.psd.pixel-budget"))?;
+        let source = frame.key(pixels * 4).ok_or_else(|| fault("raster.psd.image-length"))?;
+        Ok(Self { source, pixels, channel: 0, offset: 0 })
+    }
+
+    /// 🪜️ Copies one grant-limited span without retaining or duplicating the merged RGBA image.
+    pub fn advance(&mut self, frame: &PsdMergedFrame<'_>, output: &mut [u8], effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<Option<super::RasterPsdChannelTurn>> {
+        let start = effect.performed_work();
+        let result = (|| {
+            if frame.key(self.pixels * 4) != Some(self.source) {
+                return Err(fault("raster.psd.source-changed"));
+            }
+            if self.channel == 4 {
+                return Ok(Some(super::RasterPsdChannelTurn { written: 0, done: true, progress: RetainedCloneProgress::default() }));
+            }
+            let grant = effect.grant();
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(None); }
+            let available = (effect.remaining_work_units()? / BYTE_WORK) as usize;
+            let span = frame.span(self.offset * 4).filter(|span| span.len() >= 4).ok_or_else(|| fault("raster.psd.image-length"))?;
+            let count = output.len().min(grant.maximum_copy_bytes).min(MAXIMUM_TURN_BYTES).min(available).min(self.pixels - self.offset).min(span.len() / 4);
+            if count == 0 { return Ok(None); }
+            if !effect.performed(count as u64 * BYTE_WORK)? { return Err(fault("raster.psd.work-limit")); }
+            for (byte, pixel) in output[..count].iter_mut().zip(span[..count * 4].chunks_exact(4)) {
+                *byte = pixel[self.channel];
+            }
+            self.offset += count;
+            let ended_plane = self.offset == self.pixels;
+            if ended_plane {
+                self.channel += 1;
+                self.offset = 0;
+            }
+            Ok(Some(super::RasterPsdChannelTurn { written: count, done: self.channel == 4,
+                progress: RetainedCloneProgress { copied_items: 1, copied_bytes: count, ..Default::default() } }))
+        })();
+        RetainedWorkOutcome { result, work: effect.performed_work() - start }
     }
 }

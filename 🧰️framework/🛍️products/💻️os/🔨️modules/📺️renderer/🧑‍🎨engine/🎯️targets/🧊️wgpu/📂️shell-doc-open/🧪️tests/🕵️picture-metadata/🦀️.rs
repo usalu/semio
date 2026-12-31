@@ -2,7 +2,7 @@
 
 use crate::{file_open_import_actions, read_file_open_answer};
 
-const MARKER: &[u8] = b"TRACE-OWNER-4711";
+const MARKER: &[u8] = b"PICTURE-OWNER-4711";
 
 fn chunk(kind: &[u8], data: &[u8]) -> Vec<u8> {
     let mut bytes = (data.len() as u32).to_be_bytes().to_vec();

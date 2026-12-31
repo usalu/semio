@@ -181,6 +181,8 @@ pub struct HistoryOpMeta {
     /// authored the op (bit7 of the same presence byte; id and tool dict-interned, since every op of one transaction
     /// repeats them).
     pub transaction: Option<protocol::mutation::TransactionRef>,
+    /// 🗂️ The canonical stored-reference line of this exact forward operation.
+    pub references: Option<String>,
 }
 //#endregion 🔖️Model
 
@@ -207,6 +209,7 @@ impl HistoryEdit {
                 origin: protocol::mutation::MutationOrigin::Owner,
                 messages: Vec::new(),
                 transaction: envelope.transaction.clone(),
+                references: envelope.references.clone(),
             }).collect()),
             lane: None,
         }

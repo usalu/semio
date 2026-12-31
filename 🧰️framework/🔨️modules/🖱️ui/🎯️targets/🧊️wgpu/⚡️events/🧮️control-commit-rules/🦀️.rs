@@ -296,7 +296,9 @@ pub fn pointer_commit_action(node: &Node, bounds: Rect, x: f32, y: f32, inline: 
             if !number_stepper_can_step(node, stepper, sign) {
                 return None;
             }
-            number_stepper_fired(node, stepper, sign)
+            let delta = sign * stepper.step;
+            let value = constrain_stepper_value(number_stepper_live_value(node, stepper) + delta, stepper);
+            number_stepper_fired(node, stepper, delta, value)
         }
         _ => None,
     }
@@ -354,14 +356,13 @@ pub enum MirroredValue {
     Fired(Option<FiredAction>),
 }
 
-/// ➕️➖️ One `NumberStepper` increment/decrement of `sign`, taking the relative `Delta` path only for
-/// a node that DECLARES that binding — see the long note at this function's pointer-side caller.
-fn number_stepper_fired(node: &Node, stepper: &UiNumberStepperNode, sign: f64) -> Option<FiredAction> {
+/// ➕️➖️ Builds a step action with the node's declared relative or absolute binding.
+pub fn number_stepper_fired(node: &Node, stepper: &UiNumberStepperNode, delta: f64, value: f64) -> Option<FiredAction> {
     let binds_delta = node.intent.as_ref().map_or_else(|| !stepper.on_delta.action.is_empty(), |intent| intent.binds(Trigger::Delta));
     if binds_delta {
-        fired_action(&stepper.on_delta, Trigger::Delta, DslValue::float(sign * stepper.step))
+        fired_action(&stepper.on_delta, Trigger::Delta, DslValue::float(delta))
     } else {
-        fired_action(&stepper.on_absolute, Trigger::Change, DslValue::float(constrain_stepper_value(number_stepper_live_value(node, stepper) + sign * stepper.step, stepper)))
+        fired_action(&stepper.on_absolute, Trigger::Change, DslValue::float(value))
     }
 }
 

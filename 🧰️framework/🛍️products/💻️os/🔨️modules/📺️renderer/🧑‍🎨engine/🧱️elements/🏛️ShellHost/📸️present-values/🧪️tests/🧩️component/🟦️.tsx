@@ -87,7 +87,7 @@ describe("present values of a shown form", () => {
     expect(executed).toEqual([{ width: 32 }]);
   });
 
-  it.each(["en", "de"])("registers a form that is on screen and speaks %s", async (language) => {
+  it.each(["en", "de"] as const)("registers a form that is on screen and speaks %s", async (language) => {
     await uiI18n.changeLanguage(language);
     const scope = createShellScope({ shellId: `present-${language}`, storage: createMemoryStoragePort(), initialLocale: language });
     const view = render(

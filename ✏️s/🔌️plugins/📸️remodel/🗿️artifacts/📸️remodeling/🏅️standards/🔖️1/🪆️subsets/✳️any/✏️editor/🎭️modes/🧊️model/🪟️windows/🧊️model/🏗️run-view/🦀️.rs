@@ -7,7 +7,7 @@ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::{re
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::params::{matching_preset, presets};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{MeshSource, RemodelingSnapshot};
 use semio_s_artifact_remodel_remodeling_session::editor::remodeling::reconstruction_session::{refusal_of, RunEnding, ToolRunProgress, overall_percent, remaining_seconds, run_step, tool_run_format, ReconstructionRunCounter, ReconstructionRunReason, ToolRunState, ToolRunVerdict, RUN_ELAPSED_SECONDS_COUNTER, RUN_PERCENT_COUNTER, RUN_STEPS};
-use semio_ui_contract::{Buildable, Emphasis, HasBase, HasChildren, HasStackLayout, SpaceToken, Trigger};
+use semio_ui_contract::{Buildable, Emphasis, HasBase, HasChildren, HasStackLayout, Trigger};
 
 /// ⏯️ The run a window shows: its identity and state from the ledger, its progress while the run holds any, and what it
 /// noted as it ended.
@@ -51,7 +51,7 @@ fn button(id: &str, label: String, command: &str, args: Option<(&'static str, &s
 }
 
 fn row(id: &str, children: Vec<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
-    let mut row = semio_ui_contract::row().wrap(true).gap(SpaceToken::Sm).try_id(format!("remodeling-run.{id}")).map_err(|_| failed())?;
+    let mut row = semio_ui_contract::row().wrap(true).try_id(format!("remodeling-run.{id}")).map_err(|_| failed())?;
     for child in children {
         row = row.try_child(child).map_err(|_| failed())?;
     }

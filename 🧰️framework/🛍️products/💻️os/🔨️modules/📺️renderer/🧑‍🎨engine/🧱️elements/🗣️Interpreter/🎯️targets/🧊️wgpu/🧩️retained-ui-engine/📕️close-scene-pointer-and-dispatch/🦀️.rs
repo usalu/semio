@@ -105,6 +105,25 @@ pub fn retained_scene_target(window_id: &str, node: NodeId) -> Option<ScenePoint
     UI_ENGINE.with(|cell| retained_scene_target_in(&cell.borrow(), window_id, node))
 }
 
+/// 🔎️ Resolves a Find row only while its exact NodeGraph component and row remain mounted.
+pub fn retained_node_graph_find_is_live(window_id: &str, window_generation: u64, host_id: &str, surface_id: &str, node_id: &str) -> bool {
+    let target = UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        if engine.surface_generation(window_id) != Some(window_generation) { return None; }
+        let tree = engine.tree(window_id)?;
+        let mut nodes = tree.document_bindings().iter().filter_map(|(_, id)| {
+            let retained = tree.node(*id)?;
+            let UiNode::ComponentScene(scene) = &retained.spec.0 else { return None };
+            (scene.host_id == host_id && scene.surface_id == surface_id && scene.component_kind == semio_ui_declaration::ui::SurfaceKind::NodeGraph
+                && scene.node_graph.as_ref().is_some_and(|graph| graph.find_items.iter().any(|item| item.id == node_id))).then_some(*id)
+        });
+        let node = nodes.next()?;
+        if nodes.next().is_some() { return None; }
+        retained_scene_target_in(&engine, window_id, node)
+    });
+    target.as_ref().is_some_and(scene_pointer_target_is_live)
+}
+
 /// ⎋️ Offers only a live selection owner's exact cancellation authority to its current actor and window.
 pub fn retained_selection_cancellation(target:&ScenePointerTarget,actor:&str,instance_id:u32)->Option<ActionDescriptor>{
     if !scene_pointer_target_is_live(target){return None;}

@@ -263,6 +263,61 @@ fn a_drop_targets_accept_predicate_can_reject_the_active_payload() {
 
 //#region 🔖️ScrollTests
 #[test]
+fn authored_scroll_axes_control_wheel_bars_and_child_projection() {
+    use ui_contract::{LayoutSpec, ScrollAxes, ScrollLayout, Sizing};
+
+    for row in include_str!("scroll-axes.tsv").lines() {
+        let mut fields = row.split('\t');
+        let name = fields.next().unwrap();
+        let expected = (fields.next().unwrap().parse::<f32>().unwrap(), fields.next().unwrap().parse::<f32>().unwrap());
+        let axes = match name {
+            "none" => ScrollAxes::None,
+            "horizontal" => ScrollAxes::Horizontal,
+            "vertical" => ScrollAxes::Vertical,
+            "both" => ScrollAxes::Both,
+            _ => panic!("unknown scroll axes: {name}"),
+        };
+        let mut tree = UiTree::new();
+        let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+        if axes != ScrollAxes::None {
+            set_flag(&mut tree, root, NodeFlags::SCROLLABLE);
+        }
+        let node = tree.node_mut(root).unwrap();
+        node.layout_spec = Some(LayoutSpec::Scroll(ScrollLayout { axes, padding: Default::default(), sizing: Sizing::Fill }));
+        node.state.scroll_offset = (30.0, 40.0);
+        leaf(&mut tree, Some(root), 1, text_ui("content"), (0.0, 0.0, 400.0, 400.0));
+        assert_eq!(tree.child_walk_origin(root, (0.0, 0.0)), Some((-expected.0, -expected.1)), "{name}");
+        assert_eq!(scrollbar_for(&tree, root, false, false).is_some(), expected.0 > 0.0, "{name}");
+        assert_eq!(scrollbar_for(&tree, root, true, false).is_some(), expected.1 > 0.0, "{name}");
+
+        tree.node_mut(root).unwrap().state.scroll_offset = (0.0, 0.0);
+        EventRouter::new("main").dispatch(&mut tree, root, &UiEvent::Scroll { x: 15.0, y: 15.0, delta_x: 30.0, delta_y: 40.0, modifiers: Default::default() });
+        assert_eq!(tree.node(root).unwrap().state.scroll_offset, expected, "{name}");
+    }
+}
+
+#[test]
+fn a_nested_scroll_host_passes_the_unconsumed_axis_to_its_parent() {
+    use ui_contract::{LayoutSpec, ScrollAxes, ScrollLayout, Sizing};
+
+    let mut tree = UiTree::new();
+    let outer = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+    let inner = leaf(&mut tree, Some(outer), 1, stack_ui(), (0.0, 0.0, 200.0, 300.0));
+    for (id, axes) in [(outer, ScrollAxes::Vertical), (inner, ScrollAxes::Horizontal)] {
+        set_flag(&mut tree, id, NodeFlags::SCROLLABLE);
+        tree.node_mut(id).unwrap().layout_spec = Some(LayoutSpec::Scroll(ScrollLayout { axes, padding: Default::default(), sizing: Sizing::Fill }));
+    }
+    leaf(&mut tree, Some(inner), 2, text_ui("wide content"), (0.0, 0.0, 400.0, 400.0));
+    let mut router = EventRouter::new("main");
+    router.dispatch(&mut tree, outer, &UiEvent::Scroll { x: 15.0, y: 15.0, delta_x: 30.0, delta_y: 40.0, modifiers: Default::default() });
+    assert_eq!(tree.node(inner).unwrap().state.scroll_offset, (30.0, 0.0));
+    assert_eq!(tree.node(outer).unwrap().state.scroll_offset, (0.0, 40.0));
+    let thumb = scrollbar_for(&tree, outer, true, false).unwrap().thumb;
+    router.dispatch(&mut tree, outer, &UiEvent::PointerDown { x: thumb.x + thumb.w * 0.5, y: thumb.y + thumb.h * 0.5, button: PointerButton::Primary, modifiers: Default::default() });
+    assert_eq!(router.capture(), Some((outer, CaptureKind::ScrollThumb(ScrollAxis::Vertical))));
+}
+
+#[test]
 fn scroll_routes_to_the_nearest_scrollable_ancestor_and_clamps_at_zero() {
     let mut tree = UiTree::new();
     let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));

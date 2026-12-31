@@ -28,11 +28,11 @@ Use the same explicit private packed stage and raw distribution that produced it
 ```sh
 receipt="$ticket/🗑️generated/cad-qualification.json"
 repo tools exec -- bun -- "$ticket/production/qualify-candidate.mjs" \
-  "$private_packed_stage" "$release" "$core_sha" production --qualification-receipt="$receipt"
+  "$private_packed_stage" "$release" "$core_sha" production --qualification-receipt="$receipt" --native-roster="$native_roster"
 
 repo tools exec --light python -- -I "$ticket/production/promote-qualified-cad.py" \
   "$receipt" "$private_packed_stage" "$raw_distribution" "$pages_checkout" \
-  --deployed-release "$deployed" --dry-run
+  --deployed-release "$deployed" --native-roster="$native_roster" --dry-run
 ```
 
 Append `--baseline "$baseline"` if the checkout still requires a validated legacy baseline. The same guard without `--dry-run` performs the authorized installation. The existing official distribution-route publisher re-packs and compares the exact checked receipt before installing. The wrapper does not change the generic publisher or release format. Keep the receipt and repo run output with the release evidence.
@@ -63,3 +63,11 @@ Verify all five published model receipts against the exact cut and frozen locks 
 Prepare a new short private candidate with a `.git` marker and a `CNAME` of `cad.semio-tech.com`. Run the CAD static-site packer on the exact exported raw directory, compute and verify the resulting versioned release and core pins, then follow the strict 30-gate qualification and guarded installation commands above. Keep the raw export and packed stage distinct from the user’s Pages checkout.
 
 The local Vite configuration reads the held catalog and session, normalizes scoped CAD static assets, and uses application-local storage. The production qualifier checks original WASM bytes through the encoded release route. The previous packer remains available if the official route cannot produce the complete and verifiable candidate. [Official local-site integration](cad-official-local-site-integration-dec30.md) · [Raw export](cad-official-raw-vite-export-dec30.md) · [Transport verification](cad-native-core-format-verification-dec30.md)
+
+## December 31 native roster requirement
+
+Use the version 4 receipt schema and pass the same external `--native-roster` to qualification and promotion. [Exact native CAD roster](cad-native-roster-qualification-dec31.md)
+
+## Exact component custody update
+
+The current qualification schema is version 4. It keeps the same ordered 30 Chromium gates and requires independent evidence for every shipped CAD component core. Produce the roster from the held browser modules and the five frozen model receipts with `collect-cad-native-roster.ts` before qualifying. Pass the same explicit `--native-roster="$native_roster"` to the strict qualifier and the guarded installer. See the [native roster commands and verification](cad-native-roster-qualification-dec31.md).

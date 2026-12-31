@@ -40,7 +40,7 @@
         0,
         1500
       ],
-      "spacingM": 8,
+      "spacingM": 7.5,
       "notes": {
         "en": "Fast growing on moist ground; young shoots can be caught by late frost.",
         "de": "Auf feuchtem Grund raschwüchsig; junge Triebe können durch Spätfrost leiden."
@@ -481,7 +481,7 @@
         "reference": "wikipedia-de"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -491,15 +491,15 @@
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.china-planted",
       "regions.europe",
       "regions.north-america-east",
       "regions.japan-korea",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -509,12 +509,12 @@
       },
       {
         "id": "gymnosperm-database",
-        "citation": "Earle, C. J. (ed.). The Gymnosperm Database: Metasequoia glyptostroboides. Hardiness: zone 5 (NC State gives 4a to 8b, Trees and Shrubs Online 5 to 10).",
+        "citation": "Earle, C. J. (ed.). The Gymnosperm Database: Metasequoia glyptostroboides. Hardiness: zone 5 (NC State gives 4a to 8b, Trees and Shrubs Online 5 to 10). Also read: highest native elevation (750-1500 m).",
         "url": "https://www.conifers.org/cu/Metasequoia.php"
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Metasequoia glyptostroboides.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Metasequoia glyptostroboides. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/metasequoia-glyptostroboides/"
       },
       {

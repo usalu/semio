@@ -180,6 +180,7 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "exportSvg" => RasterCommand::ExportSvg(decode(action, plain())?),
         "exportPdf" => RasterCommand::ExportPdf(decode(action, plain())?),
         "exportJson" => RasterCommand::ExportJson(decode(action, plain())?),
+        "exportPsd" => RasterCommand::ExportPsd(decode(action, plain())?),
         "importPng" => RasterCommand::ImportPng(decode(action, plain())?),
         "importCube" => RasterCommand::ImportCube(decode(action, plain())?),
         "importCubeFile" => RasterCommand::ImportCubeFile(decode(action, plain())?),

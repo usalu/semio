@@ -1,3 +1,4 @@
+import type { World3dToolPickRequest } from "../../🔭️scene-schema/🟦️.ts";
 /** 🪝️ Binds tool picking to one world window: it owns the pointer while the scene asks for operands, outlines what a click
  * would take and what the tool already holds, and announces a refused click. A mouse picks on the press; a finger picks when
  * it lifts where it landed, so a long press, a second finger or a drag to orbit picks nothing. The pick is sent as `worldToolPick`, never as
@@ -7,7 +8,7 @@ import { Vector3, type ThreeCamera } from "@semio-tech/ui-react";
 import { world3dComponentInteractionTarget, world3dLeftReleaseIsDrag } from "../../🔗️instance-selection/🟦️.ts";
 import { paneSuffixFromSurfaceId } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import type { WorldEngagementPreviewItem, WorldInstanceRecord, WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
-import { world3dToolPickMessage, world3dToolPickOutline, world3dToolPickResolve, type World3dToolPickRequest, type World3dToolPickResult } from "../🟦️.ts";
+import { world3dToolPickMessage, world3dToolPickOutline, world3dToolPickResolve, type World3dToolPickResult } from "../🟦️.ts";
 
 type PointerLike = { readonly button?: number; readonly clientX: number; readonly clientY: number; readonly pointerType?: string; readonly type?: string };
 type Highlight = { readonly objectId: string; readonly element: "object" | "vertex" | "edge" | "face"; readonly index?: number };

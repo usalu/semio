@@ -136,3 +136,23 @@ async fn german_toolbar_uses_audio_terms() {
     let Component::Button(props) = &append_channel.component else { panic!("append channel is a button") };
     assert_eq!(props.label.0.as_str(), "Kanal anhängen");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn audio_toolbar_wraps_and_keeps_revision_bound_window_actions() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🎛️toolbar.json")).unwrap();
+    for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let node = toolbar("revision-1", locale).expect("audio toolbar");
+        let semio_ui_contract::LayoutSpec::Stack(layout) = &node.layout else { panic!("audio toolbar is a stack") };
+        assert_eq!(layout.wrap, fixture["wrap"].as_bool().unwrap());
+        assert_eq!(layout.gap, semio_ui_contract::SpaceToken::None);
+        for (key, label, action) in [
+            ("append-frame", "previous", semio_s_artifact_stdio_contract::ADD_TABLE_ROW_ACTION_ID),
+            ("append-channel", "next", semio_s_artifact_stdio_contract::ADD_TABLE_COLUMN_ACTION_ID),
+        ] {
+            let control = node_by_key(&node, key).expect("audio action");
+            let Component::Button(button) = &control.component else { panic!("audio action is a button") };
+            assert_eq!(button.label.0.as_str(), fixture[language][label].as_str().unwrap());
+            assert_eq!(text_arg(&binding_named(control, action).expect("audio action binding"), "revision").as_deref(), Some("revision-1"));
+        }
+    }
+}

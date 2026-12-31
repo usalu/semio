@@ -27,11 +27,12 @@ with sqlite3.connect(":memory:") as db:
         """, case).fetchone()[0]
         assert result == case["owner"], case
         context = case["window"] or case["focus"]
-        hint = "None" if context is None else f"Some({json.dumps(context)})"
+        hint = {None: "None", "primary": "docs.session.as_ref()", "detached": "docs.spawned_session.as_ref()"}[context]
+        fallback = "" if case["window"] else ".or_else(|| docs.command_session(&owner, None, &plugins))"
         child = "editor" if case["shared"] else "other"
         checks.append(
             f'let docs = DocumentState {{ session: Some(mount("primary", "editor")), spawned_session: Some(mount("detached", "{child}")) }};'
-            f'assert_eq!(docs.command_session(&owner, {hint}, &plugins).unwrap().view_state.window_instances[0].id, "{result}");'
+            f'assert_eq!(docs.command_session(&owner, {hint}, &plugins){fallback}.unwrap().view_state.window_instances[0].id, "{result}");'
         )
 
 stub = """

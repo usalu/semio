@@ -113,7 +113,7 @@ async fn shard_host_load_document<PA: semio_plugin::PluginApp>(runtime: &semio_p
             let (result, _) = shard_turn(runtime, turn_state, scope, &mut event, &mut carried).await.expect("the archive command turn is funded");
             if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = event { acks.push_front(payload) }
             for effect in &result.effects {
-                if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } = effect {
+                if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload  , .. } = effect {
                     if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) }
                     else if let Ok(frame) = semio_os_kernel::channel::decode_app_frame(payload).await {
                         let reply = match &frame { AppFrame::Done { in_reply_to } | AppFrame::DocumentArchiveLoad { in_reply_to, .. } => Some(*in_reply_to), AppFrame::Error { in_reply_to, .. } => *in_reply_to, _ => None };
@@ -180,7 +180,7 @@ async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_ed
         if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = shell_event { acks.push_front(payload) }
         for effect in &result.effects {
             match effect {
-                semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } => if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) },
+                semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload  , .. } => if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) },
                 semio_plugin::kernel::Effect::LoadDocument { pack, spr } | semio_plugin::kernel::Effect::LoadOperationDocument { pack, spr, .. } => { load_documents += 1; loaded = Some((pack.clone(), spr.clone())) }
                 _ => {}
             }
@@ -206,7 +206,7 @@ async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_ed
             if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = event { acks.push_front(payload) }
             for effect in &result.effects {
                 match effect {
-                    semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } => if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) },
+                    semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload  , .. } => if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) },
                     semio_plugin::kernel::Effect::LoadDocument { pack, spr } | semio_plugin::kernel::Effect::LoadOperationDocument { pack, spr, .. } => { load_documents += 1; loaded = Some((pack.clone(), spr.clone())) }
                     _ => {}
                 }
@@ -228,7 +228,7 @@ async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_ed
             let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut event, &mut carried).await.expect("MediaOut turn is funded");
             if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = event { acks.push_front(payload) }
             for effect in &result.effects {
-                if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } = effect {
+                if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload  , .. } = effect {
                     if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) }
                     else if let Ok(semio_os_kernel::channel::AppFrame::Media { in_reply_to, port, data, .. }) = semio_os_kernel::channel::decode_app_frame(payload).await {
                         if in_reply_to == sequence && port == semio_plugin::NATURAL_FILE_PORT { assert!(saved.replace(data).is_none(), "one natural media response"); }

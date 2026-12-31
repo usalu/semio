@@ -13,6 +13,10 @@ use crate::original_media::{
 
 pub use crate::original_media::{RawMediaIntent, RawMediaPicker, RawMediaTarget, RAW_MEDIA_BYTES};
 
+fn picker_receipt_matches(origin: semio_framework::kernel::MountedUiActionOrigin, receipt: &semio_framework::kernel::PickerCustodyIdentity) -> bool {
+    receipt.activation_generation == origin.activation_generation && receipt.action_sequence == origin.action_sequence
+}
+
 pub type RawLiveDocument<'a> = (&'a str, [u8; 32]);
 
 pub struct OriginalMediaAdmission {
@@ -88,7 +92,7 @@ impl OriginalMediaAdmission {
         let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
         let (command, phase) = match &event.control {
             OriginalMediaWireControl::Begin { name, media_type } => (Control::Begin { name, media_type }, Phase::Begin),
-            OriginalMediaWireControl::Complete => (Control::Complete, Phase::Complete),
+            OriginalMediaWireControl::Complete { preview } => (Control::Complete { preview: *preview }, Phase::Complete),
             OriginalMediaWireControl::Cancel => (Control::Cancel, Phase::Cancel),
             OriginalMediaWireControl::CustodyPage|OriginalMediaWireControl::CustodyAck(_)=>unreachable!("custody controls use their exact native owner"),
         };
@@ -110,12 +114,12 @@ impl OriginalMediaAdmission {
         let page=owner.and_then(|(origin,loan)|(loan==offered&&observe(offered,live)==offered&&event.kind==ORIGINAL_MEDIA_COMMAND_KIND).then_some(origin));
         let (phase,result,custody)=match (&event.control,page){
             (OriginalMediaWireControl::CustodyPage,Some(origin))=>(OriginalMediaWirePhase::CustodyPage,OriginalMediaWireResult::Accepted,Some(semio_framework::kernel::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence})),
-            (OriginalMediaWireControl::CustodyAck(request),Some(origin)) if request.activation_generation==origin.activation_generation&&request.action_sequence==origin.action_sequence=>{let accepted=self.acknowledge_mounted_picker_page(origin,offered,cx)?;(OriginalMediaWirePhase::CustodyAck,if accepted{OriginalMediaWireResult::Accepted}else{OriginalMediaWireResult::Retry},None)},
+            (OriginalMediaWireControl::CustodyAck(request),Some(origin)) if picker_receipt_matches(origin, request)=>{let accepted=self.acknowledge_mounted_picker_page(origin,offered,cx)?;(OriginalMediaWirePhase::CustodyAck,if accepted{OriginalMediaWireResult::Accepted}else{OriginalMediaWireResult::Retry},None)},
             (OriginalMediaWireControl::CustodyPage,_)=>(OriginalMediaWirePhase::CustodyPage,OriginalMediaWireResult::Stale,None),
             (OriginalMediaWireControl::CustodyAck(_),_)=>(OriginalMediaWirePhase::CustodyAck,OriginalMediaWireResult::Stale,None),
             _=>unreachable!("custody control only"),
         };
-        Ok(Some(OriginalMediaWireAck{loan:home,owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase,page_index:None,commit:None,custody,result}))
+        Ok(Some(OriginalMediaWireAck{loan:home,owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase,page_index:None,commit:None,custody,preview:None,result}))
     }
 
     pub fn page(
@@ -140,6 +144,25 @@ impl OriginalMediaAdmission {
         let ack = self.picker.poll(active.loan(), format_closed, cx)?;
         Ok(ack.map(|ack| receipt(self.pending_receipt.take().expect("funded raw continuation receipt"), ack)))
     }
+
+    /// 🖼️ Emits a ready page only for the exact opted-in completion crossing.
+    pub fn preview_control(&mut self, event: &OriginalMediaControlEvent, live: Option<&RawLiveDocument<'_>>, cx: &mut StepContext<'_>) -> Result<Option<OriginalMediaWireAck>, OriginalTurnFailure> {
+        if !matches!(&event.control, OriginalMediaWireControl::Complete { preview: true }) || event.kind != ORIGINAL_MEDIA_COMMAND_KIND { return Ok(None); }
+        let decoded = decode_loan(&event.loan)?;
+        let offered = decoded.as_loan();
+        let transport = Transport { owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent };
+        if observe(offered, live) != offered || !self.picker.preview_matches(offered, transport) { return Ok(None); }
+        if self.pending_receipt.is_none() { self.pending_receipt = receipt_home(offered, cx)?; }
+        if self.pending_receipt.is_none() { return Ok(None); }
+        if let Some((owner, preview)) = self.picker.take_preview(offered, cx)? {
+            return Ok(Some(OriginalMediaWireAck { loan: self.pending_receipt.take().expect("funded raw preview receipt"),
+                owner: owner.owner, seq: owner.seq, kind: owner.kind, extent: owner.extent,
+                phase: OriginalMediaWirePhase::Complete, page_index: None, commit: None, custody: None,
+                preview: Some(preview), result: OriginalMediaWireResult::Pending }));
+        }
+        Ok(None)
+    }
+
 }
 
 fn decode_loan(value: &OriginalMediaWireLoan) -> Result<DecodedLoan<'_>, OriginalTurnFailure> {
@@ -228,5 +251,19 @@ fn receipt(loan: OriginalMediaWireLoan, ack: Ack<'_>) -> OriginalMediaWireAck {
         ResultCode::Refused => OriginalMediaWireResult::Refused,
     };
     let Transport { owner, seq, kind, extent } = ack.transport;
-    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None, custody:None }
+    OriginalMediaWireAck { loan, owner, seq, kind, extent, phase, result, page_index, commit: None, custody:None, preview:None }
+}
+
+#[cfg(test)]
+mod picker_receipt_tests {
+    use super::*;
+    #[test]
+    fn accepts_only_the_exact_retained_page_receipt() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("picker-receipt.json")).unwrap();
+        let origin = semio_framework::kernel::MountedUiActionOrigin { activation_generation: fixture["pageGeneration"].as_u64().unwrap(), action_sequence: fixture["sequence"].as_u64().unwrap() };
+        for row in fixture["cases"].as_array().unwrap() {
+            let receipt = semio_framework::kernel::PickerCustodyIdentity { activation_generation: row["generation"].as_u64().unwrap(), action_sequence: row["sequence"].as_u64().unwrap() };
+            assert_eq!(picker_receipt_matches(origin, &receipt), row["accepted"].as_bool().unwrap(), "{}", row["name"]);
+        }
+    }
 }

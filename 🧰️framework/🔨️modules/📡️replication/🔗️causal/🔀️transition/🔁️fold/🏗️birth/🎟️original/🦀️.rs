@@ -19,6 +19,13 @@ impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
     /// 📦️ The most retained items one original step is ever quoted, as declared by `📦️batch/batch.json`.
     pub const ORIGINAL_MAXIMUM_BATCH_ITEMS: usize = FOLD_BATCH_MAXIMUM_ITEMS;
 
+    #[cfg(feature = "testkit")]
+    pub const TEST_BATCH_ITEM_COPY_BYTES: usize = FOLD_BATCH_ITEM_COPY_BYTES;
+    #[cfg(feature = "testkit")]
+    pub const TEST_BATCH_ITEM_CAPACITY_BYTES: usize = FOLD_BATCH_ITEM_CAPACITY_BYTES;
+    #[cfg(feature = "testkit")]
+    pub const TEST_BATCH_ITEM_RELEASE_BYTES: usize = FOLD_BATCH_ITEM_RELEASE_BYTES;
+
     /// ⛽️ Prices `items` consecutive original actions: one full step plus one body page for every further item.
     pub fn original_batched_step_work(items: usize) -> u64 { Self::ORIGINAL_STEP_WORK.saturating_add(FOLD_BODY_WORK.saturating_mul(items.clamp(1, FOLD_BATCH_MAXIMUM_ITEMS).saturating_sub(1) as u64)) }
 
@@ -198,6 +205,4 @@ impl<'a, T: RetireOwned> HistoryFoldJob<'a, T> {
     }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🚫️rejection/🦀️.rs"]
-mod rejection_laws;
+

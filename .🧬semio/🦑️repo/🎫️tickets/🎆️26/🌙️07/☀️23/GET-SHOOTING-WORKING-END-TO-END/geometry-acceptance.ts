@@ -1,4 +1,5 @@
-import { chromium, type Page } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { type Page } from "playwright";
 import { strict as assert } from "node:assert";
 import { basename, join } from "node:path";
 import { mkdir, readFile, stat } from "node:fs/promises";
@@ -9,7 +10,7 @@ assert.equal((await stat(model)).size, 86112, "Expected the asymmetric forest fi
 const name = basename(model).replace(/\.glb$/i, "");
 const out = join(import.meta.dir, "🗑️generated", "geometry-acceptance");
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const options = { viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "en-US" };
 const worldSelector = "[data-world-geometry-revision][data-instances-json][data-selection-json]";
 type Instance = { id: string; label: string; position: number[]; rotation: number[]; scale: number[] };
@@ -27,6 +28,20 @@ async function shot(page: Page, filename: string): Promise<string> {
     if (!shapes.length) throw new Error("SVG has no geometry");
     return JSON.stringify(shapes.map(shape => [shape.localName, ...["d", "points", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "transform", "fill", "stroke", "style"].map(key => shape.getAttribute(key))]));
   }, await readFile(path, "utf8"));
+}
+
+const sectionCoordinates = [["Cut point X (m)", "-0.00029"], ["Removed direction Y", "0.0004"]] as const;
+
+async function preciseSection(page: Page, edit: boolean) {
+  for (const [label, expected] of sectionCoordinates) {
+    const field = page.getByRole("spinbutton", { name: label, exact: true });
+    if (edit) { await field.fill(expected); await field.press("Tab"); }
+    await field.and(page.locator(`input:not(:focus)[aria-valuenow="${expected}"][value="${expected}"]`)).waitFor({ timeout: 30000 });
+    await field.focus();
+    await field.and(page.locator("input:focus")).waitFor({ timeout: 30000 });
+    assert.equal(await field.inputValue(), expected, `Section coordinate ${label} lost precision`);
+    await field.press("Tab");
+  }
 }
 
 async function instance(page: Page, id: string): Promise<Instance> {
@@ -117,9 +132,21 @@ try {
   }
   const transformed = await instance(page, id);
   await page.getByRole("button", { name: "Inspection", exact: true }).click();
+  const cameraUp = page.getByRole("spinbutton", { name: "Camera up X", exact: true });
+  await cameraUp.waitFor({ timeout: 30000 });
+  const originalUp = await cameraUp.getAttribute("aria-valuenow");
+  assert(originalUp !== null);
+  for (const value of ["0.12500000000001", "0.12500000000002", "0.000244140625", "0", ...(Number(originalUp) === 0 ? [] : [originalUp])]) {
+    await cameraUp.fill(value);
+    await cameraUp.press("Tab");
+    await cameraUp.and(page.locator(`[aria-valuenow="${value}"]`)).waitFor({ timeout: 30000 });
+  }
   const cut = page.getByRole("combobox", { name: "Cut plane", exact: true });
+  await cut.and(page.locator('[data-published-value="none"]')).waitFor({ timeout: 30000 });
   await cut.click(); await page.getByRole("option", { name: "Vertical cut along X", exact: true }).click();
   await page.waitForFunction(() => document.querySelector('[aria-label="Cut plane"]')?.getAttribute("data-published-value") === "verticalX", undefined, { timeout: 30000 });
+  await preciseSection(page, true);
+  await cut.and(page.locator('[data-published-value="custom"]')).waitFor({ timeout: 30000 });
   const cutGeometry = await shot(page, "section.svg");
   assert.notEqual(cutGeometry, previous, "Section did not change exported geometry");
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
@@ -139,8 +166,13 @@ try {
       const row = (JSON.parse(document.querySelector(selector)?.getAttribute("data-instances-json") ?? "[]") as Instance[]).find(item => item.id === id);
       return !!row && ["position", "rotation", "scale"].every(field => JSON.stringify(row[field as keyof Instance]) === JSON.stringify(transformed[field as keyof Instance]));
     }, { selector: worldSelector, id, transformed }, { timeout: 30000 });
+    const cutPoint = restored.getByRole("spinbutton", { name: sectionCoordinates[0][0], exact: true });
+    if (!await cutPoint.isVisible()) await restored.getByRole("button", { name: "Inspection", exact: true }).click();
+    await preciseSection(restored, false);
+    await restored.getByRole("combobox", { name: "Cut plane", exact: true })
+      .and(restored.locator('[data-published-value="custom"]')).waitFor({ timeout: 30000 });
     assert.equal(await shot(restored, "reopened-section.svg"), cutGeometry, "Reopened archive changed sectioned SVG geometry");
   } finally { await context.close(); }
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ result: "pass", asset: name, id, transformed, section: "verticalX" }));
+  console.log(JSON.stringify({ result: "pass", asset: name, id, transformed, section: "custom" }));
 } finally { await browser.close(); }

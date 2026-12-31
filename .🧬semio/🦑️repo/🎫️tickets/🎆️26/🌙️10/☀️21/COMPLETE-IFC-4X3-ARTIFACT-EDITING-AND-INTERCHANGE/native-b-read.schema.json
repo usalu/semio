@@ -1,0 +1,124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "checkpoint",
+    "source"
+  ],
+  "properties": {
+    "checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spaceId",
+        "documentId",
+        "checkpointId",
+        "descriptorDigestV1",
+        "head",
+        "aggregateSha256",
+        "frontier"
+      ],
+      "properties": {
+        "spaceId": {
+          "$ref": "#/definitions/id"
+        },
+        "documentId": {
+          "$ref": "#/definitions/id"
+        },
+        "checkpointId": {
+          "$ref": "#/definitions/hash"
+        },
+        "descriptorDigestV1": {
+          "$ref": "#/definitions/hash"
+        },
+        "head": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aggregateSha256": {
+          "$ref": "#/definitions/hash"
+        },
+        "frontier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "document_id",
+            "head_edit_ordinal",
+            "head_edit_id",
+            "last_commit_seq",
+            "chain_hash"
+          ],
+          "properties": {
+            "document_id": {
+              "$ref": "#/definitions/id"
+            },
+            "head_edit_ordinal": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "head_edit_id": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "last_commit_seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "chain_hash": {
+              "type": "array",
+              "minItems": 32,
+              "maxItems": 32,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkpointId",
+        "aggregateSha256",
+        "expressId",
+        "globalId",
+        "independentlyValid"
+      ],
+      "properties": {
+        "checkpointId": {
+          "$ref": "#/definitions/hash"
+        },
+        "aggregateSha256": {
+          "$ref": "#/definitions/hash"
+        },
+        "expressId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "globalId": {
+          "type": "string",
+          "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+        },
+        "independentlyValid": {
+          "const": true
+        }
+      }
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

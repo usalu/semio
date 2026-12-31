@@ -284,9 +284,10 @@ fn tiledmap_scene_splits_into_the_declared_lanes_and_merges_back() {
     assert!(!merged.merge_lane(Board2dSceneLane::Snapshot.body_key(), String::new()));
     merged.lanes = Vec::new();
     assert_eq!(merged, assembled);
-    let huge = TiledMapScene::base("x".repeat(ui_contract::UI_FIXED_BYTES * 2), "{}".into());
+    let mut huge = TiledMapScene::base("x".repeat(ui_contract::UI_FIXED_BYTES * 2), "{}".into());
+    huge.selection_json = "s".repeat(ui_contract::UI_FIXED_BYTES * 2);
     let (huge_spine, huge_lanes) = huge.split_lanes();
-    assert_eq!(huge_lanes.len(), 1);
+    assert_eq!(huge_lanes.len(), 2);
     assert!(huge_spine.encode_pack().expect("spine packs").len() < ui_contract::UI_FIXED_BYTES, "the spine stays admissible however large the map fixture is");
 }
 //#endregion 🚚️TiledMapSceneLanes

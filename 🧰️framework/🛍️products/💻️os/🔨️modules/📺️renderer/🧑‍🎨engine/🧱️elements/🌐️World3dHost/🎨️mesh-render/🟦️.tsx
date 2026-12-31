@@ -14,7 +14,7 @@ import { DEFAULT_LOD_GRID_FACTOR, DEFAULT_MANUAL_LOD, frameWorldProjectionPose, 
 
 // #endregion 🔌️Adapters
 import { runtimeDiagnosticsEnabled } from "../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
-import { fitCameraFromBounds, world3dBoundsRadius, type WorldInstanceRecord, type WorldLodRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
+import { fitCameraFromBounds, world3dAutoFitRigKey, world3dBoundsRadius, type WorldInstanceRecord, type WorldLodRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
 import { worldShotFitLensV1, type WorldShotExtentV1 } from "../🔲️shot-frame/🟦️.ts";
 import { WORLD_AUTO_FIT_PATIENCE_MS, type WorldAutoFitMemoryV1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitAfterEmptyingV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
 import { type MeshStyleColors, type MeshStyleKind, type MeshStylePalette } from "./🖌️mesh-style-palette/🟦️.ts";
@@ -96,7 +96,8 @@ export function WorldAutoFit({
     if (!sceneCamera) return;
     const group = groupRef.current;
     if (!group) return;
-    const due = worldAutoFitDueV1(memory.current, fitKey, userMoved, () => bounds !== null || worldAutoFitWholeV1(instances, meshes), performance.now());
+    const cameraFitKey = world3dAutoFitRigKey(fitKey, sceneCamera);
+    const due = worldAutoFitDueV1(memory.current, cameraFitKey, userMoved, () => bounds !== null || worldAutoFitWholeV1(instances, meshes), performance.now());
     memory.current = due.memory;
     if (!due.phase) return;
     const extent = bounds ?? worldAutoFitBoundsV1(instances, meshes);
@@ -116,7 +117,7 @@ export function WorldAutoFit({
       radius = world3dBoundsRadius([boxMinimum.x, boxMinimum.y, boxMinimum.z], [boxMaximum.x, boxMaximum.y, boxMaximum.z]);
     }
     if (radius <= 0) return;
-    memory.current = worldAutoFitAppliedV1(memory.current, fitKey, due.phase);
+    memory.current = worldAutoFitAppliedV1(memory.current, cameraFitKey, due.phase);
     const lens = sheet ? worldShotFitLensV1(camera.projection ?? "perspective", size, sheet) : null;
     const aspect = lens?.aspect ?? (sceneCamera as { aspect?: number }).aspect ?? 1;
     const framed = fitCameraFromBounds(center, radius, camera, padding, aspect, lens?.size ?? size);

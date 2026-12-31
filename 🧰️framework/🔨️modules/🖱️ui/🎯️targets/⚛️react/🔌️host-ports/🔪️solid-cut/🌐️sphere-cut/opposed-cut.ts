@@ -1,6 +1,6 @@
 import { appendCutCavities } from "./multi-cut-cavities.ts";
 import { planSphereCuts, type SphereCutsPlan } from "./multi-cut.ts";
-import type { SphereCutOptions, SphereCutProgress, SphereCutResult, SphereCutSphere, SphereCutVector } from "./🟦️.ts";
+import { planCavityStock, type SphereCutOptions, type SphereCutProgress, type SphereCutResult, type SphereCutSphere, type SphereCutVector } from "./🟦️.ts";
 
 export type OpposedSphereCutsResult = { origin: SphereCutVector; positions: number[]; subjectIndices: number[]; cutterIndices: number[][]; cavityIndices: number[][]; rims: SphereCutResult["rim"][]; sampling: { maxAngle: number; longitudeSegments: number; subjectRings: number; cutterRings: [number, number] } };
 type Quad = [number, number, number, number];
@@ -12,12 +12,13 @@ export function* generateOpposedSphereCuts(subject: SphereCutSphere, cutters: re
   cavities = cavities.map((cavity) => ({ center: [...cavity.center], radius: cavity.radius }));
   subject = { center: [...subject.center], radius: subject.radius };
   cutters = cutters.map<SphereCutSphere>((c) => ({ center: [...c.center], radius: c.radius }));
+  if (cavities.length) planCavityStock(subject, cavities, options, cavities.length);
   const planner = planSphereCuts(subject, cutters, options);
   let plan: SphereCutsPlan;
   for (;;) {
     const step = planner.next();
     if (step.done === true) { plan = step.value; break; }
-    yield { completedRings: step.value.completedPairs * (cavities.length ? 0.9 : 1), totalRings: 20 * step.value.totalPairs };
+    yield { completedRings: step.value.completedPairs / (20 * step.value.totalPairs) * (cavities.length ? 0.9 : 1), totalRings: 1 };
   }
   const [first, second] = plan.cuts, [axis, opposite] = [first.rim.axis, second.rim.axis];
   if (cutters.some((cut) => cut.radius > 1024 * subject.radius)) throw new RangeError("Cutter scale exceeds certification range");
@@ -30,7 +31,7 @@ export function* generateOpposedSphereCuts(subject: SphereCutSphere, cutters: re
   const stockFaces = 2 * n * rings, comparisons = stockFaces * (outerVertices + innerVertices[0] + innerVertices[1] + 2 * n) + plan.cuts.reduce((sum, cut, i) => sum + cut.cutterTriangles * (innerVertices[i] + n), 0);
   if (!Number.isSafeInteger(comparisons) || comparisons > 2000000) throw new RangeError("Sphere cut certification exceeds work budget");
   const ticks = Math.ceil(comparisons / 512), totalRings = rings + first.cutterRings + second.cutterRings + ticks + 1;
-  const progress = (completed: number): SphereCutProgress => ({ completedRings: (totalRings + 19 * completed) * (cavities.length ? 0.9 : 1), totalRings: 20 * totalRings });
+  const progress = (completed: number): SphereCutProgress => ({ completedRings: (totalRings + 19 * completed) / (20 * totalRings) * (cavities.length ? 0.9 : 1), totalRings: 1 });
   let completedRings = 0;
   const positions: number[] = [], stockQuads: Quad[] = [], cutterQuads: Quad[][] = [[], []], cutterFans: number[][] = [[], []];
   const u = first.rim.u, v = first.rim.v, oppositeV: SphereCutVector = [-v[0], -v[1], -v[2]];

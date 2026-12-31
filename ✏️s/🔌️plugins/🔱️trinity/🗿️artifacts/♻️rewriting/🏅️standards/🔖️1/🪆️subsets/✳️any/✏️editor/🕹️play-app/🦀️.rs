@@ -334,11 +334,14 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
     fn interaction_topology(doc: &ArtifactView<'_, RewritingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
         let graph = read(doc.snapshot, &doc.children).map_err(|fault| semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, fault.message))?;
         let rule = &doc.snapshot.rule;
-        let target = |prefix: &str, id: &str, granularity: &str, parent: Option<String>| TopologyNode { id: format!("{prefix}{id}"), granularity: granularity.into(), parent };
-        let edge = |id: &str| target(EDGE_TARGET_PREFIX, id, "edge", None);
+        let target = |id: String, granularity: &str, parent: Option<String>| TopologyNode { id, granularity: granularity.into(), parent };
+        let edge = |id: &str| target(id.into(), "edge", None);
         let with_ports = |id: &str, ports: Vec<&str>| {
-            let node = target(NODE_TARGET_PREFIX, id, "node", None);
-            let handles: Vec<TopologyNode> = ports.into_iter().map(|port| target(PORT_TARGET_PREFIX, &format!("{id}@{port}"), "handle", Some(node.id.clone()))).collect();
+            let node = target(id.into(), "node", None);
+            use crate::viewer::rewriting::rule_canvas::{board_handle_id, board_wildcard_handle_id};
+            let handles = ports.into_iter().map(|port| board_handle_id(id, port))
+                .chain([board_wildcard_handle_id(id, false), board_wildcard_handle_id(id, true)])
+                .map(|handle| target(handle, "handle", Some(id.into())));
             std::iter::once(node).chain(handles).collect::<Vec<_>>()
         };
         let rule_nodes = rule.nodes.iter().flat_map(|item| with_ports(&item.var, item.ports.iter().map(|port| port.id.as_str()).collect()));
@@ -395,8 +398,8 @@ pub fn render_body(body_key: &str, doc: &ArtifactView<'_, RewritingSnapshot>, cf
 }
 
 /// 🍔️ Role changes and deletion on the rule canvases, deletion and rule building on the working graph.
-fn context_menu_body(request: &ContextMenuRequest, _doc: &ArtifactView<'_, RewritingSnapshot>, view_state: &semio_plugin::ViewModel, selected: &Selected, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
-    use semio_plugin::{node_graph_delete_selection_spec, selection_domains_from_surface, Menu, NodeGraphDeleteDispatch};
+fn context_menu_body(request: &ContextMenuRequest, doc: &ArtifactView<'_, RewritingSnapshot>, view_state: &semio_plugin::ViewModel, selected: &Selected, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
+    use semio_plugin::{selection_domains_from_surface, Menu};
     let locale = view_state.locale;
     let surface = request.surface.as_ref().map(|surface| canvas_surface(&surface.surface_id)).unwrap_or_default();
     let menu = Menu::of(registry, view_state);
@@ -406,7 +409,11 @@ fn context_menu_body(request: &ContextMenuRequest, _doc: &ArtifactView<'_, Rewri
             let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &selected.rule, &[]);
             let targets: Vec<String> = nodes.into_iter().chain(edges).collect();
             let ids = targets.join(" ");
-            let mut items = menu.action("addRuleNode").action("addConnectedNode").action("connectSelected").build();
+            let mut items = vec![
+                menu_item("trinity-rewriting.add", Message::AddNode.text(locale), "addRuleNode", [("side", side), ("ids", &ids)]),
+                menu_item("trinity-rewriting.connected", Message::AddConnected.text(locale), "addConnectedNode", [("side", side), ("ids", &ids)]),
+                menu_item("trinity-rewriting.connect", Message::ConnectSelected.text(locale), "connectSelected", [("side", side), ("ids", &ids)]),
+            ];
             if !targets.is_empty() {
                 for (role, message) in [("preserve", Message::Preserve), ("delete", Message::Delete), ("create", Message::Create), ("forbid", Message::Forbid)] {
                     items.push(menu_item(&format!("trinity-rewriting.role.{role}"), message.text(locale), "setRole", [("role", role), ("ids", &ids)]));
@@ -415,10 +422,32 @@ fn context_menu_body(request: &ContextMenuRequest, _doc: &ArtifactView<'_, Rewri
             }
             items
         }
-        _ => {
+        TRINITY_REWRITING_PLAY_SURFACE_BEFORE => {
             let (nodes, edges) = selection_domains_from_surface(request.surface.as_ref(), &selected.graph, &[]);
-            menu.action("ruleFromSelection").action("applyRewrite").item(node_graph_delete_selection_spec(semio_plugin::delete_selection().resolve(view_state.terminology, locale), view_state, &nodes, &edges, NodeGraphDeleteDispatch::ViaNodeGraphEdit)).build()
+            let ids: Vec<String> = nodes.into_iter().chain(edges).collect();
+            let mut items = menu.action("ruleFromSelection").action("applyRewrite").build();
+            if let Some((x, y)) = request.menu.args.as_ref().and_then(|args| Some((args.get("x")?.as_f64()?, args.get("y")?.as_f64()?))) {
+                let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "x": x, "y": y }));
+                items.insert(0, ContextMenuItemSpec { id: "trinity-rewriting.add-working".into(), label: Some(Message::AddNode.text(locale).into()), action: Some("addWorkingNode".into()), args: Some(args), ..Default::default() });
+            }
+            if let Ok(graph) = read(doc.snapshot, &doc.children) {
+                let events: Vec<_> = ids.iter().filter_map(|id| {
+                    let name = if graph.nodes.iter().any(|node| node.id.value == *id) { "nodeDelete" }
+                        else if graph.edges.iter().any(|edge| edge.id.value == *id) { "edgeDelete" }
+                        else { return None };
+                    Some(semio_framework_pack_json::json!({"name": name, "payload": {"id": id}}))
+                }).collect();
+                if !events.is_empty() {
+                    let args = semio_framework_value::DslValue::object([
+                        ("surfaceId".to_owned(), semio_framework_value::DslValue::String(surface.to_owned())),
+                        ("eventsJson".to_owned(), semio_framework_value::DslValue::String(semio_framework_pack_json::json!(events).to_string())),
+                    ]);
+                    items.push(ContextMenuItemSpec { id: "delete-selection".into(), label: Some(semio_plugin::delete_selection().resolve(view_state.terminology, locale).to_owned()), action: Some("applyBoardEvents".into()), args: Some(args), destructive: Some(true), ..Default::default() });
+                }
+            }
+            items
         }
+        _ => Vec::new(),
     }
 }
 

@@ -648,7 +648,7 @@ impl SolidPublication {
             SolidBoundary::RoundedBox(shape)=>Some(SolidProvenance::RoundedBox(*shape,self.first_label)),
             SolidBoundary::ClippedBox(_,proof)=>Some(SolidProvenance::ClippedBox(*proof)),
             SolidBoundary::Orthogonal(shape) => Some(match shape.placement(){
-                Some(frame)=>SolidProvenance::PlacedOrthogonal(shape.material(),frame),None=>SolidProvenance::Orthogonal(shape.material()),
+                Some(frame)=>SolidProvenance::PlacedOrthogonal(shape.material().with_face_labels(self.first_label + self.offsets.edges as u64).with_edge_labels(self.first_label + self.offsets.curves as u64),frame),None=>SolidProvenance::Orthogonal(shape.material().with_face_labels(self.first_label + self.offsets.edges as u64).with_edge_labels(self.first_label + self.offsets.curves as u64)),
             }),
             SolidBoundary::BoxPrism(_, shape) | SolidBoundary::PerforatedBox(_, shape) => Some(SolidProvenance::PlanarBoundary(Some(*shape))),
             SolidBoundary::Prism(_) | SolidBoundary::Hull(_) | SolidBoundary::ChamferedBox(_) => Some(SolidProvenance::PlanarBoundary(None)),

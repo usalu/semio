@@ -115,8 +115,12 @@ impl<'ctx> ActionsCtx<'ctx> {
                 return Err("os commands must be dispatched by the shell".into());
             }
             let window_id = invocation.arguments.get("windowId").map(|value| value.as_str().ok_or("command.window-owner")).transpose()?;
-            let context = window_id.or(self.windows.active_window_id.as_deref());
-            let session = self.docs.command_session(&invocation.address.owner, context, &self.plugins).cloned().ok_or("command has no mounted app owner")?;
+            let owner = &invocation.address.owner;
+            let session = match window_id {
+                Some(id) => self.dock.command_window_session(&self.docs, &self.plugins, owner, id).ok_or("command.window-owner"),
+                None => self.dock.focused_command_session(&self.docs, &self.plugins, owner, self.windows.active_window_id.as_deref())
+                    .ok_or("command has no mounted app owner"),
+            }.cloned()?;
             self.dispatch_session_command(invocation, session).await
         })
     }
@@ -161,13 +165,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     let live = self.as_session().live_view_state(&session);
                     if let Some(window) = invocation.arguments.get("windowId") {
                         let window = window.as_str().ok_or("command.window-owner")?;
-                        let id = if window == "spawned" {
-                            self.docs.spawned_session.as_ref().filter(|owner| same_session(owner, &session)).and_then(|owner| owner.view_state.window_id.as_deref()).ok_or("command.window-owner")?
-                        } else {
-                            window
-                        };
-                        let scoped = live.for_window_instance(id).ok_or("command.window-owner")?;
-                        invocation.arguments.insert("windowId".into(), semio_framework_value::DslValue::String(id.to_owned()));
+                        let scoped = live.for_window_instance(window).ok_or("command.window-owner")?;
                         LiveViewState(scoped)
                     } else {
                         LiveViewState(live.for_focused_window())

@@ -69,30 +69,31 @@ impl SceneDoc for TiledMapScene {
 /// whole surface and the window would never publish — `ui.fixed-capacity: fixed UI admission failed
 /// at scene-surface.encode`.
 /// Everything else (camera, render/vector/LOD mode, tile templates, layer visibility and stroke
-/// scales, selection, hover, selection method/mode) is a bounded per-frame descriptor and stays in
-/// the spine.
+/// scales, hover, selection method/mode) is a bounded per-frame descriptor and stays in
+/// the spine. Selection also scales with the document and travels in its own lane.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TiledMapSceneLane {
     MapDescriptor,
+    Selection,
 }
 
 /// 🔑️ Reserved carrier-key namespace of the tiled-map lanes.
 pub const TILEDMAP_SCENE_LANE_KEY_PREFIX: &str = "framework.scene.tiledmap.";
 
 /// 📛️ Wire name of each [`TiledMapSceneLane`], in `TiledMapSceneLane::ALL` order.
-pub const TILEDMAP_SCENE_LANE_NAMES: [&str; 1] = ["mapDescriptor"];
+pub const TILEDMAP_SCENE_LANE_NAMES: [&str; 2] = ["mapDescriptor", "selection"];
 
 /// 📋️ [`TiledMapScene`] field each lane carries, spelled as its serialized (camelCase) name.
-pub const TILEDMAP_SCENE_LANE_FIELDS: [&str; 1] = ["mapDescriptorJson"];
+pub const TILEDMAP_SCENE_LANE_FIELDS: [&str; 2] = ["mapDescriptorJson", "selectionJson"];
 
 /// 🗝️ Reserved carrier key of each lane.
-pub const TILEDMAP_SCENE_LANE_BODY_KEYS: [&str; 1] = ["framework.scene.tiledmap.mapDescriptor"];
+pub const TILEDMAP_SCENE_LANE_BODY_KEYS: [&str; 2] = ["framework.scene.tiledmap.mapDescriptor", "framework.scene.tiledmap.selection"];
 
 /// ❓️ Whether each lane's [`TiledMapScene`] field is an `Option<String>`.
-pub const TILEDMAP_SCENE_LANE_OPTIONAL: [bool; 1] = [false];
+pub const TILEDMAP_SCENE_LANE_OPTIONAL: [bool; 2] = [false, false];
 
 impl TiledMapSceneLane {
-    pub const ALL: [Self; 1] = [Self::MapDescriptor];
+    pub const ALL: [Self; 2] = [Self::MapDescriptor, Self::Selection];
 
     /// 🏷️ See [`TILEDMAP_SCENE_LANE_NAMES`].
     pub fn name(self) -> &'static str {
@@ -128,6 +129,7 @@ impl TiledMapSceneLane {
     pub fn take(self, scene: &mut TiledMapScene) -> Option<String> {
         match self {
             Self::MapDescriptor => Some(std::mem::take(&mut scene.map_descriptor_json)),
+            Self::Selection => Some(std::mem::take(&mut scene.selection_json)),
         }
     }
 
@@ -135,6 +137,7 @@ impl TiledMapSceneLane {
     pub fn put(self, scene: &mut TiledMapScene, payload: String) {
         match self {
             Self::MapDescriptor => scene.map_descriptor_json = payload,
+            Self::Selection => scene.selection_json = payload,
         }
     }
 }

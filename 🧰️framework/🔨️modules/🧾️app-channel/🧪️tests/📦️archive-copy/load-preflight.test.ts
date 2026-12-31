@@ -56,3 +56,21 @@ test("source mutation after admission cannot change cached or encoded root", asy
   expect(decoded.LoadDocumentArchive.archive.parent_spr).toEqual(Uint8Array.of(4, 5));
   expect(remembered).toEqual([Uint8Array.of(1, 2, 3), Uint8Array.of(4, 5)]);
 });
+
+test("the retained archive owns member bytes and references before asynchronous transport", async () => {
+  const ref = { artifact_id: "child", artifact_kind: "s.test", standard: "1", subset: "*" };
+  const archive = { parent_pack: Uint8Array.of(1), parent_spr: Uint8Array.of(2), members: [{ ordinal: 0, reference: { ...ref }, owner: { parent: { ...ref }, slot: "children", child_id: "child" }, envelope_pack: Uint8Array.of(3) }] };
+  const before = structuredClone(archive);
+  let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; });
+  let seq = 0, encoded: Uint8Array | undefined;
+  const ledger = { nextSeq: () => ++seq, send: async (command: AppCommandValue) => {
+    if ("LoadDocumentArchive" in command) { await held; encoded = encodeAppCommand(command); return [{ Done: { in_reply_to: command.LoadDocumentArchive.seq } }]; }
+    if ("PollDocumentArchiveLoad" in command) return [{ DocumentArchiveLoad: { in_reply_to: command.PollDocumentArchiveLoad.seq, status: { operation: 1n, state: "ready", completed: 1, total: 1, ahead: 0, fault: [] } } }];
+    if ("AcknowledgeDocumentArchiveLoad" in command) return [{ Done: { in_reply_to: command.AcknowledgeDocumentArchiveLoad.seq } }];
+    throw new Error("unexpected command");
+  } };
+  const pending = new ArchiveTransfer(ledger as never, { remember: () => {} } as never, "test").load(archive);
+  archive.members[0]!.reference.artifact_id = "changed"; archive.members[0]!.owner.parent.artifact_id = "changed"; archive.members[0]!.envelope_pack.fill(9);
+  release(); await pending;
+  expect(decodeAppCommand(encoded!)).toEqual({ LoadDocumentArchive: { seq: 1, archive: before } });
+});

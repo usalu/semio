@@ -18,6 +18,7 @@ pub struct SurfacePrecompute {
     pub class: SurfaceClass,
     pub boundary: OutsideBoundary,
     pub polygon: Vec<[f64; 3]>,
+    pub solar_triangles: Vec<[usize; 3]>,
     pub normal: [f64; 3],
     pub gross_area_m2: f64,
     pub area_m2: f64,
@@ -36,7 +37,30 @@ pub struct SurfacePrecompute {
     pub sky_horizon_ratio: f64,
     pub casters: Vec<usize>,
     pub windows: Vec<EntityId>,
+    pub(super) opening_count: usize,
 }
+
+/// 🚪️ Separately constructed opaque door heat-transfer face.
+#[derive(Clone, Debug, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
+pub struct OpaqueDoorPrecompute {
+    pub surface_id: EntityId,
+    pub zone_id: EntityId,
+    pub area_m2: f64,
+    pub chain: NodeChain,
+    pub outside_solar_absorptance: f64,
+    pub outside_emissivity: f64,
+    pub inside_solar_absorptance: f64,
+    pub inside_emissivity: f64,
+    pub roughness_multiplier: f64,
+}
+
+/// 🏷️ Opaque state source family.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpaqueStateKind { Surface, Door }
+
+/// 🚫️ Opaque state ordering rejected a duplicate identity or an invalid cursor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpaqueStateOrderError { IdentityConflict(EntityId), CursorOutOfBounds }
 
 /// 🪟️ One window placed on its host surface.
 #[derive(Clone, Debug, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned)]
@@ -44,6 +68,7 @@ pub struct WindowPrecompute {
     pub zone_id: EntityId,
     pub surface_id: EntityId,
     pub polygon: Vec<[f64; 3]>,
+    pub solar_triangles: Vec<[usize; 3]>,
     pub normal: [f64; 3],
     pub area_m2: f64,
     pub height_m: f64,
@@ -116,12 +141,14 @@ pub struct PrecomputedModel {
     pub zone_geometry: FixedTable<EntityId, ZoneGeometry>,
     pub surfaces: FixedTable<EntityId, SurfacePrecompute>,
     pub windows: FixedTable<EntityId, WindowPrecompute>,
+    pub opaque_doors: FixedTable<EntityId, OpaqueDoorPrecompute>,
     pub enclosures: FixedTable<EntityId, EnclosurePrecompute>,
     pub default_setpoints: FixedTable<EntityId, ResolvedSetpoints>,
     pub zone_order: Vec<EntityId>,
     pub(crate) surface_order: Vec<EntityId>,
     pub(crate) window_order: Vec<EntityId>,
     pub casters: Vec<Vec<[f64; 3]>>,
+    pub caster_triangles: Vec<Vec<[usize; 3]>>,
     pub zone_indices: FixedTable<EntityId, usize>,
     pub surface_indices: FixedTable<EntityId, usize>,
     pub(crate) material_indices: FixedTable<EntityId, usize>,
@@ -138,12 +165,26 @@ pub struct PrecomputedModel {
 impl PrecomputedModel {
     /// 🧮️ Builds precomputed data from model and timestep settings in one blocking call — the incremental
     /// [`PrecomputeBuilder`] driven to completion, for laws and offline tools that need the whole result at once.
-    pub fn build(model: &Model, zone_timestep_minutes: u32, system_timestep_minutes: u32) -> Self {
+    pub fn build(model: &Model, zone_timestep_minutes: u32, system_timestep_minutes: u32) -> Result<Self, model::ModelRefusal> {
         let mut builder = PrecomputeBuilder::new(zone_timestep_minutes, system_timestep_minutes);
         while !builder.is_complete() {
-            builder.step(model);
+            builder.step(model)?;
         }
-        builder.finish()
+        Ok(builder.finish())
+    }
+
+    /// 🧱️ The next globally ordered opaque state and its own construction-node count.
+    pub fn opaque_state_entry(&self, surface_index: usize, door_index: usize) -> Result<Option<(EntityId, usize, OpaqueStateKind)>, OpaqueStateOrderError> {
+        if surface_index > self.surfaces.len() || door_index > self.opaque_doors.len() { return Err(OpaqueStateOrderError::CursorOutOfBounds); }
+        let surface = self.surfaces.entry_index(surface_index);
+        let door = self.opaque_doors.entry_index(door_index);
+        match (surface, door) {
+            (Some((a, _)), Some((b, _))) if a == b => Err(OpaqueStateOrderError::IdentityConflict(*a)),
+            (Some((a, surface)), Some((b, _))) if a < b => Ok(Some((*a, surface.chain.nodes(), OpaqueStateKind::Surface))),
+            (_, Some((id, door))) => Ok(Some((*id, door.chain.nodes(), OpaqueStateKind::Door))),
+            (Some((id, surface)), None) => Ok(Some((*id, surface.chain.nodes(), OpaqueStateKind::Surface))),
+            (None, None) => Ok(None),
+        }
     }
 
     /// ⏱️ Length of one coupled heat-balance step [s].

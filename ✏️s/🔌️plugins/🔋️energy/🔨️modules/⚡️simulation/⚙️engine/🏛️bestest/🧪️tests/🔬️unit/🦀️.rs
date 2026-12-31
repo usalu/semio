@@ -102,7 +102,7 @@ fn dangling_schedule_reference_is_rejected() {
 #[test]
 fn bestest_floor_area_counts_only_floors() {
     let model = model("600").expect("case 600");
-    let pre = PrecomputedModel::build(&model, 10, 10);
+    let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
     let zone = model.zones[0].id;
     assert!((pre.zone_geometry.get(&zone).expect("zone geometry").floor_area_m2 - 48.0).abs() < 1e-9);
 }
@@ -112,7 +112,7 @@ fn bestest_floor_area_counts_only_floors() {
 #[test]
 fn windows_are_placed_on_and_subtracted_from_their_host() {
     let model = model("600").expect("case 600");
-    let pre = PrecomputedModel::build(&model, 10, 10);
+    let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
     assert_eq!(pre.windows.len(), 2);
     let south = pre.windows.iter().next().expect("window").1.surface_id;
     let wall = pre.surfaces.get(&south).expect("host");
@@ -130,7 +130,7 @@ fn windows_are_placed_on_and_subtracted_from_their_host() {
 fn heavy_constructions_carry_more_capacitance() {
     let capacity = |case: &str| {
         let model = model(case).expect("case");
-        let pre = PrecomputedModel::build(&model, 10, 10);
+        let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
         pre.surfaces.iter().map(|(_, surface)| surface.area_m2 * surface.chain.capacitance_j_m2k.iter().sum::<f64>()).sum::<f64>()
     };
     assert!(capacity("900") > 5.0 * capacity("600"));
@@ -141,7 +141,7 @@ fn heavy_constructions_carry_more_capacitance() {
 #[test]
 fn enclosure_factors_are_reciprocal_complete_and_black_body_consistent() {
     let model = model("600").expect("case 600");
-    let pre = PrecomputedModel::build(&model, 10, 10);
+    let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
     let enclosure = pre.enclosures.get(&model.zones[0].id).expect("enclosure");
     let EnclosureRadiation::Exchange { view_factors, .. } = &enclosure.radiation else { panic!("an 8-face enclosure uses exact factors") };
     let n = enclosure.faces.len();

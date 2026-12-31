@@ -1,10 +1,13 @@
 import {expect, test} from "bun:test";
 import Ajv from "ajv";
-import loan from "../🧬️schema/🧫️fixture.json" with {type:"json"};
+import loanFixture from "../🧬️schema/🧫️fixture.json" with {type:"json"};
 import schema from "../🧬️schema/🚶️steps.json" with {type:"json"};
 import fixtures from "./🚶️steps.json" with {type:"json"};
 import {SignedOriginalMediaOwner} from "../🟦️.ts";
 import {SignedOriginalMediaTransfer} from "../crossing.ts";
+const {instanceId}=loanFixture.loan;
+if(instanceId!==0)throw new Error("signed original media fixture must name the actor root instance");
+const loan={...loanFixture,loan:{...loanFixture.loan,instanceId}} as const;
 const begin={phase:"begin" as const,extent:4097,name:"sample.png",mediaType:"image/png"};
 const page0={phase:"page" as const,index:0,bytes:Array(4096).fill(3)};
 const page1={phase:"page" as const,index:1,bytes:[7]};
@@ -14,7 +17,9 @@ const make=()=>{const child={};const owner=new SignedOriginalMediaOwner(loan.loa
 type Crossing=Parameters<Parameters<SignedOriginalMediaTransfer["advance"]>[1]>[0];
 const identity=(crossing:Crossing)=>{
   if(crossing?.page){const {cursor}=crossing.page;return {owner:cursor.owner,seq:cursor.seq,kind:cursor.kind,extent:cursor.metadata,phase:"page",pageIndex:cursor.pageIndex};}
-  const event=crossing!.events[0]!.val as {owner:bigint;seq:bigint;kind:number;extent:number;control:{tag:string}};
+  const crossingEvent=crossing?.events[0];
+  if(typeof crossingEvent!=="object"||crossingEvent===null||!("val" in crossingEvent))throw new Error("expected a signed original media control event");
+  const event=crossingEvent.val as {owner:bigint;seq:bigint;kind:number;extent:number;control:{tag:string}};
   return {owner:event.owner,seq:event.seq,kind:event.kind,extent:event.extent,phase:event.control.tag,pageIndex:null};
 };
 const guest=(results:string[],commit?:{operation:bigint;revision:bigint})=>{
@@ -34,6 +39,7 @@ test("one exact pending step advances only after acknowledgement and enforces pa
   expect((await transfer.advance(input(page1),step)).receipt).toMatchObject({phase:"page",pageIndex:1,result:"accepted"});
   expect((await transfer.advance(input(complete),step)).commit).toBeNull();
   expect(crossings.map(crossing=>identity(crossing).phase)).toEqual(["begin","page","page","complete"]);
+  expect((crossings.at(-1)?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:false}});
   expect(crossings.every(crossing=>identity(crossing).extent===4097)).toBe(true);
   await expect(transfer.advance(input(begin),step)).rejects.toThrow("signed-original-media.stale-owner");
 });
@@ -66,4 +72,39 @@ test("binding change during guest crossing rejects the receipt",async()=>{
   const step=guest([]).step;
   await expect(transfer.advance(input(begin),async(crossing,observe)=>{await step(crossing,observe);bindingGeneration=2n;})).rejects.toThrow("signed-original-media.stale-owner");
   await expect(transfer.advance(input(begin),step)).rejects.toThrow("signed-original-media.stale-owner");
+});
+
+test("returns each owned preview immediately before the terminal commit",async()=>{
+ const transfer=make(),base=guest([]);await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
+ let calls=0;const pages=[{extent:4097,offset:0,bytes:new Uint8Array(4096)},{extent:4097,offset:4096,bytes:new Uint8Array([9])}];
+ const opted={phase:"complete" as const,preview:true as const};
+ const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{calls++;expect((crossing?.events[0] as any).val.control).toEqual({tag:"complete",val:{preview:true}});observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:pages.shift()}})};
+ const first=await transfer.advance(input(opted),step);expect(calls).toBe(1);expect(first.receipt).toMatchObject({result:"pending",preview:{extent:4097,offset:0}});expect(first.commit).toBeNull();
+ const second=await transfer.advance(input(opted),step);expect(calls).toBe(2);expect(second.receipt).toMatchObject({result:"pending",preview:{extent:4097,offset:4096,bytes:[9]}});
+ expect((await transfer.advance(input(opted),guest([],{operation:8n,revision:9n}).step)).commit).toEqual({operation:"8",revision:"9"});
+});
+
+test("refuses an unnegotiated or foreign preview and cannot change a pending offer",async()=>{
+ const transfer=make(),base=guest([]);await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
+ const preview={extent:1,offset:0,bytes:new Uint8Array([1])};
+ const offered=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview}});
+ await expect(transfer.advance(input(complete),offered)).rejects.toThrow("signed-original-media.preview-not-negotiated");
+ await expect(transfer.advance(input({phase:"complete",preview:true}),offered)).rejects.toThrow("signed-original-media.pending-frame");
+ const foreign=make();await foreign.advance(input(begin),base.step);await foreign.advance(input(page0),base.step);await foreign.advance(input(page1),base.step);
+ await expect(foreign.advance(input({phase:"complete",preview:true}),async(crossing,observe)=>observe({kind:1,originalMediaAck:{loan:{...loan.loan,baseRevision:"f".repeat(64)},...identity(crossing),result:"pending",preview}}))).rejects.toThrow("signed-original-media.foreign-ack");
+});
+
+test("an activation change during a preview turn suppresses its page",async()=>{
+ const child={};let bindingGeneration=1n;const owner=new SignedOriginalMediaOwner(loan.loan.documentId,()=>({child,bindingGeneration,closed:false}));
+ const transfer=new SignedOriginalMediaTransfer(owner);transfer.register(loan,4);const base=guest([]);
+ await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
+ await expect(transfer.advance(input({phase:"complete",preview:true}),async(crossing,observe)=>{
+   observe({kind:1,originalMediaAck:{loan:loan.loan,...identity(crossing),result:"pending",preview:{extent:1,offset:0,bytes:new Uint8Array([9])}}});bindingGeneration=2n;
+ })).rejects.toThrow("signed-original-media.stale-owner");
+});
+
+test("preview polling reoffers the exact complete owner until a page is delivered",async()=>{
+ const transfer=make(),base=guest([]);await transfer.advance(input(begin),base.step);await transfer.advance(input(page0),base.step);await transfer.advance(input(page1),base.step);
+ const seen:Crossing[]=[];const step=async(crossing:Crossing,observe:(ingress:unknown)=>void)=>{seen.push(crossing);expect(crossing).toBeDefined();const receipt={loan:loan.loan,...identity(crossing),result:"pending"};observe({kind:1,originalMediaAck:seen.length===1?receipt:{...receipt,preview:{extent:1,offset:0,bytes:new Uint8Array([5])}}});};
+ const result=await transfer.advance(input({phase:"complete",preview:true}),step);expect(seen).toHaveLength(2);expect(identity(seen[0])).toEqual(identity(seen[1]));expect(result.receipt).toMatchObject({result:"pending",preview:{extent:1,offset:0,bytes:[5]}});
 });

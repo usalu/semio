@@ -1,0 +1,17 @@
+a-stored-walk-is-not-walked-again-stage
+one-named-job-passes-a-drain-mark-2-stage
+carried-lanes-both-CHECK-ONLY-stage
+rebaseline-joint-CHECK-ONLY-stage
+gate-mended-joint-CHECK-ONLY-stage
+an-unchanged-mcp-program-is-not-built-again-stage
+landed-clipboard-types-CHECK-ONLY-stage
+shard-worker-stays-on-its-page-stage
+m03-tool-private-key-capture-stage
+m01-archive-read-cancel-stage
+m01-archive-application-schema-stage
+m01-document-opening-abort-stage
+pairs-worker-opening-CHECK-ONLY-stage
+pairs-tool-run-activity-stage
+step-same-files-CHECK-ONLY-stage
+dashboard-tools-directory
+dashboard-tools-all

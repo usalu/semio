@@ -257,11 +257,21 @@ fn effect<S: Sink>(sink: &mut S, value: &Effect) -> Option<()> {
         Effect::Subscribe { topic } => named(sink, br#"{"subscribe":{"#, br#""topic":"#, topic),
         Effect::Unsubscribe { topic } => named(sink, br#"{"unsubscribe":{"#, br#""topic":"#, topic),
         Effect::RequestSync => sink.put(br#""requestSync""#),
-        Effect::SendMessage { target, payload } => {
+        Effect::SendMessage { target, payload, origin } => {
             sink.put(br#"{"sendMessage":{"target":"#);
             endpoint(sink, target);
             sink.put(br#","payload":"#);
             octets(sink, payload);
+            sink.put(br#","origin":"#);
+            if let Some(origin) = origin {
+                sink.put(br#"{"operation":""#);
+                uint(sink, origin.operation);
+                sink.put(br#"","admissionGeneration":""#);
+                uint(sink, origin.admission_generation);
+                sink.put(br#"","disposition":"#);
+                sink.put(match origin.disposition { semio_framework_kernel::BackboneEffectDisposition::Message => br#""message""#, semio_framework_kernel::BackboneEffectDisposition::Drained => br#""drained""# });
+                sink.put(b"}");
+            } else { sink.put(b"null"); }
             sink.put(b"}}");
         }
         Effect::PublishEvent { topic, payload } => {
@@ -490,13 +500,21 @@ mod tests {
 
     #[test]
     fn a_send_message_payload_is_one_base64_text_and_an_array_of_numbers_is_refused() {
-        let wire = serde_json::json!({ "sendMessage": { "target": { "shell": { "instance": "7" } }, "payload": "AQID/w==" } });
+        let wire = serde_json::json!({ "sendMessage": { "target": { "shell": { "instance": "7" } }, "payload": "AQID/w==", "origin": null } });
         let effect: Effect = serde_json::from_value(wire.clone()).expect("base64 text");
         assert!(matches!(&effect, Effect::SendMessage { payload, .. } if payload == &[1, 2, 3, 255]));
         assert_eq!(serde_json::to_value(&effect).expect("wire"), wire);
         let mut array = wire;
         array["sendMessage"]["payload"] = serde_json::json!([1, 2, 3, 255]);
         assert!(serde_json::from_value::<Effect>(array).is_err());
+    }
+
+    #[test]
+    fn scoped_backbone_origin_is_decimal_text_in_the_direct_writer() {
+        let sample = Effect::SendMessage { target: MessageEndpoint::Backbone { uri: "actor://same".into() }, payload: vec![1, 2], origin: Some(semio_framework_kernel::BackboneEffectOrigin { operation: u64::MAX, admission_generation: 9_007_199_254_740_993, disposition: semio_framework_kernel::BackboneEffectDisposition::Message }) };
+        let mut bytes = Vec::new();
+        effect(&mut Fill(&mut bytes), &sample).unwrap();
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&bytes).unwrap(), serde_json::to_value(&sample).unwrap());
     }
 
     #[test]

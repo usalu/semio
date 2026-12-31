@@ -18,6 +18,13 @@ export async function readCommittedRootV1(root, head, path, signal) {
   return stdout;
 }
 
+/** 🗃️ Resolves the historical commit retained for upgrade coverage. */
+export function committedCohortHeadV1(baseline) {
+  const head = baseline?.committedHead === undefined ? baseline?.head : baseline.committedHead;
+  if (!/^[a-f0-9]{40}$/u.test(head ?? "")) throw Error("Invalid committed cohort HEAD");
+  return head;
+}
+
 /** 🧷 Resolves old root byte pins from the immutable commit or reviewed current inventory. */
 export async function oldRootPinsV1(baseline, cohort, readGit, signal) {
   signal?.throwIfAborted();
@@ -27,7 +34,7 @@ export async function oldRootPinsV1(baseline, cohort, readGit, signal) {
   for (const path of roots) {
     signal?.throwIfAborted();
     if (cohort === "committed") {
-      const bytes = await readGit(baseline.head, path);
+      const bytes = await readGit(committedCohortHeadV1(baseline), path);
       signal?.throwIfAborted();
       if (!Buffer.isBuffer(bytes) || !bytes.length) throw Error("Missing committed root " + path);
       result.set(path, { path, bytes: bytes.length, sha256: digest(bytes), executable: false });
@@ -57,7 +64,7 @@ export async function expectedUpgradeCohortPinsV1(baseline, checkout, signal) {
   const gitRead = (head, path) => readCommittedRootV1(checkout, head, path, signal);
   const roots = await oldRootPinsV1(baseline, cohort, gitRead, signal);
   let releaseBytes;
-  if (cohort === "committed") releaseBytes = await gitRead(baseline.head, "release.json");
+  if (cohort === "committed") releaseBytes = await gitRead(committedCohortHeadV1(baseline), "release.json");
   else {
    for (const pin of roots.values()) { const bytes = read(pin.path); if (bytes.length !== pin.bytes || digest(bytes) !== pin.sha256) throw Error("Old checkout root changed " + pin.path); }
    releaseBytes = read("release.json");

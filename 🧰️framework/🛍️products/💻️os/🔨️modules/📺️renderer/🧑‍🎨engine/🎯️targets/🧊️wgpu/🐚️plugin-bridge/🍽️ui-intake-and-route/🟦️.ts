@@ -1,3 +1,4 @@
+import { reportWgpuNaturalIngressV1 } from "../📥️natural-action-lane/📡️ingress.ts";
 import type { BuiltNode, Component, Effect } from "@semio-tech/framework";
 import { decodePackWire, packWireNatural } from "@semio-tech/framework/packs";
 import { OwnedUiPatchIntake, RETAINED_UI_INTAKE_SLICE_STEPS, retainedUiIntakeStepCeiling } from "@semio-tech/framework-os/modules/renderer/engine/elements/UiDocumentStore/intake";
@@ -195,6 +196,7 @@ export class WgpuOwnedUiInstanceRoute {
 
   async accept(turn: WireTurnResult, execute: WgpuActorExecutor): Promise<readonly WireTurnResult[]> {
     if (this.#closing) throw new Error("wgpu-ui.owner-closing");
+    reportWgpuNaturalIngressV1(this.lifecycle.activation.actorId, turn.commandIngress);
     if (turn.uiPatches.length === 0) {
       if (turn.uiPatchReceipt !== undefined) throw new Error("wgpu-ui.receipt-without-patch");
       return [];

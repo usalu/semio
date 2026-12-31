@@ -39,10 +39,11 @@ fn exact_bore_preview_is_claimed_chunked_and_retired(){
     let duplicate=handle.clone();assert!(job.demand(&session,&duplicate).is_err());
     assert!(job.floats(&session,&handle,ExactPreviewFloatBuffer::Positions,0,1).is_err());
     for _ in 0..100000 {if let ExactPreviewStep::Ready(_)=paid(|effect|job.step(&session,&handle,effect)){break}}
+    assert_eq!(job.family(&session,&handle).unwrap(),"bore");assert!(job.source_label(&session,&handle).unwrap()>0);
     let roles=case["roles"].as_array().unwrap();
-    for (i,role) in roles.iter().enumerate(){let actual=job.face_role(&session,&handle,i).unwrap().unwrap();assert_eq!(actual,if role.as_str()==Some("stock"){BoreFaceRole::Stock}else{BoreFaceRole::Cutter});assert!(job.component_label(&session,&handle,false,i).unwrap().is_some());}
-    assert_eq!(job.face_role(&session,&handle,roles.len()).unwrap(),None);
-    let mut offset=0;let mut triangles=0;loop{let chunk=job.indices(&session,&handle,ExactPreviewIndexBuffer::Faces,offset,7).unwrap();if chunk.is_empty(){break}for &face in chunk{assert!(job.face_role(&session,&handle,face as usize).unwrap().is_some());}triangles+=chunk.len();offset+=chunk.len();}
+    for (i,role) in roles.iter().enumerate(){let actual=job.face_source(&session,&handle,i).unwrap().unwrap();assert_eq!(actual,u8::from(role.as_str()!=Some("stock")));assert!(job.component_label(&session,&handle,false,i).unwrap().is_some());}
+    assert_eq!(job.face_source(&session,&handle,roles.len()).unwrap(),None);
+    let mut offset=0;let mut triangles=0;loop{let chunk=job.indices(&session,&handle,ExactPreviewIndexBuffer::Faces,offset,7).unwrap();if chunk.is_empty(){break}for &face in chunk{assert!(job.face_source(&session,&handle,face as usize).unwrap().is_some());}triangles+=chunk.len();offset+=chunk.len();}
     assert!(triangles>0);assert!(!job.floats(&session,&handle,ExactPreviewFloatBuffer::Edges,0,6).unwrap().is_empty());
     let collect_f=|buffer|{let mut all=Vec::new();let mut offset=0;loop{let chunk=job.floats(&session,&handle,buffer,offset,1024).unwrap();if chunk.is_empty(){break}all.extend_from_slice(chunk);offset+=chunk.len();}all};
     let collect_i=|buffer|{let mut all=Vec::new();let mut offset=0;loop{let chunk=job.indices(&session,&handle,buffer,offset,1024).unwrap();if chunk.is_empty(){break}all.extend_from_slice(chunk);offset+=chunk.len();}all};
@@ -59,6 +60,8 @@ fn exact_bore_preview_is_claimed_chunked_and_retired(){
     }
     assert!(job.floats(&session,&handle,ExactPreviewFloatBuffer::Positions,0,1025).is_err());
     assert!(job.component_label(&session,&handle,true,0).unwrap().is_some());
+    assert_eq!(job.edge_source(&session,&handle,0).unwrap(),None);
+    assert_eq!(job.edge_is_feature(&session,&handle,0).unwrap(),None);
     assert_eq!(job.edge_is_seam(&session,&handle,14).unwrap(),Some(true));
     assert_eq!(job.edge_is_seam(&session,&handle,0).unwrap(),Some(false));
     assert_eq!(job.edge_is_seam(&session,&handle,15).unwrap(),None);
@@ -69,5 +72,92 @@ fn exact_bore_preview_is_claimed_chunked_and_retired(){
 fn exact_preview_cancellation_retires_partial_buffers(){
     let(session,handle)=bore();let mut slot=None;paid(|effect|ExactPreview::admit(&session,&handle,0.05,&mut slot,effect));let mut job=slot.unwrap();
     for _ in 0..12{paid(|effect|job.step(&session,&handle,effect));}
+    close(&mut job,&session);session.close();
+}
+
+
+#[test]
+fn exact_orthogonal_multicut_preview_preserves_ordered_sources_and_funded_retirement(){
+    let fixture:Value=serde_json::from_str(include_str!("../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/orthogonal-face-roles/repeated-cut.json")).unwrap();
+    let session=Session::new();
+    let xyz=|v:&Value| -> [f64;3] {std::array::from_fn(|i|v[i].as_f64().unwrap())};
+    let open_box=|bounds:&Value| {
+        let lo=xyz(&bounds["min"]);let hi=xyz(&bounds["max"]);
+        let handle=invoke(&session,"box",&serde_json::json!({"width":hi[0]-lo[0],"depth":hi[1]-lo[1],"height":hi[2]-lo[2]}));
+        (handle,lo)
+    };
+    let (mut handle,origin)=open_box(&fixture["stock"]);assert_eq!(origin,[0.0;3]);
+    assert!(ExactPreview::admission_demand(&session,&handle).is_err());
+    for cutter in fixture["cutters"].as_array().unwrap() {
+        let (tool,[x,y,z])=open_box(cutter);
+        let mut slot=None;
+        paid(|effect|ExactSolidJob::admit_placement(&session,&tool,[[1.,0.,0.,x],[0.,1.,0.,y],[0.,0.,1.,z]],&mut slot,effect));
+        let placed=publish(&session,slot.unwrap());
+        let mut slot=None;
+        paid(|effect|ExactSolidJob::admit(&session,&handle,&placed,&mut slot,effect));
+        handle=publish(&session,slot.unwrap());
+    }
+    let foreign=Session::new();assert!(ExactPreview::admission_demand(&foreign,&handle).is_err());foreign.close();
+    let mut slot=None;paid(|effect|ExactPreview::admit(&session,&handle,0.05,&mut slot,effect));let mut cancelled=slot.unwrap();
+    for _ in 0..12{paid(|effect|cancelled.step(&session,&handle,effect));}
+    close(&mut cancelled,&session);
+    let mut slot=None;paid(|effect|ExactPreview::admit(&session,&handle,0.05,&mut slot,effect));let mut job=slot.unwrap();
+    for _ in 0..100000 {if let ExactPreviewStep::Ready(_)=paid(|effect|job.step(&session,&handle,effect)){break}}
+    assert_eq!(job.family(&session,&handle).unwrap(),"orthogonal");
+    assert_eq!(job.cutter_count(&session,&handle).unwrap(),2);assert!(job.source_label(&session,&handle).unwrap()>0);
+    let floats=|buffer|{let mut all=Vec::new();let mut offset=0;loop{let chunk=job.floats(&session,&handle,buffer,offset,1024).unwrap();if chunk.is_empty(){break}all.extend_from_slice(chunk);offset+=chunk.len();}all};
+    let integers=|buffer|{let mut all=Vec::new();let mut offset=0;loop{let chunk=job.indices(&session,&handle,buffer,offset,1024).unwrap();if chunk.is_empty(){break}all.extend_from_slice(chunk);offset+=chunk.len();}all};
+    let positions=floats(ExactPreviewFloatBuffer::Positions);let normals=floats(ExactPreviewFloatBuffer::Normals);
+    let indices=integers(ExactPreviewIndexBuffer::Triangles);let faces=integers(ExactPreviewIndexBuffer::Faces);
+    let vertices=integers(ExactPreviewIndexBuffer::Vertices);let edges=integers(ExactPreviewIndexBuffer::Edges);
+    assert!(!indices.is_empty());assert_eq!(positions.len(),normals.len());assert_eq!(positions.len(),vertices.len()*3);
+    assert_eq!(indices.len(),faces.len()*3);assert!(positions.len()<=8192 && indices.len()<=8192);
+    let mut areas=[0.0f64;3];let mut volume=0.0f64;
+    for (tri,face) in indices.chunks_exact(3).zip(faces){
+        let point=|id:u32|{let at=id as usize*3;parry3d::na::Vector3::new(positions[at] as f64,positions[at+1] as f64,positions[at+2] as f64)};
+        let (a,b,c)=(point(tri[0]),point(tri[1]),point(tri[2]));
+        let area=(b-a).cross(&(c-a)).norm()/2.0;
+        let role=job.face_source(&session,&handle,face as usize).unwrap().unwrap();
+        areas[usize::from(role)]+=area;
+        volume+=a.dot(&b.cross(&c))/6.0;
+        let label=job.component_label(&session,&handle,false,face as usize).unwrap().unwrap();
+        assert!(label.parse::<u64>().unwrap()>0);assert_eq!(job.component_label(&session,&handle,false,face as usize).unwrap(),Some(label));
+    }
+    assert!((volume-fixture["expected"]["volume"].as_f64().unwrap()).abs()<1e-5);
+    for (source,area) in areas.into_iter().enumerate(){assert!((area-fixture["expected"]["areas"][source].as_f64().unwrap()).abs()<1e-5);}
+    let expected_edges = {
+        let kernel = session.kernel().try_lock().unwrap();
+        let body = kernel.tessellation_body();
+        let mut expected = std::collections::BTreeMap::new();
+        for (edge_id, edge) in body.edges.iter() {
+            let sides: Vec<_> = body.coedges.iter().filter(|(_, coedge)| coedge.edge == edge_id)
+                .filter_map(|(_, coedge)| body.loops.get(coedge.loop_id))
+                .filter_map(|ring| body.faces.get(ring.face))
+                .filter_map(|face| {
+                    let role = kernel.live_orthogonal_cut_face_source(&handle, face.label.0)?;
+                    let normal = body.surfaces.get(face.surface)?.normal(0.0, 0.0)?;
+                    Some((role, if face.flipped { -normal } else { normal }))
+                }).collect();
+            if sides.len() == 2 {
+                let source = sides[0].0.max(sides[1].0);
+                let feature = sides[0].1.dot(sides[1].1) < 1.0 - 1e-10;
+                expected.insert(edge.label.0, (source, feature));
+            }
+        }
+        expected
+    };
+    assert!(!expected_edges.is_empty());
+    for edge in edges {
+        assert_eq!(job.edge_is_seam(&session,&handle,edge as usize).unwrap(),Some(false));
+        let label = job.component_label(&session,&handle,true,edge as usize).unwrap().unwrap().parse::<u64>().unwrap();
+        let expected = expected_edges.get(&label).unwrap();
+        assert_eq!(job.edge_source(&session,&handle,edge as usize).unwrap(),Some(expected.0));
+        assert_eq!(job.edge_is_feature(&session,&handle,edge as usize).unwrap(),Some(expected.1));
+    }
+    assert_eq!(job.edge_source(&session,&handle,usize::MAX).unwrap(),None);
+    assert_eq!(job.edge_is_feature(&session,&handle,usize::MAX).unwrap(),None);
+    assert!(job.floats(&session,&handle,ExactPreviewFloatBuffer::Positions,0,1025).is_err());
+    session.dispose_geometry(&handle).unwrap();
+    assert!(job.face_source(&session,&handle,0).is_err());assert!(job.edge_source(&session,&handle,0).is_err());assert!(job.edge_is_feature(&session,&handle,0).is_err());assert!(job.family(&session,&handle).is_err());assert!(job.source_label(&session,&handle).is_err());assert!(job.cutter_count(&session,&handle).is_err());
     close(&mut job,&session);session.close();
 }

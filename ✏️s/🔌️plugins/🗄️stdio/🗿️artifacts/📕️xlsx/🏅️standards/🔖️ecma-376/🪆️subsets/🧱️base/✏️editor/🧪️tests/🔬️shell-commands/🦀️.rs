@@ -101,7 +101,7 @@ impl Shell {
         if let Some(receipt) = result.ui_patch_receipt { for patch in result.ui_patches.iter() { self.published.push(patch.surface.as_ref().to_string()); self.revisions.insert(patch.surface.as_ref().to_string(), patch.revision.0); self.events.push_back(Event::PatchAck { receipt, surface: patch.surface.as_ref().to_string(), revision: patch.revision.0 }) } }
         for effect in std::mem::take(&mut result.effects) {
             match effect {
-                Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload } if shell_ack_of(payload).is_some() => {
+                Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload  , .. } if shell_ack_of(payload).is_some() => {
                     let payload = shell_ack_of(payload).expect("typed-operation page");
                     self.events.push_back(Event::Message { source: MessageEndpoint::Shell { instance: PluginInstanceId(self.instance.to_string()) }, payload });
                 }

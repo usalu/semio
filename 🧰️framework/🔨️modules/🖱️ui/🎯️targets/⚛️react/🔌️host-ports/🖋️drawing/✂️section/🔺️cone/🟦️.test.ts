@@ -21,9 +21,13 @@ for (const fixture of cases) test(fixture.name, async () => {
     const point = plane.intersectLine(new THREE.Line3(at(i+j),at(i+(j+1)%3)),new THREE.Vector3());
     if (point) intersections.push(point);
   }
-  intersections.sort((a,b) => Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x));
+  const centre = intersections.reduce((sum, point) => sum.add(point), new THREE.Vector3()).multiplyScalar(1 / intersections.length);
+  const u = new THREE.Vector3().crossVectors(normal, Math.abs(normal.z) < 0.9 ? new THREE.Vector3(0,0,1) : new THREE.Vector3(0,1,0)).normalize();
+  const v = new THREE.Vector3().crossVectors(normal, u);
+  const angle = (point: THREE.Vector3) => { const delta = point.clone().sub(centre); return Math.atan2(delta.dot(v), delta.dot(u)); };
+  intersections.sort((a,b) => angle(a) - angle(b));
   const body = { body: 0, face: 0, loops: [intersections.map(point => point.toArray())], open: [], lines: [], triangles: [] } as any;
-  const view = { section: { normal: fixture.normal, origin: fixture.origin }, model: { section: { frame: { normal: fixture.normal }, tolerance: 1e-8 } }, width: 800, height: 800, slices: { due: () => false, pause: async () => {} } } as any;
+  const view = { section: { normal: fixture.normal, origin: fixture.origin }, model: { section: { frame: { normal: normal.toArray() }, tolerance: 1e-8 } }, width: 800, height: 800, slices: { due: () => false, pause: async () => {} } } as any;
   const result = await sectionCone(view, projection, body, cone, new THREE.Matrix4());
   expect(Boolean(result)).toBe(fixture.accepted);
   if (result) for (const point of result.loops[0]!) {

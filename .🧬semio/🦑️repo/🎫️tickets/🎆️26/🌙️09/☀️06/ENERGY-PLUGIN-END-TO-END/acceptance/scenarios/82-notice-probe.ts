@@ -2,6 +2,8 @@ import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {panel, until, type Context, type Scenario} from "../lib.ts";
 import {energyModel, fresh, openFile} from "../files.ts";
+import fixture from "../gbxml-opening-observation.json" with {type: "json"};
+import {openingReceipt} from "../gbxml-opening-observation.ts";
 
 export const scenario: Scenario = {id:"notice-probe", title:"Observe file import notices from selection onward", async run(context: Context) {
   await fresh(context);
@@ -26,7 +28,7 @@ export const scenario: Scenario = {id:"notice-probe", title:"Observe file import
   await context.page.waitForTimeout(1000);
   const after = await history();
   const first = after.slice(before.length);
-  context.check("gbXML warning observed", first.some(item => item.code === "energy.import.report"), JSON.stringify(first));
+  context.check("gbXML warning observed", first.some(item => item.code === fixture.noticeCode && openingReceipt(item.text, "en")), JSON.stringify(first));
   await openFile(context,foreign);
   await context.page.waitForTimeout(5000);
   const second = (await history()).slice(after.length);

@@ -1,0 +1,15 @@
+{
+  "facade": "semio-framework-replication-causal",
+  "core": "semio-framework-replication-causal-core",
+  "feature": "history-limit",
+  "workspaceMember": "🔨️modules/📡️replication/🔗️causal/🧬️core/📦️packages/🦀️rust",
+  "runtime": [
+    "semio-framework-replication-codec",
+    "semio-framework-replication-edit",
+    "semio-framework-replication-error",
+    "semio-framework-replication-ids",
+    "semio-framework-replication-mutation",
+    "semio-framework-value",
+    "serde"
+  ]
+}

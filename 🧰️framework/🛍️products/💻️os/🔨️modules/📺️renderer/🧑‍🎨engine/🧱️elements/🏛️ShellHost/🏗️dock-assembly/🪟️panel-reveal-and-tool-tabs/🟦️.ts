@@ -14,7 +14,7 @@ import { FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔�
 import { leftoverInspectionRefreshScope, leftoverInspectionPanelHash } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
-import { agentModeTargetV1, createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/🟦️.ts";
+import { createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/🟦️.ts";
 import type { ShellCoreAfterCommandBar } from "../../🔎️command-bar/🟦️.tsx";
 import type { useDockModel } from "../🧱️dock-model-and-persistence/🟦️.ts";
 import type { useOverrideAnchorsAndIntroductionIds } from "../🎓️override-anchors-and-introduction/🟦️.ts";
@@ -115,23 +115,10 @@ export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, focu
   const agentViewPortsRef = useRef({ resolvedTargetViewState, applyModeChange });
   agentViewPortsRef.current = { resolvedTargetViewState, applyModeChange };
   useEffect(() => {
-    const targetSessionOf = (instanceId: number) => {
+    agentArtifactRouteRef.current = createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, viewStateOf: ({ pluginId, instanceId, app }) => {
       const primary = sessionRef.current;
-      if (!primary) return null;
-      if (primary.instanceId === instanceId) return primary;
-      const spawned = spawnedAppsRef.current.find(entry => entry.instanceId === instanceId);
-      const app = spawned ? loadedPluginsRef.current.find(entry => entry.handle.pluginId === spawned.pluginId)?.manifest.apps.find(candidate => candidate.id === spawned.appId) : undefined;
-      return spawned && app ? { ...primary, pluginId: spawned.pluginId, instanceId, app } : null;
-    };
-    agentArtifactRouteRef.current = createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, viewStateOf: instanceId => {
-      const target = targetSessionOf(instanceId);
-      return target ? agentViewPortsRef.current.resolvedTargetViewState(target, true) : null;
-    }, changeMode: (instanceId, modeId) => {
-      const target = agentModeTargetV1(sessionRef.current?.instanceId, spawnedAppsRef.current, instanceId, targetSessionOf(instanceId)?.app.modes.map(mode => mode.id) ?? [], modeId);
-      if (!target) return false;
-      agentViewPortsRef.current.applyModeChange(modeId, target.spawnedId);
-      return true;
-    }, ownsWindow: (instanceId, pluginId, windowId, windowKindId) => {
+      return primary ? agentViewPortsRef.current.resolvedTargetViewState({ ...primary, pluginId, instanceId, app }, true) : null;
+    }, changeMode: ({ spawnedId }, modeId) => agentViewPortsRef.current.applyModeChange(modeId, spawnedId), ownsWindow: (instanceId, pluginId, windowId, windowKindId) => {
       if (!mountedWindowIdsRef.current.has(windowId)) return false;
       const primary = sessionRef.current;
       if (primary && String(primary.instanceId) === instanceId && primary.pluginId === pluginId) return sessionWindowInstances(primary.app, extraWindowInstancesRef.current).some(window => window.id === windowId && (windowKindId === undefined || window.windowKindId === windowKindId));

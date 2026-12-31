@@ -54,10 +54,10 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const backbone = new EffectBackbone({ capabilities: new AllowAllCapabilities() });
       const { transport, received } = fakeTransport();
       backbone.registerEndpoint("studio-42", transport);
-      const sent = backbone.dispatchSendMessage("actor-1", { sendMessage: { target: backboneMessageEndpoint("studio-42"), payload: [9] } });
+      const sent = backbone.dispatchSendMessage("actor-1", { sendMessage: { target: backboneMessageEndpoint("studio-42"), payload: [9], origin: null } });
       expect(sent).toEqual({ kind: "sent" });
       expect(received).toEqual([{ uri: "studio-42", payload: [9] }]);
-      const skipped = backbone.dispatchSendMessage("actor-1", { sendMessage: { target: { topic: { name: "whatever" } }, payload: [9] } });
+      const skipped = backbone.dispatchSendMessage("actor-1", { sendMessage: { target: { topic: { name: "whatever" } }, payload: [9], origin: null } });
       expect(skipped).toEqual({ kind: "notBackboneTarget" });
     });
   });
@@ -260,6 +260,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
 
     function parseFieldList(fields: string): readonly string[] {
       return fields
+        .replace(/#\[[^\]]*\]/g, "")
         .split(",")
         .map((part) => part.trim())
         .filter((part) => part.length > 0)
@@ -287,7 +288,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const testSource = readFileSync(kernelUrl, "utf8");
       const variantMatch = testSource.match(/\bSendMessage\s*\{([^{}]*)\}/);
       expect(variantMatch).not.toBeNull();
-      expect(parseFieldList(variantMatch![1]!)).toEqual(["target", "payload"]);
+      expect(parseFieldList(variantMatch![1]!)).toEqual(["target", "payload", "origin"]);
     });
 
     it("Event::Message fields match the live Rust variant in 🎠️kernel/🦀️.rs", async () => {

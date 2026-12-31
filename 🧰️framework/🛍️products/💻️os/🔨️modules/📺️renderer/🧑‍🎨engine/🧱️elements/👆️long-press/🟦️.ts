@@ -35,7 +35,7 @@ export function createLongPressV1(options: Readonly<{ holdMs: number; slopPx: nu
 export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly<{ holdMs: number; slopPx: number; claim?: (x: number, y: number) => boolean; held?: () => void }>): () => void {
   const touches = new Set<number>();
   let target: Element = surface;
-  let current: (() => boolean) | null = null;
+  let current: ReturnType<typeof captureEditorSurfaceOwner> | null = null;
   let opened = false;
   let raising = false;
   const press = createLongPressV1({
@@ -78,15 +78,19 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
     target = surface;
   };
   const menu = (event: MouseEvent): void => {
-    if (raising || touches.size === 0 || !eligible(event.target)) return;
-    if (opened || !current?.()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
+    if (raising || touches.size === 0 || !isEditorElement(event.target)) return;
+    const original = current;
+    const destination = event.target;
+    const allowed = eligible(destination);
+    if (!allowed && original === null && !opened) return;
+    if (!opened && allowed && original?.(destination)) {
+      press.cancel();
+      opened = true;
+      options.held?.();
+      if (current === original && original(destination)) return;
     }
-    press.cancel();
-    opened = true;
-    options.held?.();
+    event.preventDefault();
+    event.stopImmediatePropagation();
   };
   const listeners = [["pointerdown", down], ["pointermove", move], ["pointerup", end], ["pointercancel", end], ["contextmenu", menu]] as const;
   for (const [kind, listener] of listeners) surface.addEventListener(kind, listener as EventListener, true);

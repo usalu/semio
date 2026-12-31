@@ -9,7 +9,7 @@
 // #region 🔌️Adapters
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auditTime, defer, firstValueFrom, from, mergeMap, NEVER, of, retry, Subject, throwError, timeout } from "rxjs";
-import { mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, parseMapOverlayIndex, resolveMapInteractionSync, TILE_REFRESH_DEBOUNCE_MS } from "../../📐️map-parsing/🟦️.ts";
+import { mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, parseMapOverlayIndex, syncMapInteraction, TILE_REFRESH_DEBOUNCE_MS } from "../../📐️map-parsing/🟦️.ts";
 import { createByteLru, createBoundedSet, createLeadingTrailingDebounce } from "../../🗃️tile-cache/🟦️.ts";
 import { MapRenderer } from "../../🖼️map-renderer/🟦️.ts";
 import type { MapWasmSession } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
@@ -126,12 +126,14 @@ describe("feature interaction dispatch args", () => {
     { id: "pins", geometry: "point", granularity: "pin" },
   ];
 
-  it("syncs the guest's published selection back into the wasm session under the declared granularity", () => {
-    expect(resolveMapInteractionSync('{"pins":["pin-1"],"paths":[]}', "null", layers)).toEqual({ granularity: "pin", selectedIdsJson: '["pin-1"]' });
-    expect(resolveMapInteractionSync('{"pins":["pin-1"],"paths":["path-2"]}', '{"kind":"path","id":"path-2"}', layers)).toEqual({ granularity: "path", selectedIdsJson: '["path-2"]', hoveredId: "path-2" });
-    expect(resolveMapInteractionSync('{"pins":[],"paths":[]}', '{"kind":"pin","id":"pin-1"}', layers)).toEqual({ granularity: "pin", selectedIdsJson: "[]", hoveredId: "pin-1" });
-    expect(resolveMapInteractionSync('{"zones":["zone-1"]}', "null", layers)).toEqual({ granularity: "path", selectedIdsJson: "[]" });
-    expect(resolveMapInteractionSync("{}", "null", [])).toEqual({ granularity: "feature", selectedIdsJson: "[]" });
+  it("sends every selected layer to the wasm session", () => {
+    const session = { syncInteraction: vi.fn() };
+    const selection = '{"pins":["pin-1"],"paths":["path-2"]}';
+    const hover = '{"kind":"path","id":"path-2"}';
+    syncMapInteraction(session as never, selection, hover);
+    expect(session.syncInteraction).toHaveBeenCalledWith(selection, hover);
+    syncMapInteraction(session as never, "{}", "null");
+    expect(session.syncInteraction).toHaveBeenLastCalledWith("{}", "null");
   });
 
   it("indexes the policy's overlay layers and the popup facts of pickable features only", () => {

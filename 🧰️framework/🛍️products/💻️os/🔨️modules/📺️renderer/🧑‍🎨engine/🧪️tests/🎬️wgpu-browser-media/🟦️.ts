@@ -25,7 +25,7 @@ const fixture = JSON.parse(readFileSync(resolve(testDirectory, "../../🎬️med
 const identityFixtureDirectory = resolve(testDirectory, "../../../../📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🪪️document-identity-wire");
 const handle = { app_instance_id: 17, parent_document_id: "document-7", operation_id: BigInt(fixture.operation), base_revision: BigInt(fixture.revision), generation: BigInt(fixture.generation) };
 function slot(token = "accepted:7"): PresentedMediaSlot {
-  return { token, windowId: "media:main", nodeId: "7", nodeKey: "transport", rect: { x: 20, y: 30, width: 300, height: 180 }, clip: { x: 25, y: 35, width: 290, height: 170 }, paintOrder: 2, occluded: false, pluginId: "stdio.mp4", controllerId: "stdio.mp4.editor", appInstanceId: 17, parentDocumentId: "document-7", props: { schemaVersion: 1, kind: "audio", mediaType: "audio/wav", revision: fixture.revision, durationMs: 1000, positionMs: 250, selectionStartMs: 100, selectionEndMs: 900, locale: "en", labels: mediaTransportLabels("en"), resource: { kind: "artifact-media-export", controllerId: "stdio.mp4.editor", appInstanceId: 17, parentDocumentId: "document-7", outputPort: "playback:out", revision: fixture.revision, generation: fixture.generation }, capability: { status: "ready", reason: null }, hostContentHeight: 180, trim: null } };
+  return { token, windowId: "media:main", nodeId: "7", nodeKey: "transport", rect: { x: 20, y: 30, width: 300, height: 180 }, clip: { x: 25, y: 35, width: 290, height: 170 }, paintOrder: 2, occluded: false, pluginId: "stdio.mp4", controllerId: "stdio.mp4.editor", appInstanceId: 17, parentDocumentId: "document-7", props: { schemaVersion: 1, kind: "audio", mediaType: "audio/wav", revision: fixture.revision, durationMs: 1000, positionMs: 250, selectionStartMs: 100, selectionEndMs: 900, locale: "en", labels: mediaTransportLabels("en"), resource: { kind: "artifact-media-export", controllerId: "stdio.mp4.editor", appInstanceId: 17, parentDocumentId: "document-7", outputPort: "playback:out", revision: fixture.revision, generation: fixture.generation, variant: 17 }, capability: { status: "ready", reason: null }, hostContentHeight: 180, trim: null } };
 }
 function command(operation: BrowserMediaCommand["operation"], token = "accepted:7"): BrowserMediaCommand {
   return { kind: "media-command", lifecycle: 1, requestId: 1, slotToken: token, operation, ...(operation === "submit" ? {} : { handle }) } as BrowserMediaCommand;
@@ -186,7 +186,7 @@ function transport(worker: Worker): BrowserFrameTransport {
   return new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker, boot: { extensionStoreConfigured: false, bindingsModuleUrl: "test.js", bindingsWasmUrl: "test.wasm", canvas: {} as OffscreenCanvas, width: 800, height: 600, dpr: 1, locale: "en", descriptor: resolveWgpuBootDescriptor({ defaultVariant: "s" }), appearance: { preference: "", systemDark: false }, platform: "MacIntel", storage: {}, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } }, setTimer: () => 1, clearTimer: () => {} });
 }
 function frame(worker: Worker, slots: readonly PresentedMediaSlot[], frameSequence = 1, generation = 0): void {
-  worker.reply({ kind: "frame", mediaSlots: slots, lifecycle: 1, frameSequence, generation, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+  worker.reply({ kind: "frame", unsaved: false, mediaSlots: slots, lifecycle: 1, frameSequence, generation, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
 }
 
 describe("correlated media frame lane", () => {
@@ -194,9 +194,10 @@ describe("correlated media frame lane", () => {
     const worker = new Worker(); const lane = transport(worker);
     worker.reply({ kind: "booted", lifecycle: 1 }); frame(worker, [slot()]);
     const media = lane.mediaPort(slot().token);
-    const pending = media.submitMediaExport(17, "playback:out", "document-7", handle.base_revision);
+    await expect(media.submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 18)).rejects.toThrow("owner");
+    const pending = media.submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 17);
     const request = worker.messages.at(-1)! as BrowserMediaCommand;
-    await expect(media.submitMediaExport(17, "playback:out", "document-7", handle.base_revision)).rejects.toThrow("in-flight");
+    await expect(media.submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 17)).rejects.toThrow("in-flight");
     worker.reply({ kind: "media-result", lifecycle: 1, requestId: request.requestId, slotToken: "foreign", result: handle });
     worker.reply({ kind: "media-result", lifecycle: 1, requestId: request.requestId, slotToken: request.slotToken, result: structuredClone(handle) });
     expect(await pending).toEqual(handle);
@@ -210,10 +211,10 @@ describe("correlated media frame lane", () => {
   for (const terminal of ["close", "fault", "quarantine"] as const) it(`rejects pending commands on ${terminal}`, async () => {
     const worker = new Worker(); const lane = transport(worker);
     worker.reply({ kind: "booted", lifecycle: 1 }); frame(worker, [slot()]);
-    const pending = lane.mediaPort(slot().token).submitMediaExport(17, "playback:out", "document-7", handle.base_revision);
+    const pending = lane.mediaPort(slot().token).submitMediaExport(17, "playback:out", "document-7", handle.base_revision, 17);
     if (terminal === "close") lane.close();
     else if (terminal === "fault") worker.reply({ kind: "fault", lifecycle: 1, code: "test", detail: "test" });
-    else worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 2, generation: 0, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted", quarantined: true });
+    else worker.reply({ kind: "frame", unsaved: false, mediaSlots: [], lifecycle: 1, frameSequence: 2, generation: 0, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted", quarantined: true });
     await expect(pending).rejects.toThrow("closed");
     lane.close();
   });
@@ -235,6 +236,7 @@ describe("imperative media DOM host", () => {
     overlay.dispose(); mirror.dispose();
   });
   it("mounts audio controls with accepted bounds, isolated input, stable token and exactly one URL revoke", async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
     const create = vi.fn(() => "blob:media"); const revoke = vi.fn();
@@ -251,6 +253,7 @@ describe("imperative media DOM host", () => {
     expect(host.querySelectorAll('input[type="range"]')).toHaveLength(3);
     const canvasLane = vi.fn(); root.addEventListener("keydown", canvasLane);
     host.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    expect(play).toHaveBeenCalledOnce();
     expect(canvasLane).not.toHaveBeenCalled();
     expect(overlay.owns("media:main", 7, "transport")).toBe(true);
     overlay.accept([{ ...slot(), rect: { ...slot().rect, x: 80 } }]);
@@ -363,7 +366,7 @@ for (const kind of ["audio", "video"] as const) it(`runs the production browser 
       if (video) wave = Uint8Array.from(atob(video), (character) => character.charCodeAt(0));
       const owner = { app_instance_id: accepted.appInstanceId, parent_document_id: accepted.parentDocumentId, operation_id: 9n, base_revision: BigInt(accepted.props.revision), generation: BigInt(accepted.props.resource!.generation) };
       const calls: string[] = []; let offset = 0;
-      const port = { submitMediaExport: async () => { calls.push("submit"); return owner; }, pollMediaExport: async () => { calls.push("poll"); return { handle: owner, state: "complete", applied_progress: 0n, checkpoint_available: false, descriptor: [1], mime_type: accepted.props.mediaType, total_bytes: BigInt(wave.length), detail: "" }; }, cancelMediaExport: async () => { calls.push("cancel"); }, takeMediaExportChunk: async () => { calls.push("take"); const data = wave.slice(offset, offset + 4096); offset += data.length; return { handle: owner, data, terminal: offset === wave.length }; } };
+      const port = { submitMediaExport: async (_instance: number, _port: string, _document: string, _revision: bigint, variant?: number) => { if (variant !== accepted.props.resource!.variant) throw Error("media-export.variant"); calls.push("submit"); return owner; }, pollMediaExport: async () => { calls.push("poll"); return { handle: owner, state: "complete", applied_progress: 0n, checkpoint_available: false, descriptor: [1], mime_type: accepted.props.mediaType, total_bytes: BigInt(wave.length), detail: "" }; }, cancelMediaExport: async () => { calls.push("cancel"); }, takeMediaExportChunk: async () => { calls.push("take"); const data = wave.slice(offset, offset + 4096); offset += data.length; return { handle: owner, data, terminal: offset === wave.length }; } };
       const nativeRevoke = URL.revokeObjectURL.bind(URL); let revoked = 0;
       URL.revokeObjectURL = (url) => { revoked++; nativeRevoke(url); };
       const host = (window as unknown as { MediaHostModule: { createBrowserMediaOverlay: typeof createBrowserMediaOverlay } }).MediaHostModule.createBrowserMediaOverlay(document.getElementById("root")!, () => port as MediaTransportPort);

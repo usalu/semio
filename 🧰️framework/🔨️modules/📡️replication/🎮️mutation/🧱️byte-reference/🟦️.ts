@@ -169,7 +169,27 @@ export async function readByteFileRange(
   from: number,
   to: number,
   load: (hash: string) => Promise<Uint8Array | undefined>,
-  options: Readonly<{ signal?: AbortSignal; progress?: (read: number, total: number) => void }> = {},
+  options: ByteFileReadControl = {},
+): Promise<Uint8Array> {
+  return readByteFileRangeV1(file, from, to, load, options);
+}
+
+type ByteFileReadControl = Readonly<{ signal?: AbortSignal; progress?: (read: number, total: number) => void }>;
+
+/** 🌿️ Creates a reader with up to four verified branch blobs for repeated windows of one transfer. */
+export function createByteFileRangeReaderV1(load: (hash: string) => Promise<Uint8Array | undefined>) {
+  const branches = new Map<string, Uint8Array>();
+  return (file: ByteReference, from: number, to: number, options: ByteFileReadControl = {}) =>
+    readByteFileRangeV1(file, from, to, load, options, branches);
+}
+
+async function readByteFileRangeV1(
+  file: ByteReference,
+  from: number,
+  to: number,
+  load: (hash: string) => Promise<Uint8Array | undefined>,
+  options: ByteFileReadControl,
+  branches?: Map<string, Uint8Array>,
 ): Promise<Uint8Array> {
   const root = byteLink(file);
   if (root === null || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || from > to || to > file.byteSize) throw refusal("blob.reference-invalid", file.root);
@@ -181,10 +201,17 @@ export async function readByteFileRange(
       const window = links.slice(at, at + BYTE_READ_WINDOW);
       const blobs = await Promise.all(window.map(async ({ link, offset }) => {
         options.signal?.throwIfAborted();
-        const bytes = await load(link.hash);
+        const cached = link.kind === "node" ? branches?.get(link.hash) : undefined;
+        const bytes = cached ?? await load(link.hash);
         options.signal?.throwIfAborted();
         if (bytes === undefined) throw refusal("blob.missing", link.hash);
         if (!checksByteLink(link, bytes)) throw refusal("blob.hash-mismatch", link.hash);
+        if (branches && link.kind === "node" && cached === undefined) {
+          const owned = new Uint8Array(bytes);
+          if (branches.size >= 4) branches.delete(branches.keys().next().value!);
+          branches.set(link.hash, owned);
+          return { link, offset, bytes: owned };
+        }
         return { link, offset, bytes };
       }));
       for (const { link, offset, bytes } of blobs) {

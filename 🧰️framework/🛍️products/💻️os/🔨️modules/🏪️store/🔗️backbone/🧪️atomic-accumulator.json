@@ -1,0 +1,547 @@
+[
+  {
+    "name": "valid",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:1b"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "duplicate",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "source-changed",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 2,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "document-changed",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "other",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "actor-changed",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "bob",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "transaction-changed",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "other",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "tool-changed",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "other#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "empty-id",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "empty-transaction",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid-tool",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid-reference",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "bad"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "empty-reference",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": ""
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unfinished",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": false,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "empty-group",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [],
+    "valid": false
+  },
+  {
+    "name": "ordered-references",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:1b,1111111111111111111111111111111111111111111111111111111111111111:2b"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "unordered-references",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "1111111111111111111111111111111111111111111111111111111111111111:2b,0000000000000000000000000000000000000000000000000000000000000000:1b"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "image-before-bytes",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:1x2,0000000000000000000000000000000000000000000000000000000000000000:1b"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "bytes-before-image",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:1b,0000000000000000000000000000000000000000000000000000000000000000:1x2"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "same-root-numeric",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:2b,0000000000000000000000000000000000000000000000000000000000000000:10b"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "oversized-reference",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:1073741825b"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "foreign-schema",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:1b",
+        "schema": "foreign"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "history-transition",
+    "source": 1,
+    "document": "doc",
+    "actor": "alice",
+    "complete": true,
+    "rows": [
+      {
+        "source": 1,
+        "id": "m1",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": null
+      },
+      {
+        "source": 1,
+        "id": "m2",
+        "document": "doc",
+        "actor": "alice",
+        "transaction": "tx",
+        "tool": "app#original-media",
+        "references": "0000000000000000000000000000000000000000000000000000000000000000:1b",
+        "schema": "transition"
+      }
+    ],
+    "valid": false
+  }
+]

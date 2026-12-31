@@ -1,0 +1,81 @@
+[
+  {
+    "name": "valid",
+    "value": {
+      "extent": 3,
+      "offset": 0,
+      "bytes": [
+        1,
+        2,
+        255
+      ]
+    },
+    "valid": true
+  },
+  {
+    "name": "extra field",
+    "value": {
+      "extent": 1,
+      "offset": 0,
+      "bytes": [
+        1
+      ],
+      "extra": 1
+    },
+    "valid": false
+  },
+  {
+    "name": "empty extent",
+    "value": {
+      "extent": 0,
+      "offset": 0,
+      "bytes": []
+    },
+    "valid": false
+  },
+  {
+    "name": "oversize extent",
+    "value": {
+      "extent": 4194305,
+      "offset": 0,
+      "bytes": [
+        1
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "unaligned",
+    "value": {
+      "extent": 3,
+      "offset": 1,
+      "bytes": [
+        1,
+        2
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong length",
+    "value": {
+      "extent": 3,
+      "offset": 0,
+      "bytes": [
+        1
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "non byte",
+    "value": {
+      "extent": 1,
+      "offset": 0,
+      "bytes": [
+        256
+      ]
+    },
+    "valid": false
+  }
+]

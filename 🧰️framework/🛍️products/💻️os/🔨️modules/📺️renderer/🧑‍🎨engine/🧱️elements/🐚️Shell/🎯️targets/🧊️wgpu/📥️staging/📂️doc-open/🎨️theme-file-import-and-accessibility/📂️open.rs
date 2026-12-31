@@ -178,12 +178,13 @@ async fn open_native_file(
     folder: PathBuf, source: Option<PathBuf>, cancel: CancelToken, progress: Arc<AtomicU8>,
 ) -> Result<Option<NativeOpenedFile>, String> {
     if cancel.is_cancelled_now() { return Ok(None); }
-    let extension = declaration.extension().ok_or("open-file.no-declared-extension")?;
+    if declaration.open_extensions().is_empty() { return Err("open-file.no-declared-extension".into()); }
     let Some(path) = (match source {
         Some(path) => Some(path),
-        None => ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open([extension], false)).await.into_iter().next(),
+        None => ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(declaration.open_extensions().iter().map(String::as_str), false)).await.into_iter().next(),
     }) else { return Ok(None); };
     if cancel.is_cancelled_now() { return Ok(None); }
+    if !declaration.accepts_open_path(&path) { return Err("open-file.no-native-codec".into()); }
     if !route_native_pick(&path, &cancel)? { return Ok(None); }
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned();
     let mut opened = if declaration.natural_pdf_source().is_some() {

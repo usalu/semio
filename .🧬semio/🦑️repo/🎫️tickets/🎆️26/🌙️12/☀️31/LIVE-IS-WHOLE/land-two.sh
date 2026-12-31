@@ -1,0 +1,3 @@
+#!/bin/sh
+# 🚚️ Lands lock stages one after the other with land-locks.py; each stands alone, a refusal does not stop the next. Usage, from the checkout root: sh land-two.sh <stage>…
+D="$(dirname "$0")"; for s in "$@"; do echo "== $s $(date +%T)"; python3 -I "$D/land-locks.py" "$s"; echo "exit $? $(date +%T)"; done

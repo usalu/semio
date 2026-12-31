@@ -3,8 +3,39 @@ const releaseContentTypeV1 = path => RELEASE_CONTENT_TYPES_V1[path.split(".").po
 
 class ReleaseAliasFailure extends Error {}
 
-/** 🪣️ Fills a content-addressed release inventory with resumable, cancellable, SHA-256-verified transfers and progress in inventory bytes. A file is accepted either as published or, for a gzip payload, as its inflated content. The available callback receives a fresh-body factory before cache publication, and the verified callback follows publication. */
-export async function fillReleaseV1(release, { store, base, signal, progress, fetchFile = fetch, lanes = 4, priority = "auto", largestFirst = false, flights, onAvailable = undefined, onVerified = undefined }) {
+/**
+ * 📄️ Release inventory fields the transfer reads.
+ * @typedef {{ readonly path: string, readonly bytes: number, readonly sha256: string, readonly content?: { readonly bytes: number, readonly sha256: string } }} FillFile
+ */
+/**
+ * 🫧️ A new response body for each consumer.
+ * @typedef {() => Response} FreshResponse
+ */
+/**
+ * 🛫️ One transfer shared by its current subscribers.
+ * @typedef {{ abort: AbortController, listeners: Set<{ progress(bytes: number): void, available(factory: FreshResponse): void }>, promise: Promise<FreshResponse | void> | null, available?: FreshResponse }} FillFlight
+ */
+
+/**
+ * 🪣️ Fills a release inventory with resumable, cancellable transfers and progress in inventory bytes.
+ * The available callback receives a fresh-body factory before cache publication, and the verified callback follows publication.
+ * @template {FillFile} File
+ * @param {{ readonly files: readonly File[] }} release
+ * @param {{
+ *   store: { match(key: string): Promise<Response | undefined>, put(key: string, response: Response, fresh: FreshResponse): Promise<void> },
+ *   base: string | URL,
+ *   signal?: AbortSignal,
+ *   progress?: (step: { done: number, total: number, path: string }) => void,
+ *   fetchFile?: (url: string, options: RequestInit & { signal: AbortSignal }) => Promise<Response>,
+ *   lanes?: number,
+ *   priority?: RequestInit["priority"],
+ *   largestFirst?: boolean,
+ *   flights?: Map<string, FillFlight>,
+ *   onAvailable?: (file: File, fresh: FreshResponse) => void,
+ *   onVerified?: (file: File, fresh: FreshResponse) => void
+ * }} options
+ */
+export async function fillReleaseV1(release, { store, base, signal, progress, fetchFile = fetch, lanes = 4, priority = "auto", largestFirst = false, flights, onAvailable, onVerified }) {
   const total = release.files.reduce((sum, file) => sum + file.bytes, 0);
   let done = 0;
   const hex = async bytes => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte => byte.toString(16).padStart(2, "0")).join("");

@@ -23,15 +23,64 @@ fn stamp_utility_mount(nodes: &mut [UtilityNode], mount: &str) {
 impl ShellDockState {
     /// 🪟️ Resolve an exact mounted pane and its app before accepting local input.
     pub fn mounted_window<'a>(&self, docs: &'a DocumentState, plugins: &PluginState, id: &str) -> Option<(&'a ActiveSession, &'a semio_framework::WindowKindDefinition)> {
-        let session = docs.input_session(Some(id), plugins)?;
-        let kind_id = if docs.is_primary_session(session) {
-            self.dock.window_kind_id(id)?
-        } else {
-            if self.dock.window_kind_id(id).is_some() { return None; }
-            session.view_state.window_instances.iter().find(|window| window.id == id)?.window_kind_id.as_str()
+        let primary = docs.session.as_ref().zip(self.dock.window_kind_id(id));
+        let hosted = docs.spawned_session.as_ref().filter(|_| plugins.space_mode).and_then(|session| {
+            session.view_state.window_instances.iter().find(|window| window.id == id)
+                .map(|window| (session, window.window_kind_id.as_str()))
+        });
+        let (session, kind_id) = match (primary, hosted) {
+            (Some(window), None) | (None, Some(window)) => window,
+            _ => return None,
         };
         let kind = session.app.window_kinds.iter().find(|kind| kind.id == kind_id)?;
         Some((session, kind))
+    }
+
+    /// 🎹️ Resolves focused input through the committed dock; unscoped input uses the primary app.
+    pub fn input_session<'a>(&self, docs: &'a DocumentState, focused: Option<&str>, plugins: &PluginState) -> Option<&'a ActiveSession> {
+        match focused {
+            Some(id) => self.mounted_window(docs, plugins, id).map(|(session, _)| session),
+            None => docs.session.as_ref(),
+        }
+    }
+
+    /// 📋️ The pane IDs that can publish window-local controls in either app.
+    pub fn mounted_window_ids(&self, docs: &DocumentState, plugins: &PluginState) -> Vec<String> {
+        let hosted = docs.spawned_session.iter().filter(|_| plugins.space_mode)
+            .flat_map(|session| session.view_state.window_instances.iter().map(|window| window.id.clone()));
+        self.dock.collect_window_ids().into_iter().chain(hosted)
+            .filter(|id| self.mounted_window(docs, plugins, id).is_some()).collect()
+    }
+
+    /// 🪟️ The exact mounted window roster of one app instance.
+    pub fn mounted_window_instances_for_owner(&self, docs: &DocumentState, plugins: &PluginState, owner: &ActiveSession) -> Vec<(String, String)> {
+        self.mounted_window_ids(docs, plugins).into_iter().filter_map(|id| {
+            let (session, kind) = self.mounted_window(docs, plugins, &id)?;
+            (session.plugin_id == owner.plugin_id && session.instance_id == owner.instance_id && session.app.id == owner.app.id).then(|| (id, kind.id.clone()))
+        }).collect()
+    }
+
+    /// 📬️ Resolves a window-addressed command from the same live topology as pane controls.
+    pub fn command_window_session<'a>(&self, docs: &'a DocumentState, plugins: &PluginState, owner: &semio_framework::manifest::CommandOwnerAddress, id: &str) -> Option<&'a ActiveSession> {
+        let (session, _) = self.mounted_window(docs, plugins, id)?;
+        docs.command_session(owner, Some(session), plugins)
+    }
+
+    /// 🎹️ Resolves a command from the focused mount, or the unscoped primary context at startup.
+    pub fn focused_command_session<'a>(&self, docs: &'a DocumentState, plugins: &PluginState, owner: &semio_framework::manifest::CommandOwnerAddress, focused: Option<&str>) -> Option<&'a ActiveSession> {
+        match focused {
+            Some(id) => {
+                let (window, _) = self.mounted_window(docs, plugins, id)?;
+                docs.command_session(owner, Some(window), plugins).or_else(|| docs.command_session(owner, None, plugins))
+            }
+            None => docs.command_session(owner, None, plugins),
+        }
+    }
+
+    /// 🎯️ Resolves the mounted pane that owns a retained action binding.
+    pub fn mounted_window_action_owner(&self, docs: &DocumentState, plugins: &PluginState, window_id: &str, controller_id: &str) -> Option<(String, u32)> {
+        let (session, _) = self.mounted_window(docs, plugins, window_id)?;
+        (session.app.controller_id == controller_id).then(|| (session.plugin_id.clone(), session.instance_id))
     }
 
     /// 🎯️ Admits an action only when the exact mounted pane owns its declaration.
@@ -94,7 +143,7 @@ impl ShellDockState {
     /// 🎯️ Resolves only mounted menu owners. An explicit stale id never borrows the active pane.
     pub fn menu_window<'a>(&self, docs: &'a DocumentState, windows: &'a WindowState, plugins: &PluginState, source: Option<&'a str>) -> Option<(&'a str, &'a semio_framework::WindowKindDefinition)> {
         let focused = source.or(windows.active_window_id.as_deref());
-        let session = docs.input_session(focused, plugins)?;
+        let session = self.input_session(docs, focused, plugins)?;
         let id = focused.or(session.view_state.window_id.as_deref())?;
         let (_, kind) = self.mounted_window(docs, plugins, id)?;
         Some((id, kind))

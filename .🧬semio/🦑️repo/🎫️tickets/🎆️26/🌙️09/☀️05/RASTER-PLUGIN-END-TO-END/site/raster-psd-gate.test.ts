@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { inflateSync } from "node:zlib";
-import { rasterPsdFixturePixelsV1, rasterPsdZipFixtureV1 } from "./raster-psd-gate.ts";
+import { rasterPsdFixturePixelsV1, rasterPsdFlatFixtureV1, rasterPsdZipFixtureV1 } from "./raster-psd-gate.ts";
 import { rasterReleaseScenarioNamesV1 } from "./raster-release-browser.ts";
 
 test("the neutral PSD composite occupies its exact centred extent", async () => {
@@ -20,8 +20,9 @@ test("the packed PSD probe can be selected", () => {
   try {
     process.env.RASTER_PSD_GATE = "1";
     const cases = rasterReleaseScenarioNamesV1();
-    for (const name of ["Flattened PSD chooser and history", "Flattened PackBits PSB chooser and history", "Flattened ZIP PSD chooser and history", "Flattened ZIP-prediction PSB chooser and history"]) {
+    for (const name of ["Flattened PSD chooser and history", "Flattened PackBits PSB chooser and history", "Flattened ZIP PSD chooser and history", "Flattened ZIP-prediction PSB chooser and history", "Editable layered PSD import and visibility history", "Layered PSD Open, export and reopen"]) {
       expect(cases.filter(caseName => caseName === name)).toHaveLength(1);
+      expect(rasterReleaseScenarioNamesV1(true).filter(caseName => caseName === name)).toHaveLength(1);
     }
   } finally {
     if (old === undefined) delete process.env.RASTER_PSD_GATE;
@@ -53,5 +54,17 @@ test("ZIP PSD and ZIP-prediction PSB encode the neutral RGB composite", async ()
       }
     }
     expect(decoded).toEqual(expected);
+  }
+});
+
+test("the flattened PSD and PSB inputs contain their merged pixels without layered records", async () => {
+  for (const [format, compression] of [["psd", 0], ["psb", 1]] as const) {
+    const file = await rasterPsdFlatFixtureV1(format);
+    const section = format === "psd" ? 4 : 8;
+    let offset = 26;
+    for (let i = 0; i < 2; i++) offset += 4 + file.readUInt32BE(offset);
+    expect(file.subarray(offset, offset + section)).toEqual(Buffer.alloc(section));
+    expect(file.readUInt16BE(offset + section)).toEqual(compression);
+    expect(file.length).toBeGreaterThan(offset + section + 2);
   }
 });

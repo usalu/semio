@@ -5,6 +5,7 @@ use crate::viewer::dwg_ac1024::canvas;
 use crate::editor::dwg_ac1024::labels::{self, pick};
 use crate::editor::dwg_ac1024::session::DwgSession;
 use semio_plugin::plugin_app_close_prelude as ui;
+use ui::HasStackLayout;
 use semio_plugin::{ActionId, Buildable, BuiltNode, HasBase, HasChildren, PluginAssemblyError, SurfaceKind, UiAssemblyResult, UiMapBuilder, UiText, UiValue, WindowKindDefinition, WindowOptions};
 use semio_s_artifact_stdio_dwg_scene::{aci, DwgScene, DwgSpace, DwgSvgOptions};
 use semio_s_artifact_stdio_dwg_snapshot::standards::v_ac1024::subsets::any::schema::snapshot::DwgSnapshot;
@@ -168,7 +169,7 @@ impl Column {
     }
 
     fn row(self) -> UiAssemblyResult<BuiltNode> {
-        let mut row = ui::row().try_id(self.prefix).map_err(|_| failed("dwg.panel.root"))?;
+        let mut row = ui::row().wrap(true).try_id(self.prefix).map_err(|_| failed("dwg.panel.root"))?;
         for node in self.nodes {
             row = row.try_child(node).map_err(|_| failed("dwg.panel.child"))?;
         }
@@ -508,10 +509,13 @@ pub fn sheet_tabs(controller: &'static str, snapshot: &DwgSnapshot, space: u64, 
     for (handle, name) in index.layouts.iter().filter(|(handle, _)| *handle == space).chain(index.layouts.iter().filter(|(handle, _)| *handle != space).take(TAB_LIMIT)) {
         row.button(&shown(space == *handle, name), "switch-space", &[("space", &handle.to_string())])?;
     }
-    if !snapshot.not_loaded().is_empty() { row.note(&format!("⚠ {}", pick(locale, "Content of this file was not loaded; saving is blocked (see Sheets and Blocks)", "Inhalte dieser Datei wurden nicht geladen; Speichern ist gesperrt (siehe Blätter und Blöcke)")))?; }
+    let tabs = row.row()?;
+    let mut warnings = Column::new(controller, "dwg-sheets-warnings")?;
+    if !snapshot.not_loaded().is_empty() { warnings.note(&format!("⚠ {}", pick(locale, "Content of this file was not loaded; saving is blocked (see Sheets and Blocks)", "Inhalte dieser Datei wurden nicht geladen; Speichern ist gesperrt (siehe Blätter und Blöcke)")))?; }
     let kept = index.opaque.len();
-    if kept > 0 { row.note(&format!("⚠ {kept} {}", pick(locale, "objects are kept but not shown (see Sheets and Blocks)", "Objekte bleiben erhalten, werden aber nicht angezeigt (siehe Blätter und Blöcke)")))?; }
-    row.row()
+    if kept > 0 { warnings.note(&format!("⚠ {kept} {}", pick(locale, "objects are kept but not shown (see Sheets and Blocks)", "Objekte bleiben erhalten, werden aber nicht angezeigt (siehe Blätter und Blöcke)")))?; }
+    if warnings.nodes.is_empty() { return Ok(tabs); }
+    ui::column().try_id("dwg-sheets-frame").map_err(|_| failed("dwg.panel.id"))?.try_children([tabs, warnings.finish()?]).map_err(|_| failed("dwg.panel.child"))?.try_build().map_err(|_| failed("dwg.panel.root"))
 }
 
 /// 💬️ Why an object is not shown.

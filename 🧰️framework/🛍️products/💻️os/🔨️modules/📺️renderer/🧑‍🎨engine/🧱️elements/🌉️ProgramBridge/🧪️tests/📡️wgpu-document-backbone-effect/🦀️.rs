@@ -17,7 +17,7 @@ fn expected(host: &serde_json::Value) -> Effect {
     Effect::SendMessage {
         target: MessageEndpoint::Backbone { uri: message["target"]["backbone"]["uri"].as_str().expect("fixture uri").to_string() },
         payload: semio_framework_value::bytes::decode_base64(message["payload"].as_str().expect("fixture payload")).expect("fixture base64"),
-    }
+     origin: None }
 }
 
 #[test]

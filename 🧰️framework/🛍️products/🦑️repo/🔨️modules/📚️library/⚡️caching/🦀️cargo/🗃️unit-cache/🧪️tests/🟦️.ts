@@ -355,7 +355,7 @@ test("an admission memo holds until a probed path changes, appears, vanishes or 
 
 test("operator messages exist in English and German and fill every placeholder", () => {
  const pick=(environment:Record<string,string>)=>resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment,()=>[]).language;expect(pick({SEMIO_LANGUAGE:"de"})).toBe("de");expect(pick({LANG:"de_DE.UTF-8"})).toBe("de");expect(pick({LANG:"en_US.UTF-8"})).toBe("en");expect(()=>pick({})).toThrow("--language=en|de");
- for(const kind of["overflow","collected","trimmed","poolBusy"] as const)for(const language of["en","de"] as const){const text=laneMessageV1(kind,{busy:1,total:2,lane:"a1",lanes:1,incremental:2,objects:3,count:4,quotaMib:5,removed:6,live:7,maximum:8,sessions:0,units:0,mebibytes:0},language);expect(text).not.toMatch(/\{\w+\}/u);expect(text.length).toBeGreaterThan(20);}
+ for(const kind of["overflow","collected","trimmed","poolBusy"] as const)for(const language of["en","de"] as const){const text=laneMessageV1(kind,{busy:1,total:2,lane:"a1",lanes:1,incremental:2,objects:3,count:4,quotaMib:5,removed:6,live:7,slots:8,maximum:8,sessions:0,units:0,mebibytes:0},language);expect(text).not.toMatch(/\{\w+\}/u);expect(text.length).toBeGreaterThan(20);}
  expect(laneMessageV1("overflow",{busy:1,total:2,lane:"a1"},"de")).toContain("neue Lane a1");
 });
 

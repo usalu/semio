@@ -23,7 +23,7 @@ async fn return_content_existing_dialect_invocation_remains_exact_app_frame() {
     let encoded = encode_app_frame(&frame).await;
     assert_eq!(encoded, unhex(row["appFrameHex"].as_str().unwrap()));
     assert_eq!(decode_app_frame(&encoded).await.unwrap(), frame);
-    let effect = Effect::SendMessage { target: MessageEndpoint::Shell { instance: PluginInstanceId(row["shellInstance"].as_u64().unwrap().to_string()) }, payload: encoded };
+    let effect = Effect::SendMessage { target: MessageEndpoint::Shell { instance: PluginInstanceId(row["shellInstance"].as_u64().unwrap().to_string()) }, payload: encoded , origin: None };
     let Effect::SendMessage { payload, .. } = effect else { unreachable!() };
     assert_eq!(payload, unhex(row["appFrameHex"].as_str().unwrap()));
     assert!(semio_os_kernel::pack_rt::decode_wire_value(&payload).is_err());

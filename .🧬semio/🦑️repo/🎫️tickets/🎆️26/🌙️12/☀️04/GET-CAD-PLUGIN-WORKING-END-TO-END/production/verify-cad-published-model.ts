@@ -57,6 +57,12 @@ async function observeArtifact(path: string, expectedBytes: number) {
   }
 }
 
+/** 🔒️ Resolves the release lock path owned by a CAD component. */
+export function cadNativeLockPathV1(componentId: keyof typeof components) {
+  const { owner } = components[componentId];
+  return componentId === "cad" ? "🌎️hub/Cargo.lock" : owner.slice(0, owner.lastIndexOf("/")) + "/Cargo.lock";
+}
+
 /** 🧬️ Binds the active model generation and raw bytes to an issued checkout and pinned Cargo lock. */
 export async function verifyCadPublishedModelV1(workspace: string, componentId: string, snapshotPath: string, snapshotSha256: string, lockSha256: string, expectedGeneration?: string, includeEvidence = false, exportedModelRoot?: string) {
   if (!Object.hasOwn(components, componentId) || !digestPattern.test(snapshotSha256) || !digestPattern.test(lockSha256)) throw Error("Known component, checkout SHA-256 and lock SHA-256 required");
@@ -67,7 +73,7 @@ export async function verifyCadPublishedModelV1(workspace: string, componentId: 
   const component = components[componentId as keyof typeof components];
   const cratePath = component.owner + "/📦️packages/🦀️rust";
   const manifestPath = cratePath + "/Cargo.toml";
-  const lockPath = componentId === "cad" ? "🌎️hub/Cargo.lock" : component.owner.slice(0, component.owner.lastIndexOf("/")) + "/Cargo.lock";
+  const lockPath = cadNativeLockPathV1(componentId as keyof typeof components);
   const products = repositoryCachePartitionRootDataV1(root, "products");
   const stored = componentModelLayoutV1(products, { version: 1, mode: "release", pluginId: componentId, cratePath });
   const exported = exportedModelRoot === undefined ? undefined : resolve(root, exportedModelRoot);

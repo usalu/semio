@@ -1,0 +1,17 @@
+{
+ "comment": "EN: Bookings of a lent job and what a tool inside it may read from the plan it inherits: the jobs, the memory and whether Cargo starts its compiler broker, and with it the unit cache (only with memory). DE: Buchungen eines geliehenen Auftrags und was ein Werkzeug darin aus dem geerbten Plan liest: Aufträge, Speicher und ob Cargo seinen Compiler-Broker und damit den Unit-Cache startet (nur mit Speicher).",
+ "cases": [
+  {
+   "id": "a carried check",
+   "megabytes": 1536
+  },
+  {
+   "id": "a carried build",
+   "megabytes": 2048
+  },
+  {
+   "id": "a wasm build",
+   "megabytes": 3072
+  }
+ ]
+}

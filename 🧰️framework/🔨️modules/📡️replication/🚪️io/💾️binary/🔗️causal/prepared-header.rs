@@ -8,6 +8,35 @@ use std::mem::size_of;
 const MAX_ID:usize=super::super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES;
 fn invalid(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,text)}
 
+/// 🪪️ Checks a reborrow against one immutable section generation without owning its source.
+pub struct PreparedAtomicReborrow {
+ identity:super::AtomicSealedSourceIdentity,
+ retired:bool,
+}
+impl PreparedAtomicReborrow {
+ /// 🎟️ Admits a source identity under the caller's retained work grant.
+ pub fn admit(source:&VerifiedAtomicBackbone<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+  let demand=RetirementDemand{copy_bytes:size_of::<Self>(),depth:1,..Default::default()};
+  if !retained_clone_grant_admits(effect.grant(),demand)||!effect.performed(1)?{return Ok(None)}
+  Ok(Some((Self{identity:source.sealed_identity(),retired:false},RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))
+ }
+ /// 🔎️ Reborrows only the exact source generation; the caller must retain its section owner.
+ pub fn check(&self,source:&VerifiedAtomicBackbone<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+  let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};
+  if !retained_clone_grant_admits(effect.grant(),demand)||!effect.performed(1)?{return Ok(None)}
+  let receipt=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
+  if self.retired||source.sealed_identity()!=self.identity{return Err(invalid("atomic reborrow source changed or retired").with_retained_progress(receipt))}
+  Ok(Some(receipt))
+ }
+ /// 🧹️ Retires the inline identity without touching the separately held sections.
+ pub fn cancel(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+  let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};
+  if self.retired||!retained_clone_grant_admits(effect.grant(),demand)||!effect.performed(1)?{return Ok(None)}
+  self.retired=true;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+ }
+ pub fn is_terminal(&self)->bool{self.retired}
+}
+
 /// 🔐️ Owns the sealed loan through every funded prefix step; no address-only loan may outlive it.
 pub struct PreparedAtomicHeader<'a>{source:Option<VerifiedAtomicBackbone<'a>>,position:usize,phase:u8,length:usize,width:u8,used:usize,text:[u8;MAX_ID],remaining:u8,lower:u8,upper:u8,last_work:u64,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)>}
 impl<'a> PreparedAtomicHeader<'a>{
@@ -111,5 +140,72 @@ mod tests {
    let mut failure=false;for _ in 0..512 {if header.is_ready(){break}match header.advance(GRANT,1){Ok(_)=>{header.take_receipt();},Err(_)=>{failure=true;break}}}
    match row["edit"].as_str(){Some(edit)=>{assert!(!failure,"{}",row["id"]);assert_eq!(header.edit_id_bytes(),Some(edit.as_bytes()));let mut payload=None;assert!(header.take_payload(&mut payload,GRANT,1).unwrap());header.take_receipt();let mut payload=payload.unwrap();assert_eq!(payload.byte_len(),1);assert_eq!(payload.first_byte(),Some(0));for _ in 0..10 {if payload.is_complete(){break}payload.step(GRANT,1<<20).unwrap();}assert!(payload.is_complete());payload.cancel();for _ in 0..10000 {if payload.terminal_is_empty(){break}drive(GRANT,1<<20,|effect|payload.close(4096,effect)).result.unwrap();}assert!(payload.terminal_is_empty());},None=>assert!(failure,"{}",row["id"])}
   });}
+ }
+
+
+ #[test]
+ fn sealed_source_identity_survives_loan_move_cancel_and_retirement() {
+  let bytes=[0x80,0,b'G',0,1,b'e',0];
+  with_sealed(&bytes,|source|{
+   let identity=source.sealed_identity();
+   let header=PreparedAtomicHeader::new(source);
+   let mut moved=header;
+   assert_eq!(moved.source.as_ref().unwrap().sealed_identity(),identity);
+   while !moved.is_ready(){moved.advance(GRANT,1).unwrap();moved.take_receipt();}
+   let mut payload=None;assert!(moved.take_payload(&mut payload,GRANT,1).unwrap());moved.take_receipt();
+   let mut payload=payload.unwrap();
+   assert_eq!(payload.source.sealed_identity(),identity);
+   payload.cancel();for _ in 0..10000{if payload.terminal_is_empty(){break}drive(GRANT,1<<20,|effect|payload.close(4096,effect)).result.unwrap();}
+   assert!(payload.terminal_is_empty());
+  });
+ }
+
+ #[test]
+ fn paid_reborrow_rejects_replacement_and_retires_after_move() {
+  fn funded<R>(operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
+   semio_framework_value::AuthoringWallet::new(GRANT,1<<20).run_invoked(GRANT,1<<20,|outer|{let mut effect=outer.reborrow(GRANT,1<<20).unwrap();operation(&mut effect)}).unwrap().unwrap().output
+  }
+  let bytes=[0x80,0,b'G',0,1,b'e',0];
+  with_sealed(&bytes,|source|{
+   let (owner,_)=funded(|effect|PreparedAtomicReborrow::admit(&source,effect)).unwrap().unwrap();
+   let mut moved=owner;
+   assert!(funded(|effect|moved.check(&source,effect)).unwrap().is_some());
+   with_sealed(&bytes,|replacement|assert!(funded(|effect|moved.check(&replacement,effect)).is_err()));
+   assert!(funded(|effect|moved.cancel(effect)).unwrap().is_some());
+   assert!(moved.is_terminal());
+   assert!(funded(|effect|moved.check(&source,effect)).is_err());
+  });
+ }
+
+ #[test]
+ fn reborrowed_payload_decodes_rows_and_retires_incrementally() {
+  use super::super::reborrowed_payload::ReborrowedAtomicPayload;
+  fn funded<R>(operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
+   semio_framework_value::AuthoringWallet::new(GRANT,1<<20).run_invoked(GRANT,1<<20,|outer|{let mut effect=outer.reborrow(GRANT,1<<20).unwrap();operation(&mut effect)}).unwrap().unwrap().output
+  }
+  let hex=include_str!("🛫️native/📬️.hex").trim();
+  let body:Vec<u8>=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect();
+  let expected=crate::binary::decode_envelopes(body.as_slice()).unwrap();
+  let mut bytes=vec![0x80,0,b'G',0,1,b'e'];bytes.extend_from_slice(&body);
+  with_sealed(&bytes,|source|{
+   let (owner,_)=funded(|effect|ReborrowedAtomicPayload::admit(&source,effect)).unwrap().unwrap();
+   let mut owner=owner;assert_eq!(owner.edit_id_bytes(),b"e");
+   with_sealed(&bytes,|other|assert!(funded(|effect|owner.step(&other,effect)).is_err()));
+   for _ in 0..100 {
+    if owner.row_ready()||owner.is_complete(){break}
+    let progress=semio_framework_value::AuthoringWallet::new(GRANT,32).run_invoked(GRANT,32,|outer|{let mut effect=outer.reborrow(GRANT,32).unwrap();owner.step(&source,&mut effect)}).unwrap().unwrap().output.unwrap().unwrap();
+    assert!(progress.copied_bytes<=size_of::<AtomicSealedSourceIdentity>()+18);
+   }
+   let mut rows=Vec::new();let mut row=None;
+   for _ in 0..100000 {
+    if owner.is_complete(){break}
+    if owner.row_ready(){funded(|effect|owner.take_row(&source,&mut row,effect)).unwrap();if let Some(row)=row.take(){rows.push(row)}}
+    else{funded(|effect|owner.step(&source,effect)).unwrap();}
+   }
+   assert!(owner.is_complete());assert_eq!(rows,expected);
+   for row in rows{let mut retirement=ControlledRetirement::retain(row);for _ in 0..100000{if retirement.terminal_is_empty(){break}drive(GRANT,1<<20,|effect|retirement.step(4096,effect)).result.unwrap();}assert!(retirement.terminal_is_empty());}
+   for _ in 0..100000{if owner.terminal_is_empty(){break}drive(GRANT,1<<20,|effect|owner.close(4096,effect)).result.unwrap();}
+   assert!(owner.terminal_is_empty());
+  });
  }
 }

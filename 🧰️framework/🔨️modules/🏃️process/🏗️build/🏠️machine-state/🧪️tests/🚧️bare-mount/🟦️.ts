@@ -81,6 +81,18 @@ test("a bare mount point of a partition without any image is settled so the part
  if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;if(live!==undefined)process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=live;
 });
 
+test("a directory-backed partition is never a bare mount point: its content is used in place and nothing is settled aside",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-machine-"));
+ try{
+  for(const backing of ["fixed.dir","plain.dir"]){
+   const partition=backing.slice(0,1),directory=join(root,".cache","b",partition),segments=[".cache","b",partition,"m","timing","phases.jsonl"];mkdirSync(join(directory,"m","timing"),{recursive:true});writeFileSync(join(directory,backing),"");writeFileSync(join(root,...segments),"kept");
+   requireMachineImageMountedBelowV1(join(root,...segments),segments,{mounted:()=>false,attach:()=>false});
+   expect(readFileSync(join(root,...segments),"utf8"),backing).toBe("kept");
+  }
+  expect(readdirSync(join(root,".cache","b")).sort()).toEqual(["f","p"]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("content below a bare mount point stays while somebody works in the partition, and the error says who in both languages instead of naming the missing image",()=>{
  if(process.platform!=="darwin")return;
  const saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY,live=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;

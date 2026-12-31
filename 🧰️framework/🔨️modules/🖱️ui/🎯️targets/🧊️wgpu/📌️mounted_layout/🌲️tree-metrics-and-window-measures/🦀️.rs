@@ -388,7 +388,7 @@ fn scroll_frame_of(tree: &UiTree, id: NodeId) -> Option<semio_ui_theme::geometry
     let mut cursor = tree.node(id)?.parent;
     while let Some(ancestor) = cursor {
         let node = tree.node(ancestor)?;
-        if node.flags.contains(NodeFlags::SCROLLABLE) {
+        if node.content_scroll_axes().1 {
             return tree.absolute_rect(ancestor);
         }
         cursor = node.parent;
@@ -399,11 +399,11 @@ fn scroll_frame_of(tree: &UiTree, id: NodeId) -> Option<semio_ui_theme::geometry
 fn table_content_band(tree: &UiTree, id: NodeId, owner: &UiTreeNode, metrics: &TreeRowMetrics, reversed: bool) -> Option<(semio_ui_theme::geometry::Rect, semio_ui_theme::geometry::Rect)> {
     document_table(tree, id)?;
     let node = tree.node(id)?;
-    if !node.flags.contains(NodeFlags::SCROLLABLE) { return None; }
+    if !node.content_scroll_axes().1 { return None; }
     let frame = tree.absolute_rect(id)?;
     let height = retained_tree_height(tree, id, owner, metrics);
     if height <= frame.h { return None; }
-    let top = frame.y - node.state.scroll_offset.1 + if reversed { frame.h - height } else { 0.0 };
+    let top = frame.y - node.content_scroll_offset().1 + if reversed { frame.h - height } else { 0.0 };
     Some((frame, semio_ui_theme::geometry::Rect::new(frame.x, top, frame.w, height)))
 }
 

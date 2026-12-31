@@ -9,5 +9,9 @@
     { "id": "absolute-at-min-commits-the-bound", "value": 0, "key": "ArrowDown", "binding": "absolute", "expectedField": "value", "expectedActionValue": 0, "expectedDisplay": "0" }
   ],
   "boundedPointer": { "value": 5, "side": "plus", "disabled": true, "actionCount": 0 },
-  "hold": { "clockOriginSeconds": 31536000.123456, "delayMs": 500, "intervalMs": 100, "start": 2, "atDelay": 3, "atFirstInterval": 4, "atSecondInterval": 5, "actionCount": 1 }
+  "hold": { "clockOriginSeconds": 31536000.123456, "delayMs": 500, "intervalMs": 100, "start": 2, "atDelay": 3, "atFirstInterval": 4, "atSecondInterval": 5, "actionCount": 1 },
+  "lateHold": [
+    { "binding": "absolute", "start": 1, "lateMs": 900, "value": 5, "payload": 5 },
+    { "binding": "delta", "start": 1, "lateMs": 900, "value": 5, "payload": 3 }
+  ]
 }

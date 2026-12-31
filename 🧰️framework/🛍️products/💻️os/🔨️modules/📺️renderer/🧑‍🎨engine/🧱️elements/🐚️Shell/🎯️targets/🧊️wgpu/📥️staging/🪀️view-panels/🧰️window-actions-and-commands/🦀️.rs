@@ -55,8 +55,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         world_resources: &mut infinite_world::world::World3dBuildContext,
         cx:&mut semio_framework_job::StepContext<'_>,
     ) -> bool {
-        let interaction_input = self.windows.window_interaction_input(window_id,
-            self.docs.input_session(Some(window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue));
+        let Some((owner, _)) = self.dock.mounted_window(&self.docs, &self.plugins, window_id) else { return true };
+        let controller = owner.app.controller_id.clone();
+        let interaction_input = self.windows.window_interaction_input(window_id, owner.app.scopes.window_catalogue);
         let folded = if search { !interaction_input && self.windows.window_search_folded(window_id) } else { self.windows.window_actions_folded(window_id) };
         if folded || !surface_fits_overlay(theme, window_rect) {
             return true;
@@ -80,7 +81,6 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             draw.push_solid([rect.x, rect.y, rect.w, rect.h], theme.panel);
             cursor.flag = true;
         }
-        let controller = self.docs.document_controller_id(&self.plugins);
         let complete = {
             let scroll_offsets = &mut self.input.scroll_offsets;
             let collapsed_sections = &mut self.input.collapsed_sections;

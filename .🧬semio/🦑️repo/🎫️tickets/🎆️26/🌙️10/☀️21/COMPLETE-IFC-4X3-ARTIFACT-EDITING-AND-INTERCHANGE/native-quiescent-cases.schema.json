@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "live",
+      "closed",
+      "client",
+      "frontier",
+      "batches",
+      "outbox",
+      "mutations",
+      "expected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "live": {
+        "type": "boolean"
+      },
+      "closed": {
+        "type": "boolean"
+      },
+      "client": {
+        "type": "string",
+        "minLength": 1
+      },
+      "frontier": {
+        "type": "boolean"
+      },
+      "batches": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "outbox": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "mutations": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "expected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

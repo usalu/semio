@@ -34,10 +34,14 @@ try{
   for(const witness of contract.cases){
     const {file,edition,product,name,triangles}=witness;
     const before=await read(original,file,product),after=await read(captures,file,product);
-    assert.deepEqual({...before,name},after);
-    assert.notEqual(before.name,name);
+    if (process.argv.includes("--unchanged")) {
+      assert.deepEqual(before, after);
+    } else {
+      assert.deepEqual({ ...before, name }, after);
+      assert.notEqual(before.name, name);
+    }
     assert.equal(after.schema,edition);
     assert.equal(after.geometry.reduce((sum,mesh)=>sum+mesh.indices.length/3,0),triangles);
-    console.log(JSON.stringify({file,edition,product,name,triangles,geometryExact:true}));
+    console.log(JSON.stringify({file,edition,product,name:after.name,triangles,geometryExact:true}));
   }
 }finally{api.Dispose();}

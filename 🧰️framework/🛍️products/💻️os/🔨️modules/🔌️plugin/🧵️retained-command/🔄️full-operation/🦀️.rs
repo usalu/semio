@@ -387,6 +387,8 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub owned_child_result_pending: bool,
     pub retain_composed_result: bool,
     pub admission_generation: u64,
+    pub picker_custody: bool,
+    pub outbound_binding: Option<[u8; 32]>,
     pub committed_witness: Option<Box<semio_plugin_publication_mounted::provisional_witness::ProvisionalCommitWitness>>,
     pub captured_child_content: Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ChildContentView>>,
     pub captured_child_content_generation: u64,
@@ -1238,3 +1240,9 @@ pub fn observe_publication_stall(streak: &mut u64, attempted: bool, changed: boo
 #[cfg(test)]
 #[path="🧪️incarnation-gate/🦀️.rs"]
 mod incarnation_gate_tests;
+
+/// 🛑️ The fault of a rejected ephemeral (presence or transient) publication: a generation that moved since the operation captured it is the benign `interactive-job.stale`, any other rejection stays an SDK fault.
+pub fn ephemeral_rejection_fault(reason:String)->Fault{
+    if reason.ends_with("generation is stale"){Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.stale"),reason)}else{plugin_sdk_fault(reason)}
+}
+

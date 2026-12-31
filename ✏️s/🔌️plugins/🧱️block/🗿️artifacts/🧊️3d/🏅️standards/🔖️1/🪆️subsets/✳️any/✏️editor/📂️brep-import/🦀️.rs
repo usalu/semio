@@ -40,8 +40,10 @@ impl Block3dBrepImportSource {
             document_id: &request.parent_document_id,
             base_revision: &request.canonical_base_revision,
         };
-        if prepare_preview { self.preview.step(input, live, cx) }
-        else { self.preview.step_source(input, live, cx) }
+        if prepare_preview {
+            if !self.preview.step(input, live, cx)? { return Ok(false); }
+            self.preview.publish_preview(input, live, cx)
+        } else { self.preview.step_source(input, live, cx) }
     }
 
     fn step_data_url_request(

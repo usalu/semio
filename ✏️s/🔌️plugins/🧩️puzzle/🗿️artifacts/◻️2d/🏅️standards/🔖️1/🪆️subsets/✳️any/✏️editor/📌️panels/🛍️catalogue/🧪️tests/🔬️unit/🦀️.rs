@@ -145,4 +145,27 @@ fn a_catalogue_window_materialises_its_slice_with_row_activations_intact() {
     drop(tree);
     drain_retired_ui_owners();
 }
+#[test]
+fn handle_and_edge_catalogue_rows_do_not_activate_node_placement() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    drain_retired_ui_owners();
+    let mut scene = scaled_scene(1);
+    let kinds = scene.board_snapshot.get_mut("meta").unwrap().get_mut("kindCatalogs").unwrap().as_object_mut().unwrap();
+    kinds.insert("handles".into(), json!([{ "id": "joint", "name": "Joint" }]));
+    kinds.insert("edges".into(), json!([{ "id": "link", "name": "Link" }]));
+    let view = semio_plugin::ViewModel {
+        tree_windows: vec![request(HANDLES_SECTION, Some(true), 0, 10), request(EDGES_SECTION, Some(true), 0, 10)],
+        ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    let windows = TreeWindows::for_body(&view, PUZZLE2D_PLAY_BODY_CATALOGUE);
+    let tree = render(&scene, labels(), &windows).expect("catalogue sections");
+    assert_eq!(activation_of(child_of(child_of(&tree, NODES_SECTION), &format!("{NODES_SECTION}.kind-0"))).as_deref(), Some("addNode"));
+    for (section, id) in [(HANDLES_SECTION, "joint"), (EDGES_SECTION, "link")] {
+        let row = child_of(child_of(&tree, section), &format!("{section}.{id}"));
+        let semio_ui_contract::Component::TreeItem(props) = &row.component else { panic!("catalogue row") };
+        assert!(props.target.is_none(), "read-only kind description {id} has no mutation or drag target");
+    }
+    drop(tree);
+    drain_retired_ui_owners();
+}
 //#endregion 🪟️WindowLaws

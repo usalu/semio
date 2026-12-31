@@ -13,7 +13,7 @@ The repository is one conceptual shared worktree. Every machine has a local copy
 | What | A complete, logically coherent set: files that only work together | A small change that works on its own |
 | Examples | A crate update, a new crate with its entry in `Cargo.toml`, a manifest with its lock file, a schema with all its consumers, a rename with all its importers | A function body, a test, a text, a document |
 | Aim | Everybody gets all of it at once, as fast as possible | Changes are batched, so that running builds of others don't break |
-| What you do | Stage it, check it, land it with `repo land` | Save finished edits, in groups that belong together |
+| What you do | Stage it, check it, land it with `repo land`; or edit in place as a [change set](📓️change-sets.md) | Save finished edits, in groups that belong together |
 
 The test: **would anybody's build fail if they had only some of your files?** Then it is a synchronous set, however small it is. If not, it is asynchronous.
 
@@ -184,7 +184,7 @@ Das Repository ist ein gedanklich gemeinsamer Arbeitsbaum. Jede Maschine hat ein
 | Was | Ein vollständiges, logisch zusammenhängendes Paket: Dateien, die nur gemeinsam funktionieren | Eine kleine Änderung, die für sich allein funktioniert |
 | Beispiele | Ein Crate-Update, ein neues Crate mit seinem Eintrag in `Cargo.toml`, ein Manifest mit Lockdatei, ein Schema mit allen Verbrauchern, eine Umbenennung mit allen Importen | Ein Funktionsrumpf, ein Test, ein Text, ein Dokument |
 | Zweck | Alle bekommen alles auf einmal, so schnell wie möglich | Änderungen werden gebündelt, damit laufende Builds anderer nicht brechen |
-| Was du tust | Vorbereiten (Stage), prüfen und mit `repo land` landen | Fertige Änderungen speichern, Zusammengehöriges gemeinsam |
+| Was du tust | Vorbereiten (Stage), prüfen und mit `repo land` landen; oder direkt bearbeiten als [Änderungssatz](📓️change-sets.md) | Fertige Änderungen speichern, Zusammengehöriges gemeinsam |
 
 Die Probe: **Würde ein Build scheitern, wenn jemand nur einen Teil deiner Dateien hätte?** Dann ist es ein synchrones Paket, auch wenn es klein ist. Sonst ist es asynchron.
 

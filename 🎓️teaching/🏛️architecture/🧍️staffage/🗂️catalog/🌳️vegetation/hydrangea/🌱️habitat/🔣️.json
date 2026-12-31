@@ -674,7 +674,7 @@
     "references": [
       {
         "id": "ncsu-hydrangea-macrophylla",
-        "citation": "North Carolina State University Extension, Plant Toolbox: Hydrangea macrophylla. Hardiness: USDA zones 6a to 11b.",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Hydrangea macrophylla. Hardiness: USDA zones 6a to 11b. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/hydrangea-macrophylla/"
       },
       {
@@ -724,7 +724,7 @@
         "reference": "ncsu-hydrangea-macrophylla"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.warmthK",
       "climate.precipitationMm",
@@ -733,7 +733,6 @@
       "site.moisture",
       "site.soil",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.europe-cultivated",
       "regions.east-north-america-cultivated",
@@ -742,7 +741,9 @@
       "regions.new-zealand-cultivated",
       "regions.south-east-australia-cultivated",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ]
   }
 }

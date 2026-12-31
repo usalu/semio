@@ -36,6 +36,9 @@ use semio_framework_pack_json::{Object, Value};
 
 #[path = "🔎️audit/🦀️.rs"]
 mod field_audit;
+
+#[path = "🚪️doors/🦀️.rs"]
+mod doors;
 pub use field_audit::known_object_types;
 use field_audit::audit;
 
@@ -508,7 +511,7 @@ fn decode_shading(root: &Object, model: &mut Model, schedules: &ScheduleNames, g
 /// construction (no `glazing_construction_id`) or a layered construction the window is bound to, whose
 /// fallback optics come from the window's own `WindowMaterial:SimpleGlazingSystem`. `sill` and height are
 /// the aperture's offset and extent along the host's own "up" ([`surface_basis`]), so they hold whichever
-/// corner the ring starts at; a rectangle's area is the product of two adjacent sides, any start.
+/// corner the ring starts at; the original ring determines its area.
 fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f64, f64)], geometry: &Geometry, diagnostics: &mut Vec<Notice>) {
     const KIND: &str = "FenestrationSurface:Detailed";
     let overhangs = objects(root, "Shading:Overhang:Projection");
@@ -517,16 +520,17 @@ fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f
         .into_iter()
         .map(|(material, fields)| (material, number_or(fields, "u_factor", 0.0), number_or(fields, "solar_heat_gain_coefficient", 0.0), number_or(fields, "visible_transmittance", 0.0)))
         .collect();
+    let mirrored = doors::mirrored_openings(root, model, glazing, geometry, diagnostics);
     for (index, (name, fields)) in objects(root, "FenestrationSurface:Detailed").into_iter().enumerate() {
         let Some(host) = model.surfaces.iter().find(|surface| name_matches(&surface.name, text(fields, "building_surface_name"))).cloned() else {
             diagnostics.push(notice("epjson.fenestration.unknown-host", KIND, name, "skipped, its building surface is not imported", "übersprungen, seine Gebäudefläche wurde nicht übernommen"));
             continue;
         };
+        if doors::left_out(name, &mirrored, &host, model, diagnostics) { continue; }
+        let zone_name = model.zones.iter().find(|zone| zone.id == host.zone_id).map_or(String::new(), |zone| zone.name.clone());
+        let corners = geometry.world(&zone_name, aperture_corners(fields));
+        if doors::decode_door(name, fields, &host, &corners, model, diagnostics) { continue; }
         let surface_type = text(fields, "surface_type").unwrap_or("Window");
-        if surface_type.eq_ignore_ascii_case("Door") {
-            diagnostics.push(notice("epjson.fenestration.door-skipped", KIND, name, "opaque doors have no counterpart; the host surface stays closed", "für undurchsichtige Türen gibt es keine Entsprechung; die Trägerfläche bleibt geschlossen"));
-            continue;
-        }
         if !surface_type.eq_ignore_ascii_case("Window") {
             diagnostics.push(notice("epjson.fenestration.type-approximated", KIND, name, format!("\"{surface_type}\" is read as a window"), format!("\"{surface_type}\" wird als Fenster gelesen")));
         }
@@ -541,8 +545,6 @@ fn decode_apertures(root: &Object, model: &mut Model, glazing: &[(String, f64, f
             diagnostics.push(notice("epjson.fenestration.unknown-glazing", KIND, name, format!("skipped, construction \"{construction}\" is neither a simple glazing system nor a layered glazing with the window's own simple values"), format!("übersprungen, der Aufbau \"{construction}\" ist weder eine einfache Verglasung noch ein Schichtaufbau mit eigenen einfachen Fensterwerten")));
             continue;
         };
-        let zone_name = model.zones.iter().find(|zone| zone.id == host.zone_id).map_or(String::new(), |zone| zone.name.clone());
-        let corners = geometry.world(&zone_name, aperture_corners(fields));
         if corners.len() < 3 {
             diagnostics.push(notice("epjson.fenestration.degenerate", KIND, name, "skipped, it has fewer than three corners", "übersprungen, es hat weniger als drei Ecken"));
             continue;
@@ -924,7 +926,7 @@ pub fn model_json_from_epjson(epjson: &str) -> Result<(String, String), String> 
 
 //#region 🧪️Tests
 #[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+#[path = "🧪️tests/📐️aperture/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
 

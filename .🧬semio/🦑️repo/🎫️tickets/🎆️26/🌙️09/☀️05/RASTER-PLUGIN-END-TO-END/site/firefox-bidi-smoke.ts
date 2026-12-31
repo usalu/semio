@@ -6,8 +6,11 @@ import { join, resolve } from "node:path";
 import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 
 const [folder, ...options] = process.argv.slice(2);
-if (!folder || options.some(option => option !== "--quick") || options.length > 1) throw Error("Usage: firefox-bidi-smoke.ts <packed-site> [--quick]");
-const quick = options.length === 1;
+if (!folder || options.some(option => option !== "--quick" && option !== "--drawing") || options.length > 1) {
+  throw Error("Usage: firefox-bidi-smoke.ts <packed-site> [--quick|--drawing]");
+}
+const quick = options.includes("--quick");
+const drawing = options.includes("--drawing");
 const generated = resolve(import.meta.dir, "../🗑️generated");
 await mkdir(generated, { recursive: true });
 const profile = await mkdtemp(join(generated, "firefox-bidi-"));
@@ -16,13 +19,19 @@ await new Promise<void>((ok, fail) => reservation.once("error", fail).listen(0, 
 const port = (reservation.address() as { port: number }).port;
 await new Promise<void>(ok => reservation.close(() => ok()));
 const { server, origin } = await serveStaticSite(resolve(folder));
-const browser = spawn("/Applications/Firefox.app/Contents/MacOS/firefox", ["--headless", "--no-remote", "--profile", profile, "--remote-debugging-port", String(port)], { stdio: ["ignore", "ignore", "pipe"] });
+const defaultFirefox = process.platform === "darwin" ? "/Applications/Firefox.app/Contents/MacOS/firefox"
+  : process.platform === "win32" ? join(process.env.ProgramFiles ?? "C:\\Program Files", "Mozilla Firefox", "firefox.exe")
+    : "firefox";
+const browser = spawn(process.env.RASTER_STOCK_FIREFOX ?? defaultFirefox, ["--headless", "--no-remote", "--profile", profile, "--remote-debugging-port", String(port)], { stdio: ["ignore", "ignore", "pipe"] });
 let stderr = "";
+let startupError: Error | undefined;
+browser.once("error", error => { startupError = error; });
 browser.stderr.on("data", chunk => { stderr = (stderr + chunk).slice(-4000); });
 let socket: WebSocket | undefined;
 try {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
+    if (startupError) throw startupError;
     if (browser.exitCode !== null) throw Error(`Firefox exited ${browser.exitCode}: ${stderr}`);
     try {
       socket = await new Promise<WebSocket>((ok, fail) => {
@@ -50,10 +59,16 @@ try {
     pending.set(sequence, { resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); } });
     socket!.send(JSON.stringify({ id: sequence, method, params }));
   });
-  await command("session.new", { capabilities: {} });
+  const { capabilities } = await command("session.new", { capabilities: {} });
+  console.log("Firefox WebDriver session", JSON.stringify({
+    browser: capabilities.browserName, version: capabilities.browserVersion, platform: capabilities.platformName,
+  }));
   const harness = await readFile(join(import.meta.dir, "acceptance-harness.js"), "utf8");
   await command("script.addPreloadScript", { functionDeclaration: `() => { ${harness} }` });
   const { context } = await command("browsingContext.create", { type: "tab" });
+  if (drawing) {
+    await command("browsingContext.setViewport", { context, viewport: { width: 1600, height: 1050 }, devicePixelRatio: 1 });
+  }
   await command("browsingContext.navigate", { context, url: origin, wait: "complete" });
   const until = Date.now() + 180_000;
   let booted = false;
@@ -110,6 +125,13 @@ try {
     if (expected.some((value, i) => decoded.data[offset + i] !== value)) throw Error(`PNG pixel mismatch at ${x},${y}: ${[...decoded.data.subarray(offset, offset + 4)]} expected ${expected}`);
   }
   console.log(`Passed Firefox PNG import and exact Sharp-decoded export: ${decoded.info.width}x${decoded.info.height}`);
+  if (drawing) {
+    const { verifyFirefoxBidiDrawing } = await import("./firefox-bidi-drawing.ts");
+    await verifyFirefoxBidiDrawing({ evaluate, input: actions => command("input.performActions", { context, actions }), click }, prior, decoded);
+    const health = JSON.parse(await evaluate(`JSON.stringify(window.__h.faults())`)) as { stopped: boolean; log: string[] };
+    const faults = health.log.filter(line => line !== "uncaught ResizeObserver loop completed with undelivered notifications.");
+    if (health.stopped || faults.length) throw Error(`Firefox Raster health failure: ${JSON.stringify({ stopped: health.stopped, faults })}`);
+  }
   }
   await command("session.end");
 } finally {

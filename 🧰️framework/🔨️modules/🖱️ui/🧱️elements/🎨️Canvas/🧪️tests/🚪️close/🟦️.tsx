@@ -29,6 +29,33 @@ describe("rendered window close admission", () => {
     await waitFor(() => expect(ids()).toEqual(row.remaining));
     expect(activate.mock.calls.filter(([id]) => id === "b").length > 0).toBe(!row.remaining.includes("a"));
   });
+
+  it("keeps a remounted pane until its own request is accepted", async () => {
+    const row = fixture.remount;
+    const decisions = [Promise.withResolvers<boolean>(), Promise.withResolvers<boolean>()];
+    let submitted = 0;
+    const request = vi.fn(() => decisions[submitted++]!.promise);
+    const panes = (ids: string[]) => <Mode
+      windows={ids.map((id) => ({ id, title: uiDataLabel(id), iconId: "app-window", children: <div>{id}</div> }))}
+      activeWindowId={row.sibling}
+      onWindowClose={request}
+      layout={{ kind: "stack", children: ids.map((windowKindId) => ({ kind: "window", windowKindId })) }}
+    />;
+    const view = render(panes([row.window, row.sibling]));
+    const ids = () => [...view.container.querySelectorAll('[data-slot="mode-dock-tab"]')].map((tab) => tab.getAttribute("data-window-id")).sort();
+    const close = () => fireEvent.click(view.container.querySelector(`[data-slot="mode-dock-tab"][data-window-id="${row.window}"] [data-slot="mode-dock-tab-close"]`)!);
+    close();
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    view.rerender(panes([row.sibling]));
+    expect(ids()).toEqual([row.sibling]);
+    view.rerender(panes([row.window, row.sibling]));
+    close();
+    await act(async () => { decisions[0]!.resolve(true); await decisions[0]!.promise; });
+    expect(ids()).toEqual(row.afterOldApproval);
+    expect(request).toHaveBeenCalledTimes(2);
+    await act(async () => { decisions[1]!.resolve(true); await decisions[1]!.promise; });
+    expect(ids()).toEqual(row.afterNewApproval);
+  });
 });
 
 describe("the only window of a work surface", () => {

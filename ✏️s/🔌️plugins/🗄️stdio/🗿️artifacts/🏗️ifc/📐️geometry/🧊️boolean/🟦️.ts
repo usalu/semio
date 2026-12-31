@@ -75,11 +75,42 @@ class VertexIndex{
 function* boundsSteps(mesh:SolidMesh):SolidSteps<[SolidPoint,SolidPoint]|undefined>{let result:[SolidPoint,SolidPoint]|undefined;for(const p of mesh.vertices){yield;const x=p[0],y=p[1],z=p[2];if(p.length!==3||![x,y,z].every(Number.isFinite))fail("nonfinite-vertex");const point:SolidPoint=[x,y,z];if(!result)result=[[x,y,z],[x,y,z]];else for(let axis=0;axis<3;axis++){result[0][axis]=Math.min(result[0][axis],point[axis]);result[1][axis]=Math.max(result[1][axis],point[axis]);}}return result;}
 function* normalizedSteps(mesh:SolidMesh,origin:SolidPoint,extent:number,control:Control):SolidSteps<SolidMesh>{const weld=new Weld(control),indices:number[]=[],triangles:SolidTriangle[]=[];for(const p of mesh.vertices){yield;const x=p[0],y=p[1],z=p[2];if(p.length!==3||![x,y,z].every(Number.isFinite))fail("nonfinite-vertex");push(control,indices,yield* weld.addSteps(row(control,()=>[(x-origin[0])*(1/extent),(y-origin[1])*(1/extent),(z-origin[2])*(1/extent)])));}for(const ids of mesh.triangles){yield;const a=ids[0],b=ids[1],c=ids[2];if(ids.length!==3||[a,b,c].some(i=>!Number.isSafeInteger(i)||i<0||i>=indices.length))fail("invalid-triangle-index");triangles.push(row(control,()=>[indices[a],indices[b],indices[c]]));}return {vertices:weld.vertices,triangles};}
 function onSegment(p:SolidPoint,a:SolidPoint,b:SolidPoint):boolean{const d=sub(b,a),length=dot(d,d);if(length<=EPS*EPS)return false;const t=dot(sub(p,a),d)/length;return t>EPS&&t<1-EPS&&distance(p,add(a,mul(d,t)))<=EPS;}
-function* selfIntersectionsSteps(mesh:SolidMesh,control?:Control):SolidSteps{
- const rows:{ids:SolidTriangle;p:SolidPoint[];normal:SolidPoint;low:number[];high:number[]}[]=[];for(const ids of mesh.triangles){yield;const p=ids.map(i=>mesh.vertices[i]),normal=polygon(p,control).plane.normal;rows.push({ids,p,normal,low:row(control,()=>[0,1,2].map(axis=>Math.min(...p.map(v=>v[axis]))) as SolidPoint),high:row(control,()=>[0,1,2].map(axis=>Math.max(...p.map(v=>v[axis]))) as SolidPoint)});}yield* sortSolidSteps(rows,(a,b)=>a.low[0]-b.low[0]);
+function* selfIntersectionsSteps(mesh:SolidMesh,control?:Control,ownedPreview=false):SolidSteps{
+ const rows:{ids:SolidTriangle;p:SolidPoint[];normal:SolidPoint;low:number[];high:number[];ordinal?:number}[]=[];
+ const adaptive=ownedPreview&&!control&&mesh.triangles.length>=256&&mesh.triangles.length<=100000;
+ const lows=[Infinity,Infinity,Infinity],highs=[-Infinity,-Infinity,-Infinity],spans=[0,0,0];
+ for(const ids of mesh.triangles){
+  yield;
+  const p=ids.map(i=>mesh.vertices[i]),normal=polygon(p,control).plane.normal;
+  const low=row(control,()=>[0,1,2].map(axis=>Math.min(...p.map(v=>v[axis]))) as SolidPoint);
+  const high=row(control,()=>[0,1,2].map(axis=>Math.max(...p.map(v=>v[axis]))) as SolidPoint);
+  if(adaptive){
+   for(let axis=0;axis<3;axis++){
+    lows[axis]=Math.min(lows[axis],low[axis]);
+    highs[axis]=Math.max(highs[axis],high[axis]);
+    spans[axis]+=high[axis]-low[axis]+2*EPS;
+   }
+   rows.push({ids,p,normal,low,high,ordinal:rows.length});
+  }else rows.push({ids,p,normal,low,high});
+ }
+ let axis=0;
+ if(adaptive){
+  const scores=spans.map((span,i)=>(highs[i]-lows[i])/span);
+  for(let i=1;i<3;i++)if(Number.isFinite(scores[i])&&scores[i]>scores[axis]*1.25)axis=i;
+ }
+ yield* sortSolidSteps(rows,(a,b)=>a.low[axis]-b.low[axis]);
  const within=(p:SolidPoint,t:SolidPoint[],normal:SolidPoint):boolean=>[0,1,2].every(i=>dot(cross(sub(t[(i+1)%3],t[i]),sub(p,t[i])),normal)>=-EPS);
- for(let i=0;i<rows.length;i++){yield;for(let j=i+1;j<rows.length&&rows[j].low[0]<=rows[i].high[0]+EPS;j++){
-  yield;const a=rows[i],b=rows[j];if([1,2].some(axis=>a.high[axis]<b.low[axis]-EPS||b.high[axis]<a.low[axis]-EPS))continue;const common=row(control,()=>a.ids.filter(id=>b.ids.includes(id)) as SolidPoint) as number[],ad=b.p.map(p=>dot(a.normal,sub(p,a.p[0]))),bd=a.p.map(p=>dot(b.normal,sub(p,b.p[0])));if(ad.every(v=>v>EPS)||ad.every(v=>v< -EPS)||bd.every(v=>v>EPS)||bd.every(v=>v< -EPS))continue;
+ for(let i=0;i<rows.length;i++){
+  yield;
+  const left=rows[i];
+  for(let j=i+1;j<rows.length;j++){
+  const right=rows[j];
+  if(axis===0?right.low[0]>left.high[0]+EPS:right.low[axis]-EPS>left.high[axis])break;
+  yield;
+  const reversed=axis!==0&&(right.low[0]<left.low[0]||right.low[0]===left.low[0]&&right.ordinal!<left.ordinal!);
+  const a=reversed?right:left,b=reversed?left:right;
+  if(axis!==0&&b.low[0]>a.high[0]+EPS)continue;
+if([1,2].some(axis=>a.high[axis]<b.low[axis]-EPS||b.high[axis]<a.low[axis]-EPS))continue;const common=row(control,()=>a.ids.filter(id=>b.ids.includes(id)) as SolidPoint) as number[],ad=b.p.map(p=>dot(a.normal,sub(p,a.p[0]))),bd=a.p.map(p=>dot(b.normal,sub(p,b.p[0])));if(ad.every(v=>v>EPS)||ad.every(v=>v< -EPS)||bd.every(v=>v>EPS)||bd.every(v=>v< -EPS))continue;
   if(common.length===1){const other=b.p.filter((_,k)=>b.ids[k]!==common[0]),distance=ad.filter((_,k)=>b.ids[k]!==common[0]);if(other.length===2&&(distance.every(v=>v>0)||distance.every(v=>v<0))&&Math.min(...distance.map(Math.abs))<32*EPS&&exactSharedVertexSeparation(a.p,other))continue;}
   if(ad.every(v=>Math.abs(v)<=EPS)&&bd.every(v=>Math.abs(v)<=EPS)){
    let axis=0;for(let k=1;k<3;k++)if(Math.abs(a.normal[k])>Math.abs(a.normal[axis]))axis=k;const uv=(p:SolidPoint):[number,number]=>[p[(axis+1)%3],p[(axis+2)%3]],side=(u:number[],v:number[],p:number[]):number=>(v[0]-u[0])*(p[1]-u[1])-(v[1]-u[1])*(p[0]-u[0]),inside=(p:SolidPoint,t:SolidPoint[]):boolean=>{const q=uv(p),s=t.map((v,k)=>side(uv(v),uv(t[(k+1)%3]),q));return s.every(v=>v>EPS*EPS)||s.every(v=>v< -EPS*EPS);};
@@ -100,18 +131,20 @@ function* triangleMeshSteps(mesh:SolidMesh,control?:Control):SolidSteps{yield;fo
 /** 🪟️ Validate normalized finite triangle surfaces without imposing solid closure or enclosed volume. */
 export function* validateSurfaceMeshSteps(mesh:SolidMesh):SolidSteps{yield* triangleMeshSteps(mesh);yield* selfIntersectionsSteps(mesh);}
 /** 🛡️ Validate normalized finite oriented solid topology with bounded source traversal steps. */
-function* solidMeshSteps(mesh:SolidMesh,control?:Control):SolidSteps{
+function* solidMeshSteps(mesh:SolidMesh,control?:Control,ownedPreview=false):SolidSteps{
  yield* triangleMeshSteps(mesh,control);if(!mesh.triangles.length)return;const edges=new Map<string,{count:number;direction:number;owners:number[]}>(),links=new Map<number,Map<number,number[]>>();
  for(const [triangle,ids] of mesh.triangles.entries()){yield;for(let i=0;i<3;i++){yield;const a=ids[i],b=ids[(i+1)%3],key=edgeKey(a,b),e=edges.get(key)??{count:0,direction:0,owners:[]};if(!edges.has(key)&&control?.arena)control.arena.born(2,()=>e);e.count++;push(control,e.owners,triangle);e.direction+=a<b?1:-1;edges.set(key,e);const link=links.get(a)??new Map<number,number[]>(),u=ids[(i+1)%3],v=ids[(i+2)%3],forward=link.get(u)??[],backward=link.get(v)??[];push(control,forward,v);push(control,backward,u);entry(control,link,u,forward,1);entry(control,link,v,backward,1);entry(control,links,a,link,1);}}
  for(const e of edges.values()){yield;if(e.count!==2||e.direction!==0)fail("operand-not-closed-manifold");}
  for(const link of links.values()){yield;for(const neighbors of link.values()){yield;if(neighbors.length!==2)fail("nonmanifold-vertex-link");}const todo:number[]=[],seen=new Set<number>();push(control,todo,link.keys().next().value!);while(todo.length){yield;const id=todo.pop()!;if(seen.has(id))continue;member(control,seen,id);for(const n of link.get(id)!)if(!seen.has(n))push(control,todo,n);}if(seen.size!==link.size)fail("nonmanifold-vertex-link");}
  const index=yield* VertexIndex.buildSteps(mesh.vertices,control);for(const key of edges.keys()){yield;const[a,b]=key.split(":").map(Number);for(const i of yield* index.candidateSteps(mesh.vertices[a],mesh.vertices[b])){yield;if(i!==a&&i!==b&&onSegment(mesh.vertices[i],mesh.vertices[a],mesh.vertices[b]))fail("nonconforming-edge-vertex");}}
- yield* selfIntersectionsSteps(mesh,control);yield* shellWindingSteps(mesh,edges,control);let value=0;for(const ids of mesh.triangles){yield;const[a,b,c]=ids.map(id=>mesh.vertices[id]);value+=dot(a,cross(b,c))/6;}if(!(value>EPS*EPS*EPS))fail("invalid-solid-winding-or-volume");
+ yield* selfIntersectionsSteps(mesh,control,ownedPreview);yield* shellWindingSteps(mesh,edges,control);let value=0;for(const ids of mesh.triangles){yield;const[a,b,c]=ids.map(id=>mesh.vertices[id]);value+=dot(a,cross(b,c))/6;}if(!(value>EPS*EPS*EPS))fail("invalid-solid-winding-or-volume");
 }
 /** 🔺️ Validate finite triangle source rows without minting a kernel ownership lease. */
 export function* validateTriangleMeshSteps(mesh:SolidMesh):SolidSteps{yield* triangleMeshSteps(mesh);}
 /** 🛡️ Validate solid topology through the same private traversal. */
 export function* validateSolidMeshSteps(mesh:SolidMesh):SolidSteps{yield* solidMeshSteps(mesh);}
+/** 🔎 Validates freshly built IFC preview topology that has not escaped its creator. */
+export function* validateOwnedIfcPreviewSolidSteps(mesh:SolidMesh):SolidSteps{yield* solidMeshSteps(mesh,undefined,true);}
 function* validationSteps(mesh:SolidMesh,control:Control):SolidSteps{const parent=control.arena,arena=new SolidArena(control.workspace);control.arena=arena;try{yield* solidMeshSteps(mesh,control);}finally{control.arena=parent;arena.close();}}
 function* admitSteps(mesh:SolidMesh,control:Control):SolidSteps{yield;for(const point of mesh.vertices){yield;if(point.length!==3)fail("nonfinite-vertex");control.arena?.borrow(point,3);}for(const ids of mesh.triangles){yield;if(ids.length!==3)fail("invalid-triangle-index");control.arena?.borrow(ids,3);}control.check(0,mesh.triangles.length);if(!mesh.triangles.length){if(mesh.vertices.length)yield* boundsSteps(mesh);return;}const b=(yield* boundsSteps(mesh))??fail("missing-vertices"),origin=b[0],extent=Math.max(...sub(b[1],b[0]));if(!(extent>0)||!Number.isFinite(extent))fail("coordinate-range");const parent=control.arena,arena=new SolidArena(control.workspace);control.arena=arena;try{yield* solidMeshSteps(yield* normalizedSteps(mesh,origin,extent,control),control);}finally{control.arena=parent;arena.close();}}
 function* outputSteps(polygons:Polygon[],control:Control):SolidSteps<SolidMesh>{

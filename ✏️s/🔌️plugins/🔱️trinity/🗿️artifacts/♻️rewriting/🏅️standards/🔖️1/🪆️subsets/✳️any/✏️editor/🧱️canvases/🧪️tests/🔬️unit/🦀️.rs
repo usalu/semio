@@ -88,7 +88,7 @@ fn a_canvas_draws_the_part_of_a_large_graph_that_is_closest_to_its_view() {
     assert_eq!((start.nodes.len(), start.edges.len(), start.marks.len()), (CANVAS_NODES, CANVAS_NODES - 1, CANVAS_NODES));
     assert_eq!((start.nodes[0].id.as_str(), start.words(Locale::En).is_some(), start.words(Locale::De).is_some()), ("n0", true, true));
     let (nodes, edges, marks) = scene(5_000);
-    let panned = RewritingWindowConfig { camera: Some(semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::graph::Camera { x: -300_000.0, y: 0.0, zoom: 1.0 }), ..Default::default() };
+    let panned = RewritingWindowConfig { camera: Some(semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::graph::Camera { x: 300_000.0, y: 0.0, zoom: 1.0 }), ..Default::default() };
     assert!(scene_part(nodes, edges, marks, &panned).nodes.iter().any(|node| node.id == "n3000"));
 }
 

@@ -291,3 +291,40 @@ it("refuses malformed drawing scenes before mounting controls and recovers on re
     expect(renderShot).toHaveBeenCalledTimes(1);
   } finally { cleanup(); restore(); }
 });
+
+
+it("reports source-mesh approximation for the current preview in each language", async () => {
+  for (const pack of fixture.locales) {
+    await uiI18n.changeLanguage(pack.locale);
+    const restore = configureHostPorts({ iconRender: { render: async request => request.width === 256
+      ? { dataUrl: "data:image/svg+xml,%3Csvg/%3E", diagnostics: [{ code: "source-mesh-approximation" }] }
+      : { dataUrl: "data:image/svg+xml,%3Csvg%20id=%22exact%22/%3E" } } });
+    try {
+      const request = { assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: 1 }, width: 256, height: 128, format: "svg" };
+      const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "approximation", controllerId: "approximation", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
+      await waitFor(() => expect(view.getByText(pack.approximation).closest("[role=status]")).not.toBeNull());
+      expect(view.container.querySelector("img")).not.toBeNull();
+      view.rerender(<IconRenderHost node={{ type: "componentScene", surfaceId: "approximation", controllerId: "approximation", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify({ ...request, width: 257 }) } }} onAction={() => {}} />);
+      await waitFor(() => expect(view.container.querySelector("img")?.getAttribute("src")).toContain("exact"));
+      expect(view.container.textContent).not.toContain(pack.approximation);
+    } finally { cleanup(); restore(); }
+  }
+});
+
+
+it("reports native bore fallback only for the current preview", async () => {
+  for (const [locale, label] of [["en", "The exact cut was unavailable; the bore uses an analytic approximation."], ["de", "Der exakte Schnitt war nicht verfügbar; die Bohrung wird analytisch angenähert dargestellt."]] as const) {
+    await uiI18n.changeLanguage(locale);
+    const restore = configureHostPorts({ iconRender: { render: async request => request.width === 256
+      ? { dataUrl: "data:image/svg+xml,%3Csvg/%3E", diagnostics: [{ code: "native-bore-fallback" }] }
+      : { dataUrl: "data:image/svg+xml,%3Csvg%20id=%22exact%22/%3E" } } });
+    try {
+      const request = { assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: 1 }, width: 256, height: 128, format: "svg" };
+      const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "fallback", controllerId: "fallback", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
+      await waitFor(() => expect(view.getByText(label).closest("[role=status]")).not.toBeNull());
+      view.rerender(<IconRenderHost node={{ type: "componentScene", surfaceId: "fallback", controllerId: "fallback", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify({ ...request, width: 257 }) } }} onAction={() => {}} />);
+      await waitFor(() => expect(view.container.querySelector("img")?.getAttribute("src")).toContain("exact"));
+      expect(view.container.textContent).not.toContain(label);
+    } finally { cleanup(); restore(); }
+  }
+});

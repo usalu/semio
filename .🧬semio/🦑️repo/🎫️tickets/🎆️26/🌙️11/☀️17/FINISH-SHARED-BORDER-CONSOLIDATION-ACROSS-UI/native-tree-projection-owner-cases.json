@@ -1,0 +1,17 @@
+{
+  "requests": [
+    {"body": "canvas", "window": "primary-pane", "key": "primary-pane", "offset": 3, "kind": "form"},
+    {"body": "canvas", "window": "hosted::pane", "key": "hosted::pane", "offset": 2, "kind": "form"},
+    {"body": "canvas", "window": "primary-pane", "key": "primary-resource", "offset": 4, "kind": "resource"},
+    {"body": "canvas", "window": "hosted::pane", "key": "hosted-resource", "offset": 5, "kind": "resource"},
+    {"body": "canvas", "window": "primary-pane", "key": "primary-table", "offset": 6, "kind": "table"},
+    {"body": "canvas", "window": "hosted::pane", "key": "hosted-table", "offset": 7, "kind": "table"},
+    {"body": "canvas", "window": null, "key": "primary-tree", "offset": 0, "kind": "body"},
+    {"body": "hosted::pane", "window": null, "key": "hosted-tree", "offset": 0, "kind": "body"}
+  ],
+  "scopes": [
+    {"windows": ["primary-pane"], "bodies": ["canvas"], "expected": [["primary-pane", 3], ["primary-resource", 4], ["primary-table", 6], ["primary-tree", 0]]},
+    {"windows": ["hosted::pane"], "bodies": [], "expected": [["hosted-resource", 5], ["hosted-table", 7], ["hosted::pane", 2]]},
+    {"windows": [], "bodies": [], "expected": []}
+  ]
+}

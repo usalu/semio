@@ -89,10 +89,21 @@ fn export(all: bool, delivery: Delivery, doc: &ArtifactView<'_, ShootingSnapshot
         _ if shot.format == "png" => "png",
         _ => "svg",
     };
-    let requests: Vec<_> = shots.into_iter().filter_map(|shot| {
-        let request = shooting_icon_render_request_json(snapshot, shot, &config.camera, config.center_model)?;
-        Some((shot, request))
-    }).collect();
+    let requests: Vec<_> = shots.into_iter().map(|shot| {
+        let request = shooting_icon_render_request_json(snapshot, shot, &config.camera, config.center_model).ok_or_else(|| {
+            let reason = match &shot.sources {
+                None => "no active asset is available".to_owned(),
+                Some(sources) => sources.iter().find(|source| !snapshot.assets.iter().any(|asset| asset.id == source.asset_id))
+                    .map(|source| format!("source asset {} is missing", source.asset_id))
+                    .unwrap_or_else(|| "its sources cannot be resolved".to_owned()),
+            };
+            let title = shot.label.trim();
+            let title = if title.is_empty() { shot.id.as_str() } else { title };
+            Fault::new(FaultOrigin::App, FaultCode::new("shooting.export.unresolved-sources"), format!("Cannot export shot '{title}': {reason}."))
+                .with_param("shotId", shot.id.clone())
+        })?;
+        Ok((shot, request))
+    }).collect::<Result<_, Fault>>()?;
     let names = export_file_names(&requests.iter().map(|(shot, _)| (shot.label.as_str(), shot.id.as_str(), extension(shot))).collect::<Vec<_>>());
     let items = requests.into_iter().zip(names).map(|((_, request), filename)| IconRenderExportItem {
         filename, request: render_request(&request, delivery),

@@ -131,16 +131,16 @@ impl<'ctx> ActionsCtx<'ctx> {
                 _ => {}
             }
             if action.action == semio_framework::FOCUS_WINDOW_ACTION_ID {
-                return self.framework_focus_window(&action);
+                return self.framework_focus_window(&action, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance)));
             }
             if action.controller_id == "framework" && action.action == ui_contract::window_resource::WINDOW_RESOURCE_REQUEST_ACTION_ID {
-                return self.framework_set_window_resource_page(&action);
+                return self.framework_set_window_resource_page(&action, action_owner.as_ref());
             }
             if action.controller_id == "framework" && action.action == "setFormPage" {
-                return self.framework_set_form_page(&action);
+                return self.framework_set_form_page(&action, action_owner.as_ref());
             }
             if action.action == semio_framework::FOCUS_ROW_CONTROL_ACTION_ID {
-                return self.framework_focus_row_control(&action);
+                return self.framework_focus_row_control(&action, action_owner.as_ref());
             }
             if action.controller_id == "framework" && action.action == semio_renderer_wgpu_shell_window_actions::CLOSE_DISCARD_ACTION_ID {
                 semio_renderer_wgpu_shell_window_actions::approve_host_close();
@@ -183,9 +183,6 @@ impl<'ctx> ActionsCtx<'ctx> {
                 }
                 if let Some(window) = action.args.as_ref().and_then(|args| args.get("windowId")) {
                     let id = window.as_str().ok_or("media-export.window-owner")?;
-                    let id = if id == "spawned" && self.docs.spawned_session.as_ref().is_some_and(|current| same_session(current, session)) {
-                        session.view_state.window_id.as_deref().ok_or("media-export.window-owner")?
-                    } else { id };
                     if !self.dock.mounted_window(self.docs, self.plugins, id).is_some_and(|(owner, _)| same_session(owner, session)) {
                         return Err("media-export.window-owner".into());
                     }
@@ -211,9 +208,6 @@ impl<'ctx> ActionsCtx<'ctx> {
             if !record_tutorial_after_acceptance && action.controller_id != "framework" {
                 if let Some(session) = self.docs.action_session_for_owner(&action, &self.plugins, action_owner.as_ref().map(|(plugin, instance)| (plugin.as_str(), *instance))).cloned() {
                     if let Some(address) = semio_framework::resolve_declared_command_address(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref().or(Some(session.app.default_mode_id.as_str())), &action.action).filter(|_| !matches!(action.action.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID)) {
-                        if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str) == Some("spawned") {
-                            if let Some(id) = session.view_state.window_id.as_deref() { scope_action_to_window(&mut action, id); }
-                        }
                         let (view, arguments) = self.command_action_context(&session, &action)?;
                         let receipt = receipt.filter(|_| action_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id));
                         return self
@@ -273,6 +267,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     "setActionExpanded" => return self.framework_set_action_expanded(&action).await,
                     IMPORT_TRANSFER_CANCEL_ACTION => {
                         if let Some(transfer) = action.args.as_ref().map(dsl_value_as_json).and_then(|args| args.get("transfer").and_then(Value::as_u64)) {
+                            if self.opening.cancel_natural_action(transfer) { return Ok(()); }
                             #[cfg(not(target_arch = "wasm32"))]
                             if self.opening.cancel_media_save(transfer) || self.opening.cancel_original_media(transfer) { return Ok(()); }
                             self.as_session().cancel_import_transfer(transfer);
@@ -374,10 +369,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 let args = action.args.as_ref().ok_or("utility activation needs arguments")?;
                 let utility_id = args.get("utilityId").and_then(|value| value.as_str()).ok_or("utility activation needs a utility id")?;
                 let window_id = match args.get("windowId") {
-                    Some(value) => match value.as_str().ok_or("utility window must be a string")? {
-                        "spawned" => session.view_state.window_id.as_deref(),
-                        id => Some(id),
-                    },
+                    Some(value) => Some(value.as_str().ok_or("utility window must be a string")?),
                     None => self.windows.active_window_id.as_deref(),
                 }.ok_or("utility activation needs a window")?.to_owned();
                 let mount = args.get("windowMount");
@@ -451,14 +443,21 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             let answer = program.handle_action(session.instance_id, &action_json, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
-            if let Some(receipt) = receipt.filter(|_| action_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id)) {
+            let receipt = receipt.filter(|_| action_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id));
+            let started = if let Some(receipt) = receipt {
                 let decimal = |name| {
                     let text = result.output.get(name)?.as_str()?;
                     let value = text.parse::<u64>().ok()?;
                     (text == value.to_string()).then_some(value)
                 };
-                *receipt = decimal("operationId").zip(decimal("generation"));
-            }
+                let started = decimal("operationId").zip(decimal("generation"));
+                *receipt = started;
+                started
+            } else { None };
+            #[cfg(not(target_arch = "wasm32"))]
+            let command_receipt = started.filter(|(id, generation)| program.capture_native_operation(session.instance_id, &session.app.id, *id, *generation).is_some());
+            #[cfg(target_arch = "wasm32")]
+            let command_receipt = None;
             if action_owner.is_some() && self.docs.session.as_ref().is_none_or(|focused| focused.plugin_id != session.plugin_id || focused.instance_id != session.instance_id) && result.requested_effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. } | semio_framework::kernel::Effect::LoadOperationDocument { .. })) {
                 let code = "document.load-owner-not-focused";
                 let mut refusal = semio_renderer_wgpu_program_bridge::ProgramFault::from(code);
@@ -493,7 +492,8 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued)).merged_with(activation_scope);
             debug_log(&format!("[TRACE] wgpu-shell dispatch action={} scope={}", action.action, refresh_scope_label(&scope)));
-            self.as_window_actions().queue_session_effects(&session, queued);
+            let operation = started.map(|(id, _)| id);
+            self.as_window_actions().queue_command_receipt_host_effects(&session.app.controller_id, queued, Some((session.plugin_id.clone(), session.instance_id)), operation, command_receipt);
             let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
             self.apply_ops_inner(&operations, true, scope, Some(session)).await
 

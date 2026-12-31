@@ -65,7 +65,10 @@ impl Gis2dInteractionSnapshot {
     /// `parseFeatureSelection` reads, by membership in the document itself — an id the document does
     /// not carry belongs to no bag and is dropped.
     pub fn feature_selection_json(&self, document: &GisMapSnapshot) -> String {
-        let bag = |features: &[MapFeature]| -> Vec<&str> { self.ids.iter().map(String::as_str).filter(|id| features.iter().any(|feature| feature.id == *id)).collect() };
+        let bag = |features: &[MapFeature]| -> Vec<&str> {
+            let known: std::collections::HashSet<&str> = features.iter().map(|feature| feature.id.as_str()).collect();
+            self.ids.iter().map(String::as_str).filter(|id| known.contains(id)).collect()
+        };
         serde_json::json!({ "positions": bag(&document.positions), "routes": bag(&document.routes), "regions": bag(&document.regions) }).to_string()
     }
 

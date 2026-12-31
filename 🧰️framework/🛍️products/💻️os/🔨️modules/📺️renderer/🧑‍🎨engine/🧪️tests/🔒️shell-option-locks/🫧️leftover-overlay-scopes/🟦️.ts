@@ -57,7 +57,7 @@ export function registerLeftoverOverlayScopeTests(): void {
     world.publishLeftoverWorldSelectionV1({ ...documentSelection, activeUtility: "volumeBrush" }, { kind: "window", windowId: b });
     expect(world.leftoverWorldWindowOverlayV1(a)).toMatchObject({ ids: ["solid-a"], activeUtility: "brush" });
     expect(world.leftoverWorldWindowOverlayV1(b)).toMatchObject({ ids: ["solid-a"], activeUtility: "volumeBrush" });
-    expect(world.leftoverWorldSelectionOverlayV1()).toMatchObject({ ids: ["solid-a"], activeUtility: "select" });
+    expect(world.leftoverWorldSelectionOverlayV1()).toMatchObject({ ids: ["solid-a"], activeUtility: null });
     world.publishLeftoverWorldSelectionV1(null, { kind: "allWindows" });
     expect(world.leftoverWorldWindowOverlayV1(a)).toBeNull();
     expect(world.leftoverWorldWindowOverlayV1(b)).toBeNull();

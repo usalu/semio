@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { attachWgpuDownloadDelivery, settleWgpuDownloadDelivery } from "../../../🎞️frame-worker/📤️segmented-download/🟦️.ts";
 import type { WgpuPluginHandle } from "../../../🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts";
@@ -40,7 +41,6 @@ it("delivers only the closed stream and retires the other on unmount", async () 
 const worker = vi.hoisted(() => ({ send: vi.fn(), fault: vi.fn(), abort: new AbortController() }));
 vi.mock("../../../🎞️frame-worker/📦️assets-and-host-io/🟦️.ts", () => ({ requestHostIo: worker.send }));
 vi.mock("../../../🎞️frame-worker/🧵️state/🟦️.ts", () => ({ bootAbort: worker.abort }));
-vi.mock("../../../🎞️frame-worker/🧯️close-and-fault/🟦️.ts", () => ({ requestFault: worker.fault }));
 
 it("releases a producer when the page rejects a partial file", async () => {
   const operation = 9007199254740993n;
@@ -54,7 +54,7 @@ it("releases a producer when the page rejects a partial file", async () => {
     retireSegmentedDownload: retire,
   } as unknown as WgpuPluginHandle;
   worker.send.mockResolvedValueOnce("1").mockRejectedValueOnce(new Error("write failed")).mockResolvedValueOnce("");
-  attachWgpuDownloadDelivery(handle);
+  attachWgpuDownloadDelivery(handle, worker.fault);
   ready(4);
   await settleWgpuDownloadDelivery();
   expect(retire).toHaveBeenCalledWith(4, operation);

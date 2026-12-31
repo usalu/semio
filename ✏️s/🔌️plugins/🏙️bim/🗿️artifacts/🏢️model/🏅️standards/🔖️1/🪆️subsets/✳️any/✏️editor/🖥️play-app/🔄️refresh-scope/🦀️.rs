@@ -132,10 +132,10 @@ fn dirty(command: &BimCommand, window_kind: &str, before: &BimWindowTransient, a
         }
     }
     if let Some(after) = after {
-        if after.preview != before.preview {
+        if after.preview != before.preview || after.outline_anchor != before.outline_anchor || after.outline_offset != before.outline_offset {
             dirty.window_kind(window_kind)?;
         }
-        let status = |transient: &BimWindowTransient| BimWindowTransient { preview: Default::default(), pointer_generation: 0, step_generation: 0, entry_generation: 0, ..transient.clone() };
+        let status = |transient: &BimWindowTransient| BimWindowTransient { preview: Default::default(), pointer_generation: 0, step_generation: 0, entry_generation: 0, outline_anchor: Default::default(), outline_offset: 0, outline_generation: 0, ..transient.clone() };
         dirty.engagements |= status(after) != status(before);
     }
     Some(dirty)

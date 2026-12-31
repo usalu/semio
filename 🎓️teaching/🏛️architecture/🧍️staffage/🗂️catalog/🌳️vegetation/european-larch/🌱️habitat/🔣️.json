@@ -23,7 +23,7 @@
         450,
         2500
       ],
-      "limitC": -7
+      "limitC": -1
     },
     "site": {
       "light": "full-sun",
@@ -33,8 +33,8 @@
         "de": "Tiefgründiger, gut durchlässiger, lehmiger Boden; keine Staunässe"
       },
       "ph": [
-        4.5,
-        7.5
+        4,
+        7.8
       ],
       "elevationM": [
         100,
@@ -736,25 +736,22 @@
         "reference": "dwd-clock"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.spacingM",
       "site.notes",
       "regions.europe-planted",
       "regions.new-zealand",
       "regions.north-east-america",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.precipitationMm"
     ],
     "references": [
       {
@@ -804,7 +801,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Larix decidua.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Larix decidua. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/larix-decidua/"
       },
       {
@@ -816,6 +813,11 @@
         "id": "tso-larix",
         "citation": "Trees and Shrubs Online (IDS): Larix decidua. Hardiness: USDA zones 3 to 6 (NC State gives 2a to 6b).",
         "url": "https://www.treesandshrubsonline.org/articles/larix/larix-decidua/"
+      },
+      {
+        "id": "fao-ecocrop-7149",
+        "citation": "FAO Ecocrop data sheet: Larix decidua. Read: soil pH (absolute range), killing temperature in early growth.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=7149"
       }
     ]
   }

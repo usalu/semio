@@ -77,7 +77,7 @@ fn paid_control_effect_requires_exact_acceptance_and_retains_refused_input() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let hex = fixture["frameHex"].as_str().unwrap();
     let expected = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect::<Vec<_>>();
-    let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } = &effects[0] else { panic!("control effect target") };
+    let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload , .. } = &effects[0] else { panic!("control effect target") };
     assert_eq!(instance.0, "7");
     assert_eq!(*payload, expected);
     assert!(!state.as_ref().can_accept_control_response(response, wrong).unwrap());

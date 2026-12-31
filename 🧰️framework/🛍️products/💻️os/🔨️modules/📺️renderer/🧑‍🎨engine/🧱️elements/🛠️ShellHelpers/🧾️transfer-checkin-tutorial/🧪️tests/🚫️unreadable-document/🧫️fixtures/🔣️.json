@@ -1,4 +1,18 @@
 [
-  { "locale": "en", "file": "photo.png", "says": ["“photo.png”", ".semio-archive", "PNG, JPEG, WebP, GIF, BMP or TIFF"] },
-  { "locale": "de", "file": "notiz.txt", "says": ["„notiz.txt“", ".semio-archive", "PNG, JPEG, WebP, GIF, BMP oder TIFF"] }
+  {
+    "locale": "en",
+    "file": "photo.png",
+    "says": [
+      "“photo.png”",
+      "not a document archive"
+    ]
+  },
+  {
+    "locale": "de",
+    "file": "notiz.txt",
+    "says": [
+      "„notiz.txt“",
+      "kein Dokumentarchiv"
+    ]
+  }
 ]

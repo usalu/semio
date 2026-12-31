@@ -20,3 +20,16 @@ export function siteShellEnvironmentV1(site: unknown, environment: Readonly<Reco
   }
   return { ...engines, [SITE_STATIC_LOCAL_STORAGE_V1]: declared.staticLocalStorage === true ? "1" : undefined };
 }
+
+export type SiteStorageV1 = Readonly<{ staticLocalStorage?: boolean }>;
+
+/** 🗄️ Emits the paired browser-store capability and data target for a static local site. */
+export function siteStorageDefinesV1(command: string, site: SiteStorageV1 | undefined, environment: Readonly<Record<string, string | undefined>>) {
+  const staticSite = environment.SEMIO_STATIC_SITE === "1";
+  const browserStore = command === "build" && staticSite && (site?.staticLocalStorage === true || environment[SITE_STATIC_LOCAL_STORAGE_V1] === "1");
+  const dataDirectory = browserStore ? "/@browser" : environment.S_DATA_DIR || (staticSite ? "/semio" : "");
+  return {
+    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(dataDirectory),
+    ...(browserStore ? { "import.meta.env.VITE_S_BROWSER_STORE": JSON.stringify("1") } : {}),
+  };
+}

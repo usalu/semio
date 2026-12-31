@@ -1,7 +1,7 @@
 /** 🎞️ Bounded RIFF/MJPEG video recognition and ordered frame delivery. */
 import { planFramesV1 } from "../🎞️frame-plan/🟦️.ts";
 import type { EffectDispatchOne } from "../../🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
-import type { MediaFramesRunV1, RequestMediaFramesArgs } from "../🟦️.ts";
+import type { MediaFramesRunV1, RequestMediaFramesArgs } from "../frame-request.ts";
 
 export type AviFrame = { readonly index: number; readonly offset: number; readonly size: number };
 export type AviMjpegTrack = { readonly source: Blob; readonly width: number; readonly height: number; readonly scale: number; readonly rate: number; readonly frames: readonly AviFrame[] };

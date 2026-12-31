@@ -291,8 +291,7 @@ impl ShellState {
                 workspace_paste: None,
                 window_ui: HashMap::new(),
                 panel_documents: HashMap::new(),
-                spawned_ui: None,
-                spawned_session: None,
+                    spawned_session: None,
                 app_document_identities: semio_renderer_wgpu_media_slots::DocumentIdentityRegistry::default(),
                 closing_documents: ShellDocumentRetirementRegistry::default(),
                 window_actions_documents: HashMap::new(),
@@ -328,6 +327,9 @@ impl ShellState {
                 native_media_save: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 native_original_media: Vec::new(),
+                natural_actions: Vec::new(),
+                pending_natural_actions: VecDeque::new(),
+                blocked_natural_actions: Default::default(),
                 #[cfg(not(target_arch = "wasm32"))]
                 native_drop_arm: None,
                 #[cfg(not(target_arch = "wasm32"))]
@@ -401,6 +403,8 @@ impl ShellState {
                 tool_dock_focus: None,
                 panel_resize_origin_width: DEFAULT_PANEL_WIDTH_PX,
                 dock: DockState::default(),
+            hosted_workspace: None,
+            hosted_gesture: None,
                 split_resize_path: None,
                 split_resize_index: 0,
                 split_resize_axis_total: 1.0,

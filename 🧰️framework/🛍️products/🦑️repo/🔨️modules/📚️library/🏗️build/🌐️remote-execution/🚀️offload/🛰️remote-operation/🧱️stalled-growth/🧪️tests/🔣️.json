@@ -1,0 +1,59 @@
+{
+ "comment": "EN: Lines of a job's output; `ends` is the number of the line after which the job is ended, counted from one. DE: Zeilen der Ausgabe eines Auftrags; `ends` ist die Nummer der Zeile, nach der er beendet wird, ab eins gezählt.",
+ "cases": [
+  {
+   "id": "growing fails and the unit waits twice",
+   "lines": [
+    "Native capacity growth worker exited (exit status: 2). / Nativer Prozess für Wachstumskapazität wurde beendet (exit status: 2).\n",
+    "[admission] unit semio_wasm_return still waits for 4096 MB of grant growth: it needs about 6144 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 30 s; it queues for that room and is not refused while it fits this machine / Einheit semio_wasm_return wartet weiter auf 4096 MB Zuteilungswachstum\n",
+    "Native capacity growth worker exited (exit status: 2). / Nativer Prozess für Wachstumskapazität wurde beendet (exit status: 2).\n",
+    "[admission] unit semio_wasm_return still waits for 4096 MB of grant growth: it needs about 6144 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 60 s; it queues for that room and is not refused while it fits this machine / Einheit semio_wasm_return wartet weiter auf 4096 MB Zuteilungswachstum\n",
+    "[admission] unit semio_wasm_return still waits for 4096 MB of grant growth: it needs about 6144 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 90 s; it queues for that room and is not refused while it fits this machine / Einheit semio_wasm_return wartet weiter auf 4096 MB Zuteilungswachstum\n"
+   ],
+   "ends": 4,
+   "unit": "semio_wasm_return",
+   "predicted": 6144,
+   "grant": 2048
+  },
+  {
+   "id": "growing fails, one wait only",
+   "lines": [
+    "Native capacity growth worker exited (exit status: 2). / Nativer Prozess für Wachstumskapazität wurde beendet (exit status: 2).\n",
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 30 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n",
+    "   Compiling b v0.1.0\n"
+   ],
+   "ends": null
+  },
+  {
+   "id": "two units wait once each",
+   "lines": [
+    "Native capacity growth worker exited (exit status: 2). / Nativer Prozess für Wachstumskapazität wurde beendet (exit status: 2).\n",
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 30 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n",
+    "[admission] unit b still waits for 2952 MB of grant growth: it needs about 5000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 30 s; it queues for that room and is not refused while it fits this machine / Einheit b wartet weiter auf 2952 MB Zuteilungswachstum\n"
+   ],
+   "ends": null
+  },
+  {
+   "id": "the machine is only full, nothing failed",
+   "lines": [
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 30 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n",
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 60 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n",
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 90 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n"
+   ],
+   "ends": null
+  },
+  {
+   "id": "the failure is seen after the second wait",
+   "lines": [
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 30 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n",
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 60 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n",
+    "Native capacity growth worker exited (exit status: 2). / Nativer Prozess für Wachstumskapazität wurde beendet (exit status: 2).\n",
+    "[admission] unit a still waits for 1952 MB of grant growth: it needs about 4000 MB, grant 2048 MB, host 7057 MB available, 6553 MB reserved; waited 90 s; it queues for that room and is not refused while it fits this machine / Einheit a wartet weiter auf 1952 MB Zuteilungswachstum\n"
+   ],
+   "ends": 4,
+   "unit": "a",
+   "predicted": 4000,
+   "grant": 2048
+  }
+ ]
+}

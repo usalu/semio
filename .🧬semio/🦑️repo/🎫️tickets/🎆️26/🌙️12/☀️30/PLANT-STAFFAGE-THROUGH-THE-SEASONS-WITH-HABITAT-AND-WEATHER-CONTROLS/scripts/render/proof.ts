@@ -7,8 +7,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
-const S = "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage";
+const S = process.env.STAFFAGE ?? "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage";
 const load = (path: string): Promise<any> => import(join(S, path));
+if (process.env.PROBE !== undefined) {
+  await import(process.env.PROBE);
+  process.exit(0);
+}
 const [id, out, letters = "ABC", noCheck] = process.argv.slice(2) as [string, string, string?, string?];
 const { plantOf, seasonPath, calendarOf, seasonIssues, seasonValidator, detachmentIssues, greyIssues, swatchIssues, outlivedIssues, groundedIssues, penIssues } = await load("🔨️modules/🍂️season/🩺️check/🟦️.ts");
 const { seasonedAsset, seasonedRendition } = await load("🔨️modules/🍂️season/🟦️.ts");

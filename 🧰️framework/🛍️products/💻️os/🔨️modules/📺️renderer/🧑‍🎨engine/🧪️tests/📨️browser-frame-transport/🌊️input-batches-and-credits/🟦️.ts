@@ -45,8 +45,8 @@ describe("browser frame worker transport", () => {
     worker.reply({ kind: "batch-accepted", lifecycle: 1, inputSequence: first.inputSequence, generation: first.generation });
     subject.requestFrame();
     expect(subject.flush(2)).toBe(true);
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 1, generation: first.generation, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 0.5, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: 2, generation: first.generation, cursor: "text", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+    worker.replyFrame(1, first.generation, { progress: 0.5 });
+    worker.replyFrame(2, first.generation, { cursor: "text" });
     expect(directives).toEqual([first.generation, first.generation]);
   });
 
@@ -69,7 +69,7 @@ describe("browser frame worker transport", () => {
     expect(first.events.filter((event) => "documentKey" in event && event.documentKey === key)).toEqual([expect.objectContaining({ kind: "hub-document-close" })]);
     expect(subject.publishHubDocumentStatus(refused, { kind: "live", peerCount: 9 })).toBe(true);
     worker.reply({ kind: "batch-accepted", lifecycle: 1, inputSequence: first.inputSequence, generation: first.generation });
-    worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: first.inputSequence, generation: first.generation, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+    worker.replyFrame(first.inputSequence, first.generation);
     const delivered: unknown[] = [...first.events];
     let sequence = first.inputSequence;
     while (subject.flush(++sequence)) {
@@ -77,7 +77,7 @@ describe("browser frame worker transport", () => {
       if (batch?.kind !== "batch") break;
       delivered.push(...batch.events);
       worker.reply({ kind: "batch-accepted", lifecycle: 1, inputSequence: batch.inputSequence, generation: batch.generation });
-      worker.reply({ kind: "frame", mediaSlots: [], lifecycle: 1, frameSequence: batch.inputSequence, generation: batch.generation, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });
+      worker.replyFrame(batch.inputSequence, batch.generation);
     }
     expect(delivered.filter((event) => typeof event === "object" && event !== null && "documentKey" in event && event.documentKey === key)).toEqual([expect.objectContaining({ kind: "hub-document-close" })]);
     expect(delivered).toContainEqual(expect.objectContaining({ kind: "hub-document-status", documentKey: refused, remote: { kind: "live", peerCount: 9 } }));

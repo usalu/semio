@@ -579,6 +579,41 @@
     }
   ],
   "oracle": {
+    "phong": {
+      "statements": [
+        "Ka 0.1 0.2 0.3",
+        "Ks 0.2 0.3 0.4",
+        "Ke 0.1 0.25 0.5",
+        "Ns 96",
+        "Ni 1.45",
+        "illum 2",
+        "Tf 0.8 0.9 1"
+      ],
+      "invalid": [
+        "Ka 1 1",
+        "Ks 1 2 0",
+        "Ke 0 Infinity 0",
+        "Ns -1",
+        "Ns 1001",
+        "Ni 0",
+        "illum 2.5",
+        "illum 11",
+        "Tf 0 0 -1",
+        "Ka 0 0 0\nKa 1 1 1",
+        "map_Ks textures/checker.png"
+      ],
+      "emissive": [
+        0.1,
+        0.25,
+        0.5
+      ],
+      "shininess": 96,
+      "transmission": [
+        0.8,
+        0.9,
+        1
+      ]
+    },
     "obj": "mtllib surface.mtl\no sample\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
     "mtl": "newmtl painted\nKd 0.2 0.4 0.6\nd 0.4\nmap_Kd textures/checker.png\nnewmtl plain\nKd 0.8 0.3 0.1\nd 1\n",
     "textureBase64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAE0lEQVR4nGP4z8DwHwyBNAg0AABJSQl4KKDbdwAAAABJRU5ErkJggg==",

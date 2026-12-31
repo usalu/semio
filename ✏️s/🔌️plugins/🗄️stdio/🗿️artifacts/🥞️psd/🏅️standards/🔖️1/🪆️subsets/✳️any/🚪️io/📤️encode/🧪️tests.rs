@@ -142,7 +142,7 @@ fn raw_document_layout_matches_real_writer_offsets() {
         let mut composite = PsdCompositeExtentPlan::new(&document, PsdCompression::Raw).unwrap();
         while !composite.advance(1).unwrap().done {}
         let layout = psd_raw_document_layout(&document, resources.extent().unwrap(), mask.extent().unwrap(), composite.extent().unwrap()).unwrap();
-        assert_eq!([layout.resources_offset, layout.layer_mask_offset, layout.composite_offset, layout.total_bytes], [fields[6].parse().unwrap(), fields[7].parse().unwrap(), fields[8].parse().unwrap(), fields[9].parse().unwrap()]);
+        assert_eq!([layout.resources_offset, layout.layer_mask_offset, layout.composite_offset, layout.total_bytes], [fields[6].parse::<u64>().unwrap(), fields[7].parse().unwrap(), fields[8].parse().unwrap(), fields[9].parse().unwrap()]);
         let output = encode_psd(&document, PsdEncodeOptions { layers: PsdCompression::Raw, composite: PsdCompression::Raw }, &mut |_| true).unwrap();
         assert_eq!(output.len() as u64, layout.total_bytes);
         assert_eq!(&output[..4], b"8BPS");
@@ -377,6 +377,17 @@ fn raw_layer_extent_matches_actual_record_and_channels() {
         let mut writer = Writer { out: Vec::new(), version, sample: 1, completed: 0, total: 0, keep_going: &mut go };
         layer_info(&mut writer, &[flat], false, PsdCompression::Raw).unwrap();
         assert_eq!(writer.out.len() as u64, extent.total_bytes + 2);
+        let marker = section.map(|kind| if kind == 3 { PsdRawLayerSection::Divider } else { PsdRawLayerSection::Folder { open: kind == 1, blend: PsdBlend::Normal } });
+        let channels = layer.planes.iter().map(|plane| psd_raw_layer_channel_extent(&layer, plane.id, plane.data.len(), 8, version).unwrap()).collect::<Vec<_>>();
+        let bound = extent.record_bytes as usize;
+        let mut record = Vec::with_capacity(bound);
+        assert!(psd_raw_layer_record_into(&layer, version, 8, marker, &channels, &mut record, bound - 1).is_err());
+        assert_eq!(psd_raw_layer_record_into(&layer, version, 8, marker, &channels, &mut record, bound).unwrap(), bound);
+        assert_eq!(record, writer.out[2..2 + bound]);
+        let mut borrowed = layer.clone();
+        let name = std::mem::take(&mut borrowed.name);
+        psd_raw_layer_record_into_named(&borrowed, &name, version, 8, marker, &channels, &mut record, bound).unwrap();
+        assert_eq!(record, writer.out[2..2 + bound]);
         let mut cancelled = PsdRawLayerExtentPlan::new(&layer, 8, version, section).unwrap();
         cancelled.cancel();
         assert_eq!(cancelled.advance(1).unwrap_err(), PsdError::Cancelled);
@@ -403,7 +414,7 @@ fn layer_extra_extent_is_metered_and_matches_writer() {
         let flat = Flat { layer: std::borrow::Cow::Borrowed(&layer), section: section.map(|kind| (kind, PsdBlend::Normal)) };
         let mut go = |_: PsdProgress| true;
         let mut writer = Writer { out: Vec::new(), version, sample: 1, completed: 0, total: 0, keep_going: &mut go };
-        layer_record(&mut writer, &flat, &[]).unwrap();
+        layer_record(&mut writer, &flat.layer, &flat.layer.name, flat.section, std::iter::empty()).unwrap();
         assert_eq!(writer.out.len() as u64, 30 + extent.framed_bytes);
         assert_eq!(u64::from(u32::from_be_bytes(writer.out[30..34].try_into().unwrap())), extent.body_bytes);
         let mut cancelled = PsdLayerExtraExtentPlan::new(&layer, version, section).unwrap();
@@ -525,5 +536,42 @@ fn composite_planes_match_original_joined_zip_and_cancellation() {
             let mut cancelled = Writer { out: Vec::new(), version: PsdVersion::Psd, sample, completed: 0, total: joined.len() as u64, keep_going: &mut stop };
             assert_eq!(cancelled.channel_planes(planes.iter().map(Vec::as_slice), row, compression).unwrap_err(), PsdError::Cancelled);
         }
+    }
+}
+
+#[test]
+fn raw_rgb_frames_equal_the_complete_writer() {
+    for line in include_str!("raw-rgb-frames.tsv").lines() {
+        let fields = line.split('\t').collect::<Vec<_>>();
+        let version = if fields[0] == "psd" { PsdVersion::Psd } else { PsdVersion::Psb };
+        let alpha = fields[1] == "4";
+        let layered = fields[2] == "1";
+        let rect = PsdRect { top: 0, left: 0, bottom: 1, right: 3 };
+        let composite = if alpha { vec![vec![31, 32, 33]; 4] } else { vec![vec![31, 32, 33]; 3] };
+        let mut document = PsdDocument { version, width: 3, height: 1, depth: 8, color_mode: PsdColorMode::Rgb, merged_alpha: alpha, composite, ..PsdDocument::default() };
+        if layered {
+            document.layers.push(PsdLayer { name: "One".into(), rect, planes: vec![PsdPlane { id: 0, data: vec![1, 2, 3] }], ..PsdLayer::default() });
+        }
+        let mut records = Vec::new();
+        let mut payload = Vec::new();
+        for layer in &document.layers {
+            let channel = psd_raw_layer_channel_extent(layer, 0, 3, 8, version).unwrap();
+            records.reserve_exact(1024);
+        psd_raw_layer_record_into(layer, version, 8, None, &[channel], &mut records, 1024).unwrap();
+            payload.extend_from_slice(&[0, 0, 1, 2, 3]);
+        }
+        let frames = PsdRawRgbFrames::new(version, 3, 1, alpha, document.layers.len(), records.len() as u64, payload.len() as u64).unwrap();
+        let expected = encode_psd(&document, PsdEncodeOptions { layers: PsdCompression::Raw, composite: PsdCompression::Raw }, &mut |_| true).unwrap();
+        let mut emitted = frames.prefix().to_vec();
+        emitted.extend_from_slice(&records);
+        emitted.extend_from_slice(&payload);
+        emitted.extend_from_slice(frames.before_composite());
+        for plane in &document.composite { emitted.extend_from_slice(plane); }
+        let hex = |bytes: &[u8]| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        assert_eq!(hex(frames.prefix()), fields[3]);
+        assert_eq!(hex(frames.before_composite()), fields[4]);
+        assert_eq!(frames.total_bytes, fields[5].parse::<u64>().unwrap());
+        assert_eq!(frames.total_bytes, emitted.len() as u64);
+        assert_eq!(emitted, expected);
     }
 }

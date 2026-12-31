@@ -125,10 +125,10 @@ export const shellChromeDe = {
       transferTarget: { label: { normal: "Linksklick gedrückt halten, um {{target}} zu ziehen", beginner: "Linksklick gedrückt halten, um {{target}} zu ziehen" } },
     },
     tabGroups: { label: { normal: "Gruppen von {{target}}", beginner: "Gruppen von {{target}}" } },
-    tabsAll: { label: { normal: "Alle Paneele", beginner: "Alle Paneele" } },
     previousBranch: { label: { normal: "Vorheriger Zweig", beginner: "Vorheriger Zweig" } },
     nextBranch: { label: { normal: "Nächster Zweig", beginner: "Nächster Zweig" } },
     tabsEarlier: { label: { normal: "Frühere Tabs anzeigen", beginner: "Frühere Tabs anzeigen" } },
+    tabsAll: { label: { normal: "Alle Paneele", beginner: "Alle Paneele" } },
     tabsLater: { label: { normal: "Weitere Tabs anzeigen", beginner: "Weitere Tabs anzeigen" } },
   },
   find: {
@@ -450,10 +450,10 @@ export const shellChromeEn = {
       transferTarget: { label: { normal: "Click and hold left click to drag {{target}}", beginner: "Click and hold left click to drag {{target}}" } },
     },
     tabGroups: { label: { normal: "{{target}} groups", beginner: "{{target}} groups" } },
-    tabsAll: { label: { normal: "All panels", beginner: "All panels" } },
     previousBranch: { label: { normal: "Previous branch", beginner: "Previous branch" } },
     nextBranch: { label: { normal: "Next branch", beginner: "Next branch" } },
     tabsEarlier: { label: { normal: "Show earlier tabs", beginner: "Show earlier tabs" } },
+    tabsAll: { label: { normal: "All panels", beginner: "All panels" } },
     tabsLater: { label: { normal: "Show more tabs", beginner: "Show more tabs" } },
   },
   find: {

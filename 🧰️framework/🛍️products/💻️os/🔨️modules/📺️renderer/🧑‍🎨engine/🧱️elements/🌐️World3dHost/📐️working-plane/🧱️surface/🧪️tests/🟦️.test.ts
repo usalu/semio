@@ -14,6 +14,6 @@ test.each(fixture.cases)("$id", ({ origin, instances, cut, hit }) => {
     const point = ray.intersectTriangle(a.clone().add(lift), b.clone().add(lift), c.clone().add(lift), false, new Vector3());
     return point && (!section || section.distanceToPoint(point) >= 0) ? [point] : [];
   }).sort((left, right) => left.distanceToSquared(ray.origin) - right.distanceToSquared(ray.origin));
-  expect(oracle[0]?.toArray() ?? null).toEqual(hit);
-  expect(raycastSurfaces(ray, draws, [{ id: "triangle", data }], section)).toEqual(hit);
+  expect<readonly number[] | null>(oracle[0]?.toArray() ?? null).toEqual(hit);
+  expect<readonly number[] | null>(raycastSurfaces(ray, draws, [{ id: "triangle", data }], section)).toEqual(hit);
 });

@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Exact atomic edit history record",
+  "status": "proposed; writer and readers not yet implemented",
+  "historyRecordKind": 71,
+  "critical": true,
+  "payload": "one existing checkpoint-replay-v1 original atomic group, exactly one group and no ordinary rows",
+  "maximumPreparedGroupBytes": 2097152,
+  "maximumPayloadBytes": 2097161,
+  "maximumOperations": 8192,
+  "maximumEditIdBytes": 256,
+  "relationship": "record edit ID and ordered operation IDs must uniquely match a complete retained HistoryEdit projection; actor, transaction, per-operation references and all stored projection fields must match",
+  "authoritative": "all decoded original envelope fields in the canonical verified checkpoint serialization, including target, observed, inverse and stored references",
+  "admission": "append projection and exact record together; retain the verified source until both enter retryable archive custody",
+  "recovery": "reject partial, ambiguous, reordered, foreign-document or projection-mismatched groups; publish each group all-or-none",
+  "legacy": "edits without an atomic-group record retain ordinary edit behavior; atomic transactions missing their exact record are not relayed as ordinary rows",
+  "type": "object",
+  "required": [
+    "version",
+    "checkpointHex"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "checkpointHex": {
+      "type": "string",
+      "pattern": "^8000470201(?:[0-9a-f]{2})+$",
+      "minLength": 20,
+      "maxLength": 4194322
+    }
+  },
+  "additionalProperties": false,
+  "physicalFrameFlags": 2,
+  "physicalFrameEncoding": "critical, uncompressed; payload is the exact checkpoint wrapper"
+}

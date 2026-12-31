@@ -55,5 +55,45 @@
     "publication": "applied",
     "release": false,
     "success": true
+  },
+  {
+    "name": "accepted receipt for a different operation is rejected",
+    "replyOperation": "0000000000000003",
+    "receipt": "accepted",
+    "commit": false,
+    "publication": "applied",
+    "release": false,
+    "success": false,
+    "publishesReply": false
+  },
+  {
+    "name": "accepted receipt for a different phase is rejected",
+    "phase": "page",
+    "receipt": "accepted",
+    "commit": false,
+    "publication": "applied",
+    "release": false,
+    "success": false,
+    "publishesReply": false
+  },
+  {
+    "name": "accepted receipt for a different page is rejected",
+    "replyPage": 1,
+    "receipt": "accepted",
+    "commit": false,
+    "publication": "applied",
+    "release": false,
+    "success": false,
+    "publishesReply": false
+  },
+  {
+    "name": "refusal for a different operation retains the submitted file",
+    "replyOperation": "0000000000000003",
+    "receipt": "refused",
+    "commit": false,
+    "publication": "applied",
+    "release": false,
+    "success": false,
+    "publishesReply": false
   }
 ]

@@ -3,7 +3,7 @@ import { OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID } from "@sem
 import { buildScopeState } from "../📤️document-transfer-tabs/🔶️scope/🟦️.tsx";
 import fixture from "./natural-save-task.json";
 
-function harness(app = { id: "example", windowKinds: [] as { bodyKey: string }[] }, handle: { pluginId: string } = { pluginId: fixture.owner }) {
+function harness(app = { id: "example", windowKinds: [] as { id: string; bodyKey: string }[] }, handle: { pluginId: string } = { pluginId: fixture.owner }) {
   const target = { pluginId: fixture.owner, instanceId: 1, app, viewState: {} };
   const loaded = [{ handle }];
   const transfers = { current: new Map<string, { abort: AbortController }>() };
@@ -19,8 +19,9 @@ function harness(app = { id: "example", windowKinds: [] as { bodyKey: string }[]
     taskManagerListenersRef: { current: new Set([() => seen.push(...tasks.current)]) },
     sealedInstancesRef: { current: { sealed: () => false } }, pluginOpInFlightRef: { current: new Set() },
     historyStore: { get: () => ({}) }, showTransientNoticeRef: { current: vi.fn() },
-    uiLocaleRef: { current: "en" }, scope: { ownsPage: false, rootRef: {} },
+    uiLocaleRef: { current: "en" }, scope: { ownsPage: false, rootRef: { current: null } },
     documentAttachmentLane: () => ({ drain: () => Promise.resolve() }),
+    extraWindowInstancesRef: { current: [{ id: "another-drawing" }] },
     treeWindowSchedulerRef: { current: { deferResourceContinuations: vi.fn((_bodies: string[]) => release) } },
   };
   return { core, transfers, tasks, seen, release, save: buildScopeState({ core: core as never, currentOwner: () => true }).saveNaturalFile };
@@ -45,7 +46,7 @@ for (const interruption of fixture.interruptions) test(`natural save releases de
   const exported = Promise.withResolvers<{ descriptor: Uint8Array; data: Uint8Array }>();
   const args = Object.entries(fixture.format).map(([id, value]) => ({ id, default: value }));
   const app = {
-    id: "example", windowKinds: [{ bodyKey: "drawing" }],
+    id: "example", windowKinds: [{ id: "drawing", bodyKey: "drawing-editor" }],
     actions: [OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID].map(id => ({ id, args })),
     io: { importFormats: [fixture.format.formatKind], exportFormats: [fixture.format.formatKind] },
   };
@@ -65,7 +66,7 @@ for (const interruption of fixture.interruptions) test(`natural save releases de
   try {
     await Promise.race([exportStarted.promise, saving.then(() => { throw Error("The save closed before media export"); })]);
     expect(seen).toContainEqual(expect.objectContaining(exportTask));
-    expect(core.treeWindowSchedulerRef.current.deferResourceContinuations).toHaveBeenCalledExactlyOnceWith(["drawing"]);
+    expect(core.treeWindowSchedulerRef.current.deferResourceContinuations).toHaveBeenCalledExactlyOnceWith(["window:drawing", "window:another-drawing"]);
     expect(release).not.toHaveBeenCalled();
     expect(core.documentTransferFlightRef.current).toBe(true);
     if (interruption === "cancel") transfers.current.values().next().value!.abort.abort();

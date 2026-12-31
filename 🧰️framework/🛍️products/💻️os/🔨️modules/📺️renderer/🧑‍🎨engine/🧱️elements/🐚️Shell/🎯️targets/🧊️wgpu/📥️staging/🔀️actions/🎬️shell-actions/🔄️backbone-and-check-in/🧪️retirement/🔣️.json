@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "id": "retry-held",
+      "binding": 4,
+      "plugin": "plugin",
+      "instance": 7,
+      "uri": "actor://same",
+      "kind": "retry",
+      "blocks": true
+    },
+    {
+      "id": "tail-held",
+      "binding": 4,
+      "plugin": "plugin",
+      "instance": 7,
+      "uri": "actor://same",
+      "kind": "tail",
+      "blocks": true
+    },
+    {
+      "id": "other-binding",
+      "binding": 5,
+      "plugin": "plugin",
+      "instance": 7,
+      "uri": "actor://same",
+      "kind": "retry",
+      "blocks": false
+    },
+    {
+      "id": "other-instance",
+      "binding": 4,
+      "plugin": "plugin",
+      "instance": 8,
+      "uri": "actor://same",
+      "kind": "tail",
+      "blocks": false
+    },
+    {
+      "id": "other-uri",
+      "binding": 4,
+      "plugin": "plugin",
+      "instance": 7,
+      "uri": "actor://other",
+      "kind": "retry",
+      "blocks": false
+    },
+    {
+      "id": "unowned-conservative",
+      "binding": 4,
+      "plugin": null,
+      "instance": null,
+      "uri": "actor://same",
+      "kind": "tail",
+      "blocks": true
+    },
+    {
+      "id": "unrelated-effect",
+      "binding": 4,
+      "plugin": "plugin",
+      "instance": 7,
+      "uri": "actor://same",
+      "kind": "other",
+      "blocks": false
+    }
+  ]
+}

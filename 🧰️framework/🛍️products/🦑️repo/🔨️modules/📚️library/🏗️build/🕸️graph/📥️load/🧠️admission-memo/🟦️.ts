@@ -1,5 +1,5 @@
 import{createHash,randomUUID}from"node:crypto";
-import{mkdir,open,rename,rm,type FileHandle}from"node:fs/promises";
+import{link,mkdir,open,rename,rm,type FileHandle}from"node:fs/promises";
 import{dirname}from"node:path";
 import{setImmediate}from"node:timers/promises";
 import{readBuildOwnerAdmissionV1,type BuildOwnerAdmissionV1}from"../../🚪️admission/🟦️.ts";
@@ -156,7 +156,9 @@ export async function writeAdmissionMemoV1(path:string,value:AdmissionMemoV1,max
   }
   put("}");await flush();await file.close();file=undefined;
   signal?.throwIfAborted();
-  await rename(temporary,path);owned=false;return true;
+  if(value.partial)await link(temporary,path);
+  else{await rename(temporary,path);owned=false;}
+  return true;
  }catch(error){if(error===tooLarge)return false;throw error;}
  finally{await file?.close().catch(()=>undefined);if(owned)await rm(temporary,{force:true});}
 }

@@ -1,3 +1,4 @@
+import type { PluginWasmHandle } from "../../../../🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { decodeJsonSyntax } from "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📥️decode/🟦️.ts";
 import { JsonMemberPolicy } from "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/🧩️members/🟦️.ts";
 import type { ShellAppCommandV1, ShellAppFrameV1 } from "@semio-tech/framework/mcp/channel";
@@ -390,6 +391,7 @@ export interface WgpuPluginInvokeContext {
  * `PluginRuntime`'s wide `PluginWasmHandle` (no transactions/merge/conflicts/backbone/presence): only
  * the surface `🌉️ProgramBridge/🎯️targets/🧊️wgpu/🦀️.rs`'s `wasm32` branch actually calls. */
 export interface WgpuPluginHandle extends MediaTransportPort {
+  readonly sendNaturalSourceAction?: PluginWasmHandle["sendNaturalSourceAction"];
   readonly pluginId: string;
   readonly manifest: PluginManifest;
   /** 🪪️ The package this module was admitted as, off its served descriptor — the identity a hub

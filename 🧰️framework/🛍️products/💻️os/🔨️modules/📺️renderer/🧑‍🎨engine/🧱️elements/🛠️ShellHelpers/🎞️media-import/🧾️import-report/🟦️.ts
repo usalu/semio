@@ -1,3 +1,4 @@
+import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 /** 🧾️ One import, told once: where it stands while it runs, and one message naming everything that was refused. */
 
 /** 📶️ `3/24 · IMG_01.jpg`: the picked file being imported, among how many. */
@@ -13,7 +14,7 @@ const REDUCED_V1 = {
 /** 📝️ Every distinct refusal in the order it came, then how many photos were made smaller; `null` when there is nothing to tell. */
 export function importReportV1(refusals: readonly string[], reduced: number, edge: number, locale: string): { readonly text: string; readonly kind: "warning" | "info" } | null {
   const lines = [...new Set(refusals.filter(Boolean))];
-  if (reduced > 0) lines.push(REDUCED_V1[locale.toLowerCase().startsWith("de") ? "de" : "en"](reduced, edge));
+  if (reduced > 0) lines.push(localizedLabelTextV1({ en: REDUCED_V1.en(reduced, edge), de: REDUCED_V1.de(reduced, edge) }, locale));
   return lines.length === 0 ? null : { text: lines.join("\n"), kind: refusals.some(Boolean) ? "warning" : "info" };
 }
 

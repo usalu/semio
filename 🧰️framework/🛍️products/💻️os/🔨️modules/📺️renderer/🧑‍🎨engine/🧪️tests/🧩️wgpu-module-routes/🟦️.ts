@@ -31,7 +31,7 @@ describe("WGPU completed-artifact routes", () => {
       [MODULE_ROUTES.plugin + "/" + MODULE_VENDOR_DIRECTORY]: frameworkOsViteArtifactPathsV1(repositoryCachePartitionRootDataV1(options.workspace, "products"), profile as "prototype" | "release").fonts,
     };
     expect(mounts.find(([route]) => laws.preview2Vendor.request.startsWith(route + "/"))).toEqual([preview2Route, preview2Root]);
-    expect(actual).toEqual({ ...fromPairs(Object.entries(laws.mounts).map(([route, key]) => [route, options[key as keyof typeof options]])), ...vendor, ...assets, ...packageAssets });
+    expect(actual).toStrictEqual({ ...fromPairs(Object.entries(laws.mounts).map(([route, key]) => [route, options[key as keyof typeof options]])), ...vendor, ...assets, ...packageAssets });
     expect(Object.keys(actual)).toHaveLength(Object.keys(laws.mounts).length + Object.keys(vendor).length + laws.runtimeAssetRoutes.length + packageAssetMounts().length);
   });
   for (const profile of laws.profiles) it("projects completed roots into the runtime proof for " + profile, () => {

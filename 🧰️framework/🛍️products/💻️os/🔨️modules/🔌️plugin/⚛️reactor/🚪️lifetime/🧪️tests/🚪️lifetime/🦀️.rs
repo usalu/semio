@@ -257,3 +257,17 @@ fn guest_instance_lifecycle_same_activation_reopen_rejects_old_authority() {
     assert!(GuestLifecycleSerial::new(u64::MAX).next().is_err());
 }
 //#endregion 🧪️GuestLifecycleOwnership
+
+#[test]
+fn picker_page_origin_is_independent_of_actor_lifetime() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🏃️runtime/🧰️ops/🎞️raw-media/picker-custody.json")).unwrap();
+    let page = fixture["pageGeneration"].as_u64().unwrap();
+    let actor = fixture["activation"].as_u64().unwrap();
+    let sequence = fixture["sequence"].as_u64().unwrap();
+    let origin = semio_framework::kernel::MountedUiActionOrigin { activation_generation: page, action_sequence: sequence };
+    assert_ne!(page, actor);
+    assert!(super::valid_picker_origin(Some(origin)));
+    assert!(!super::valid_picker_origin(Some(semio_framework::kernel::MountedUiActionOrigin { activation_generation: 0, ..origin })));
+    assert!(!super::valid_picker_origin(Some(semio_framework::kernel::MountedUiActionOrigin { action_sequence: 0, ..origin })));
+    assert!(super::valid_picker_origin(None));
+}

@@ -1,0 +1,61 @@
+{
+ "cancelGraceSeconds": 5,
+ "cases": [
+  {
+   "name": "a draining worker hears an operator's cancel",
+   "draining": true,
+   "end": "operator",
+   "forgotten": "no",
+   "told": true
+  },
+  {
+   "name": "a draining worker hears a cancel its requester left unacknowledged",
+   "draining": true,
+   "end": "requester",
+   "forgotten": "no",
+   "told": true
+  },
+  {
+   "name": "a draining worker keeps a wanted task",
+   "draining": true,
+   "end": "none",
+   "forgotten": "no",
+   "told": false
+  },
+  {
+   "name": "a serving worker hears an operator's cancel",
+   "draining": false,
+   "end": "operator",
+   "forgotten": "no",
+   "told": true
+  },
+  {
+   "name": "a dropped worker that registers again hears the cancel of an ended task",
+   "draining": false,
+   "end": "operator",
+   "forgotten": "dropped",
+   "told": true
+  },
+  {
+   "name": "a dropped worker that registers again hears the cancel of a task its requester left",
+   "draining": false,
+   "end": "requester",
+   "forgotten": "dropped",
+   "told": true
+  },
+  {
+   "name": "a dropped worker that registers again stops a task that was queued again",
+   "draining": false,
+   "end": "none",
+   "forgotten": "dropped",
+   "told": true
+  },
+  {
+   "name": "a restarted scheduler leaves the task its worker returns with running",
+   "draining": false,
+   "end": "none",
+   "forgotten": "restarted",
+   "told": false
+  }
+ ]
+}

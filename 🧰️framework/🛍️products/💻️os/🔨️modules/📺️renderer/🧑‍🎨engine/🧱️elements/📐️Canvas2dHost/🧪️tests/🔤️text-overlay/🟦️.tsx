@@ -243,6 +243,7 @@ it.each(lineGoal.cases)("resets remembered column after $key before vertical mov
   const textarea=field()!;textarea.setSelectionRange(start,start);fireEvent.select(textarea);
   fireEvent.keyDown(textarea,{key:"ArrowDown"});fireEvent.keyDown(textarea,{key});fireEvent.keyDown(textarea,{key:"ArrowDown"});
   const last=lineGoal.lines[2]!, nearest=leastIndex(last.stops,stop=>Math.abs(stop.x-goal));
+  if (nearest === undefined) throw new Error("Missing caret stop");
   expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([last.stops[nearest]!.offset,last.stops[nearest]!.offset]);
 });
 
@@ -254,6 +255,7 @@ it.each(modifiedLineGoal)("forgets vertical goal after native $modifier $key", (
   textarea.setSelectionRange(nativeOffset,nativeOffset);fireEvent.select(textarea);
   fireEvent.keyDown(textarea,{key:"ArrowDown"});
   const last=lineGoal.lines[2]!, nearest=leastIndex(last.stops,stop=>Math.abs(stop.x-goal));
+  if (nearest === undefined) throw new Error("Missing caret stop");
   expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([last.stops[nearest]!.offset,last.stops[nearest]!.offset]);
 });
 
@@ -270,6 +272,7 @@ it("single press still uses the nearest caret stop",()=>{
  const {field}=mount({...corpus.overlay,value:lineGoal.value,lines:lineGoal.lines});const textarea=field()!,row=wordHit[0]!;
  fireEvent.mouseDown(textarea,{button:0,detail:1,clientX:400+2*row.x,clientY:300+2*row.y});
  const stops=lineGoal.lines[row.line]!.stops, nearest=leastIndex(stops,stop=>Math.abs(stop.x-row.x));
+ if (nearest === undefined) throw new Error("Missing caret stop");
  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([stops[nearest]!.offset,stops[nearest]!.offset]);
 });
 it("double press uses the touched cluster on a curved text baseline",()=>{

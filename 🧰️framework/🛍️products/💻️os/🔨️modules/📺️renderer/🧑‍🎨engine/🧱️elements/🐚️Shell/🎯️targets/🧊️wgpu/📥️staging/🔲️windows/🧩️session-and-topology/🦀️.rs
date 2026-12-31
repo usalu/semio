@@ -6,13 +6,11 @@ use super::*;
 
 //#region ShellLifecycle
 impl WindowState {
-    pub fn window_icon_override(&self, window_id: &str, docs: &DocumentState) -> Option<&str> {
-        let session = docs.session.as_ref()?;
+    pub fn window_icon_override(&self, window_id: &str, session: &ActiveSession) -> Option<&str> {
         self.window_icon_overrides.get(window_id).filter(|icon| icon.plugin_id == session.plugin_id && icon.app_id == session.app.id && icon.app_instance_id == session.instance_id).map(|icon| icon.icon_id.as_str())
     }
 
-    pub fn window_title_override(&self, window_id: &str, docs: &DocumentState) -> Option<&str> {
-        let session = docs.session.as_ref()?;
+    pub fn window_title_override(&self, window_id: &str, session: &ActiveSession) -> Option<&str> {
         self.window_title_overrides.get(window_id).filter(|title| title.plugin_id == session.plugin_id && title.app_id == session.app.id && title.app_instance_id == session.instance_id).map(|title| title.title.as_str())
     }
 

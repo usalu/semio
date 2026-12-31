@@ -11,8 +11,8 @@ use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 
 const PUBLIC_CAPACITY: usize = 4096;
 
-fn mounted_picker_matches(custody:Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)>,activation:u64,operation:u64,generation:u64,instance:u32)->bool{
- custody.is_none_or(|(origin,owned_operation,owned_generation,owned_instance)|origin.activation_generation==activation&&owned_operation==operation&&owned_generation==generation&&owned_instance==instance)
+fn mounted_picker_matches(custody:Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)>,operation:u64,generation:u64,instance:u32)->bool{
+ custody.is_none_or(|(origin,owned_operation,owned_generation,owned_instance)|origin.activation_generation!=0&&origin.action_sequence!=0&&owned_operation==operation&&owned_generation==generation&&owned_instance==instance)
 }
 
 pub fn continue_original_picker_effects<PA: PluginApp>(
@@ -66,7 +66,7 @@ fn advance_picker<PA: PluginApp>(
             return Err(ValueError::invariant("original picker has no mounted document").into());
         };
         let live = OriginalMediaLoan { operation_id, generation, instance_id, document_id, base_revision: &revision };
-        let custody_matches=mounted_picker_matches(custody,key.lifetime.activation_generation,operation_id,generation,instance_id);
+        let custody_matches=mounted_picker_matches(custody,operation_id,generation,instance_id);
         if key.instance() != instance_id || live != issued || !custody_matches {
             discard = true;
             return Ok(());
@@ -125,14 +125,18 @@ mod mounted_picker_tests{
   }
  }
  #[test]
- fn mounted_picker_refuses_foreign_operation_generation_instance_or_activation(){
+ fn mounted_picker_matches_operation_but_keeps_page_and_actor_generations_distinct(){
   let fixture:serde_json::Value=serde_json::from_str(include_str!("picker-custody.json")).unwrap();let n=|key:&str|fixture[key].as_u64().unwrap();
-  let origin=semio_framework::kernel::MountedUiActionOrigin{activation_generation:n("activation"),action_sequence:n("sequence")};let owner=Some((origin,n("operation"),n("generation"),n("instance") as u32));
-  assert!(mounted_picker_matches(owner,n("activation"),n("operation"),n("generation"),n("instance") as u32));
-  assert!(!mounted_picker_matches(owner,n("foreignActivation"),n("operation"),n("generation"),n("instance") as u32));
-  assert!(!mounted_picker_matches(owner,n("activation"),n("foreignOperation"),n("generation"),n("instance") as u32));
-  assert!(!mounted_picker_matches(owner,n("activation"),n("operation"),n("foreignGeneration"),n("instance") as u32));
-  assert!(!mounted_picker_matches(owner,n("activation"),n("operation"),n("generation"),n("foreignInstance") as u32));
-  assert!(mounted_picker_matches(None,n("activation"),n("foreignOperation"),n("generation"),n("instance") as u32));
+  let origin=semio_framework::kernel::MountedUiActionOrigin{activation_generation:n("pageGeneration"),action_sequence:n("sequence")};let owner=Some((origin,n("operation"),n("generation"),n("instance") as u32));
+  assert_ne!(origin.activation_generation,n("activation"));
+  assert!(mounted_picker_matches(owner,n("operation"),n("generation"),n("instance") as u32));
+  assert!(!mounted_picker_matches(owner,n("foreignOperation"),n("generation"),n("instance") as u32));
+  assert!(!mounted_picker_matches(owner,n("operation"),n("foreignGeneration"),n("instance") as u32));
+  assert!(!mounted_picker_matches(owner,n("operation"),n("generation"),n("foreignInstance") as u32));
+  let zero_generation=Some((semio_framework::kernel::MountedUiActionOrigin{activation_generation:n("zero"),..origin},n("operation"),n("generation"),n("instance") as u32));
+  let zero_sequence=Some((semio_framework::kernel::MountedUiActionOrigin{action_sequence:n("zero"),..origin},n("operation"),n("generation"),n("instance") as u32));
+  assert!(!mounted_picker_matches(zero_generation,n("operation"),n("generation"),n("instance") as u32));
+  assert!(!mounted_picker_matches(zero_sequence,n("operation"),n("generation"),n("instance") as u32));
+  assert!(mounted_picker_matches(None,n("foreignOperation"),n("generation"),n("instance") as u32));
  }
 }

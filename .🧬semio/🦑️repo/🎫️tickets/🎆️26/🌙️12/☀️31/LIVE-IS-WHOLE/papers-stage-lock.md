@@ -1,0 +1,12 @@
+- **What it changes:** `repo stage lock <stage>` (plain form) no longer lays a view of the whole tree and no longer reads all of the roughly 5,900 manifests. It reads the tracked lock files, finds the workspaces that name a crate whose manifest the stage touches, and lets Cargo complete exactly their locks in a folder of links, with the module of the lock watcher.
+- **Measured** (one path dependency added in the root workspace with 1,040 members, on the loaded hub): 82 to 101 s over three runs, 421 MB at most. 86 s of it are Cargo itself. Before, the same kind of case ran more than 13 minutes and stood still.
+- **Cancel:** answered within 250 ms in every phase tried, about 0.7 s in one run of the lock check.
+- **Progress:** the running step says every 5 s how long it has been going.
+- **Right result:** the staged lock is byte for byte what `cargo update --workspace --offline` makes separately.
+- **Different from before:**
+  - A lock in which outside packages would change is named and left out; the others are staged, exit 1. A new workspace with outside dependencies needs `--online`.
+  - `--online` runs in the folder of links and only through the sealed live door; without it, it refuses. Not run with the real command.
+  - Locks git does not track are not searched; the answer says so when it concerns the stage.
+- **Unchanged:** the lock check at the end, `--stale` and the batch form, which still work the old, slow way.
+- **Not run:** `--online` for real, the main tests of stage-run, `repo stage quickcheck`, `repo land check`, Windows, Linux.
+- **After:** `lock-watch-code`, whose module it uses.

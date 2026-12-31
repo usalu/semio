@@ -48,3 +48,31 @@ fn layers_are_valid_json_with_one_mark_per_series_and_a_legend_only_for_two_or_m
     assert_eq!(unique.len(), stacked.len());
     assert!(ids(&layers(ChartKind::Lines, Vec::new())).contains(&"card".to_string()));
 }
+
+#[test]
+fn lines_keep_missing_samples_as_gaps_even_when_decimated() {
+    let mut chart = view(ChartKind::Lines, vec![vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, f64::NAN, 4.0, f64::INFINITY, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]]);
+    chart.width = 84.0;
+    let layers: serde_json::Value = serde_json::from_str(&chart_layers_json(&chart)).expect("layer json");
+    let runs: Vec<_> = layers.as_array().unwrap().iter().filter(|layer| layer["id"].as_str().unwrap().starts_with("series-0")).collect();
+    assert_eq!(runs.len(), 3);
+    let xs = |layer: &serde_json::Value| layer["segments"].as_array().unwrap().iter().filter_map(|segment| segment["to"][0].as_f64()).collect::<Vec<_>>();
+    assert_eq!(xs(runs[0]).len(), 2);
+    assert!(xs(runs[0]).iter().all(|x| *x <= 65.6));
+    assert_eq!(runs[1]["fill"]["kind"], "solid");
+    assert_eq!(xs(runs[1]), vec![65.0, 67.0, 67.0, 65.0]);
+    assert_eq!(xs(runs[2]).len(), 2);
+    assert!(xs(runs[2]).iter().all(|x| *x >= 66.4));
+}
+
+#[test]
+fn flat_decimated_runs_remain_visible_without_crossing_gaps() {
+    let mut chart = view(ChartKind::Lines, vec![vec![2.0, 2.0, 2.0, 2.0, f64::NAN, 3.0, 3.0, 3.0, 3.0]]);
+    chart.width = 84.0;
+    let layers: serde_json::Value = serde_json::from_str(&chart_layers_json(&chart)).expect("layer json");
+    let runs: Vec<_> = layers.as_array().unwrap().iter().filter(|layer| layer["id"].as_str().unwrap().starts_with("series-0")).collect();
+    assert_eq!(runs.len(), 2);
+    let xs = |layer: &serde_json::Value| layer["segments"].as_array().unwrap().iter().filter_map(|segment| segment["to"][0].as_f64()).collect::<Vec<_>>();
+    assert_eq!(xs(runs[0]), vec![64.0, 65.5]);
+    assert_eq!(xs(runs[1]), vec![66.5, 68.0]);
+}

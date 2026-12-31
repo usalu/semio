@@ -22,7 +22,7 @@ import {
   type BuiltNode,
   type UiDirtyScope
 } from "@semio-tech/framework";
-import { programInputsV1, contributionsReceiverSessionV1, treeWindowViewFieldsOfProgramV1, withProgramEntriesV1 } from "../🪟️spawned-program/🟦️.ts";
+import { programInputsV1, contributionsReceiverSessionV1, withProgramEntriesV1 } from "../🪟️spawned-program/🟦️.ts";
 import { MEDIA_TRANSPORT_EXTENSION_ID } from "../../🎬️MediaTransportHost/🟦️.tsx";
 import { contributingProgramsV1, contributionsGenerationV1, extensionDependencyRefusalsV1, extensionRefusalTextsV1 } from "../../🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
 import { type ActiveSession, type LoadedProgramState, localProgramsV1, programPluginIdV1, sessionProgramsV1 } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -41,6 +41,7 @@ import {
 import {
   applyUiRefreshResponseToCache,
   buildUiRefreshRequest,
+  treeRefreshRequestsForOwnersV1, refreshTreeOwnersV1,
   createUiRefreshCoalescerV1, uiRefreshScreenTurnV1,
   withUiRefreshEffectsV1,
   type UiRefreshCoalescerV1,
@@ -301,7 +302,6 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         ...programInputsV1({ pluginId: nextSession.pluginId, appId: nextSession.app.id, instanceId: nextSession.instanceId, spawnedId: null }, fetchWindowInstances, toolRegisters, activeUtilityByWindowIdRef.current, addressedWindow?.id),
         toolRunTraceCursorByWindowId: toolRunTraceCursorViewState(traceRoot, fetchWindowInstances.map((instance) => instance.id)),
         focusedWindowId: mountedFocusWindowId(fetchWindowInstances, activeWindowIdRef.current),
-        ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), null, spawnedIdsRef.current ?? [], () => undefined),
       };
       const panelTabLeaves = flattenPanelTabLeaves(nextSession.app.panelTabs);
       if (unmountedWindowInstances.length) {
@@ -322,10 +322,11 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const bodyRequest = sectionRequest === null ? request : withoutUiRefreshSectionsV1(request);
       let sectionFailure: { readonly error: unknown } | null = null;
       if (bodyRequest) {
+        const ownerRequests = treeRefreshRequestsForOwnersV1(bodyRequest, owner => treeWindowSchedulerRef.current!.viewStateFields(owner), id => `window:${id}`, body => `panel:${body}`);
         const response = await hopTrace.timeAsync("refresh.guest", { instanceId: nextSession.instanceId, scope: scope.kind, windows: (bodyRequest.windows ?? []).length, panels: (bodyRequest.panels ?? []).length, measuresRequested: built?.measures !== undefined, browserActorOwnsMeasures: browserActor !== null }, () =>
-          program.refreshUi(nextSession.instanceId, bodyRequest),
+          refreshTreeOwnersV1(ownerRequests, request => program.refreshUi(nextSession.instanceId, request)),
         );
-        treeWindowSchedulerRef.current!.markCovered([...(bodyRequest.windows ?? []), ...(bodyRequest.panels ?? [])].flatMap((target) => target.bodyKey ? [target.bodyKey] : []), treeStamp);
+        treeWindowSchedulerRef.current!.markCovered([...(bodyRequest.windows ?? []).map(target => `window:${target.key}`), ...(bodyRequest.panels ?? []).map(target => `panel:${target.bodyKey ?? target.key}`)], treeStamp);
         if (response.requestedEffects?.length) captureOwedEffects({ effects: response.requestedEffects, session: nextSession, owner: refreshOwner, scope: scopeArg });
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
         const slotContext = {
@@ -349,7 +350,8 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           if (!raw) return entry;
           if (hasExternalSlots(raw)) externalSlotNodesRef.current.set(ownerId, raw);
           else externalSlotNodesRef.current.delete(ownerId);
-          return { ...entry, value: await resolveExternalSlots(raw, { ...slotContext, ownerId }) };
+          const ownerView = ownerRequests.find(request => (section === "window" ? request.windows : request.panels)?.some(target => target.key === entry.key))?.viewState ?? viewState;
+          return { ...entry, value: await resolveExternalSlots(raw, { ...slotContext, viewState: ownerView, ownerId }) };
         };
         const [resolvedWindows, resolvedPanels] = await hopTrace.timeAsync("refresh.slots", { instanceId: nextSession.instanceId, scope: scope.kind }, () =>
           Promise.all([Promise.all((response.windows ?? []).map((entry) => resolveIfChanged(entry, "window"))), Promise.all((response.panels ?? []).map((entry) => resolveIfChanged(entry, "panel")))]),

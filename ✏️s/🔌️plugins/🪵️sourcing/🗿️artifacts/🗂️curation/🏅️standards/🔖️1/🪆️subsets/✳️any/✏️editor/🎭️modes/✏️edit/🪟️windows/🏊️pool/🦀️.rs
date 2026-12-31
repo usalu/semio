@@ -141,7 +141,7 @@ pub fn filter_bar(cfg: &SourcingCurationConfig, labels: &SourcingLabels, locale:
     let restock = ui::button(ui_label(labels.restock.as_str())?).icon(ui_text("refresh-cw")?);
     let restock = restock.try_describe(semio_plugin::surface_name(locale, STOCK_FROM_CATALOGUE_DESCRIPTION.0, STOCK_FROM_CATALOGUE_DESCRIPTION.1)).map_err(|_| filter_error("restock-description"))?;
     children.try_push(restock.try_id("sourcing-pool-restock").map_err(|_| filter_error("restock-id"))?.try_on(Trigger::Activate, restock_action).map_err(|_| filter_error("restock-binding"))?.try_build().map_err(|_| filter_error("restock-build"))?).map_err(|_| filter_error("children"))?;
-    ui::row().try_id("sourcing-pool-filters").map_err(|_| filter_error("row-id"))?.try_children(children).map_err(|_| filter_error("row-children"))?.try_build().map_err(|_| filter_error("row-build"))
+    ui::row().wrap(true).try_id("sourcing-pool-filters").map_err(|_| filter_error("row-id"))?.try_children(children).map_err(|_| filter_error("row-children"))?.try_build().map_err(|_| filter_error("row-build"))
 }
 
 pub fn render(document: &CurationSnapshot, cfg: &SourcingCurationConfig, labels: &SourcingLabels, selected_ids: &[String], locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {

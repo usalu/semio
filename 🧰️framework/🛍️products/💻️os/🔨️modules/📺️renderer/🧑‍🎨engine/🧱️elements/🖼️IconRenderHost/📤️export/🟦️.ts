@@ -63,6 +63,8 @@ const labels = {
   delivered:{en:"Exported “{file}”.",de:"„{file}“ exportiert."},
   cancelled:{en:"Image export cancelled.",de:"Bildexport abgebrochen."},
   failed:{en:"Image export failed",de:"Bildexport fehlgeschlagen"},
+  approximate:{en:"Cuts use an approximate preview mesh.",de:"Die Schnitte verwenden ein angenähertes Vorschaunetz."},
+  nativeBoreFallback:{en:"The exact cut was unavailable; the bore uses an analytic approximation.",de:"Der exakte Schnitt war nicht verfügbar; die Bohrung wird analytisch angenähert dargestellt."},
   copied:{en:"Drawing copied to the clipboard.",de:"Zeichnung in die Zwischenablage kopiert."},
   copyFailed:{en:"Copying the drawing failed",de:"Kopieren der Zeichnung fehlgeschlagen"},
 } as const;

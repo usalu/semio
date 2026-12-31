@@ -11,7 +11,7 @@ const origin = process.cwd();
 const root = resolve(origin, rootArg);
 const representation = "🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation";
 const topology = representation + "/🕸️topology/📦️solid-exchange";
-const expected = ["🦀️.rs", "box.rs", "decode.rs", "glb.rs", "sphere.rs"];
+const expected = ["🦀️.rs", "box.rs", "cylinder.rs", "decode.rs", "glb.rs", "sphere.rs"];
 const cfg = ['target_arch="wasm32"', 'target_os="wasi"', 'target_env="p2"', 'target_family="wasm"'];
 if (expectedDigest) assert.equal((await requireCheckoutSnapshotRootV1(root, origin)).digest, expectedDigest);
 const rows = await readRustSourceClosureV1([representation + "/🦀️.rs"], root, cfg, async path => {

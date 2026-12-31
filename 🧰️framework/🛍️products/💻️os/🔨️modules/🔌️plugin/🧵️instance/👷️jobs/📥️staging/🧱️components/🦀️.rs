@@ -42,7 +42,7 @@ pub struct HostEffectIssuance { pub sequence:u32, pub attempt:u8 }
 semio_framework_value::artifact_retire_leaf!(HostEffectIssuance);
 /// 🪪️ Scheduler-issued identity bound to one queued file-open request.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub struct MountedFileOpenPublicationIdentity { pub instance:u32, pub operation:u64, pub generation:u64, pub sequence:u32, pub attempt:u8, pub request:u64 }
+pub struct MountedFileOpenPublicationIdentity { pub origin:semio_framework::kernel::MountedUiActionOrigin, pub instance:u32, pub operation:u64, pub generation:u64, pub sequence:u32, pub attempt:u8, pub request:u64 }
 
 /// 📨️ A queued effect and the operation that produced it.
 #[derive(Debug,semio_framework_value::RetireOwned)]
@@ -57,8 +57,9 @@ impl OwnedHostEffect {
  /// 📎️ Binds the scheduler publication identity to the request in the same file-open effect.
  pub fn mounted_file_open_publication_identity(&self)->Option<MountedFileOpenPublicationIdentity>{
   let Effect::RequestFileOpen{req,..}=&self.effect else{return None};
-  let (instance,operation,generation,sequence,attempt)=self.mounted_publication_identity()?;
-  Some(MountedFileOpenPublicationIdentity{instance,operation,generation,sequence,attempt,request:req.0})
+  let (origin,operation,generation,instance)=self.mounted_action_custody()?;
+  let (_,_,_,sequence,attempt)=self.mounted_publication_identity()?;
+  Some(MountedFileOpenPublicationIdentity{origin,instance,operation,generation,sequence,attempt,request:req.0})
  }
  /// 🪪️ Borrows scheduler-owned mounted action custody for this exact queued effect.
  pub fn mounted_action_custody(&self)->Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)>{
@@ -88,11 +89,11 @@ mod mounted_effect_custody_tests {
   for row in fixture["cases"].as_array().unwrap() {
    let request=row["request"].as_u64().unwrap();
    let effect=if row["picker"].as_bool().unwrap() {Effect::RequestFileOpen{req:semio_framework::kernel::RequestId(request),accept:String::new(),read_as:None,import_action:String::new(),multiple:false,args:None,max_file_bytes:None}} else {Effect::Notify{message:String::new()}};
-   let owner=if row["mounted"].as_bool().unwrap() {HostEffectOwner::Mounted{origin:None,instance:n("instance") as u32,operation:n("operation"),generation:n("generation")}} else {HostEffectOwner::Independent};
+   let owner=if row["mounted"].as_bool().unwrap() {HostEffectOwner::Mounted{origin:row["origin"].as_bool().unwrap().then_some(semio_framework::kernel::MountedUiActionOrigin{activation_generation:n("activation"),action_sequence:n("action")}),instance:n("instance") as u32,operation:n("operation"),generation:n("generation")}} else {HostEffectOwner::Independent};
    let issuance=row["issued"].as_bool().unwrap().then_some(HostEffectIssuance{sequence:n("sequence") as u32,attempt:n("attempt") as u8});
    let identity=OwnedHostEffect{effect,owner,issuance}.mounted_file_open_publication_identity();
    assert_eq!(identity.is_some(),row["expected"].as_bool().unwrap(),"{}",row["name"]);
-   if let Some(identity)=identity {assert_eq!((identity.instance,identity.operation,identity.generation,identity.sequence,identity.attempt,identity.request),(n("instance") as u32,n("operation"),n("generation"),n("sequence") as u32,n("attempt") as u8,request));}
+   if let Some(identity)=identity {assert_eq!((identity.origin.activation_generation,identity.origin.action_sequence,identity.instance,identity.operation,identity.generation,identity.sequence,identity.attempt,identity.request),(n("activation"),n("action"),n("instance") as u32,n("operation"),n("generation"),n("sequence") as u32,n("attempt") as u8,request));}
   }
  }
  #[test]

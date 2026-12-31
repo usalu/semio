@@ -16,7 +16,8 @@ import { Stack, sceneIn } from "../../🔨️modules/🍂️season/🔭️standi
 import { bearersOf, bladeWidth, mostWorn, onPlane, scaled, surfaceOf } from "../../🔨️modules/🍂️season/✏️drawing/🟦️.ts";
 import { SEASON_WORDS, greyIssues, seasonIssues, seasonValidator, styleIssues, outlivedIssues, renditionsOf } from "../../🔨️modules/🍂️season/🩺️check/🟦️.ts";
 import { outliving, stemGaps, thinPens } from "../../🔨️modules/🍂️season/🩺️check/🎭️rendition/🟦️.ts";
-import { meanWidth } from "../../🔨️modules/🎨️depiction/🖌️paint/🟦️.ts";
+import { LACED_SHARE, hiddenShare, meanWidth } from "../../🔨️modules/🎨️depiction/🖌️paint/🟦️.ts";
+import { visibleRuns } from "../../🔨️modules/🎨️depiction/📐️geometry/🟦️.ts";
 import { copyMesh } from "../../🔨️modules/🧊️volume/🥽️posed/🟦️.ts";
 
 const read = (path: string): any => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -353,6 +354,35 @@ export default defineTestAdapter({
     },
     dyes: {
       subject: () => agree((fx.dyes as [string | null, string, string][]).map(([before, after, own]) => redyedIn(before ?? undefined, after, own)), fx.expected.dyes),
+    },
+    laced: {
+      subject: () => {
+        const ring = (points: [number, number][]) => points.map(([x, y]) => ({ x, y }));
+        const box = (points: readonly { x: number; y: number }[]) => ({ minX: Math.min(...points.map((p) => p.x)), maxX: Math.max(...points.map((p) => p.x)), minY: Math.min(...points.map((p) => p.y)), maxY: Math.max(...points.map((p) => p.y)) });
+        assert.equal(LACED_SHARE, fx.laced.share);
+        return agree(
+          (fx.laced.cases as { core: [number, number][]; lace: [number, number][][] }[]).map(({ core, lace }) => {
+            const own = ring(core);
+            const hiders = lace.map((points) => ({ rings: [ring(points)], box: box(ring(points)) }));
+            const share = hiddenShare([own], visibleRuns(own, true, hiders, 1e-4).map((run) => (run.closed && run.points.length > 0 ? [...run.points, run.points[0]!] : run.points)));
+            return [Math.round(share * 1000) / 1000, share >= LACED_SHARE];
+          }),
+          fx.expected.laced,
+        );
+      },
+    },
+    split: {
+      subject: () => {
+        const plant = read(`../../🗂️catalog/🌳️vegetation/${fx.split.asset}/🔣️.json`).asset as Asset;
+        const shape = { id: "both", bone: fx.split.bone, role: "body", z: 1, filled: true, tone: 0.5, kind: "body", of: fx.split.of };
+        const drawn = structuredClone(plant) as any;
+        drawn.representations["50"].geometry.elevation = [shape];
+        const still = { ...season, asset: plant.id, parts: [], tissues: [], weather: {}, stages: season.stages.map((stage) => ({ ...stage, tissues: {}, parts: {} })) } as Season;
+        const made = seasonedAsset(drawn as Asset, still, stateOf("flowering")).representations["50"];
+        assert.ok(made.status === "authored");
+        const rows = (made.geometry.elevation as readonly { readonly material?: string; readonly of: readonly string[] }[]).map((entry) => [entry.material, [...entry.of].sort()] as const).sort((a, b) => (a[0]! < b[0]! ? -1 : 1));
+        return agree(rows, fx.expected.split);
+      },
     },
     ranks: {
       subject: () => {

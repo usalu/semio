@@ -27,6 +27,7 @@ pub struct ArtifactMediaExportJobRequest<A: ArtifactApp> {
     pub children: semio_plugin_decl_views::ChildContentView,
     pub operation_context: semio_plugin_decl_views::AppOperationContext,
     pub port: String,
+    pub variant: u32,
     pub output_credit: ArtifactMediaExportCredit,
     pub output_chunks: ArtifactOutputChunks,
     pub completion: ArtifactMediaExportCompletion,

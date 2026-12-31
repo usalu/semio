@@ -1,0 +1,9 @@
+[
+  {"operation": "page", "body": "shared", "window": "left", "page": 4, "expected": [["shared", "left", 4]]},
+  {"operation": "page", "body": "shared", "window": "right", "page": 2, "expected": [["shared", "left", 4], ["shared", "right", 2]]},
+  {"operation": "page", "body": "other", "window": "left", "page": 3, "expected": [["other", "left", 3], ["shared", "left", 4], ["shared", "right", 2]]},
+  {"operation": "retire", "window": "left", "expected": [["shared", "right", 2]]},
+  {"operation": "page", "body": "shared", "window": "left", "page": 1, "expected": [["shared", "left", 1], ["shared", "right", 2]]},
+  {"operation": "page", "body": "shared", "window": "right", "page": 0, "expected": [["shared", "left", 1]]},
+  {"operation": "retire", "window": "left", "expected": []}
+]

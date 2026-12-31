@@ -89,6 +89,48 @@
           }
         ]
       }
+    },
+    {
+      "wireHex": "02f70006656469742d320100000a617574686f722de6bca2028a2708646f63756d656e74046564697401066272616e6368010203010203010202fefd0000070144303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303a3162",
+      "expected": {
+        "id": "edit-2",
+        "startedAt": "1970-01-01T00:00:00Z",
+        "actor": "author-漢",
+        "finishedAt": "1970-01-01T00:00:02.501Z",
+        "lane": "document",
+        "verb": "edit",
+        "line": "branch",
+        "ops": [
+          {
+            "binaryHex": "010203",
+            "text": null
+          }
+        ],
+        "inverse": [
+          {
+            "binaryHex": "fefd",
+            "text": null
+          }
+        ],
+        "meta": [
+          {
+            "opId": null,
+            "dependencies": [],
+            "baseVersion": 7,
+            "authorId": null,
+            "hlt": null,
+            "undoPolicy": 1,
+            "payloadHash": null,
+            "groupId": null,
+            "origin": {
+              "kind": "owner"
+            },
+            "messages": [],
+            "transaction": null,
+            "references": "0000000000000000000000000000000000000000000000000000000000000000:1b"
+          }
+        ]
+      }
     }
   ],
   "control": {

@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        1500
+        1520
       ],
       "spacingM": 12,
       "notes": {
@@ -215,7 +215,7 @@
           "en": "Europe",
           "de": "Europa"
         },
-        "kind": "cultivated",
+        "kind": "naturalised",
         "ring": [
           [
             -9.0,
@@ -379,7 +379,7 @@
           "en": "South-eastern Australia",
           "de": "Südostaustralien"
         },
-        "kind": "cultivated",
+        "kind": "naturalised",
         "ring": [
           [
             138.0,
@@ -733,23 +733,21 @@
         "reference": "morton-fall-color-2026"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.notes",
       "regions.eastern-north-america",
       "regions.western-north-america",
-      "regions.europe",
       "regions.east-asia",
-      "regions.south-eastern-australia",
       "regions.new-zealand",
-      "regions.argentina",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -806,6 +804,16 @@
         "id": "wp-honey",
         "citation": "Wikipedia, Gleditsia triacanthos",
         "url": "https://en.wikipedia.org/wiki/Gleditsia_triacanthos"
+      },
+      {
+        "id": "ecocrop-6438",
+        "citation": "FAO Ecocrop data sheet 6438 (absolute pH, rain, altitude; killing temperature of early growth).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=6438"
+      },
+      {
+        "id": "silvics-honey-vt",
+        "citation": "Blair, R. M. Gleditsia triacanthos. In: Silvics of North America, USDA Agriculture Handbook 654 (reprint, Virginia Tech).",
+        "url": "https://dendro.cnre.vt.edu/DENDROLOGY/USDAFSSilvics/30.pdf"
       }
     ]
   }

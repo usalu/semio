@@ -1,4 +1,16 @@
 /** 🫵️ TiledMapHost input and display preferences: finger and pen tolerances and the forced-colors and higher-contrast classes. */
+import type { MapTool } from "../📐️map-parsing/🟦️.ts";
+import type { MapScreenPoint } from "../🔭️map-view/🟦️.ts";
+
+export type MapKey = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "preventDefault" | "stopPropagation">;
+
+/** 🎛️ The editing operations used by the map's pointer and keyboard handlers. */
+export type MapEditingControl = {
+  readonly tool: MapTool;
+  readonly captures: boolean;
+  readonly click: (point: MapScreenPoint, altKey: boolean, time: number, pointerType?: string) => void;
+  readonly key: (event: MapKey) => boolean;
+};
 
 /** 🖐️ Whether a pointer is a finger or a pen, which jitter more and aim less exactly than a mouse. */
 export const isCoarseMapPointer = (pointerType: string | undefined): boolean => pointerType === "touch" || pointerType === "pen";

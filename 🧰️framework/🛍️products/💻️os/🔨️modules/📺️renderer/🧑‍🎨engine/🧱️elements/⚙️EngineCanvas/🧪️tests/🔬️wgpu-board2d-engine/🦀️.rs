@@ -107,14 +107,14 @@ fn a_draft_reference_highlight_reaches_the_wgpu_board_engine() {
     let mut board = semio_ui_scene_plane::Board2dScene::base(fixture(40.0), json!({ "x": 0.0, "y": 0.0, "zoom": 1.0 }).to_string(), true);
     board.highlighted_ids_json = json!(["mid", "left"]).to_string();
     let (mut host, mut cache) = (infinite_canvas::BoardHost::default(), BoardSyncCache::default());
-    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600), "the first scene syncs");
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap(), "the first scene syncs");
     assert_eq!(host.focus.highlighted_ids_json().expect("highlighted ids"), r#"["left","mid"]"#);
-    assert!(!sync_board_engine(&mut host, &mut cache, &board, 800, 600), "an unchanged scene re-applies nothing");
+    assert!(!sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap(), "an unchanged scene re-applies nothing");
     board.snapshot_json = fixture(80.0);
-    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600), "a new preview syncs");
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap(), "a new preview syncs");
     assert_eq!(host.focus.highlighted_ids_json().expect("highlighted ids"), r#"["left","mid"]"#, "a new preview keeps what the draft references");
     board.highlighted_ids_json = "[]".into();
-    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600), "a closed draft syncs");
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap(), "a closed draft syncs");
     assert_eq!(host.focus.highlighted_ids_json().expect("highlighted ids"), "[]", "a closed draft highlights nothing");
 }
 
@@ -127,11 +127,11 @@ fn the_scene_placement_naming_reaches_the_wgpu_board_engine() {
     let mut board = semio_ui_scene_plane::Board2dScene::base(json!({ "schema": "board.ports.directed.v1", "nodes": [], "edges": [] }).to_string(), json!({ "x": 0.0, "y": 0.0, "zoom": 1.0 }).to_string(), true);
     board.placement_naming = Some(naming.into());
     let (mut host, mut cache) = (infinite_canvas::BoardHost::default(), BoardSyncCache::default());
-    sync_board_engine(&mut host, &mut cache, &board, 800, 600);
+    sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap();
     assert_eq!(host.style.brush_placement_naming().to_json(), naming, "the scene's naming is the one the wgpu host mints with");
-    assert!(!sync_board_engine(&mut host, &mut cache, &board, 800, 600), "an unchanged scene re-applies nothing");
+    assert!(!sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap(), "an unchanged scene re-applies nothing");
     board.placement_naming = None;
-    sync_board_engine(&mut host, &mut cache, &board, 800, 600);
+    sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap();
     assert_eq!(host.style.brush_placement_naming(), infinite_canvas::NEUTRAL_BOARD_NAMING.placement_naming(), "an absent naming restores the installed one");
 }
 
@@ -405,3 +405,22 @@ fn the_frame_pump_drops_the_transient_rows_a_press_queues() {
     remove_click_board(board_id);
 }
 //#endregion 📬️DeliveryLaws
+
+#[test]
+fn rejected_board_snapshot_preserves_last_valid_and_retries() {
+    let corpus: Value = serde_json::from_str(include_str!("snapshot-recovery.json")).unwrap();
+    let mut board = semio_ui_scene_plane::Board2dScene::base(corpus["valid"].to_string(), r#"{"x":0,"y":0,"zoom":1}"#.into(), true);
+    let (mut host, mut cache) = (infinite_canvas::BoardHost::default(), BoardSyncCache::default());
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap());
+    let accepted = cache.snapshot_json.clone();
+    board.snapshot_json = corpus["invalid"].to_string();
+    for _ in 0..2 {
+        assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).is_err());
+        assert_eq!(cache.snapshot_json, accepted);
+        assert!(host.scene.nodes.contains_key("first"));
+    }
+    board.snapshot_json = corpus["corrected"].to_string();
+    assert!(sync_board_engine(&mut host, &mut cache, &board, 800, 600).unwrap());
+    assert!(host.scene.nodes.contains_key("next"));
+    assert!(!host.scene.nodes.contains_key("first"));
+}

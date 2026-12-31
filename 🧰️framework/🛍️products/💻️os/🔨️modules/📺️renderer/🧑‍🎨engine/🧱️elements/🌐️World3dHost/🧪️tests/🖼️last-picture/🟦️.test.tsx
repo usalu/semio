@@ -172,6 +172,18 @@ describe("last picture on screen", () => {
     return { view, opening, picture: () => view.container.querySelector("[data-semio-last-picture]") };
   };
 
+  it("checks the picture's document before reading the saved archive", async () => {
+    const records = memory();
+    await keep(records);
+    pointLastPictureV1({ key, documentId: "d2" });
+    const read = vi.fn(async () => saved);
+    const opening = createDocumentOpeningV1(() => Date.now());
+    const view = render(<LastPictureViewV1 folder={{ read } as never} locale="en" records={records} opening={opening} page="page-1" />);
+    await act(async () => {});
+    expect(read).not.toHaveBeenCalled();
+    expect(view.container.querySelector("[data-semio-last-picture]")).toBeNull();
+  });
+
   it("draws each window read only, says the real progress in English and German and answers a click", async () => {
     for (const [locale, opening_, notice] of [["en", "Opening…", "still opening"], ["de", "Wird geöffnet…", "noch geöffnet"]] as const) {
       const { view, opening, picture } = await show(locale);

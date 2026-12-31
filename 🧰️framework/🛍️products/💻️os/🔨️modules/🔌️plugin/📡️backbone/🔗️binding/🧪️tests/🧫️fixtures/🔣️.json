@@ -1,6 +1,6 @@
 {
   "limits": { "controlBytes": 4096, "uriBytes": 1280, "codeBytes": 256 },
-  "dataLimits": { "hotMessageBytes": 262144, "genesisMessageBytes": 4194304, "pendingBytes": 1048576, "pendingMessages": 64, "genesisTransport": "cold-pair" },
+  "dataLimits": { "hotMessageBytes": 67108864, "genesisMessageBytes": 4194304, "pendingBytes": 1048576, "pendingMessages": 64, "genesisTransport": "cold-pair" },
   "cases": [
     {
       "id": "instance-zero-first-bind",

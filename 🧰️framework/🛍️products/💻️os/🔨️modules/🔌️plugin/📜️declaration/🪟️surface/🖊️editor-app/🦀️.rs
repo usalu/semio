@@ -75,6 +75,10 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn take_mounted_ui_refresh_panel(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32, panel: &'static str) -> bool {
         E::take_mounted_ui_refresh_panel(owner, instance_id, panel)
     }
+    fn mounted_artifact_commit_enabled() -> bool { E::mounted_artifact_commit_enabled() }
+    fn mounted_artifact_commit(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32, operation: u64, generation: u64, revision: &[u8; 32], incarnation: Option<u64>, stale: bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        E::mounted_artifact_commit(owner, instance_id, operation, generation, revision, incarnation, stale, cx)
+    }
     fn mounted_job_preparation_retry_demand(operation: AppRenderOperationContext, snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { E::mounted_job_preparation_retry_demand(operation, snapshot) }
     fn mounted_deferred_retirement_pending(instance_id: u32) -> bool { E::mounted_deferred_retirement_pending(instance_id) }
     fn mounted_job_maintenance_demands(instance_id: u32, body: usize) -> Result<RetirementDemand, ValueError> { E::mounted_job_maintenance_demands(instance_id, body) }
@@ -90,6 +94,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     }
     fn mounted_job_prepare_snapshot_read(operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
         E::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant)
+    }
+    fn mounted_job_prepare_snapshot_read_with_owner(owner: &ArtifactInstanceOperationOwnerHandle, operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, incarnation: u64, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        E::mounted_job_prepare_snapshot_read_with_owner(owner, operation, snapshot, windows, window_transients, view, incarnation, grant, cx)
     }
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         E::register_tool_job_factories(registry)
@@ -403,6 +410,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     }
     type RenderWork = E::RenderWork;
     fn uses_render_work(body_key: &str) -> bool { E::uses_render_work(body_key) }
+    fn allows_direct_render_override(body_key: &str) -> bool { E::allows_direct_render_override(body_key) }
     fn receive_render_work_request(work:&mut Self::RenderWork,request:&mut Option<semio_framework::action_staging::StagedFormRequest>,view:&ViewModel,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,semio_framework_job::OriginalTurnFailure>{E::receive_render_work_request(work,request,view,cx)}
     fn begin_render_work(body_key: &str, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Self::RenderWork>, semio_framework_job::OriginalTurnFailure> { E::begin_render_work(body_key, cx) }
     fn render_work_demand(work:&Self::RenderWork,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{E::render_work_demand(work,maximum_body_bytes)}

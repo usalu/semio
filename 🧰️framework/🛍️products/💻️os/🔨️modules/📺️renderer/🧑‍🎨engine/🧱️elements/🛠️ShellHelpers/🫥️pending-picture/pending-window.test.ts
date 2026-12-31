@@ -31,7 +31,7 @@ test.each([["en", "Cancel import"], ["de", "Import abbrechen"]])("labels and can
   a.drop(); b.drop(); cleanup();
 });
 
-test("cancels the exact slot even when its captured owner is no longer current", () => {
+test("removes a stale slot without cancelling its retired owner", () => {
   const shell = {}, owner = { plugin: "raster", app: "raster", instance: 1, window: "one" }, other = { ...owner, window: "two" };
   let current = true; const abort = vi.fn(), otherAbort = vi.fn();
   const original = showPendingImportV1({ shell, owner, name: "old.png", current: () => current, cancel: abort });
@@ -41,7 +41,7 @@ test("cancels the exact slot even when its captured owner is no longer current",
   const chip = view.container.querySelector("[data-paint2d-pending-import]")!;
   const button = within(chip as HTMLElement).getByRole("button", { name: "Cancel import · old.png" });
   fireEvent.click(button); fireEvent.click(button);
-  expect(abort).toHaveBeenCalledOnce(); expect(otherAbort).not.toHaveBeenCalled();
+  expect(abort).not.toHaveBeenCalled(); expect(otherAbort).not.toHaveBeenCalled();
   original.drop(); second.drop(); cleanup();
 });
 

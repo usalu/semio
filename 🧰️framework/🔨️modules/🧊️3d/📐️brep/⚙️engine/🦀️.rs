@@ -30,6 +30,7 @@ pub use semio_framework_3d_brep_construction::primitives::{fit_helix_turns, fit_
 pub use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
 pub use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
 pub use semio_framework_3d_brep_boolean::BooleanAdjustment;
+pub use semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalFaceRole;
 pub use semio_framework_3d_brep_offset::{blend::BlendAdjustment, OffsetAdjustment};
 pub use semio_framework_3d_brep_queries::mass_properties::INSIDE_OUT;
 use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};

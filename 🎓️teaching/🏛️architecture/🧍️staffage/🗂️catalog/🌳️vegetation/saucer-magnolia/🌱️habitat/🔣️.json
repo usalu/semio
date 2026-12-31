@@ -603,7 +603,7 @@
       },
       {
         "id": "ncsu-magnolia-x-soulangeana",
-        "citation": "North Carolina State University Extension, Plant Toolbox: Magnolia x soulangeana. Hardiness: USDA zones 4a to 9b. Season only (autumn): the window is the whole autumn.",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Magnolia x soulangeana. Hardiness: USDA zones 4a to 9b. Season only (autumn): the window is the whole autumn. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/magnolia-x-soulangeana/"
       },
       {
@@ -635,7 +635,7 @@
         "reference": "ncsu-magnolia-x-soulangeana"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -647,7 +647,6 @@
       "site.soil",
       "site.ph",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.france-origin",
       "regions.east-north-america-cultivated",
@@ -656,7 +655,8 @@
       "regions.new-zealand-cultivated",
       "regions.south-east-australia-cultivated",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ]
   }
 }

@@ -1,0 +1,10 @@
+[
+  {"origin": "home", "live": "normal", "expected": 1},
+  {"origin": "guest", "live": "normal", "expected": 2},
+  {"origin": "guest", "live": "closed", "expected": null},
+  {"origin": "guest", "live": "replaced-instance", "expected": null},
+  {"origin": "guest", "live": "replaced-app", "expected": null},
+  {"origin": "guest", "live": "standalone", "expected": null},
+  {"origin": "guest", "live": "duplicate-address", "expected": null},
+  {"origin": "home", "live": "closed", "expected": 1}
+]

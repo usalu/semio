@@ -107,3 +107,11 @@ Feature: A body shape is the projection of its body solids in the side elevation
     Given the sample figure with the solids and the shapes of the vectors
     When the schema and the validator judge it
     Then the schema accepts it and no body, shape-field or evaluation finding is reported
+
+  @id-bent-twig
+  @level-quick
+  @mode-differential
+  Scenario: A bent twig keeps true cross sections
+    Given a thin round loft that bends to and fro about the X axis of its node
+    When the kernel meshes it
+    Then every ring is the circle of the twig about its section, carried from the first one without twist as numpy carries it

@@ -144,16 +144,6 @@ pub fn canvas_surface(id: &str) -> &str {
     .map_or(id, |(_, surface)| surface)
 }
 
-/// 🔍️ The level of detail option of one graph window.
-pub fn rewriting_lod_json_for_window(cfg: &window_config::RewritingWindowConfig) -> String {
-    let mode = cfg.lod_mode.as_str();
-    if mode == TRINITY_LOD_MODE_AUTOMATIC {
-        semio_framework_pack_json::json!({ "automatic": true }).to_string()
-    } else {
-        semio_framework_pack_json::json!({ "automatic": false, "forcedLabel": mode }).to_string()
-    }
-}
-
 /// 🔍️ The level of detail selector of one graph window.
 pub fn trinity_rewriting_lod_measure(window_id: &str, current_mode: &str, locale: semio_ui_locale::Locale) -> WindowMeasure {
     let automatic = match locale {
@@ -174,30 +164,31 @@ pub fn trinity_rewriting_lod_measure(window_id: &str, current_mode: &str, locale
 #[derive(Default)]
 pub struct Canvas {
     pub marks: Vec<semio_ui_scene::NodeGraphMark>,
+    pub directed_edges: std::collections::BTreeSet<String>,
     pub selection: Vec<String>,
     pub editable: bool,
     pub domain: &'static str,
-    pub capabilities_json: Option<String>,
 }
 
-/// 🕸️ One node graph surface.
+/// 🎲️ One graph pane using the same board scene as Puzzle.
 pub fn graph_surface(surface_id: &str, nodes: Vec<semio_plugin::NodeGraphNodeRecord>, edges: Vec<semio_plugin::NodeGraphEdgeRecord>, camera: (f64, f64, f64), cfg: &window_config::RewritingWindowConfig, canvas: Canvas, name: &str) -> UiAssemblyResult<BuiltNode> {
-    let viewport = cfg.camera.as_ref().map_or(semio_os_kernel::Viewport2d { x: camera.0, y: camera.1, zoom: camera.2 }, |camera| semio_os_kernel::Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom });
-    let interaction_domain = (!canvas.domain.is_empty()).then(|| semio_ui_scene::NodeGraphInteractionDomain {
-        id: canvas.domain.into(),
-        node_target_prefix: NODE_TARGET_PREFIX.into(),
-        edge_target_prefix: EDGE_TARGET_PREFIX.into(),
-        handle_target_prefix: PORT_TARGET_PREFIX.into(),
-    });
-    let scene = semio_plugin::NodeGraphScene {
-        lod_json: Some(rewriting_lod_json_for_window(cfg)),
-        editable: canvas.editable.then_some(true),
-        marks: canvas.marks,
-        selection: canvas.selection,
-        interaction_domain,
-        capabilities_json: canvas.capabilities_json,
-        ..semio_plugin::NodeGraphScene::base(nodes, edges, viewport)
-    };
-    semio_plugin::scene_surface(surface_id, SemanticSurfaceKind::NodeGraph, &scene, name, None)
+    use crate::viewer::rewriting::{rule_canvas::board_scene, rule_views::RuleView};
+    use semio_framework_pack_json::{json, to_json_string};
+    let (x, y, zoom) = cfg.camera.as_ref().map_or_else(|| {
+        let bounds = |coordinate: fn(&semio_plugin::NodeGraphNodeRecord) -> f64| {
+            nodes.iter().map(coordinate).fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), value| (min.min(value), max.max(value)))
+        };
+        if nodes.is_empty() { return camera; }
+        let (left, right) = bounds(|node| node.x);
+        let (top, bottom) = bounds(|node| node.y);
+        let zoom = (360.0 / (right - left + 140.0)).min(200.0 / (bottom - top + 70.0)).clamp(0.15, 1.0);
+        ((left + right) * 0.5, (top + bottom) * 0.5, zoom)
+    }, |camera| (camera.x, camera.y, camera.zoom));
+    let mut scene = board_scene(RuleView { nodes, edges, marks: canvas.marks, directed_edges: canvas.directed_edges }, json!({ "x": x, "y": y, "zoom": zoom }).to_string(), canvas.editable);
+    scene.interactive = true;
+    scene.selection_json = to_json_string(&canvas.selection);
+    scene.domain_id = canvas.editable.then(|| canvas.domain.into());
+    scene.lod_mode = cfg.lod_mode.clone();
+    semio_plugin::scene_surface(surface_id, SemanticSurfaceKind::Board2d, &scene, name, None)
 }
 //#endregion 🔖️Render

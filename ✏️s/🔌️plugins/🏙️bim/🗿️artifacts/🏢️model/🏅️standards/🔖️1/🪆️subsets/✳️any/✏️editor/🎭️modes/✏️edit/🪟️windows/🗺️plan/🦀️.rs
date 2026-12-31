@@ -125,7 +125,8 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, config: &con
 #[allow(clippy::too_many_arguments)]
 pub fn render_over(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, selection: &[String], hover: &[String], utility: &str, revision: u32, labels: &BimLabels, locale: semio_plugin::Locale, overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let layer = static_layer(snapshot, inference, config, labels);
-    compose(&layer, config, utility, revision, locale, selection, hover, overlay)
+    let anchor = semio_s_artifact_bim_model_interaction::editor::bim::interaction::outline::outline_anchor("plan", &active_view(snapshot, config).unwrap_or_default(), None);
+    compose(&layer, snapshot, labels, &anchor, 0, config, utility, revision, locale, selection, selection, hover, overlay)
 }
 
 /// 🔑️ Everything the static layer of a plan window depends on: the committed revision of the model, the view and options the window shows, and the language of its empty text. The armed utility, selection, hover, preview and camera are no part of it: they reuse the layer.
@@ -152,6 +153,7 @@ pub struct StaticLayer {
     items: String,
     bounds: Option<[f64; 4]>,
     linework: Option<PlanLinework>,
+    outline: semio_s_artifact_bim_model_interaction::editor::bim::interaction::outline::OutlineIndex,
 }
 
 impl StaticLayer {
@@ -203,33 +205,42 @@ pub fn empty_plan(snapshot: &ModelSnapshot, labels: &BimLabels) -> DslValue {
 }
 
 /// 🧱️ The layer of `linework`, closed by the `empty` state of a window that shows no view.
-fn layer_of(linework: Option<PlanLinework>, empty: Option<DslValue>) -> StaticLayer {
+fn outline_of(snapshot: &ModelSnapshot, linework: Option<&PlanLinework>) -> semio_s_artifact_bim_model_interaction::editor::bim::interaction::outline::OutlineIndex {
+    let ids = linework.into_iter().flat_map(|plan| plan.regions.iter().map(|region| region.element.as_str()).chain(plan.polylines.iter().map(|line| line.element.as_str())));
+    semio_s_artifact_bim_model_interaction::editor::bim::interaction::outline::OutlineIndex::of(snapshot, ids)
+}
+
+fn layer_of(outline: semio_s_artifact_bim_model_interaction::editor::bim::interaction::outline::OutlineIndex, linework: Option<PlanLinework>, empty: Option<DslValue>) -> StaticLayer {
     let mut records = linework.as_ref().map_or_else(Vec::new, |plan| semio_s_artifact_bim_model_plan_linework::render::plan::layers(plan, &[], Medium::Screen));
     records.extend(empty);
     let bounds = linework.as_ref().and_then(semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds);
-    StaticLayer { items: items_of(&records), bounds, linework }
+    StaticLayer { items: items_of(&records), bounds, linework, outline }
 }
 
 /// 🧊️ Builds the [`StaticLayer`] of a plan window: the shown view's linework filtered by the window's options.
 pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, labels: &BimLabels) -> StaticLayer {
-    layer_of(shown_linework(snapshot, inference, config), active_view(snapshot, config).is_none().then(|| empty_plan(snapshot, labels)))
+    let linework = shown_linework(snapshot, inference, config);
+    let outline = outline_of(snapshot, linework.as_ref());
+    layer_of(outline, linework, active_view(snapshot, config).is_none().then(|| empty_plan(snapshot, labels)))
 }
 
 /// ♻️ [`static_layer`], or `kept` itself when the shown linework is what it was built from, so an edit that draws nothing encodes nothing.
 pub fn static_layer_over(kept: Option<std::sync::Arc<StaticLayer>>, snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, labels: &BimLabels) -> std::sync::Arc<StaticLayer> {
     let linework = shown_linework(snapshot, inference, config);
+    let outline = outline_of(snapshot, linework.as_ref());
     match kept {
-        Some(kept) if linework.is_some() && kept.linework == linework => kept,
-        _ => std::sync::Arc::new(layer_of(linework, active_view(snapshot, config).is_none().then(|| empty_plan(snapshot, labels)))),
+        Some(kept) if linework.is_some() && kept.linework == linework && kept.outline == outline => kept,
+        _ => std::sync::Arc::new(layer_of(outline, linework, active_view(snapshot, config).is_none().then(|| empty_plan(snapshot, labels)))),
     }
 }
 
 /// 🪟️ Publishes the plan window: the meta record of `utility` and the cached `layer` as the layers lane, and the highlights of `selection` and `hover` with the `overlay` records as the overlay lane above it, framed on the layer's bounds until the author has navigated. The layers lane stays byte for byte the same while the layer does.
-pub fn compose(layer: &StaticLayer, config: &config::BimPlanWindowConfig, utility: &str, revision: u32, locale: semio_plugin::Locale, selection: &[String], hover: &[String], overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn compose(layer: &StaticLayer, snapshot: &ModelSnapshot, labels: &BimLabels, anchor: &str, offset: usize, config: &config::BimPlanWindowConfig, utility: &str, revision: u32, locale: semio_plugin::Locale, selection: &[String], outline_selected: &[String], hover: &[String], overlay: &[DslValue]) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let framing = layer.bounds.filter(|_| !config.framed).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
     let mut marks = layer.linework.as_ref().map(|plan| highlights(plan, selection, hover)).unwrap_or_default();
     marks.extend(overlay.iter().cloned());
     let mut scene = semio_plugin::Canvas2dScene::base(config.viewport.x, config.viewport.y, config.viewport.zoom, layers_json(utility, &layer.items));
+    scene.selection_outline_json = layer.outline.page(snapshot, labels, semio_plugin::surface_name(locale, "Floor plan elements", "Grundrisselemente"), locale, anchor, offset, outline_selected).map(|outline| semio_framework_pack_json::to_json_string(&outline));
     scene.framing = framing;
     scene.overlay_layers_json = (!marks.is_empty()).then(|| format!("[{}]", items_of(&marks)));
     semio_plugin::scene_surface(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Floor plan", "Grundriss"), None)

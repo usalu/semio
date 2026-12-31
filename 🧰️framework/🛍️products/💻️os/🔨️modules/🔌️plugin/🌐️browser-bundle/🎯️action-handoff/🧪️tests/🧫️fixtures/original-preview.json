@@ -1,0 +1,199 @@
+{
+  "receipts": [
+    {
+      "name": "one partial terminal page",
+      "preview": {
+        "extent": 4099,
+        "offset": 4096,
+        "bytes": [
+          3,
+          7,
+          9
+        ]
+      },
+      "schema": true,
+      "accepted": true
+    },
+    {
+      "name": "bounded exact first page",
+      "preview": {
+        "extent": 4,
+        "offset": 0,
+        "bytes": [
+          103,
+          108,
+          84,
+          70
+        ]
+      },
+      "schema": true,
+      "accepted": true
+    },
+    {
+      "name": "short page",
+      "preview": {
+        "extent": 4,
+        "offset": 0,
+        "bytes": [
+          103,
+          108,
+          84
+        ]
+      },
+      "schema": true,
+      "accepted": false
+    },
+    {
+      "name": "offset outside extent",
+      "preview": {
+        "extent": 4,
+        "offset": 4096,
+        "bytes": [
+          103
+        ]
+      },
+      "schema": true,
+      "accepted": false
+    },
+    {
+      "name": "unaligned offset",
+      "preview": {
+        "extent": 4,
+        "offset": 1,
+        "bytes": [
+          103,
+          108,
+          84
+        ]
+      },
+      "schema": false,
+      "accepted": false
+    },
+    {
+      "name": "over budget",
+      "preview": {
+        "extent": 4194305,
+        "offset": 0,
+        "bytes": [
+          103
+        ]
+      },
+      "schema": false,
+      "accepted": false
+    },
+    {
+      "name": "non-octet",
+      "preview": {
+        "extent": 1,
+        "offset": 0,
+        "bytes": [
+          256
+        ]
+      },
+      "schema": false,
+      "accepted": false
+    },
+    {
+      "name": "preview cannot cross input pages",
+      "preview": {
+        "extent": 1,
+        "offset": 0,
+        "bytes": [
+          0
+        ]
+      },
+      "schema": false,
+      "accepted": false,
+      "phase": "page",
+      "pageIndex": 0
+    },
+    {
+      "name": "preview cannot accompany landing",
+      "preview": {
+        "extent": 1,
+        "offset": 0,
+        "bytes": [
+          0
+        ]
+      },
+      "schema": false,
+      "accepted": false,
+      "result": "accepted"
+    },
+    {
+      "name": "preview cannot carry mutations",
+      "preview": {
+        "extent": 1,
+        "offset": 0,
+        "bytes": [
+          0
+        ]
+      },
+      "schema": false,
+      "accepted": false,
+      "mutationCount": 1
+    },
+    {
+      "name": "preview cannot carry a commit",
+      "preview": {
+        "extent": 1,
+        "offset": 0,
+        "bytes": [
+          0
+        ]
+      },
+      "schema": false,
+      "accepted": false,
+      "commit": {
+        "operation": "1",
+        "revision": "2"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "frame": {
+        "phase": "complete",
+        "preview": true
+      },
+      "valid": true
+    },
+    {
+      "frame": {
+        "phase": "complete"
+      },
+      "valid": true
+    },
+    {
+      "frame": {
+        "phase": "cancel"
+      },
+      "valid": true
+    },
+    {
+      "frame": {
+        "phase": "complete",
+        "preview": false
+      },
+      "valid": false
+    },
+    {
+      "frame": {
+        "phase": "cancel",
+        "preview": true
+      },
+      "valid": false
+    },
+    {
+      "frame": {
+        "phase": "page",
+        "index": 0,
+        "bytes": [
+          3
+        ],
+        "preview": true
+      },
+      "valid": false
+    }
+  ]
+}

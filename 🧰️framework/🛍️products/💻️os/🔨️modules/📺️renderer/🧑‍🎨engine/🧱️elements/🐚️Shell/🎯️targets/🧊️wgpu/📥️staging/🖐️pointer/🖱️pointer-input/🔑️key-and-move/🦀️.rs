@@ -109,6 +109,7 @@ impl<'ctx> PointerCtx<'ctx> {
         if chrome_cancelled {
             self.input.chrome_pointer_owner = None;
             self.dock.dock_tab_drag = None;
+            self.dock.cancel_hosted_gesture();
             self.dock.dock_drag = None;
             self.dock.pending_dock_drag = None;
             self.input.tree_drag = None;
@@ -215,6 +216,11 @@ impl<'ctx> PointerCtx<'ctx> {
                 }
             }
         }
+        if (self.dock.pending_dock_drag.is_some() || self.dock.dock_drag.is_some()) && self.dock.hosted_gesture.as_ref().is_some_and(|gesture| !self.dock.hosted_gesture_current(gesture, &self.docs, &self.windows)) {
+            self.dock.cancel_hosted_gesture();
+            self.dock.pending_dock_drag = None;
+            self.dock.dock_drag = None;
+        }
         if let Some((payload, origin)) = &self.dock.pending_dock_drag {
             if down && !self.dock.dock.mobile {
                 if self.dock.dock_drag.is_none() && semio_renderer_wgpu_ui_engine::retained_ui_engine::drag_starts([origin.0, origin.1], [x, y]) {
@@ -258,20 +264,23 @@ impl<'ctx> PointerCtx<'ctx> {
                     }
                     dock_id if dock_id.starts_with("dock.corner.") => {
                         if let Some(path) = self.dock.split_resize_path.clone() {
-                            self.dock.dock.apply_split_drag_with_origin(&path, self.dock.split_resize_index, dx, self.dock.split_resize_axis_total, &self.dock.split_resize_origin);
+                            let (index, total, origin) = (self.dock.split_resize_index, self.dock.split_resize_axis_total, self.dock.split_resize_origin.clone());
+                            self.dock.apply_captured_split_drag(&self.docs, &self.windows, &path, index, dx, total, &origin);
                         }
                         if let Some(path) = self.dock.split_resize_secondary_path.clone() {
-                            self.dock.dock.apply_split_drag_with_origin(&path, self.dock.split_resize_secondary_index, dy, self.dock.split_resize_secondary_axis_total, &self.dock.split_resize_secondary_origin);
+                            let (index, total, origin) = (self.dock.split_resize_secondary_index, self.dock.split_resize_secondary_axis_total, self.dock.split_resize_secondary_origin.clone());
+                            self.dock.apply_captured_split_drag(&self.docs, &self.windows, &path, index, dy, total, &origin);
                         }
                     }
                     dock_id if dock_id.starts_with("dock.split.") => {
-                        if let (Some(path), axis) = (&self.dock.split_resize_path, input.drag.axis) {
+                        if let (Some(path), axis) = (self.dock.split_resize_path.clone(), input.drag.axis) {
                             let delta = match axis {
                                 Some(DragAxis::Horizontal) => dx,
                                 Some(DragAxis::Vertical) => dy,
                                 _ => dx,
                             };
-                            self.dock.dock.apply_split_drag_with_origin(path, self.dock.split_resize_index, delta, self.dock.split_resize_axis_total, &self.dock.split_resize_origin);
+                            let (index, total, origin) = (self.dock.split_resize_index, self.dock.split_resize_axis_total, self.dock.split_resize_origin.clone());
+                            self.dock.apply_captured_split_drag(&self.docs, &self.windows, &path, index, delta, total, &origin);
                         }
                     }
                     _ => {}
@@ -291,6 +300,24 @@ impl<'ctx> PointerCtx<'ctx> {
         if drag.drop_zone.is_none() {
             let geometry = &self.input.presented_input_geometry;
             drag.drop_zone = compute_dock_drop_zone(x, y, &geometry.dock_drop_tab_bars, &geometry.dock_drop_bodies, geometry.dock_canvas_bounds);
+        }
+        if let Some(gesture) = self.dock.hosted_gesture.take() {
+            if !self.dock.hosted_gesture_current(&gesture, &self.docs, &self.windows) { return Ok(()); }
+            let Some(zone) = drag.drop_zone else { return Ok(()) };
+            let Some(body_key) = self.docs.spawned_session.as_ref().and_then(|session| session.app.window_kinds.iter().find(|kind| kind.id == drag.payload.window_kind_id)).map(|kind| kind.body_key.clone()) else { return Err("hosted window kind retired".into()) };
+            if !self.windows.window_topology_publication_has_credit() { return Err("window topology publication item credits exceeded".into()); }
+            let controller = self.docs.shell_command_controller_id(&self.plugins);
+            let journal_token = if let Some(controller) = controller {
+                let note = note_shell_command_action(&controller, "shell.windowMove", shell_chrome_string("command.moveWindow", self.prefs.locale_id == "de"), Some(serde_json::json!({ "windowId": drag.payload.window_id })));
+                Some(self.windows.reserve_window_topology_action(note).map_err(|error| format!("window topology journal refused admission before dock mutation: {error:?}"))?)
+            } else { None };
+            if !self.dock.commit_hosted_drop(&gesture, &self.docs, &self.windows, &drag.payload, &zone) {
+                if let Some(token) = journal_token { let _ = self.windows.take_window_topology_action(token); }
+                return Ok(());
+            }
+            self.windows.active_window_id = Some(drag.payload.window_id.clone());
+            self.windows.commit_window_topology_publication(&drag.payload.window_id, &body_key, journal_token, &mut self.settle);
+            return Ok(());
         }
         if let Some(zone) = drag.drop_zone {
             let body_key = self.docs.session.as_ref().and_then(|session| session.app.window_kinds.iter().find(|kind| kind.id == drag.payload.window_kind_id)).map(|kind| kind.body_key.clone());
@@ -323,7 +350,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 self.dock.seed_new_window_projection(&drag.payload.window_id, drag.payload.template_id.as_deref(), &self.docs, &mut self.windows, self.prefs.locale_id == "de");
             }
             self.windows.active_window_id = Some(drag.payload.window_id.clone());
-            self.dock.dock.sync_active_window(&drag.payload.window_id);
+            self.dock.sync_window_focus(&drag.payload.window_id);
             self.dock.persist_dock_layout();
             if let Some(body_key) = body_key.as_deref() {
                 self.windows.commit_window_topology_publication(&drag.payload.window_id, body_key, journal_token, &mut self.settle);

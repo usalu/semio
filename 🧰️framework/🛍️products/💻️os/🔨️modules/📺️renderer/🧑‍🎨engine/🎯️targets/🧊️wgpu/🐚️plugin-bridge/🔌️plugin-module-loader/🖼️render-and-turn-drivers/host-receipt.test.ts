@@ -7,12 +7,12 @@ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "@semio-tech/framework/wire-contr
 import { encodeHostProgress, decodeHostProgress, encodeHostReceipt, encodeHostReceiptAck } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
 import { TYPED_OPERATION_LANE_HOST_CANCEL } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 const receipt = { receiver: 7, operation: 9007199254740993n, generation: 3n, sequence: 4, attempt: 1, outcome: "ready" as const };
-function page(payload: Uint8Array) { const h = Buffer.alloc(30); h.writeUInt32LE(7, 0); h.writeBigUInt64LE(44n, 4); h.writeBigUInt64LE(5n, 12); h[24] = 1; h[25] = TYPED_OPERATION_LANE_HOST_CANCEL; h.writeUInt32LE(payload.length, 26); return { tag: "send-message", val: { target: { tag: "shell", val: "7" }, payload: Array.from(Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), h, payload])) } }; }
+function page(payload: Uint8Array, lane = TYPED_OPERATION_LANE_HOST_CANCEL) { const h = Buffer.alloc(30); h.writeUInt32LE(7, 0); h.writeBigUInt64LE(44n, 4); h.writeBigUInt64LE(5n, 12); h[24] = 1; h[25] = lane; h.writeUInt32LE(payload.length, 26); return { tag: "send-message", val: { target: { tag: "shell", val: "7" }, payload: Array.from(Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), h, payload])) } }; }
 const sent: unknown[][] = [];
-let matched = false, effectMode = false, twoEffects = false, progressMode = false;
+let matched = false, effectMode = false, twoEffects = false, progressMode = false, naturalMode = false;
 let progressGate = Promise.withResolvers<void>();
 const packBytes = Uint8Array.of(1, 2), sprBytes = Uint8Array.of(3, 4);
-mock.module("../../🧵️shard-and-actor-calls/🟦️.ts", () => ({ serializeWgpuActorCall: async (_: string, run: () => Promise<unknown>) => run(), submitTurn: async (_: string, events: unknown[]) => { sent.push(events); if (progressMode) { if (sent.length === 1) await progressGate.promise; return { effects: [], uiPatches: [], nextWake: null, status: "idle" }; } return { effects: effectMode ? [{ tag: "load-operation-document", val: { origin: receipt, docPack: packBytes, spr: sprBytes } }, ...(twoEffects ? [{ tag: "load-operation-document", val: { origin: { ...receipt, sequence: 5 }, docPack: [3], spr: [4] } }] : [])] : sent.length % 2 ? [page(encodeHostReceiptAck({ ...receipt, sequence: matched ? 4 : 5 }))] : [], uiPatches: [], nextWake: null, status: "idle" }; }, getShardClient: () => ({}) }));
+mock.module("../../🧵️shard-and-actor-calls/🟦️.ts", () => ({ serializeWgpuActorCall: async (_: string, run: () => Promise<unknown>) => run(), submitTurn: async (_: string, events: unknown[]) => { sent.push(events); if (progressMode) { if (sent.length === 1) await progressGate.promise; return { effects: [], uiPatches: [], nextWake: null, status: "idle" }; } return { effects: naturalMode ? (sent.length % 2 ? [page(Uint8Array.of(1), 1)] : []) : effectMode ? [{ tag: "load-operation-document", val: { origin: receipt, docPack: packBytes, spr: sprBytes } }, ...(twoEffects ? [{ tag: "load-operation-document", val: { origin: { ...receipt, sequence: 5 }, docPack: [3], spr: [4] } }] : [])] : sent.length % 2 ? [page(encodeHostReceiptAck({ ...receipt, sequence: matched ? 4 : 5 }))] : [], uiPatches: [], nextWake: null, status: "idle" }; }, getShardClient: () => ({}) }));
 test("WGPU receipt sender only settles after exact page acknowledgement", async () => {
   const { createTurnDrivers } = await import("./🟦️.ts");
   let live = true;
@@ -103,4 +103,22 @@ test("binary document ingress follows the shared language-neutral origin and ext
     if (accepted) expect(load().origin).toEqual(origin);
     else expect(load).toThrow();
   }
+});
+
+test("natural lane observes and settles typed acknowledgement before release", async () => {
+  const { createTurnDrivers } = await import("./🟦️.ts");
+  const activation = { assertActive() {} };
+  let accepts = 0;
+  const route = { lifecycle: { activation }, accept: async () => { accepts++; return []; }, bodyRevision: 0 };
+  const drivers = createTurnDrivers({ requireUiRoute: () => route, executeFor: () => async (f: () => Promise<unknown>) => f(), state: { disposing: false, eventSeq: 0 }, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), requireActorId: () => "actor", pluginId: "p" } as never);
+  sent.length = 0; matched = true; effectMode = false; progressMode = false; naturalMode = true;
+  await drivers.naturalLanes.hold(7, async lane => {
+    const answer = await lane.turn([{ kind: "wake", payload: null }], undefined);
+    expect(answer.acknowledgements.length).toBeGreaterThan(0);
+    await lane.settle([...answer.observed], answer.acknowledgements);
+  });
+  expect(sent.length).toBeGreaterThanOrEqual(2);
+  expect(accepts).toBeGreaterThanOrEqual(2);
+  await drivers.naturalLanes.retire(7);
+  naturalMode = false;
 });

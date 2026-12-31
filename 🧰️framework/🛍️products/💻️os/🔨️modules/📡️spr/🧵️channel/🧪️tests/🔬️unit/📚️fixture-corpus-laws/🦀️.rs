@@ -351,8 +351,8 @@ async fn media_export_wire_matches_the_language_neutral_fixture_above_number_saf
         generation: u64::MAX,
     };
     let commands = [
-        ("submit", AppCommand::SubmitMediaExport { seq: 9_007_199_254_740_993, port: "playback:out".into(), expected_parent_document_id: "doc-α".into(), expected_base_revision: 9_007_199_254_740_993,checkpoint_id:None }),
-        ("submitCheckpoint",AppCommand::SubmitMediaExport{seq:9_007_199_254_740_993,port:"semio.snapshot.pack".into(),expected_parent_document_id:"doc-α".into(),expected_base_revision:9_007_199_254_740_993,checkpoint_id:Some("checkpoint-港".into())}),
+        ("submit", AppCommand::SubmitMediaExport { seq: 9_007_199_254_740_993, port: "playback:out".into(), expected_parent_document_id: "doc-α".into(), expected_base_revision: 9_007_199_254_740_993,checkpoint_id:None,variant:0 }),
+        ("submitCheckpoint",AppCommand::SubmitMediaExport{seq:9_007_199_254_740_993,port:"semio.snapshot.pack".into(),expected_parent_document_id:"doc-α".into(),expected_base_revision:9_007_199_254_740_993,checkpoint_id:Some("checkpoint-港".into()),variant:4294967295}),
         ("poll", AppCommand::PollMediaExport { seq: 9_007_199_254_740_994, handle: handle.clone() }),
         ("cancel", AppCommand::CancelMediaExport { seq: 9_007_199_254_740_995, handle: handle.clone() }),
         ("takeChunk", AppCommand::TakeMediaExportChunk { seq: 9_007_199_254_740_996, handle: handle.clone() }),

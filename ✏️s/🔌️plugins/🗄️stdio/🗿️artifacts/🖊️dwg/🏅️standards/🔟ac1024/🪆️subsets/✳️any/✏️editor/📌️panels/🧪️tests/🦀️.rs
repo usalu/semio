@@ -37,6 +37,36 @@ fn the_sheet_tabs_build_in_both_languages() {
     }
 }
 
+#[test]
+fn sheet_tabs_wrap_and_keep_the_active_layout_first() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("🧫️sheet-strip.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut snapshot = demo::snapshot();
+    let template = snapshot.drawing.objects.iter().find(|object| matches!(object.body.as_ref(), Some(DwgLogicalObjectBody::Layout(_)))).expect("layout template").clone();
+    snapshot.drawing.objects.retain(|object| !matches!(object.body.as_ref(), Some(DwgLogicalObjectBody::Layout(_))));
+    for number in 0..15_u16 {
+        let mut object = template.clone();
+        object.handle = 10_000 + u64::from(number);
+        let Some(DwgLogicalObjectBody::Layout(layout)) = object.body.as_mut() else { unreachable!() };
+        layout.name = format!("Sheet {number}");
+        layout.tab_order = number;
+        snapshot.drawing.objects.push(object);
+    }
+    for locale in [Locale::En, Locale::De] {
+        let root = sheet_tabs("test", &snapshot, 10_014, locale).expect("sheet strip");
+        let tabs = if root.key.as_str() == "dwg-sheets" { &root } else { root.children.iter().find(|child| child.key.as_str() == "dwg-sheets").expect("tab row") };
+        let ui::LayoutSpec::Stack(layout) = &tabs.layout else { panic!("tab row must be a stack"); };
+        assert_eq!(layout.wrap, fixture.get("wrap").and_then(semio_framework_value::DslValue::as_bool).unwrap());
+        assert_eq!(layout.gap, ui::SpaceToken::None);
+        assert_eq!(tabs.children.len(), TAB_LIMIT + 2);
+        let ui::Component::Button(active) = &tabs.children[1].component else { panic!("active tab must be a button"); };
+        assert_eq!(active.label.0.as_str(), fixture.get("active").and_then(semio_framework_value::DslValue::as_str).unwrap());
+        let binding = format!("{:?}", tabs.children[1].bindings);
+        assert!(binding.contains("switch-space") && binding.contains("10014"), "{binding}");
+        if root.key.as_str() != "dwg-sheets" { assert!(root.children.iter().any(|child| child.key.as_str() == "dwg-sheets-warnings")); }
+    }
+}
+
 /// 🗂️ A window body holds 128 nodes: a drawing with many layers, layouts and blocks still builds every side window.
 #[test]
 fn many_layers_are_paged_and_filtered() {

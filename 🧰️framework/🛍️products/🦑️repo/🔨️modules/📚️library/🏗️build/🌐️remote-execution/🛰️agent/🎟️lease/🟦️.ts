@@ -7,6 +7,7 @@ import {remoteExecutionNeedMegabytesV1,REMOTE_EXECUTION_NEED_POLICY_V1,type Remo
 import {admitRemoteExecutionActionV1,remoteExecutionLoadSaturatedV1,remoteExecutionPressureGateV1,remoteExecutionActionMegabytesV1,type RemoteExecutionAdmissionV1,type RemoteExecutionHostViewV1} from "../../🌡️load/🟦️.ts";
 import {readReadyStageClaimV1,withReadyStageV1} from "../../🌡️load/🪑️stage-claim/🟦️.ts";
 import type {RemoteExecutionReserveV1} from "../../👷️worker/🟦️.ts";
+import {attendedV1,personIdleMillisecondsV1,sideBySideClassV1,sideBySideEnvironmentV1} from "./🤝️side-by-side/🟦️.ts";
 
 /** 🏷️ The label a fleet job carries in the ledger, so `repo capacity status` names what a lent grant of this machine runs for another one: `fleet:` and the gate class of the job, or `fleet:action` for any other action. */
 export const remoteExecutionLeaseLabelV1=(needClass?:RemoteExecutionNeedClassV1):string=>`fleet:${needClass??"action"}`;
@@ -44,15 +45,21 @@ export function remoteExecutionLeaseRoomV1(view:RemoteExecutionHostViewV1,policy
 /** 🧰️ What the lease needs of its machine. */
 export type RemoteExecutionLeaseOptionsV1=Readonly<{
  directory:string;policy:HostCapacityPolicyV1;environment:Readonly<Record<string,string|undefined>>;simulated:boolean;
- view:()=>Promise<RemoteExecutionHostViewV1>;now:()=>number;control:Parameters<typeof tryHoldHostCapacityV1>[0]["control"];
+ view:()=>Promise<RemoteExecutionHostViewV1>;personIdle?:()=>Promise<number|null>;now:()=>number;control:Parameters<typeof tryHoldHostCapacityV1>[0]["control"];
 }>;
 
 /** 🎟️ The reservation of a worker: every job the fleet gives this machine, a gate action included, holds a grant of the host capacity gate of this machine (operation `remote-execution`, lent class, the megabytes of {@link remoteExecutionLeaseMegabytesV1}, observed from the memory of the job's process group) for as long as it runs. The grant is what `repo capacity status` lists and what the warden reads: the processes below the worker's pid are admitted work, never a heavy tree without a grant. A gate that cannot hold the grant right now (load, pressure, the queue of local work) refuses the job with its reason, and the worker reports itself busy. A ledger that another process writes at this moment answers like a queue: as long as the view of the machine shows nothing that holds the job back, the lease asks again after each pause of `ledger.busyRetryMilliseconds`. A reason that the protocol does not know goes along as `why`.
  * @see ../../🌡️load/🧮️need/🧬️schema/🔣️.json */
 export function createRemoteExecutionLeaseV1(options:RemoteExecutionLeaseOptionsV1):RemoteExecutionReserveV1{
  const {directory,policy,environment,simulated,view,now,control}=options;
+ const sideBySide=async(needClass:RemoteExecutionNeedClassV1|undefined,megabytes:number):Promise<Parameters<typeof sideBySideEnvironmentV1>[1]|undefined>=>{
+  if(needClass===undefined||!sideBySideClassV1(needClass))return undefined;
+  const seen=await view(),idleMilliseconds=await (options.personIdle??(simulated?async()=>null:personIdleMillisecondsV1))();
+  return {needClass,megabytes,cores:seen.host.cores,attended:attendedV1({idleMilliseconds,grants:seen.grants,waiters:seen.waiters,nowMs:now()})};
+ };
  return async(task,run)=>{
   const megabytes=remoteExecutionLeaseMegabytesV1(task,policy,remoteExecutionLeaseLearnedV1(directory,policy,task.needClass,now()));
+  const beside=await sideBySide(task.needClass,megabytes);
   const learn=async(run:HostRunV1):Promise<void>=>{
    if(task.needClass===undefined||!learnableHostRunV1(run.status,{pressured:run.pressured===true}))return;
    const lineage=remoteExecutionLeaseLineageV1(task.needClass),host=(await view()).host,capacity=host.totalMegabytes-hostFloorMegabytesV1(policy,host);
@@ -68,7 +75,7 @@ export function createRemoteExecutionLeaseV1(options:RemoteExecutionLeaseOptions
     const sample=pressure==="relaxed"?{...host,pressure:"normal" as const}:host;
     return simulated?{host:sample,grants}:withReadyStageV1({host:sample,grants},readReadyStageClaimV1(directory,at),at);
    },
-  },handle=>run({id:handle.id,environment:handle.environment,megabytes}));
+  },handle=>run({id:handle.id,environment:beside===undefined?handle.environment:sideBySideEnvironmentV1(handle.environment,beside),megabytes}));
   let result=await hold();
   for(const pause of REMOTE_EXECUTION_NEED_POLICY_V1.ledger.busyRetryMilliseconds){
    if(result.admit||result.reason!=="queue-order"||control.signal.aborted)break;

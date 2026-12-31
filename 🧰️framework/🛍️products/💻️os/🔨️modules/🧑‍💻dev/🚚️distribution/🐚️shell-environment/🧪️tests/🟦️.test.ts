@@ -3,7 +3,7 @@ import { Glob } from "bun";
 import { fileURLToPath } from "node:url";
 import schema from "../../../🌐️site/🧬️schema/🔣️.json";
 import inputs from "../../⚙️inputs/🔣️.json";
-import { siteStorageDefinesV1 } from "../../../🏗️builder/🌐️vite/🟦️.ts";
+import { siteStorageDefinesV1 } from "../🟦️.ts";
 import { SITE_DECLARATION_ROUTES_V1, SITE_STATIC_LOCAL_STORAGE_V1, siteShellEnvironmentV1 } from "../🟦️.ts";
 
 test("every field a site declaration may carry has a route into the build", () => {
@@ -26,6 +26,20 @@ test("the actual Block Pages declaration selects the browser data folder", async
     "import.meta.env.VITE_S_DATA_DIR": '"/@browser"',
     "import.meta.env.VITE_S_BROWSER_STORE": '"1"',
   });
+});
+
+test("the actual GIS Map and Terrain Pages declarations select browser storage", async () => {
+  for (const [file, variant] of [["🗺️map.json", "gis2d"], ["🏔️terrain.json", "gis3d"]] as const) {
+    const path = new URL(`../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🌐️site/${file}`, import.meta.url);
+    const declaration = await Bun.file(path).json();
+    expect(declaration.editors.map((editor: { variant: string }) => editor.variant)).toEqual([variant]);
+    const environment = siteShellEnvironmentV1(declaration, {});
+    expect(siteStorageDefinesV1("build", undefined, { ...environment, SEMIO_STATIC_SITE: "1" })).toEqual({
+      "import.meta.env.VITE_S_DATA_DIR": JSON.stringify("/@browser"),
+      "import.meta.env.VITE_S_BROWSER_STORE": JSON.stringify("1"),
+    });
+    expect(siteStorageDefinesV1("serve", undefined, environment)).not.toHaveProperty("import.meta.env.VITE_S_BROWSER_STORE");
+  }
 });
 
 test("a field nobody routed stops the build", () => {

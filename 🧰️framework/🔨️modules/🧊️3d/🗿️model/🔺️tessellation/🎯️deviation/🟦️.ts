@@ -1,12 +1,13 @@
 /** 🎯️ Tessellation for a drawing: the mesh of a solid that stays within a distance of its true surface with as few triangles as that allows, so a drawing at a scale asks for no more than its paper shows. Model documents and 3D exports are tessellated by the kernel quality alone.
  * Ellipsoids and capsules are meshed as the body longer by the tolerance in every radius, so the mesh may leave the true surface on both sides (which halves what it needs).
- * A round ellipsoid (longest radius at most twice the shortest) is a geodesic subdivision of the icosahedron, whose nearly equal triangles waste none; a long or flat one has the poles on its longest axis, rings and parallels counted apart and the parallels closer where the meridian is curved. Every other solid is the kernel's with the fewest segments per circle whose distance stays within the tolerance: a capsule and a rounded box are judged as doubly curved, a revolved profile and a loft ring by ring, and segment counts a solid authors itself are kept. Capsules take a multiple of 12 segments and lofts 12, 48, 96 or 192, so that overlapping branches do not cut through each other in slivers.
+ * A round ellipsoid (longest radius at most twice the shortest) is a geodesic subdivision of the icosahedron, whose nearly equal triangles waste none; a long or flat one has the poles on its longest axis, rings and parallels counted apart and the parallels closer where the meridian is curved. Every other solid is the kernel's with the fewest segments per circle whose distance stays within the tolerance: a capsule and a rounded box are judged as doubly curved, a revolved profile and a loft ring by ring, and segment counts a solid authors itself are kept. A capsule that needs fewer than 12 segments takes the fewest even number that serves, a thicker one a multiple of 12 and lofts 48, 96 or 192 beyond that, so that overlapping branches do not cut through each other in slivers.
+ * A loft of round sections that fixes neither segments nor a rotation (see `roundLoft`) is meshed longer by the tolerance like a capsule and gives every ring its own count, so the thin reaches of a tapering twig take few sides.
  * @see ../📏️segments/🟦️.ts — how the kernel turns a quality into segments
  * @see ../🧱️solid/🟦️.ts — `tessellateSolid`, `placeSolid` */
 import type { CapsuleSolid, EllipsoidSolid, LoftSolid, Quality, Solid } from "../../🧬️schema/🟦️.ts";
-import { TAU, identity4, normalize, type M4 } from "../../🧮️math/🟦️.ts";
+import { TAU, add, cross, dot, identity4, mul, normalize, sub, type M4, type V3 } from "../../🧮️math/🟦️.ts";
 import * as portable from "../../🧮️math/🎯️portable/🟦️.ts";
-import { loftFrames } from "../🧵️loft/🟦️.ts";
+import { loftFrames, roundLoft } from "../🧵️loft/🟦️.ts";
 import { MeshBuilder, gridSurface, type Geometry } from "../🧱️builder/🟦️.ts";
 import { placeSolid, tessellateSolid } from "../🧱️solid/🟦️.ts";
 
@@ -271,15 +272,88 @@ export function qualityWithin(solid: Solid, chordM: number): Quality {
   return { chordM, minSegments: 2 * within, maxSegments: 2 * within };
 }
 
-/** 🪈️ The quality of a tube, which overlaps its neighbours in a chain of branches: rings that share their corners let coinciding facets lie on one another instead of cutting through, so the counts climb a short ladder of multiples of 12 (`next`) until within `chordM`. */
+/** 🪈️ The quality of a tube, which overlaps its neighbours in a chain of branches: rings that share their corners let coinciding facets lie on one another instead of cutting through, so from {@link TUBE} segments on the counts climb a short ladder of multiples of it (`next`) until within `chordM`; a tube that needs fewer overlaps within the tolerance and takes the fewest. */
 function tubeQuality(solid: Solid, chordM: number, next: (segments: number) => number): Quality {
-  let segments = TUBE;
+  let segments = FEWEST;
+  while (segments < TUBE && deviationOf(solid, segments) > chordM) segments += 2;
   while (next(segments) <= MOST && deviationOf(solid, segments) > chordM) segments = next(segments);
   return { chordM, minSegments: segments, maxSegments: segments };
 }
 
 const finer = (segments: number): number => segments + TUBE;
 const coarser = (segments: number): number => Math.max(THICK, 2 * segments);
+
+/** 🧭️ A ring of a round loft in a drawing: its centre, the radius of its mesh and the axes its angles start from. */
+type Ring = { readonly at: V3; readonly radius: number; readonly x: V3; readonly y: V3 };
+
+/** 🎗️ The rings of a loft of round sections in the carried frames of {@link loftFrames}, every radius longer by `grow`. */
+function ringsOf(sections: LoftSolid["sections"], grow: number): Ring[] {
+  const { frames } = loftFrames(sections);
+  return sections.map((section, i) => ({ at: [section.at[0], section.at[1], section.at[2]], radius: section.rx + grow, x: frames[i]!.x, y: frames[i]!.y }));
+}
+
+const spoke = ({ x, y }: Ring, theta: number): V3 => add(mul(x, portable.cos(theta)), mul(y, portable.sin(theta)));
+
+const rimOf = (ring: Ring, count: number): V3[] => Array.from({ length: count }, (_, j) => add(ring.at, mul(spoke(ring, (TAU * j) / count), ring.radius)));
+
+/** 🪢️ Half the widest gap between the two diagonals of a cell of the skin between two rings of `count` corners: how far either way of cutting a cell misses the skin. */
+function skewOf(a: Ring, b: Ring, count: number): number {
+  const [near, far] = [rimOf(a, count), rimOf(b, count)];
+  let skew = 0;
+  for (let j = 0; j < count; j++) {
+    const k = (j + 1) % count;
+    const n = cross(sub(far[k]!, near[j]!), sub(far[j]!, near[k]!));
+    const length = Math.hypot(n[0], n[1], n[2]);
+    if (length > 0) skew = Math.max(skew, Math.abs(dot(n, sub(near[k]!, near[j]!))) / length);
+  }
+  return skew / 2;
+}
+
+/** 🎚️ The fewest corners of every ring whose sagitta, with the skew of the cells to its neighbours, stays within `spare` metres. */
+function cornersOf(rings: readonly Ring[], spare: number): number[] {
+  return rings.map((ring, i) => {
+    const off = (count: number): number => ring.radius * (1 - portable.cos(Math.PI / count)) + Math.max(i > 0 ? skewOf(rings[i - 1]!, ring, count) : 0, i + 1 < rings.length ? skewOf(ring, rings[i + 1]!, count) : 0);
+    let count = Math.max(FEWEST, Math.ceil(Math.PI / portable.acos(Math.max(-1, 1 - spare / Math.max(ring.radius, spare / 2)))));
+    while (count < MOST && off(count) > spare) count++;
+    return count;
+  });
+}
+
+/** 🥁️ The skin of rings with their own counts, closed between neighbours by the corner that comes next around, with the end caps of the loft. */
+function skinOf(rings: readonly Ring[], counts: readonly number[], capStart: boolean, capEnd: boolean): Geometry {
+  const builder = new MeshBuilder();
+  const rows = rings.map((ring, i) => rimOf(ring, counts[i]!).map((p) => builder.vertex(p, normalize(sub(p, ring.at)))));
+  for (let i = 0; i + 1 < rows.length; i++) {
+    const [a, b] = [rows[i]!, rows[i + 1]!];
+    for (let j = 0, k = 0; j < a.length || k < b.length; ) {
+      if (k >= b.length || (j < a.length && (j + 1) * b.length <= (k + 1) * a.length)) builder.triangle(a[j % a.length]!, a[(j + 1) % a.length]!, b[k % b.length]!), j++;
+      else builder.triangle(a[j % a.length]!, b[(k + 1) % b.length]!, b[k % b.length]!), k++;
+    }
+  }
+  const cap = (i: number, forward: boolean): void => {
+    const ring = rings[i]!;
+    const outward = mul(cross(ring.x, ring.y), forward ? 1 : -1);
+    const centre = builder.vertex(ring.at, outward);
+    const ids = rimOf(ring, counts[i]!).map((p) => builder.vertex(p, outward));
+    ids.forEach((id, j) => {
+      const next = ids[(j + 1) % ids.length]!;
+      if (forward) builder.triangle(centre, id, next);
+      else builder.triangle(centre, next, id);
+    });
+  };
+  if (capStart) cap(0, false);
+  if (capEnd) cap(rings.length - 1, true);
+  return builder.build();
+}
+
+/** 🧵️ A loft for a drawing: one of round sections, under a uniform scale, as the {@link skinOf} rings longer by the tolerance with twice the distance to spend; any other as the kernel meshes it. */
+function loftMesh(solid: LoftSolid, chordM: number, extra: M4): Geometry {
+  const [sx, sy, sz] = (solid.transform?.scale ?? [1, 1, 1]).map(Math.abs);
+  const round = solid.segments === undefined && roundLoft(solid.sections);
+  if (!round || sx !== sy || sy !== sz || sx === 0) return tessellateSolid(solid, tubeQuality(solid, chordM, coarser), extra);
+  const rings = ringsOf(solid.sections, chordM / sx!);
+  return placeSolid(solid, skinOf(rings, cornersOf(rings, (2 * chordM) / sx!), solid.capStart === true, solid.capEnd === true), extra);
+}
 
 /** 💊️ A capsule with radii longer by the tolerance and the fewest segments whose mesh stays within it of the true one, where its scale and cross section are round; otherwise the kernel's inscribed mesh. */
 function capsuleMesh(solid: CapsuleSolid, chordM: number, extra: M4): Geometry {
@@ -294,7 +368,7 @@ export function tessellateWithin(solid: Solid, chordM: number, extra: M4 = ident
   switch (solid.kind) {
     case "ellipsoid": return placeSolid(solid, ellipsoidMesh(solid, chordM), extra);
     case "capsule": return capsuleMesh(solid, chordM, extra);
-    case "loft": return tessellateSolid(solid, tubeQuality(solid, chordM, coarser), extra);
+    case "loft": return loftMesh(solid, chordM, extra);
     default: return tessellateSolid(solid, qualityWithin(solid, chordM), extra);
   }
 }

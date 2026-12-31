@@ -146,15 +146,18 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
     named(program: KeptConfigProgramV1, instanceId: number, documentOf: () => string | null): void {
       if (opening.get() === null && documentOf() !== null && unnamed.get(program)?.delete(instanceId)) touch(program, instanceId, documentOf);
     },
-    async restore(program: KeptConfigProgramV1, instanceId: number, document: string): Promise<void> {
-      if (shelf === null) return;
+    async restore(program: KeptConfigProgramV1, instanceId: number, document: string, signal?: AbortSignal): Promise<void> {
+      if (shelf === null || signal?.aborted) return;
       cancel(program, instanceId);
       const moved = unnamed.get(program)?.delete(instanceId) === true;
       await quietly(async () => {
+        if (signal?.aborted) return;
         const kept = held.get(document) ?? (await shelf.get(keyOf(document)));
+        if (signal?.aborted) return;
         const entries = Array.isArray(kept) ? kept.filter(isEntry) : [];
         const own = moved ? await program.readWindowConfigPacks(instanceId) : [];
         for (const entry of entries) {
+          if (signal?.aborted) return;
           if (own.some((set) => set.window_id === entry.window_id && set.window_kind_id === entry.window_kind_id)) continue;
           try {
             await program.loadWindowConfigPack(instanceId, entry);
@@ -162,11 +165,13 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
             console.debug("[os-shell] a kept window setting is not for this program", entry.window_kind_id, error);
           }
         }
+        if (signal?.aborted) return;
         remember(document, entries);
         if (!moved) return;
         const present = await program.readWindowConfigPacks(instanceId);
+        if (signal?.aborted) return;
         const next = await beside(document, present.map((entry) => ({ ...entry, envelope_pack: Uint8Array.from(entry.envelope_pack) as unknown as readonly number[] })), "capture");
-        if (next !== null) await store(document, next);
+        if (!signal?.aborted && next !== null) await store(document, next);
       });
     },
     async forget(document: string): Promise<void> {

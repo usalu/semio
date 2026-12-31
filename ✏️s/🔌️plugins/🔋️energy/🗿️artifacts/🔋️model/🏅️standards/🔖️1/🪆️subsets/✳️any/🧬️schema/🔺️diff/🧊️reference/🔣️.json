@@ -371,6 +371,9 @@
         }
       }
     },
+    "Door": {"type": "object", "additionalProperties": false, "required": ["id", "name", "surface_id", "construction_id", "area_m2", "height_m", "sill_height_m", "vertices_m"], "properties": {"id": {"type": "integer", "minimum": 0}, "name": {"type": "string"}, "surface_id": {"type": "integer", "minimum": 0}, "construction_id": {"type": "integer", "minimum": 0}, "area_m2": {"type": "number"}, "height_m": {"type": "number"}, "sill_height_m": {"type": "number"}, "vertices_m": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}},
+    "DoorPatch": {"type": "object", "additionalProperties": false, "required": ["id"], "properties": {"id": {"type": "integer", "minimum": 0}, "name": {"type": "string"}, "surface_id": {"type": "integer", "minimum": 0}, "construction_id": {"type": "integer", "minimum": 0}, "area_m2": {"type": "number"}, "height_m": {"type": "number"}, "sill_height_m": {"type": "number"}, "vertices_m": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}},
+    "DoorRows": {"type": "object", "additionalProperties": false, "properties": {"removed": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["index", "key"], "properties": {"index": {"type": "integer", "minimum": 0}, "key": {"type": "integer", "minimum": 0}}}}, "inserted": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["index", "row"], "properties": {"index": {"type": "integer", "minimum": 0}, "row": {"$ref": "#/$defs/Door"}}}}, "modified": {"type": "array", "items": {"$ref": "#/$defs/DoorPatch"}}}},
     "Fenestration": {
       "type": "object",
       "additionalProperties": false,
@@ -6273,6 +6276,7 @@
         "surfaces": {
           "$ref": "#/$defs/SurfaceRows"
         },
+        "doors": {"$ref": "#/$defs/DoorRows"},
         "fenestrations": {
           "$ref": "#/$defs/FenestrationRows"
         },

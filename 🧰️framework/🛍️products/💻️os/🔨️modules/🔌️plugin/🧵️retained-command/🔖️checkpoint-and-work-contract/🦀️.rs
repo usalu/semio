@@ -236,6 +236,9 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
     }
     /// 📐️ The bytes of the finished work's own frame, which closing the command releases.
     fn terminal_frame_release_bytes(&self)->Option<usize>{Some(std::mem::size_of_val(self))}
+    /// 🧩️ Lends a completed transient preview from this work after a nonterminal step.
+    /// The same immutable extent must remain available until the driver's next mutable work turn.
+    fn preview_payload(&self) -> Option<&[u8]> { None }
     /// 📣️ Whether this work reports phase previews to the host.
     fn reports_progress(&self) -> bool {
         true

@@ -71,7 +71,7 @@ export async function decodePortableDocumentArchive(blob: Blob, options: Portabl
   const count = await number();
   if (count > PORTABLE_DOCUMENT_MAXIMUM_FILES) invalid();
   const files: PortableDocumentFile[] = [], roots = new Set<string>();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   for (let i = 0; i < count; i++) {
     const referenceLength = await number();
     if (referenceLength > 128) invalid();

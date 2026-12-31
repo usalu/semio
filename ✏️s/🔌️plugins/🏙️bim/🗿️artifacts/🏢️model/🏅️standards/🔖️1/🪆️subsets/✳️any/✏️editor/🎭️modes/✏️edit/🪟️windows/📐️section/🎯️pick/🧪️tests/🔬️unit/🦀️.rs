@@ -65,3 +65,33 @@ async fn unfilled_openings_are_clipped_to_the_view_plane() {
         assert_eq!(actual, expected, "{}", case["name"]);
     }
 }
+
+#[test]
+fn unfilled_openings_follow_the_last_visible_host_in_reverse_insertion_order() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("opening-order.json")).unwrap();
+    let region = |id: &str| rectangle(id, [0.0, 0.0, 1.0, 1.0]);
+    let regions = fixture["regions"].as_array().unwrap().iter().map(|id| region(id.as_str().unwrap())).collect();
+    let drawing = PlanLinework { regions, polylines: Vec::new(), texts: Vec::new(), ..drawing(&table(), false) };
+    let holes = fixture["openings"].as_array().unwrap().iter().map(|row| Hole {
+        host: row["host"].as_str().unwrap().to_owned(), region: region(row["id"].as_str().unwrap()),
+    }).collect();
+    let hidden = fixture["hidden"].as_array().unwrap();
+    let pick = SectionPick::of(&drawing, &Unlined { holes, rooms: Vec::new() }, &|_| false, &|id| !hidden.iter().any(|value| value.as_str() == Some(id)));
+    let actual = pick.shapes.iter().map(|shape| shape.element.as_str()).collect::<Vec<_>>();
+    let expected = fixture["expected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn a_targeted_section_highlight_does_not_visit_unselected_geometry() {
+    let rows = std::collections::BTreeMap::from([
+        ("opening-a".to_owned(), 11), ("opening-b".to_owned(), 22), ("room".to_owned(), 33),
+    ]);
+    let visits = std::cell::Cell::new(0);
+    let only = std::collections::BTreeSet::from(["opening-b", "missing"]);
+    let actual = super::target_rows(rows.iter().inspect(|_| visits.set(visits.get() + 1)), Some(&only), |id| rows.get(id)).collect::<Vec<_>>();
+    assert_eq!(actual, vec![("opening-b", &22)]);
+    assert_eq!(visits.get(), 0);
+    let full = super::target_rows(rows.iter(), None, |id| rows.get(id)).collect::<Vec<_>>();
+    assert_eq!(full, vec![("opening-a", &11), ("opening-b", &22), ("room", &33)]);
+}

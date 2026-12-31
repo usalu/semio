@@ -80,10 +80,10 @@ export function frequencyResponseCsv({ sampleRate, resolutionHz, bands }) {
 
 /** 📐 Exports windowed interaural correlation and signed lag for each rendered band. */
 export function binauralCorrelationCsv({ sampleRate, onsetSeconds, durationSeconds, bands }) {
-  const header = "frequency_hz,early_iacc,early_lag_ms,late_iacc,late_lag_ms,full_iacc,full_lag_ms,sample_rate_hz,onset_s,duration_s";
+  const header = "band,frequency_hz,early_iacc,early_lag_ms,late_iacc,late_lag_ms,full_iacc,full_lag_ms,sample_rate_hz,onset_s,duration_s";
   const values = (peak) => peak ? [peak.coefficient, peak.lagSeconds * 1000] : ["", ""];
   const rows = bands.map(({ frequencyHz, early, late, full }) =>
-    [frequencyHz, ...values(early), ...values(late), ...values(full), sampleRate, onsetSeconds, durationSeconds].join(",")
+    [frequencyHz === null ? "broadband" : "octave", frequencyHz, ...values(early), ...values(late), ...values(full), sampleRate, onsetSeconds, durationSeconds].join(",")
   );
   return [header, ...rows, ""].join("\r\n");
 }

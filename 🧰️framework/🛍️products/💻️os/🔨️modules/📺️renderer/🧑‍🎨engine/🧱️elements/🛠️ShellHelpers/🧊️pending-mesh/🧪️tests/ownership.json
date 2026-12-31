@@ -1,0 +1,36 @@
+{
+  "owner": {
+    "plugin": "block",
+    "app": "model",
+    "instance": 9,
+    "window": "world-a",
+    "document": "first"
+  },
+  "different": [
+    {
+      "plugin": "other"
+    },
+    {
+      "app": "other"
+    },
+    {
+      "instance": 10
+    },
+    {
+      "window": "world-b"
+    },
+    {
+      "document": "second"
+    }
+  ],
+  "names": [
+    "initial.glb",
+    "successor.glb",
+    "other-shell.glb"
+  ],
+  "notifications": [
+    "initial.glb",
+    "successor.glb",
+    null
+  ]
+}

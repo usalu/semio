@@ -1,4 +1,18 @@
-import type { InstancedMesh, Line, Material, Mesh, Object3D, SkinnedMesh, Texture } from "three";
+import { Group, type InstancedMesh, type Line, type Material, type Mesh, type Object3D, type SkinnedMesh, type Texture } from "three";
+
+/** 📐️ Converts the GLB attachment basis by an exact quarter turn and keeps it independent of the source placement. */
+export function iconGlbAttachmentFrame(scene: Object3D): Group {
+  const frame = new Group();
+  frame.matrixAutoUpdate = false;
+  frame.matrix.set(
+    1, 0, 0, 0,
+    0, 0, -1, 0,
+    0, 1, 0, 0,
+    0, 0, 0, 1,
+  );
+  frame.add(scene);
+  return frame;
+}
 
 /** 🔺️ Recognizes Three mesh objects using their class marker. */
 export function isIconMesh(object: Object3D): object is Mesh {

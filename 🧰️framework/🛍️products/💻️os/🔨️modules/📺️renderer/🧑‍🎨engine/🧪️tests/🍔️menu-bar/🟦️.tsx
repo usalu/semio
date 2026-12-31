@@ -1,6 +1,6 @@
 import shortcutFixture from "./🔣️.json";
 /** 🍔️ The shell's menu bar: menubar roles, the keyboard moves between menus, rows carry the keys in force and the device remembers hiding it. */
-import { createShellScope, formatKeybindingShortcut, ShellScopeProvider } from "@semio-tech/ui-react";
+import { createShellScope, formatKeybindingShortcut, registerShellActivityRoot, ShellScopeProvider } from "@semio-tech/ui-react";
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
 import { createMemoryStoragePort, menuBarV1 } from "@semio-tech/framework";
 import { createElement as h } from "react";
@@ -32,7 +32,12 @@ describe("shell menu bar", () => {
   });
 
   it("keeps one tab stop, moves with arrows and enters with F10", () => {
-    render(bar("en"));
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    scope.rootRef.current = root;
+    const unregister = registerShellActivityRoot(root);
+    render(h(ShellScopeProvider, { scope, children: h(ShellMenuBar, { items, app: null, locale: "en", terminology: "native" }) }), { container: root });
     const [file, edit] = screen.getAllByRole("menuitem");
     expect([file!.tabIndex, edit!.tabIndex]).toEqual([0, -1]);
     fireEvent.keyDown(window, { key: "F10" });
@@ -45,6 +50,8 @@ describe("shell menu bar", () => {
     expect(file!.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(file!);
     expect(file!.getAttribute("aria-expanded")).toBe("false");
+    unregister();
+    root.remove();
   });
 
   it("keeps open left panels off the navbar's start for as long as it stands there", () => {

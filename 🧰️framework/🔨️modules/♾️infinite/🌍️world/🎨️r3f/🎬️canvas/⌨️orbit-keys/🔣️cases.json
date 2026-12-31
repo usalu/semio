@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "name": "viewport arrow pans",
+      "target": "viewport",
+      "key": "ArrowRight",
+      "orbit": true
+    },
+    {
+      "name": "range arrow remains native",
+      "target": "range",
+      "key": "ArrowRight",
+      "orbit": false
+    },
+    {
+      "name": "number arrow remains native",
+      "target": "number",
+      "key": "ArrowUp",
+      "orbit": false
+    },
+    {
+      "name": "button arrow remains native",
+      "target": "button",
+      "key": "ArrowLeft",
+      "orbit": false
+    },
+    {
+      "name": "unrelated key remains native",
+      "target": "viewport",
+      "key": "a",
+      "orbit": false
+    }
+  ],
+  "routedCases": [
+    {
+      "key": "ArrowRight",
+      "altKey": true,
+      "shiftKey": false
+    },
+    {
+      "key": "ArrowUp",
+      "altKey": true,
+      "shiftKey": true
+    },
+    {
+      "key": "ArrowLeft",
+      "altKey": false,
+      "shiftKey": false
+    },
+    {
+      "key": "ArrowDown",
+      "altKey": false,
+      "shiftKey": true
+    }
+  ]
+}

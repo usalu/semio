@@ -14,7 +14,8 @@ const documents = fixture.documents as LocalDocument[];
 const listing = [{ key:"k",path:fixture.path,documentId:"one",format:1,bytes:3,savedAtMs:0,name:"First" }];
 const remove = vi.fn(async()=>true);
 const folder = {list:async()=>listing,observe:()=>()=>{},remove,read:async()=>undefined,rename:async()=>{}} as unknown as BrowserFolderV1;
-function Harness({locale, open, create, missing, catalog = documents, owner = fixture.owner, state = "fresh"}: {locale:string;open:(document:LocalDocument,signal:AbortSignal)=>Promise<void>;create:()=>Promise<void>;missing:()=>void;catalog?:LocalDocument[];owner?:typeof fixture.owner;state?: "fresh" | "follower"}) {
+type HarnessOpen = (document:LocalDocument,signal:AbortSignal)=>Promise<void>;
+function Harness({locale, open, create, missing, catalog = documents, owner = fixture.owner, state = "fresh"}: {locale:string;open:HarnessOpen;create:()=>Promise<void>;missing:()=>void;catalog?:LocalDocument[];owner?:typeof fixture.owner;state?: "fresh" | "follower"}) {
   const [dialog,setDialog] = React.useState(false);
   const actions=useBrowserDocumentActionsV1({ owner:()=>owner,path:()=>fixture.path,documents:()=>catalog,documentPath:(document)=>document.target,open,create,show:()=>setDialog(true),missing,failed:()=>{},schedule:(run)=>run() },owner);
   return <>
@@ -31,7 +32,7 @@ describe("browser document production controls",()=>{
     expect(source).toContain("const browserPath = browserOpen?.path ??");
     expect(source).toContain("actions={browserDocumentActions}");
     expect(source).toContain("create: async (signal) => { await documentTransferRef.current.newDocument(signal); }");
-    expect(source).toContain("open: (document, signal) => openKeptFile(document, signal)");
+    expect(source).toContain("open: async (document, signal) => { await openKeptFile(document, signal); }");
     expect(source).toContain("show: () => documentTransferRef.current.showDocuments()");
     expect(source).toContain("if (browserOnly) browserDocumentActions.openDocument(document); else void openKeptFile");
   });
@@ -74,7 +75,7 @@ describe("browser document production controls",()=>{
     } finally {view.unmount();vi.unstubAllGlobals();}
   });
   for(const locale of ["en","de"]) it(`creates, shows the shared catalog and reopens without reload (${locale})`,async()=>{
-    const reload=vi.fn(), open=vi.fn(async()=>{}), create=vi.fn(async()=>{}), missing=vi.fn(); vi.stubGlobal("location",{reload});
+    const reload=vi.fn(), open=vi.fn<HarnessOpen>(async()=>{}), create=vi.fn(async()=>{}), missing=vi.fn(); vi.stubGlobal("location",{reload});
     const view=render(<Harness locale={locale} open={open} create={create} missing={missing}/>);
     try {
       const button=(name:string)=>view.container.querySelector<HTMLElement>(`[data-semio-browser-document-action="${name}"]`)!;

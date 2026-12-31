@@ -38,7 +38,7 @@ mod kind_catalogs_and_shipped_kinds;
 pub use kind_catalogs_and_shipped_kinds::{
     board_kind_catalogs_json, board_kind_catalogs_json_or_inferred, board_kind_catalogs_or_inferred, inferred_kind_entries,
     inferred_node_kind_rows, manifest_board_kind_catalogs_json, puzzle2d_node_kind_arg,
-    puzzle2d_node_kind_options, puzzle2d_node_kind_rows, PUZZLE2D_SHIPPED_NODE_KINDS,
+    puzzle2d_node_kind_definition, puzzle2d_node_kind_field, puzzle2d_node_kind_options, puzzle2d_node_kind_rows, PUZZLE2D_SHIPPED_NODE_KINDS,
 };
 
 #[path = "🏷️node-labels-ids-and-placement-geometry/🦀️.rs"]

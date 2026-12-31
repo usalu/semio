@@ -16,7 +16,7 @@ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::{re
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::face_selection::{self, FaceCamera};
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::align_edits::{region_world, ALIGN_PICK_TOOLS, ALIGN_UNITS};
 use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_camera_frame, remodeling_camera_json, remodeling_coarser_view_data, remodeling_cursor_camera, remodeling_frustums, remodeling_inline_view_data, remodeling_mesh_data_json, remodeling_photo_planes_with_preview, remodeling_placement_transform, remodeling_selection_json, remodeling_view_data, remodeling_view_from, RemodelingViewData, REMODELING_VIEW_CLOUD_POINTS_MAX, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX, REMODELING_VIEW_CAMERAS_MAX, REMODELING_VIEW_INLINE_CAMERAS_MAX};
-use semio_ui_contract::{Buildable, HasBase, HasChildren, HasStackLayout, SpaceToken};
+use semio_ui_contract::{Buildable, HasBase, HasChildren, HasStackLayout};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_mesh_content_handle_parts, FrameRef, MediaStream, RemodelingSnapshot};
 use semio_plugin::world3d_scene;
 use semio_ui_locale::LocalizedLabel;
@@ -381,7 +381,7 @@ pub fn render_picking_faces_with_previews<'a>(scene: &RemodelingSnapshot, config
             notes.push(note("remodeling-model.reason", missing_mesh_reason(&view, !scene.streams.is_empty(), locale))?);
         }
         if view.bounds.is_none() && scene.streams.is_empty() {
-            let mut actions = semio_ui_contract::row().wrap(true).gap(SpaceToken::Sm).try_id("remodeling-model.import-actions").map_err(|_| failed())?;
+            let mut actions = semio_ui_contract::row().wrap(true).try_id("remodeling-model.import-actions").map_err(|_| failed())?;
             for button in import_buttons("remodeling-model", semio_plugin::surface_name(locale, "Import photos", "Fotos importieren"), semio_plugin::surface_name(locale, "Import video", "Video importieren"))? {
                 actions = actions.try_child(button).map_err(|_| failed())?;
             }
@@ -399,7 +399,7 @@ pub fn render_picking_faces_with_previews<'a>(scene: &RemodelingSnapshot, config
         notes.push(note("remodeling-model.pick", message)?);
     }
     if measurement(scene, cursor).is_some() && cursor.align_tool.as_deref() == Some(MEASURE_TOOL) {
-        let mut actions = semio_ui_contract::row().wrap(true).gap(SpaceToken::Sm).try_id("remodeling-model.measure-actions").map_err(|_| failed())?;
+        let mut actions = semio_ui_contract::row().wrap(true).try_id("remodeling-model.measure-actions").map_err(|_| failed())?;
         for (id, en, de, arguments) in measure_actions()? {
             let (action, args) = remodeling_action("alignTool", Some(arguments))?;
             let button = semio_ui_contract::button(ui_label(semio_plugin::surface_name(locale, en, de))?).try_id(id).map_err(|_| failed())?.try_on_with(semio_ui_contract::Trigger::Activate, action, args.ok_or_else(failed)?).map_err(|_| failed())?.try_build().map_err(|_| failed())?;

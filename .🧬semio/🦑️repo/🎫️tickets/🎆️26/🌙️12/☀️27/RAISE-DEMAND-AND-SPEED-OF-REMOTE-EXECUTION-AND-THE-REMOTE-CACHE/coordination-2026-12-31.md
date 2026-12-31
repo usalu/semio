@@ -4,6 +4,11 @@ The user's order: "Get the work fleet as productive as possible", with child ses
 
 The desktop app restarted at 04:15:28. The former chats (main session, fast-landings, change-sets, worker-readiness, lean-builds, remote-cache-exec) are not reachable any more. The coordinating session `local_be62b2a8-1838-44e3-8da8-a4a4d33bf837` takes the place of the main session: where a page says "the word of the main session", ask there.
 
+## JOBS ENDED BY MISTAKE at 17:27:44 (lean-builds)
+
+- `pkill -f '<name>' -n` was typed by lean-builds. **On macOS an option behind the pattern is a second pattern:** it matched every process of this account with "-n" in its command line. Six background jobs of four other sessions ended with exit code 144 (`bnx0mee49`, `bqzyx3ijl`, `brkg3wh2z`, `by7ocgvax`, `b43gsgpck`, `bnqefwwu0`), and the relay service, which came back at 17:28:13. Whoever misses a job starts it again.
+- **Do not use `pkill`.** Print number, start time and command first, then end exactly that number in a second command (rule of 13:50).
+
 ## Streams
 
 | Name | Aim | Ticket folder (all below `🎆️26/🌙️12/☀️27`) |
@@ -50,7 +55,57 @@ The desktop app restarted at 04:15:28. The former chats (main session, fast-land
 They hold about 6,300 unsent files (more on m02, m08, m22). A sync that starts anew there may send all of it to every Mac by itself, as g1-m01 did today. So, until the main session takes this line away:
 1. No restart, reset, reboot, switching on or new program on these machines, by nobody.
 2. No native `repo` is installed or published anywhere: one Mac with a new one spreads it to all after 30 minutes. Compiling and testing on a worker is fine.
-3. No stage named self-check-… lands, and no cure that lets g1-m17, m11 or m20 seal their tools, until `worker-readiness` has shown that this does not restart the sync.
+   Rust SOURCE of `repo`, the sync and the dashboard crate stays off live: whether a Mac builds a new program from it by itself can only be seen at that Mac (no sign that one does). All other Rust source lands as usual. `sealed-programs.py` (ticket of `change-sets`) must give exit 0 before anything below `🧰️framework` lands.
+3. No stage named self-check-… lands. The cures that let g1-m17, m11 and m20 seal their tools MAY land: `worker-readiness` measured at 14:47:53 that all four sealed today and kept the same sync process.
+4. `.cache/f/lost` on the Macs, above all on g1-m11, is cleared by nobody and no program of ours: 12 texts of a person that were set aside this morning exist only there (ten Cargo.lock files, two Rust files of the WFC fill tool).
+
+## OUR LOAD ON THE HUB HAS A CEILING, since 21:50 (replaces "QUIET ON LIVE", ended 21:45; block live 21:22:07)
+
+Measured tonight: the uploads of g1-m15, m18 and m21 take 65 to 83 s a round when the hub is quiet and 136 to 153 s at a load of 35. So our tests and checks slow down every Mac.
+1. Nothing heavy of ours starts on the hub while its load over five minutes is above 24 (to be corrected by the experiment of 1 January). Two test turns side by side at most, one copy at a time.
+2. What can run on a worker inside the fence (live since 21:22) goes there.
+3. The sync applies source files NEWEST FIRST, `.lock` and tickets too, plan by plan. A long queue says nothing about order. Step 2 lands only when EVERY Mac has step 1.
+4. A manifest of somebody else is called wrong only after a trial against ALL workspaces that may own the crate (root, framework, hub).
+
+## THE USER'S ORDER OF IMPORTANCE, since 18:15
+
+The user: "The workers started working, keep on getting remote execution, remote cache ready, there wont be much headroom on the workers to build semio-tech play. The play website has low priority. Important are the mechanisms, so that when the workers idle again, it works blazlingly fast."
+
+1. The Macs' own people. Their request waits longer than 120 s: our work on that Mac ends, builds and proofs included.
+2. What gives them memory and speed: the memory cure, then remote execution and the shared cache.
+3. Proofs of those mechanisms, then the checks for the smaller sync.
+4. `play`, last, only on a Mac that is idle. No Mac is reserved for it any more, g1-m21 included.
+
+## THE HUB'S RELAY IS PAUSED, since 19:26:05 (coordinating session)
+
+`tech.semio.fleet.relay` serves the groups g2 to g5; none is mounted. Since 17:35 it packed the whole tree (1,388,328 files, 17.3 GB) about once an hour and tried its kit in vain ("code-changed-while-copying"). Paused with `launchctl bootout`; its settings file and its last archive (18:57) stay. Way back, only by the coordinating session: `launchctl bootstrap gui/501 ~/Library/LaunchAgents/tech.semio.fleet.relay.plist`. To be mended before that: no archive while no group is connected, and none again when nothing asked for it. A restart of the hub or a new sign-in loads it again by itself.
+
+## DANGER, ADDED 19:35: g1-m03
+
+Twelve large files of the plant catalogue (`🧍️staffage/🗂️catalog/🌳️vegetation/`: crab-apple, sweetgum, rhododendron, rosemary-bush) lie only on g1-m03 and are not secured. Until somebody has copied that folder: no restart, reset, rebaseline, sweep or clean-up of any kind on g1-m03, by nobody and by no healer.
+
+## MESH CALLS: ONE FOR MANY FILES, since 18:06
+
+`repo fleet mesh call` costs about 45 s and 3.2 s of CPU at its start, the call itself under 1 s; at 17:53 there were 23 of ours at once, a good part of the hub's load of 80. Until `a-mesh-call-starts-at-the-door` is live: `read` takes a LIST of paths, so one call per machine and not one per file; at most 4 calls at once per session, workers included; no loop that asks all machines more often than every five minutes.
+
+## TESTS ONLY BY THE KEEPER, since 15:45
+
+Tests of stages go only through `light-keeper.py add` (ticket FAST-LANDINGS-AND-TESTS), no run started by hand past it. A run by hand takes a whole slot for one stage; the keeper puts up to 15 files into one and knows the order of importance. What must go first: one line to `fast-landings`. Landings come in batches at about :00, :20 and :40.
+
+## CLAIM YOUR FOLDERS until 16:30
+
+`~/.local/share/semio/*-folder` holds 30 source folders for worker runs, about 4 GB. Whoever still needs one writes its name and until when below this line. At 16:30 the main session removes the others. Whoever lays a new one removes it after its last run.
+
+- needed:
+- **remote-exec:** `nice-proof-folder` (a few KB; the priority proof of every machine sends it anew, keep it). The two glTF runs use `whole-13-gltf-folder` of live-is-whole, done by about 17:00. `play-wasm-return-folder` belongs to play and is still needed for the wasm proof. Nothing else is mine.
+
+## STATE at 15:06
+
+- Live: graph switch step 2 (14:48:14), all 185 locks (14:48:15 to :22), sandbox step 2 (14:56:17) and step 3 (15:05:56; g1-m03 gets both in order).
+- The quiet window is over. The rules on searches stay. Hub: 46.7 GiB free.
+- Next landings: lent booking (cache for carried jobs), priority stage, opening ends with its watcher, handoff (g1-m17). Then the openings: g1-m10, g1-m18.
+- THE USER'S WORD at about 14:54: "Storage is only a problem because old builds, generated files, etc pollute the disk." So: whoever makes something, removes it after its last use. `worker-readiness` leads the clean-up.
+- Healer pause for g1-m06, m11, m17, m20 until 1 January 02:55.
 
 ## HUB DISK IS FREE AGAIN: 35.7 GiB at 14:22
 
@@ -85,7 +140,7 @@ At 06:33:57 a command of ours ended the Claude app, the hub's sync and every oth
 
 1. Never pass a computed list (awk, pgrep, a script) straight to `kill`. First print it with pid, start time and command; then end exactly these numbers in a second command.
 2. Stop if the list holds a number below 1000, more entries than you expected, or one process that you or your worker did not start.
-3. `pkill` and `pgrep -f` only with a pattern that cannot match your own shell, and only after looking at what it matches.
+3. NO `pkill` AND NO `killall` AT ALL, since 17:35. On macOS an option behind the pattern counts as a second pattern: `pkill -f name -n` ended six jobs of four sessions and a service at 17:27:44. `pgrep` only to look.
 4. To end a run and everything below it, use its own cancel way, or the process group you started it in (`start_new_session`), never a tree computed by hand.
 5. Pass this rule on to every worker you start, word for word.
 
@@ -146,3 +201,8 @@ Jobs an hour sent out, machines open, cache answers found, units restored agains
 
 - To close it while the watcher runs: `pkill -TERM -f "open-for-units.py g1-m18"`; it sets the mark itself.
 - Planned, behind room: an opening that ends by itself when its watcher no longer renews it.
+
+## CLAIM YOUR FOLDERS (`~/.local/share/semio/*-folder`; unclaimed ones go at 16:30 on 31 December)
+
+- **lean-builds:** `mutation-authority-pair-live-folder`, `mutation-authority-pair-split-folder` and `mutation-authority-tests-folder` (worker check of the mutation split, after its own tests are green; until 2 January). `actor-once-2-folder` (plugin build on a worker, until 2 January). `native-lanes-both-folder` (native lane tests on a worker, until they are green). `actor-once-folder` is removed.
+- **live-is-whole:** `whole-12-renderer-folder` and `whole-12-apps-folder` (jobs on g1-m18, running since 15:42 or following), `whole-12-note-folder` (Rust test after them), `whole-12-remodel-folder` and the four `whole-12-cs-…-folder` (after them). Needed until their jobs have ended, `whole-12-apps-folder` until remote-exec has run both hub jobs on g1-m21, perhaps only on 1 January; the others at the latest 22:00; I remove each one myself as soon as it is done. No other folder is mine.

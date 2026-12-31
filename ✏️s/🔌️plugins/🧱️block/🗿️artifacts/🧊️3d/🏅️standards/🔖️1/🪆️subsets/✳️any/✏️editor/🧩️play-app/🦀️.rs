@@ -463,9 +463,13 @@ impl ArtifactEditor for Block3dPlayApp {
         }
 
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 5]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 6]> = std::sync::LazyLock::new(|| {
             use semio_s_artifact_block_3d_editor_commands::refusal::{METADATA_INVALID, SELECTION_EMPTY, VALUE_INVALID, VORTEX_NO_KIND};
             [
+                {
+                    let (code, en, de) = semio_s_plugin_block_exchange::PUZZLE_CATALOG_ARCHIVE_LIMIT_NOTICE;
+                    (code, LocalizedLabel::native(en, de))
+                },
                 ("block3d.action.unhandled", LocalizedLabel::native("This action is not available in the block editor.", "Diese Aktion ist im Block-Editor nicht verfügbar.")),
                 (SELECTION_EMPTY, LocalizedLabel::native("Nothing is selected. Select a connection point or representation first.", "Nichts ist ausgewählt. Wähle zuerst einen Anschlusspunkt oder eine Darstellung.")),
                 (VORTEX_NO_KIND, LocalizedLabel::native("This block has no vortex kind yet. Add a vortex kind first.", "Dieser Block hat noch keine Wirbelart. Füge zuerst eine Wirbelart hinzu.")),

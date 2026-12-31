@@ -1,0 +1,27 @@
+{
+  "schema": "semio.backbone.original-outbox-origin/v1",
+  "rows": [
+    {
+      "text": "ordinary",
+      "origin": "unscoped"
+    },
+    {
+      "text": "catalog-α",
+      "origin": "operation",
+      "operation": 42,
+      "admissionGeneration": 7
+    },
+    {
+      "text": "same-operation-new-generation",
+      "origin": "operation",
+      "operation": 42,
+      "admissionGeneration": 8
+    }
+  ],
+  "laws": [
+    "funding-denial-keeps-original",
+    "fifo-origin-follows-bytes",
+    "transfer-retains-origin",
+    "retirement-isolated"
+  ]
+}

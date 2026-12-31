@@ -351,7 +351,10 @@ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorAct
   if (source.outcome === "rejected" && historyPatches.length !== 0) throw new Error("browserActorActionResult.historyPatches: rejected publication");
   const mutationCount = natural(source.mutationCount, "browserActorActionResult.mutationCount", 0, BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM);
   const originalMediaReceipt=source.originalMediaReceipt===undefined?undefined:parseSignedOriginalMediaReceipt(source.originalMediaReceipt);
-  if(originalMediaReceipt!==undefined&&source.outcome!=="guest-applied")throw new Error("browserActorActionResult.originalMediaReceipt: rejected publication");
+  if (originalMediaReceipt !== undefined && (source.outcome !== "guest-applied" ||
+      (originalMediaReceipt.preview !== undefined && (mutationCount !== 0 || commit !== null)))) {
+    throw new Error("browserActorActionResult.originalMediaReceipt: rejected publication");
+  }
   const mountedDownloadReceipt = source.mountedDownloadReceipt === undefined ? undefined : parseBrowserActorMountedDownloadReceiptV1(source.mountedDownloadReceipt);
   const naturalSourceReceipt = source.naturalSourceReceipt === undefined ? undefined : parseBrowserActorNaturalSourceReceiptV1(source.naturalSourceReceipt);
   if (naturalSourceReceipt !== undefined && source.outcome !== "guest-applied") throw new Error("browserActorActionResult.naturalSourceReceipt: rejected publication");

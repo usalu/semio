@@ -575,7 +575,7 @@
         "reference": "wikipedia-de"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -590,7 +590,8 @@
       "regions.north-america-east",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -622,6 +623,16 @@
         "id": "wp-buxus",
         "citation": "Wikipedia: Buxus sempervirens",
         "url": "https://en.wikipedia.org/wiki/Buxus_sempervirens"
+      },
+      {
+        "id": "mobot-buxus",
+        "citation": "Missouri Botanical Garden Plant Finder: Buxus sempervirens. Read: zones 5 to 8, full sun to part shade.",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=243283"
+      },
+      {
+        "id": "rhs-buxus",
+        "citation": "Royal Horticultural Society, plant details: Buxus sempervirens. Read: hardiness H6, acid to alkaline soil.",
+        "url": "https://www.rhs.org.uk/plants/2579/buxus-sempervirens/details"
       }
     ]
   }

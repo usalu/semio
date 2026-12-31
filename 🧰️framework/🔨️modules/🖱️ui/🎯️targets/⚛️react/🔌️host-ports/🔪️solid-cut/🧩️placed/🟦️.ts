@@ -8,22 +8,38 @@ import type { CylinderBand } from "../../../../../🎬️scene/📐️math/🧊�
 import { projectPolyhedronMesh, type ConvexBoundary } from "../🔷️planar-mesh/🟦️.ts";
 import { coversBox } from "../📦️box-mesh/🟦️.ts";
 import { verifySphereSource, type VerifiedSphereSource } from "../🌐️sphere-source/🟦️.ts";
-import { generateSphereCut } from "../🌐️sphere-cut/🟦️.ts";
+import { exactSphereContact } from "../🌐️sphere-source/contact.ts";
+import { generateSphereCavities, generateSphereCut, generateSphereCutWithCavities, type SphereCutOptions, type SphereCutResult, type SphereCutSphere } from "../🌐️sphere-cut/🟦️.ts";
+import { generateMultiAxisSphereCuts, MULTI_AXIS_MAX_CUTTERS } from "../🌐️sphere-cut/multi-axis-cut.ts";
+import { generateEnclosedSphereUnion } from "../🌐️sphere-cut/enclosed-union.ts";
+import { generateOverlappingCavities } from "../🌐️sphere-cut/overlap-cavities.ts";
+import { generateInteractingSphereCut } from "../🌐️sphere-cut/interacting-cut.ts";
+import { generateOpposedSphereCuts } from "../🌐️sphere-cut/opposed-cut.ts";
+import { generateOverlappingTransverseCut } from "../🌐️sphere-cut/transverse-overlap.ts";
+import { appendCutCavities } from "../🌐️sphere-cut/multi-cut-cavities.ts";
+import { generateTripleSphereCut, isTripleSphereCutApplicable } from "../🌐️sphere-cut/triple-cut.ts";
+import type { BoxBore } from "../../🖋️drawing/✂️section/🪈️cylinder/bore-section.ts";
+import { boxBoreDifference } from "./box-bore.ts";
+import { boxDifference } from "./box-difference.ts";
+import { registerGeneratedSphereSection, type SphereCavitySection } from "../../🖋️drawing/✂️section/🌐️sphere/cavities.ts";
 import { solidFaces, SolidSubtraction, type CutFace, type CutPoint, type CutTriangle, type CutVertex } from "../🟦️.ts";
 import { meshPrimitiveWorldMatrix, posedMeshPrimitive, type Primitive } from "../../🖋️drawing/🧊️model/🟦️.ts";
 import type { Slices } from "../../🖋️drawing/⏱️slices/🟦️.ts";
-import { ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT } from "../../🖋️drawing/🗂️layers/🟦️.ts";
+import { ICON_CUTTER_SOURCE, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT } from "../../🖋️drawing/🗂️layers/🟦️.ts";
 
 const ATTRIBUTES = ["uv", "uv1", "uv2", "uv3", "color"] as const;
 const MAX_INPUT_FACES = 100_000;
 const MAX_POSED_BOUND_VERTICES = 300_000;
 
-export const ICON_CUTTER_SOURCE = "semioIconCutterSource";
+export type RenderExactCut = ReturnType<typeof import("../../../../../🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts").createExactSolidWorkerPort>["render"];
 
 export interface PlacedCutModel {
   readonly model: THREE.Group;
   readonly role?: "subject" | "cutter";
   readonly hasBrep?: boolean;
+  readonly cutAccuracy?: "mesh";
+  readonly nativeBoreFallback?: true;
+  readonly exactGlb?: Uint8Array;
   readonly exactBox?: { readonly size: CutPoint; readonly frame: THREE.Object3D };
   readonly polyhedron?: { readonly band: ConvexBoundary; readonly frame: THREE.Object3D };
   readonly cylinder?: { readonly band: CylinderBand; readonly frame: THREE.Object3D };
@@ -31,6 +47,8 @@ export interface PlacedCutModel {
   readonly torus?: { readonly band: TorusBand; readonly frame: THREE.Object3D };
   readonly sphere?: { readonly band: SphereBand; readonly frame: THREE.Object3D };
   readonly cutLinework?: Payload;
+  readonly sphereCavities?: SphereCavitySection;
+  readonly boxBore?: BoxBore;
   readonly dispose?: () => void;
 }
 
@@ -71,9 +89,8 @@ function localRadialBounds({ frame, radius }: Pick<CylinderBand, "frame" | "radi
   return new THREE.Box3(new THREE.Vector3(envelope(0, -1), envelope(1, -1), envelope(2, -1)), new THREE.Vector3(envelope(0, 1), envelope(1, 1), envelope(2, 1)));
 }
 
-async function operandBounds({ model, hasBrep, exactBox, polyhedron, cylinder, cone, torus, sphere }: PlacedCutModel, slices: Slices): Promise<THREE.Box3 | undefined> {
+async function operandBounds({ model, exactBox, polyhedron, cylinder, cone, torus, sphere }: PlacedCutModel, slices: Slices): Promise<THREE.Box3 | undefined> {
   const solid = exactBox ?? polyhedron ?? cylinder ?? cone ?? torus ?? sphere;
-  if (hasBrep && !solid) return undefined;
   model.updateWorldMatrix(true, false);
   const mesh = new THREE.Box3(), box = new THREE.Box3(), instance = new THREE.Matrix4(), matrix = new THREE.Matrix4();
   const pending: THREE.Object3D[] = [model], deformed: THREE.Mesh[] = [];
@@ -163,9 +180,8 @@ async function operandBounds({ model, hasBrep, exactBox, polyhedron, cylinder, c
   return mesh.union(proven);
 }
 
-async function collectSolid({ model: root, hasBrep, exactBox, polyhedron }: PlacedCutModel, slices: Slices, cutterSource?: number): Promise<CutFace<FaceOwner>[]> {
+async function collectSolid({ model: root, exactBox, polyhedron }: PlacedCutModel, slices: Slices, cutterSource?: number): Promise<CutFace<FaceOwner>[]> {
   const planar = exactBox ?? polyhedron;
-  if (hasBrep && !planar) throw new Error("Exact B-rep cutter operations require native solid topology");
 
   if (planar) {
     const { matrixWorld } = planar.frame, m = matrixWorld.elements;
@@ -358,79 +374,311 @@ async function reconstruct(faces: readonly CutFace<FaceOwner>[], origin: THREE.V
   }
 }
 
-async function sphereDifference(subject: PlacedCutModel, cutter: PlacedCutModel, cutterSource: number, slices: Slices): Promise<PlacedCutModel | undefined> {
-  const stock = await slices.drain(verifySphereSource(subject)), tool = await slices.drain(verifySphereSource(cutter));
-  if (!stock || !tool) return;
-  const distance = Math.hypot(...stock.center.map((value, axis) => value - tool.center[axis]!));
-  const tolerance = 64 * Number.EPSILON * Math.max(distance, stock.radius, tool.radius);
-  if (distance > stock.radius + tool.radius + tolerance) return subject;
+interface SphereTool {
+  readonly source: PlacedCutModel;
+  readonly sourceIndex: number;
+}
+
+const sphereDistance = (a: SphereCutSphere, b: SphereCutSphere) =>
+  Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1], a.center[2] - b.center[2]);
+
+function transverseSphereCuts(stock: SphereCutSphere, cutters: readonly SphereCutSphere[], cavities: readonly SphereCutSphere[], options: SphereCutOptions, allowExternalIntersection = false) {
+  if (cutters.length === 2) {
+    const [first, second] = cutters.map(({ center }) => {
+      const delta = center.map((value, axis) => value - stock.center[axis]!);
+      const distance = Math.hypot(...delta);
+      return delta.map(value => value / distance);
+    });
+    if (first!.every((value, axis) => value === -second![axis]!)) {
+      return generateOpposedSphereCuts(stock, cutters, { ...options, maxAngle: Math.PI / 16 }, cavities);
+    }
+  }
+  return generateMultiAxisSphereCuts(stock, cutters, { ...options, maxAngle: Math.PI / 8, maxChecks: 2_000_000, allowExternalIntersection }, cavities);
+}
+
+function* overlappingSphereCut(stock: SphereCutSphere, crossing: SphereCutSphere, enclosed: SphereCutSphere, options: SphereCutOptions, independent: readonly SphereCutSphere[] = []) {
+  const { rims: [rim, cavityRim], cutterIndices: [cutterIndices, cavityIndices], ...mesh } = yield* generateInteractingSphereCut(
+    stock, crossing, enclosed, { ...options, maxAngle: Math.PI / 12, offAxisMaxAngle: Math.PI / 8, maxChecks: 2_000_000 },
+  );
+  const extra = yield* (function* () {
+    const scan = appendCutCavities(stock, [crossing, enclosed], independent, { ...options, maxAngle: Math.PI / 8 }, { ...mesh, cutterIndices: [cutterIndices, cavityIndices] }, 2_000_000);
+    for (;;) {
+      const step = scan.next();
+      if (step.done === true) return step.value;
+      yield { phase: "cavities" as const, completed: step.value, total: 1 };
+    }
+  })();
+  return { ...mesh, rim, cavityRim, cutterIndices, cavityIndices: [cavityIndices, ...extra] };
+}
+
+const SPHERE_CUT_PROGRESS = {
+  patches: [0, 0.07], cavities: [0.07, 0.07], sampling: [0.14, 0.08],
+  hull: [0.22, 0.48], assembly: [0.70, 0.08], certification: [0.78, 0.18],
+  stock: [0, 0.20], "union-patches": [0.20, 0.10], "union-certification": [0.30, 0.35],
+  rims: [0, 0.04], "first-cutter": [0.50, 0.13], "second-cutter": [0.63, 0.13], cavity: [0.65, 0.05],
+} as const;
+
+const SPHERE_MULTI_AXIS_PROGRESS = {
+  ...SPHERE_CUT_PROGRESS, patches: [0, 0.18], sampling: [0.18, 0.12], hull: [0.30, 0.42],
+  assembly: [0.72, 0.08], certification: [0.80, 0.19], cavities: [0.92, 0.04],
+} as const;
+
+const SPHERE_OVERLAP_PROGRESS = {
+  ...SPHERE_CUT_PROGRESS, stock: [0, 0.12], "union-patches": [0.12, 0.08],
+  "union-certification": [0.20, 0.15], sampling: [0.35, 0.14], hull: [0.49, 0.20],
+  assembly: [0.69, 0.09], certification: [0.78, 0.18],
+} as const;
+
+const SPHERE_TRANSVERSE_OVERLAP_PROGRESS = {
+  ...SPHERE_CUT_PROGRESS, "union-patches": [0.04, 0.08], "union-certification": [0.12, 0.10],
+  stock: [0.22, 0.28], assembly: [0.76, 0.03], certification: [0.79, 0.17],
+} as const;
+
+const SPHERE_TRIPLE_PROGRESS = {
+  ...SPHERE_CUT_PROGRESS, stock: [0.04, 0.24], "first-cutter": [0.28, 0.23],
+  "second-cutter": [0.51, 0.23], assembly: [0.74, 0.04],
+} as const;
+
+function sphereRimEdge(rim: SphereCutResult["rim"], owner: VerifiedSphereSource, id: string, range: [number, number] = [0, 2 * Math.PI]): Payload["edges"][number] {
+  return {
+    id, layer: owner.object.userData[ICON_SOURCE_LAYER],
+    curve: {
+      kind: "ellipse", center: [...rim.center],
+      majorAxis: [rim.u[0] * rim.radius, rim.u[1] * rim.radius, rim.u[2] * rim.radius],
+      minorAxis: [rim.v[0] * rim.radius, rim.v[1] * rim.radius, rim.v[2] * rim.radius],
+      range,
+    },
+  };
+}
+
+async function sphereDifference(subject: PlacedCutModel, tools: readonly SphereTool[], slices: Slices, progress?: (completed: number) => void): Promise<PlacedCutModel | undefined> {
+  const stock = await slices.drain(verifySphereSource(subject));
+  if (!stock) return;
   const model = new THREE.Group();
   model.userData[ICON_SOURCE_ROOT] = true;
-  if ((distance === 0 && stock.radius === tool.radius) || distance + stock.radius < tool.radius - tolerance) return { model };
-  if (!(distance > Math.abs(stock.radius - tool.radius) + tolerance && distance < stock.radius + tool.radius - tolerance)) return;
-  const scan = generateSphereCut(stock, tool, { maxAngle: Math.PI / 40, maxTriangles: 40_000 });
-  let step = scan.next();
-  while (!step.done) {
+  const interacting: { sphere: VerifiedSphereSource; sourceIndex: number; enclosed: boolean; transverse: boolean }[] = [];
+  for (const { source, sourceIndex } of tools) {
+    const sphere = await slices.drain(verifySphereSource(source));
+    if (!sphere) return;
+    const distance = sphereDistance(stock, sphere);
+    const tolerance = 64 * Number.EPSILON * Math.max(distance, stock.radius, sphere.radius);
+    if (distance > stock.radius + sphere.radius + tolerance) continue;
+    if ((distance === 0 && stock.radius === sphere.radius) || distance + stock.radius < sphere.radius - tolerance) {
+      return { model, cutLinework: { version: 1, edges: [] } };
+    }
+    const enclosed = distance + sphere.radius < stock.radius - tolerance;
+    const transverse = distance > Math.abs(stock.radius - sphere.radius) + tolerance && distance < stock.radius + sphere.radius - tolerance;
+    if (!enclosed && !transverse) {
+      const contact = exactSphereContact(stock, sphere);
+      if (contact === "separated") continue;
+      if (contact === "covered") return { model, cutLinework: { version: 1, edges: [] } };
+    }
+    interacting.push({ sphere, sourceIndex, enclosed, transverse });
+  }
+  const enclosed: typeof interacting = [];
+  const crossing: typeof interacting = [];
+  for (const tool of interacting) {
+    let redundant = false;
+    for (const other of interacting) {
+      if (slices.due()) await slices.pause();
+      if (tool === other || tool.sphere.radius > other.sphere.radius) continue;
+      const distance = sphereDistance(tool.sphere, other.sphere);
+      const tolerance = 64 * Number.EPSILON * other.sphere.radius;
+      const reach = distance + tool.sphere.radius;
+      if (reach < other.sphere.radius - tolerance
+        || (tool.sphere.radius < other.sphere.radius && reach <= other.sphere.radius + tolerance && exactSphereContact(tool.sphere, other.sphere) === "covered")
+        || (distance === 0 && tool.sphere.radius === other.sphere.radius && other.sourceIndex < tool.sourceIndex)) {
+        redundant = true;
+        break;
+      }
+    }
+    if (redundant) continue;
+    if (tool.enclosed) enclosed.push(tool);
+    else if (tool.transverse) crossing.push(tool);
+    else return;
+  }
+  if (!crossing.length && !enclosed.length) return subject;
+  if (crossing.length > MULTI_AXIS_MAX_CUTTERS) return;
+  const sample = { maxAngle: Math.PI / 40, maxTriangles: 40_000 };
+  const cavities = enclosed.map(tool => tool.sphere);
+  const crossingSpheres = crossing.map(tool => tool.sphere);
+  const cutter = crossingSpheres[0];
+  let overlap: readonly [SphereCutSphere, SphereCutSphere] | undefined;
+  const first = cutter ?? cavities[0], second = crossingSpheres[1] ?? (cutter ? cavities[0] : cavities[1]);
+  if ((crossing.length === 2 || crossing.length + cavities.length === 2) && first && second) {
+    const distance = sphereDistance(first, second);
+    const tolerance = 64 * Number.EPSILON * Math.max(distance, first.radius, second.radius);
+    if (distance + tolerance < first.radius + second.radius) overlap = [first, second];
+  }
+  const separated = (a: SphereCutSphere, b: SphereCutSphere) => sphereDistance(a, b) > a.radius + b.radius + 64 * Number.EPSILON * Math.max(a.radius, b.radius);
+  let mixedIndex = -1;
+  if (crossing.length === 1 && enclosed.length > 1) {
+    let valid = true;
+    for (const [index, { sphere }] of enclosed.entries()) {
+      if (slices.due()) await slices.pause();
+      const distance = sphereDistance(cutter!, sphere);
+      const tolerance = 64 * Number.EPSILON * Math.max(distance, cutter!.radius, sphere.radius);
+      if (distance + tolerance < cutter!.radius + sphere.radius) {
+        if (mixedIndex >= 0) valid = false;
+        mixedIndex = index;
+      } else if (!separated(cutter!, sphere)) valid = false;
+      for (let other = 0; other < index; other++) {
+        if (slices.due()) await slices.pause();
+        if (!separated(sphere, enclosed[other]!.sphere)) valid = false;
+      }
+    }
+    if (!valid) mixedIndex = -1;
+  }
+  if (mixedIndex >= 0) overlap = [cutter!, enclosed[mixedIndex]!.sphere];
+  const disjointIndex = !crossing.length && enclosed.length === 3 ? enclosed.findIndex(({ sphere }, index) => {
+    const [a, b] = enclosed.filter((_, other) => index !== other);
+    return a && b && separated(sphere, a.sphere) && separated(sphere, b.sphere)
+      && sphereDistance(a.sphere, b.sphere) + 64 * Number.EPSILON * Math.max(a.sphere.radius, b.sphere.radius) < a.sphere.radius + b.sphere.radius;
+  }) : -1;
+  const orderedEnclosed = mixedIndex >= 0 ? [enclosed[mixedIndex]!, ...enclosed.filter((_, index) => index !== mixedIndex)]
+    : disjointIndex < 0 ? enclosed : [...enclosed.filter((_, index) => index !== disjointIndex), enclosed[disjointIndex]!];
+  let transverseOverlap = crossing.length === 2 ? overlap : undefined;
+  let externalOverlap = false;
+  if (transverseOverlap) {
+    const [a, b] = transverseOverlap;
+    const relative = new THREE.Vector3(...a.center).sub(new THREE.Vector3(...stock.center));
+    const axis = new THREE.Vector3(...b.center).sub(new THREE.Vector3(...a.center));
+    const distance = axis.length();
+    if (distance > Math.abs(a.radius - b.radius)) {
+      axis.divideScalar(distance);
+      const level = (distance + (a.radius - b.radius) * (a.radius + b.radius) / distance) / 2;
+      const radius = Math.sqrt((a.radius - level) * (a.radius + level));
+      const axial = relative.dot(axis);
+      const radial = relative.addScaledVector(axis, -axial).length();
+      const nearest = Math.hypot(axial + level, radial - radius);
+      externalOverlap = nearest > stock.radius + 64 * Number.EPSILON * Math.max(nearest, stock.radius);
+      if (externalOverlap) transverseOverlap = overlap = undefined;
+    }
+  }
+  const triple = transverseOverlap && isTripleSphereCutApplicable(stock, transverseOverlap) ? transverseOverlap : undefined;
+  const overlapSampling = { ...sample, maxAngle: Math.PI / 8, maxChecks: 2_000_000 };
+  const scan = disjointIndex >= 0 ? generateOverlappingCavities(stock, orderedEnclosed.map(({ sphere }) => sphere), overlapSampling)
+    : triple ? generateTripleSphereCut(stock, triple, overlapSampling)
+    : transverseOverlap ? generateOverlappingTransverseCut(stock, transverseOverlap, overlapSampling)
+    : crossing.length > 1 ? transverseSphereCuts(stock, crossingSpheres, cavities, sample, externalOverlap)
+    : cutter ? overlap ? overlappingSphereCut(stock, overlap[0], overlap[1], sample, mixedIndex >= 0 ? orderedEnclosed.slice(1).map(({ sphere }) => sphere) : [])
+      : cavities.length ? generateSphereCutWithCavities(stock, cutter, cavities, sample) : generateSphereCut(stock, cutter, sample)
+    : overlap ? generateEnclosedSphereUnion(stock, overlap, { stockMaxAngle: sample.maxAngle, cavityMaxAngle: Math.PI / 12, maxTriangles: sample.maxTriangles }) : generateSphereCavities(stock, cavities, sample);
+  const phases = triple ? SPHERE_TRIPLE_PROGRESS : transverseOverlap ? SPHERE_TRANSVERSE_OVERLAP_PROGRESS : crossing.length > 1 ? SPHERE_MULTI_AXIS_PROGRESS : cutter && overlap ? SPHERE_OVERLAP_PROGRESS : SPHERE_CUT_PROGRESS;
+  let step = scan.next(), reported = 0;
+  while (step.done !== true) {
+    if (progress && slices.spent()) {
+      const work = step.value;
+      let fraction: number;
+      if ("phase" in work) {
+        const [start, width] = phases[work.phase];
+        fraction = mixedIndex >= 0 && work.phase === "cavities" ? 0.96 + 0.03 * Math.min(1, work.completed / work.total)
+          : start + width * Math.min(1, work.completed / work.total);
+      } else {
+        fraction = 0.96 * Math.min(1, work.completedRings / work.totalRings);
+      }
+      if (fraction > reported) {
+        reported = fraction;
+        progress(reported);
+      }
+    }
     await slices.tick();
     step = scan.next();
   }
   const result = step.value;
-  const { rim } = result;
-  const cutLinework: Payload = {
-    version: 1,
-    edges: [{
-      id: "sphere-cut-rim", layer: tool.object.userData[ICON_SOURCE_LAYER],
-      curve: {
-        kind: "ellipse", center: [...rim.center],
-        majorAxis: [rim.u[0] * rim.radius, rim.u[1] * rim.radius, rim.u[2] * rim.radius],
-        minorAxis: [rim.v[0] * rim.radius, rim.v[1] * rim.radius, rim.v[2] * rim.radius],
-        range: [0, 2 * Math.PI],
-      },
-    }],
-  };
+  const independentCavities = transverseOverlap && cavities.length && ("seams" in result || "mutualRim" in result)
+    ? appendCutCavities(stock, crossingSpheres, cavities, overlapSampling, result, overlapSampling.maxChecks - result.sampling.checks)
+    : undefined;
+  let appended: number[][] | undefined;
+  if (independentCavities) {
+    let next = independentCavities.next();
+    while (!next.done) {
+      if (progress && slices.spent()) progress(Math.max(reported, 0.96 + 0.03 * next.value));
+      await slices.tick();
+      next = independentCavities.next();
+    }
+    appended = next.value;
+  }
+  const crossingIndices = "seams" in result || "rims" in result ? result.cutterIndices : "rim" in result ? [result.cutterIndices] : [];
+  const rims = "rims" in result ? result.rims : "rim" in result ? [result.rim] : [];
+  const edges = rims.map((rim, index) => sphereRimEdge(rim, crossing[index]!.sphere, index ? `sphere-cut-rim-${index}` : "sphere-cut-rim"));
+  if ("cavityRim" in result && result.cavityRim) edges.push(sphereRimEdge(result.cavityRim, orderedEnclosed[0]!.sphere, "sphere-cavity-rim"));
+  if ("mutualRim" in result) edges.push(sphereRimEdge(result.mutualRim, crossing[0]!.sphere, "sphere-cutter-junction"));
+  if ("seams" in result) {
+    const owners = [crossing[0]!.sphere, crossing[1]!.sphere, crossing[0]!.sphere];
+    const names = ["sphere-cut-rim", "sphere-cut-rim-1", "sphere-cutter-junction"];
+    for (const [index, seam] of result.seams.entries()) {
+      edges.push(sphereRimEdge(seam, owners[index]!, names[index]!, [seam.startAngle, seam.endAngle]));
+    }
+  }
+  if ("unionRim" in result) edges.push(sphereRimEdge(result.unionRim, orderedEnclosed[0]!.sphere, "sphere-cavity-rim"));
+  const cutLinework: Payload = { version: 1, edges };
 
   const geometries: THREE.BufferGeometry[] = [];
   const dispose = () => { for (const geometry of geometries) geometry.dispose(); };
   model.position.set(...result.origin);
-  const emit = async (source: VerifiedSphereSource, indices: ArrayLike<number>, cut: boolean) => {
-    const positions = Float32Array.from(result.positions), normals = new Float32Array(positions.length);
+  const emit = async (source: VerifiedSphereSource, indices: readonly number[], sourceIndex?: number) => {
+    const positions: number[] = [], normals: number[] = [], used = new Map<number, number>();
+    const localIndices = new Uint32Array(indices.length);
     const center = source.center.map((value, axis) => value - result.origin[axis]!);
-    const sign = cut ? -1 : 1;
-    for (let i = 0; i < positions.length; i += 3) {
+    const sign = sourceIndex === undefined ? 1 : -1;
+    for (const [at, vertex] of indices.entries()) {
       if (slices.due()) await slices.pause();
-      const x = result.positions[i]! - center[0]!, y = result.positions[i + 1]! - center[1]!, z = result.positions[i + 2]! - center[2]!;
-      const length = Math.hypot(x, y, z);
-      if (length) {
-        normals[i] = sign * x / length;
-        normals[i + 1] = sign * y / length;
-        normals[i + 2] = sign * z / length;
+      let local = used.get(vertex);
+      if (local === undefined) {
+        local = positions.length / 3;
+        used.set(vertex, local);
+        const first = vertex * 3;
+        const a = result.positions[first]!, b = result.positions[first + 1]!, c = result.positions[first + 2]!;
+        positions.push(a, b, c);
+        const x = a - center[0]!, y = b - center[1]!, z = c - center[2]!, length = Math.hypot(x, y, z);
+        normals.push(sign * x / length, sign * y / length, sign * z / length);
       }
+      localIndices[at] = local;
     }
     const geometry = new THREE.BufferGeometry();
     geometries.push(geometry);
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-    geometry.setIndex(new THREE.Uint32BufferAttribute(Uint32Array.from(indices), 1));
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+    geometry.setIndex(new THREE.BufferAttribute(localIndices, 1));
     const mesh = new THREE.Mesh(geometry, source.material);
     mesh.castShadow = source.object.castShadow;
     mesh.receiveShadow = source.object.receiveShadow;
     mesh.userData[ICON_SOURCE_LAYER] = source.object.userData[ICON_SOURCE_LAYER];
     mesh.userData[ICON_SOURCE_NODE] = 0;
-    if (cut) mesh.userData[ICON_CUTTER_SOURCE] = cutterSource;
+    if (sourceIndex !== undefined) mesh.userData[ICON_CUTTER_SOURCE] = sourceIndex;
     model.add(mesh);
   };
   try {
-    await emit(stock, result.subjectIndices, false);
-    await emit(tool, result.cutterIndices, true);
-    return { model, dispose, cutLinework };
+    await emit(stock, result.subjectIndices);
+    for (const [index, indices] of crossingIndices.entries()) {
+      const { sphere, sourceIndex } = crossing[index]!;
+      await emit(sphere, indices, sourceIndex);
+    }
+    const cavityIndices = appended ?? ("cavityIndices" in result ? result.cavityIndices : "rim" in result || "rims" in result || "seams" in result ? [] : result.cutterIndices);
+    for (const [index, tool] of orderedEnclosed.entries()) {
+      await emit(tool.sphere, cavityIndices[index]!, tool.sourceIndex);
+    }
+    const sphereCavities = registerGeneratedSphereSection({
+      shells: (mixedIndex >= 0 ? [stock, ...orderedEnclosed.slice(1).map(({ sphere }) => sphere)] : disjointIndex >= 0 ? [stock, orderedEnclosed[2]!.sphere] : overlap && !appended ? [stock] : [stock, ...cavities]).map(({ center, radius }) => ({ center, radius })),
+      union: disjointIndex >= 0 ? [orderedEnclosed[0]!.sphere, orderedEnclosed[1]!.sphere] : cutter ? undefined : overlap,
+      crossingUnion: cutter ? overlap : undefined,
+      crossings: overlap ? [] : crossingSpheres.map(({ center, radius }) => ({ center, radius })),
+      maxAngle: result.sampling.maxAngle,
+    });
+    return { model, dispose, cutLinework, sphereCavities };
   } catch (error) {
     dispose();
     throw error;
   }
 }
 
+function sourceRequiresCorroboration(model: PlacedCutModel): boolean {
+  return model.hasBrep === true;
+}
+
 /** ➖️ Applies ordered cutters and returns only the remaining visible subjects. */
-export async function prepareCutModels<Model extends PlacedCutModel>(models: readonly Model[], slices: Slices, progress?: (completed: number) => void): Promise<readonly Model[]> {
+export async function prepareCutModels<Model extends PlacedCutModel>(models: readonly Model[], slices: Slices, progress?: (completed: number) => void, renderExactCut?: RenderExactCut): Promise<readonly Model[]> {
   const subjects = models.filter(({ role }) => role !== "cutter");
   const cutters: { source: Model; sourceIndex: number; bounds: THREE.Box3 | undefined }[] = [];
   for (const [sourceIndex, source] of models.entries()) if (source.role === "cutter") cutters.push({ source, sourceIndex, bounds: await operandBounds(source, slices) });
@@ -440,19 +688,25 @@ export async function prepareCutModels<Model extends PlacedCutModel>(models: rea
   try {
     for (const [index, subject] of subjects.entries()) {
       const bounds = await operandBounds(subject, slices);
-      const touching = cutters.filter((cutter) => overlaps(bounds, cutter.bounds));
-      const pair = touching.length === 1 && subject.sphere && touching[0]!.source.sphere ? touching[0] : undefined;
-      const spherical = pair && await sphereDifference(subject, pair.source, pair.sourceIndex, slices);
-      if (!touching.length || spherical === subject) results.push(subject);
-      else if (spherical) {
-        owned.push(spherical);
-        results.push({ ...subject, ...spherical, hasBrep: false, sphere: undefined });
+      const touching = cutters.filter((cutter) => sourceRequiresCorroboration(subject) || sourceRequiresCorroboration(cutter.source) || overlaps(bounds, cutter.bounds));
+      const report = progress && ((completed: number) => progress(index + completed));
+      const analytic = touching.length && subject.sphere && touching.every(({ source }) => source.sphere)
+        ? await sphereDifference(subject, touching, slices, report)
+        : touching.length && subject.exactBox && touching.every(({ source }) => source.exactBox)
+          ? await boxDifference(subject, touching, slices, report, renderExactCut)
+          : touching.length === 1 && subject.exactBox && touching[0]!.source.cylinder
+          ? await boxBoreDifference(subject, touching[0]!.source, touching[0]!.sourceIndex, slices, report, renderExactCut)
+          : undefined;
+      if (!touching.length || analytic === subject) results.push(subject);
+      else if (analytic) {
+        owned.push(analytic);
+        results.push({ ...subject, ...analytic, hasBrep: false, exactGlb: undefined, exactBox: undefined, polyhedron: undefined, cylinder: undefined, cone: undefined, torus: undefined, sphere: undefined });
       } else {
         if (!bounds) throw new Error("Exact B-rep cutter operations require native solid topology");
         const cutOperation = new SolidSubtraction(await collectSolid(subject, slices));
         for (const { source, sourceIndex, bounds: toolBounds } of touching) {
           if (!cutOperation.faces.length) break;
-          if (!overlaps(bounds, toolBounds)) continue;
+          if (!sourceRequiresCorroboration(subject) && !sourceRequiresCorroboration(source) && !overlaps(bounds, toolBounds)) continue;
           let tool = inputs.get(source);
           if (!tool) inputs.set(source, (tool = await collectSolid(source, slices, sourceIndex)));
           await slices.drain(cutOperation.apply(tool));
@@ -464,7 +718,7 @@ export async function prepareCutModels<Model extends PlacedCutModel>(models: rea
         }
         const cut = await reconstruct(cutOperation.faces, bounds.getCenter(new THREE.Vector3()), slices);
         owned.push(cut);
-        results.push({ ...subject, ...cut, hasBrep: false, exactBox: undefined, polyhedron: undefined, cylinder: undefined, cone: undefined, torus: undefined, sphere: undefined });
+        results.push({ ...subject, ...cut, hasBrep: false, cutAccuracy: subject.hasBrep || touching.some(({ source }) => source.hasBrep) ? "mesh" : undefined, exactGlb: undefined, cutLinework: undefined, sphereCavities: undefined, boxBore: undefined, exactBox: undefined, polyhedron: undefined, cylinder: undefined, cone: undefined, torus: undefined, sphere: undefined });
       }
       progress?.(index + 1);
     }

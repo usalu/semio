@@ -200,7 +200,7 @@ impl<I: EnvelopeInjector + 'static, R: HostAsyncRuntime + 'static> AsyncEffectEx
                     self.dispatch_publish_event(dispatch, topic, payload).await;
                     report.dispatched += 1;
                 }
-                Effect::SendMessage { target, payload } => {
+                Effect::SendMessage { target, payload , .. } => {
                     self.dispatch_send_message(dispatch, target, payload).await;
                     report.dispatched += 1;
                 }

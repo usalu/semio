@@ -51,5 +51,21 @@
       "action-file-failed:first.png",
       "finish:first.png"
     ]
+  },
+  {
+    "name": "uncertain retirement interrupts the batch even after cancellation",
+    "active": true,
+    "files": [
+      "first.png",
+      "next.png"
+    ],
+    "retireDuringSend": false,
+    "refused": false,
+    "retirementUnconfirmed": true,
+    "events": [
+      "track:first.png",
+      "import-interrupted:first.png",
+      "finish:first.png"
+    ]
   }
 ]

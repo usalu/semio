@@ -43,7 +43,7 @@ impl<'ctx> PointerCtx<'ctx> {
         let window_instance_id = self.dock.menu_window(&self.docs, &self.windows, &self.plugins, source).map(|(id, _)| id.to_owned());
         if source.is_some() && window_instance_id.is_none() { return; }
         let picked = if unpointed && tree_item_id.is_none() { None } else { self.input.context_menu_pick(x, y, tree_item_id.as_deref()) };
-        if let (Some((domain_id, granularity, id)), Some(session)) = (&picked, self.docs.input_session(window_instance_id.as_deref(), &self.plugins)) {
+        if let (Some((domain_id, granularity, id)), Some(session)) = (&picked, self.dock.input_session(self.docs, window_instance_id.as_deref(), &self.plugins)) {
             let owner = (session.plugin_id.clone(), session.instance_id);
             let controller_id = session.app.controller_id.clone();
             let targets = serde_json::json!([{ "granularity": granularity, "id": id }]).to_string();
@@ -69,7 +69,7 @@ impl<'ctx> PointerCtx<'ctx> {
         let selection_count: usize = selection_groups.iter().map(|group| group.ids.len()).sum();
         let is_de = self.prefs.locale_id == "de";
         let mut items = Vec::new();
-        if let Some(session) = self.docs.input_session(window_instance_id.as_deref(), &self.plugins).cloned() {
+        if let Some(session) = self.dock.input_session(self.docs, window_instance_id.as_deref(), &self.plugins).cloned() {
             let bindings = keybindings_in_force(&session.app.keybindings, &self.chrome.chrome_build.preferences.keybinding_overrides);
             let view_state = self.as_session().live_view_state(&session);
             let selection = selection_groups.clone();
@@ -101,7 +101,7 @@ impl<'ctx> PointerCtx<'ctx> {
         }
         let menu_surface = (!items.is_empty() && !surface_id.is_empty()).then_some(surface_id.as_str());
         if items.is_empty() {
-            if let Some(session) = self.docs.input_session(window_instance_id.as_deref(), &self.plugins) {
+            if let Some(session) = self.dock.input_session(self.docs, window_instance_id.as_deref(), &self.plugins) {
                 let window_kind = window_instance_id.as_deref().and_then(|id| self.dock.menu_window(&self.docs, &self.windows, &self.plugins, Some(id))).map(|(_, kind)| kind);
                 let actions: Vec<semio_ui_declaration::layout::ShellMenuAction> = window_kind
                     .map(|kind| semio_framework::resolve_window_actions(&session.app, kind))
@@ -232,13 +232,13 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 
     /// ⌨️ `F2` on a focused tree row asks for the `focusRowControl` verb of that row; `None` while the key is not a bare `F2`, the keyboard is not on a row (a cell inside a row owns its own `F2`) or the row renames on `F2`.
-    pub fn row_control_focus_request(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<String> {
+    pub fn row_control_focus_request(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<(String, String)> {
         if !matches!(action, semio_ui_wgpu_input::KeyAction::Function(2)) || modifiers.ctrl || modifiers.alt || modifiers.shift || modifiers.meta {
             return None;
         }
         let (surface, node) = self.as_session().retained_keyboard_focus()?;
         if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_renamable(&surface, node) { return None; }
-        semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focused_row_key(&surface, node)
+        semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focused_row_key(&surface, node).map(|row| (surface, row))
     }
 }
 

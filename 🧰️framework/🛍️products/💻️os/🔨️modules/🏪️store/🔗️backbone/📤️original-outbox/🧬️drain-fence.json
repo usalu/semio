@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "name": "interleaved-operations",
+      "events": [
+        {
+          "kind": "message",
+          "operation": 11,
+          "generation": 7,
+          "bytes": [
+            1
+          ]
+        },
+        {
+          "kind": "message",
+          "operation": 12,
+          "generation": 7,
+          "bytes": [
+            2
+          ]
+        },
+        {
+          "kind": "drained",
+          "operation": 11,
+          "generation": 7,
+          "bytes": []
+        },
+        {
+          "kind": "message",
+          "operation": 12,
+          "generation": 7,
+          "bytes": [
+            3
+          ]
+        },
+        {
+          "kind": "drained",
+          "operation": 12,
+          "generation": 7,
+          "bytes": []
+        }
+      ]
+    },
+    {
+      "name": "no-op",
+      "events": [
+        {
+          "kind": "drained",
+          "operation": 13,
+          "generation": 8,
+          "bytes": []
+        }
+      ]
+    }
+  ]
+}

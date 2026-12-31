@@ -22,6 +22,69 @@ BROWSER_PRODUCTS = Path(".cache/b/p/m/vite/release")
 SITE_SCRIPT = "./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"
 
 
+BLOCK_ARTIFACTS = Path("✏️s/🔌️plugins/🧱️block/🗿️artifacts")
+ARTIFACT_EDITOR = Path("🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor")
+PLUGIN_SOURCE = Path("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin")
+RAW_MEDIA_SOURCE = PLUGIN_SOURCE / "📜️declaration/🎞️media/📥️original-media"
+BLOCK_RAW_PICKER_INPUTS = (
+    BLOCK_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR / "📋️manifest/🦀️.rs",
+    BLOCK_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR / "📂️brep-import/🦀️.rs",
+    BLOCK_ARTIFACTS / "🖐️5d" / ARTIFACT_EDITOR / "🦀️.rs",
+    BLOCK_ARTIFACTS / "🖐️5d" / ARTIFACT_EDITOR / "📂️brep-import/🦀️.rs",
+    BLOCK_ARTIFACTS.parent / "🌉️hubs/🧊️brep/🖼️picker-preview/🦀️.rs",
+    RAW_MEDIA_SOURCE / "🧾️picker.rs",
+    RAW_MEDIA_SOURCE / "🛂️guest.rs",
+    RAW_MEDIA_SOURCE / "🧭️runtime.rs",
+    PLUGIN_SOURCE / "⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+    PLUGIN_SOURCE / "🧬️schema/📜️events.wit",
+    PLUGIN_SOURCE / "🧬️schema/📜️reactor.wit",
+)
+
+PUZZLE_ARTIFACTS = Path("✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts")
+PUZZLE_HANDOFF_INPUTS = {
+    "puzzle2d": tuple(PUZZLE_ARTIFACTS / "◻️2d" / ARTIFACT_EDITOR / path for path in (
+        "🚀️app-assembly/🦀️.rs", "🖌️session/🦀️.rs", "📌️panels/🛍️catalogue/🦀️.rs",
+    )),
+    "puzzle3d": tuple(PUZZLE_ARTIFACTS / "🧊️3d" / ARTIFACT_EDITOR.parent / path for path in (
+        "🚪️io/🧩️catalog-bundles/🦀️.rs", "🚪️io/🧩️catalog-bundles/🧳️staged/🦀️.rs",
+    )),
+    "puzzle5d": tuple(PUZZLE_ARTIFACTS / "🖐️5d" / ARTIFACT_EDITOR / path for path in (
+        "✍️artifact-editor/📥️catalog-file/🦀️.rs", "🖌️session/📥️snapshot-import/🧬️geometry/🦀️.rs",
+    )),
+}
+
+
+def verify_guest_source_cut(provenance: Path, expected_digest: str, workspace: Path, required: tuple[Path, ...]) -> None:
+    """🧾️ Bind the verified guest to the current authored sources exercised by its release gate."""
+    manifest = json.loads(provenance.read_bytes())
+    if not isinstance(manifest, dict) or manifest.get("schema") != "semio.plugin.component-sources/v1":
+        raise ValueError("Invalid guest source provenance schema")
+    rows = manifest.get("rows")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Invalid guest source list")
+    recorded = {}
+    for row in rows:
+        if (not isinstance(row, list) or len(row) != 2 or not isinstance(row[0], str) or not row[0]
+                or (row[1] is not None and (not isinstance(row[1], str) or not re.fullmatch(r"[a-f0-9]{64}", row[1])))):
+            raise ValueError("Invalid guest source row")
+        name, digest = row
+        if name in recorded:
+            raise ValueError(f"Guest source list has a duplicate path {name}")
+        recorded[name] = digest
+    encoded = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if manifest.get("sourceTreeDigest") != expected_digest or sha256(encoded).hexdigest() != expected_digest:
+        raise ValueError("The guest source list digest differs from its component receipt")
+    for relative in required:
+        name = relative.as_posix()
+        source = workspace / relative
+        if recorded.get(name) is None or not source.is_file():
+            raise ValueError(f"Required component source is absent from the guest receipt or workspace: {name}")
+        with source.open("rb") as stream:
+            digest = file_digest(stream, "sha256").hexdigest()
+        if digest != recorded[name]:
+            raise ValueError(f"Component source changed since the guest build: {name}")
+
+
 def read_guest_receipt(payload: bytes) -> dict:
     """🧾️ Admit a release receipt for the linked Block component."""
     guest = json.loads(payload)
@@ -172,7 +235,9 @@ def browser_artifact_digest(candidate: Path, variant: str, component_receipt: Pa
     return sha256(manifest + json.dumps(sorted(digests), ensure_ascii=False).encode()).hexdigest()
 
 
-def verify_puzzle_receipts(candidates: dict[str, Path], expected: bytes, generations: dict | None = None) -> dict[str, str]:
+def verify_puzzle_receipts(
+    candidates: dict[str, Path], expected: bytes, generations: dict | None = None, *, source_workspace: Path | None = None,
+) -> dict[str, str]:
     """🧩 Bind mounted consumer guests to the same managed Puzzle release."""
     receipt = json.loads(expected)
     required = {
@@ -189,8 +254,11 @@ def verify_puzzle_receipts(candidates: dict[str, Path], expected: bytes, generat
         if not re.fullmatch(r"[a-f0-9]{64}", receipt.get(key, "")):
             raise ValueError(f"Missing Puzzle guest receipt digest {key}")
     for variant, candidate in candidates.items():
-        if (candidate / PUZZLE_MODULE / "🧾️receipt.json").read_bytes() != expected:
+        module = candidate / PUZZLE_MODULE
+        if (module / "🧾️receipt.json").read_bytes() != expected:
             raise ValueError(f"{variant} does not contain the pinned Puzzle release")
+        if source_workspace is not None:
+            verify_guest_source_cut(module / "🧾️sources.json", receipt["sourceTreeDigest"], source_workspace, PUZZLE_HANDOFF_INPUTS[variant])
     if generations is not None and set(generations) != set(candidates):
         raise ValueError("Mounted Puzzle consumers must match the producer roster")
     return {variant: browser_artifact_digest(candidate, variant, PUZZLE_MODULE / "🧾️receipt.json", generations[variant] if generations else None)
@@ -441,11 +509,12 @@ def main() -> None:
         return
     puzzle_release = None
     puzzle_browser_digests = {}
+    puzzle_source_workspace = Path.cwd() if args.promote_to else None
     puzzle_generations = read_browser_builds(args.puzzle_run_log, requested=tuple(puzzle_candidates)) if args.puzzle_run_log else None
     if puzzle_candidates:
         pinned_receipt = puzzle_candidates["puzzle3d"] / PUZZLE_MODULE / "🧾️receipt.json" if puzzle_generations else PUZZLE_RELEASE_RECEIPT
         puzzle_release = pinned_receipt.read_bytes()
-        puzzle_browser_digests = verify_puzzle_receipts(puzzle_candidates, puzzle_release, puzzle_generations)
+        puzzle_browser_digests = verify_puzzle_receipts(puzzle_candidates, puzzle_release, puzzle_generations, source_workspace=puzzle_source_workspace)
         if expected_browser_digests is not None and puzzle_browser_digests != expected_browser_digests:
             raise ValueError("The Puzzle browser products differ from the mounted handoff")
     if args.staged and args.shell_run:
@@ -457,6 +526,7 @@ def main() -> None:
     environment.pop("SEMIO_REPO_SEAL", None)
     environment.pop("SEMIO_DIAGNOSE_AUTHORED_PICKER_ASSET", None)
     environment.pop("SEMIO_BREP_RAW_OFFLINE", None)
+    environment.pop("SEMIO_EXPECT_RAW_BREP_PENDING_PREVIEW", None)
     environment.pop("SEMIO_RETAINED_BREP_BLOCK_VARIANT", None)
     environment.pop("SEMIO_RETAINED_BREP_REOPEN", None)
     if args.staged:
@@ -472,6 +542,9 @@ def main() -> None:
 
     linked_guest = verify_guest(candidate, expected_payload)
     verify_exchange_descriptor(candidate, require_raw_picker=True)
+    source_provenance = candidate / BLOCK_MODULE / "🧾️sources.json"
+    if args.promote_to:
+        verify_guest_source_cut(source_provenance, expected["sourceTreeDigest"], Path.cwd(), BLOCK_RAW_PICKER_INPUTS)
     receipt_path = candidate / ".semio-site.json"
     receipt_sha = sha256(receipt_path.read_bytes()).hexdigest()
 
@@ -483,13 +556,13 @@ def main() -> None:
         (["visual"], {}),
         (["block2d-exchange"], {}),
         (["site", "inspection", "persistence", "pick", "history", "folder-tabs", "route-interrupt"], {"SEMIO_EXPECT_NO_UNDECLARED_CAMERA": "1", "SEMIO_PERSISTENCE_EDIT_OFFLINE": "1"}),
-        (["brep-roundtrip"], {**brep_environment, "SEMIO_BREP_RAW_OFFLINE": "1"}),
+        (["brep-roundtrip"], {**brep_environment, "SEMIO_BREP_RAW_OFFLINE": "1", "SEMIO_EXPECT_RAW_BREP_PENDING_PREVIEW": "1"}),
         (["brep-roundtrip"], {**brep_environment, "SEMIO_BREP_IMPORT_GLB": "1"}),
         (["retained-brep"], {"SEMIO_EXPECT_RETAINED_BREP_EXPORT": "1", "SEMIO_LARGE_BREP_SOURCE": "0", "SEMIO_BREP_FIXTURE_ONLY": "0"}),
         (["retained-brep"], {"SEMIO_EXPECT_RETAINED_BREP_EXPORT": "1", "SEMIO_LARGE_BREP_SOURCE": "1", "SEMIO_RETAINED_BREP_REOPEN": "1", "SEMIO_BREP_FIXTURE_ONLY": "0"}),
         (["retained-brep"], {"SEMIO_RETAINED_BREP_BLOCK_VARIANT": "block5d", "SEMIO_EXPECT_RETAINED_BREP_EXPORT": "1", "SEMIO_LARGE_BREP_SOURCE": "1", "SEMIO_RETAINED_BREP_REOPEN": "1", "SEMIO_BREP_FIXTURE_ONLY": "0"}),
         (["brep-roundtrip"], {**brep_environment, "SEMIO_BREP_DROP": "1"}),
-        (["brep-5d-picker"], {"SEMIO_BREP_RAW_OFFLINE": "1", "SEMIO_BLOCK5D_BREP_PICKER": "1", "SEMIO_BLOCK5D_BREP_RETAINED_EXPORT": "1", "SEMIO_BLOCK5D_BREP_ERRORS": "1", "SEMIO_BLOCK5D_BREP_MOBILE": "1"}),
+        (["brep-5d-picker"], {"SEMIO_BREP_RAW_OFFLINE": "1", "SEMIO_EXPECT_RAW_BREP_PENDING_PREVIEW": "1", "SEMIO_BLOCK5D_BREP_PICKER": "1", "SEMIO_BLOCK5D_BREP_RETAINED_EXPORT": "1", "SEMIO_BLOCK5D_BREP_ERRORS": "1", "SEMIO_BLOCK5D_BREP_MOBILE": "1"}),
         (["puzzle3d-catalog"], {
             "SEMIO_EXPECT_PUZZLE3D_PORTABLE_CATALOG": "1",
             "SEMIO_PUZZLE3D_BASELINE_MESH_ONLY": "",
@@ -511,6 +584,8 @@ def main() -> None:
         (["world-mesh-progress"], {"SEMIO_STARTUP_ROUTE": "block5d"}),
         *((["mesh"], {"SEMIO_MESH_PICK_FORMAT": name, "SEMIO_MESH_PICK_VARIANT": ""}) for name in ("stl", "glb", "gltf", "ply", "obj")),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "cancel-read"}),
+        (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "pending-preview"}),
+        (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "obj-companions"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "obj", "SEMIO_MESH_PICK_VARIANT": "obj-uv", "SEMIO_MESH_PICK_INCLUDE_PANEL": "1"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "gltf", "SEMIO_MESH_PICK_VARIANT": "gltf-files"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "gltf", "SEMIO_MESH_PICK_VARIANT": "gltf-textured"}),
@@ -523,7 +598,8 @@ def main() -> None:
     if args.puzzle3d_candidate:
         checks.append((["brep-3d-puzzle"], brep_environment))
     if args.puzzle_candidate and args.puzzle3d_candidate:
-        checks.append((["stored-mesh-catalog"], {}))
+        checks.append((["stored-mesh-catalog"], {"SEMIO_STORED_MESH_VARIANT": ""}))
+        checks.append((["stored-mesh-catalog"], {"SEMIO_STORED_MESH_VARIANT": "textured-obj"}))
         checks.append((["placed-brep-puzzle"], {}))
     for variable, carrier in carriers.items():
         if carrier:
@@ -571,11 +647,12 @@ def main() -> None:
     if sha256(receipt_path.read_bytes()).hexdigest() != receipt_sha:
         raise RuntimeError("The Pages receipt changed between browser checks")
     if puzzle_release is not None:
-        if verify_puzzle_receipts(puzzle_candidates, puzzle_release, puzzle_generations) != puzzle_browser_digests:
+        if verify_puzzle_receipts(puzzle_candidates, puzzle_release, puzzle_generations, source_workspace=puzzle_source_workspace) != puzzle_browser_digests:
             raise RuntimeError("The exact mounted Puzzle browser products changed during verification")
         if pinned_receipt.read_bytes() != puzzle_release:
             raise RuntimeError("The pinned Puzzle release changed during browser verification")
     if destination_receipt is not None:
+        verify_guest_source_cut(source_provenance, expected["sourceTreeDigest"], Path.cwd(), BLOCK_RAW_PICKER_INPUTS)
         installed = destination_receipt.read_bytes() if destination_receipt.is_file() else None
         if installed != installed_before:
             raise RuntimeError("The destination received another publication during browser verification")

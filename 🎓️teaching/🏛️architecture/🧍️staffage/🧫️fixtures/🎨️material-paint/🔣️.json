@@ -9,6 +9,14 @@
     { "id": "soil", "colour": "#8a7560" }
   ],
   "palette": { "colours": ["#efece4", "#3a3f43", "#058b8c", "#000000", "#4fa9bf"], "tones": [[0.9, 0.9], [0.8, 0.9], [0.2, 0.95]] },
+  "widths": { "penMm": 0.175, "narrowPens": 4, "inkedPens": 6, "narrowInk": 0.35, "boxes": [
+      { "id": "w0", "x": 0, "y": 0, "w": 2, "h": 0.04, "material": "larch", "tone": 0.9 },
+      { "id": "w1", "x": 3, "y": 0, "w": 2, "h": 0.068, "material": "larch", "tone": 0.9 },
+      { "id": "w2", "x": 6, "y": 0, "w": 2, "h": 0.082, "material": "larch", "tone": 0.9 },
+      { "id": "w3", "x": 9, "y": 0, "w": 2, "h": 0.092, "material": "larch", "tone": 0.9 },
+      { "id": "w4", "x": 12, "y": 0, "w": 2, "h": 0.102, "material": "larch", "tone": 0.9 },
+      { "id": "w5", "x": 15, "y": 0, "w": 2, "h": 0.2, "material": "larch", "tone": 0.9 }
+    ] },
   "surfaces": [
     { "id": "one-wall", "boxes": [{ "id": "a", "x": 0, "y": 0, "w": 2, "h": 1, "material": "render", "tone": 0.9 }, { "id": "b", "x": 0, "y": 1, "w": 2, "h": 1, "material": "render", "tone": 0.9 }] },
     { "id": "overlapping-wall", "boxes": [{ "id": "a", "x": 0, "y": 0, "w": 2, "h": 1, "material": "render", "tone": 0.9 }, { "id": "b", "x": 1, "y": 0.5, "w": 2, "h": 1, "material": "render", "tone": 0.9 }] },

@@ -618,6 +618,34 @@ async fn delete_selection_deletes_the_selected_blocks() {
 
 //#endregion 🔖️Interaction
 
+#[test]
+fn note_engagement_localizes_and_admits_exactly_one_block() {
+    for verb in [semio_plugin::InteractionVerb::Select, semio_plugin::InteractionVerb::ClearSelection, semio_plugin::InteractionVerb::SelectAll] {
+        let scope = <NotePlayApp as ArtifactEditor>::interaction_scope(verb, &[NOTE_INTERACTION_BLOCKS]);
+        assert!(matches!(scope, Some(semio_plugin::kernel::UiDirtyScope::Partial { engagements: true, .. })));
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️engagement.json")).unwrap();
+    let mut document = empty_note_snapshot();
+    document.grid_visible = Some(false);
+    document.snap_enabled = Some(false);
+    let camera = crate::NoteCamera { x: 0.0, y: 0.0, zoom: 1.0 };
+    for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+        let labels = note_play_labels(&view);
+        for case in fixture["selections"].as_array().unwrap() {
+            let rows: Vec<String> = serde_json::from_value(case["rows"].clone()).unwrap();
+            let engagement = composite::engagement(&document, &camera, "draft", labels, &rows);
+            let input = engagement.input.unwrap();
+            assert_eq!(input.disabled, Some(case["disabled"].as_bool().unwrap()));
+            assert_eq!(input.placeholder.as_deref(), fixture[key]["placeholder"].as_str());
+            assert_eq!(input.value.as_deref(), Some("draft"));
+            let status = engagement.status.unwrap();
+            assert_eq!(status[0].text, fixture[key]["counts"].as_str().unwrap());
+            assert_eq!(status[1].text, fixture[key]["grid"].as_str().unwrap());
+        }
+    }
+}
+
 //#region 🔖️Locale
 #[semio_framework_async_macros::async_test]
 async fn note_labels_resolve_native_by_default() {

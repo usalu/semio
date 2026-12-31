@@ -1,4 +1,4 @@
-import { BYTE_FILE_URL_SCHEME, parseByteFileUrl, readByteFileRange, type ByteReference } from "../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { BYTE_FILE_URL_SCHEME, parseByteFileUrl, createByteFileRangeReaderV1, type ByteReference } from "../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 
 const counter = /^(0|[1-9][0-9]{0,19})$/;
 const revisionHash = /^[a-f0-9]{64}$/;
@@ -69,6 +69,12 @@ export async function beginCurrentByteFileReadV1(
       throw new Error("current-byte-references.changed");
     }
   };
+  const readRange = createByteFileRangeReaderV1(async hash => {
+    assertActive();
+    const result = await load(hash, control.signal);
+    assertActive();
+    return result;
+  });
   const readCurrent = async (url: string, from: number, end: number | undefined, maximumBytes: number, progress?: (received: number, total: number) => void): Promise<Uint8Array> => {
     assertActive();
     const file = parseByteFileUrl(url);
@@ -79,12 +85,7 @@ export async function beginCurrentByteFileReadV1(
       throw new Error("current-byte-references.extent");
     }
     await assertCurrent(url);
-    const bytes = await readByteFileRange(file, from, to, async hash => {
-      assertActive();
-      const result = await load(hash, control.signal);
-      assertActive();
-      return result;
-    }, { signal: control.signal, progress });
+    const bytes = await readRange(file, from, to, { signal: control.signal, progress });
     await assertCurrent(url);
     return bytes;
   };

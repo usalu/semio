@@ -14,7 +14,8 @@
   },
   "cases": [
     { "tag": "begin", "val": { "name": "fixture.png", "mediaType": "image/png" } },
-    { "tag": "complete" },
+    { "tag": "complete", "val": { "preview": false } },
+    { "tag": "complete", "val": { "preview": true } },
     { "tag": "cancel" },
     { "tag": "custody-page" },
     { "tag": "custody-ack", "val": { "activationGeneration": 12, "actionSequence": 7 } }

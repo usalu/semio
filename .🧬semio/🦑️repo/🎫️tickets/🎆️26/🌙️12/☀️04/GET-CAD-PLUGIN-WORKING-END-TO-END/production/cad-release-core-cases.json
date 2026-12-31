@@ -1,9 +1,54 @@
 [
-  {"case": "all-cores", "accepted": true},
-  {"case": "missing-extension", "accepted": false},
-  {"case": "duplicate-extension", "accepted": false},
-  {"case": "wrong-extension-route", "accepted": false},
-  {"case": "eager-extension", "accepted": false},
-  {"case": "substituted-extension", "accepted": false},
-  {"case": "tampered-part", "accepted": false}
+  {
+    "case": "all-cores",
+    "accepted": true
+  },
+  {
+    "case": "missing-extension",
+    "accepted": false
+  },
+  {
+    "case": "duplicate-extension",
+    "accepted": false
+  },
+  {
+    "case": "wrong-extension-route",
+    "accepted": false
+  },
+  {
+    "case": "eager-extension",
+    "accepted": false
+  },
+  {
+    "case": "substituted-extension",
+    "accepted": false
+  },
+  {
+    "case": "tampered-part",
+    "accepted": false
+  },
+  {
+    "case": "release-gzip",
+    "accepted": true
+  },
+  {
+    "case": "substituted-gzip",
+    "accepted": false
+  },
+  {
+    "case": "foreign-component-receipt",
+    "accepted": false
+  },
+  {
+    "case": "unlisted-secondary-core",
+    "accepted": false
+  },
+  {
+    "case": "absent-native-model",
+    "accepted": false
+  },
+  {
+    "case": "substituted-raw-secondary",
+    "accepted": false
+  }
 ]

@@ -1,0 +1,12 @@
+{
+ "comment": "EN: A made-up host and the answers its probe gives in order (the worker is stopped once they run out): the sandbox the worker may then run with (null: none), the pauses in milliseconds between the probes and the kind of reason said before each. DE: Ein erfundener Rechner und die Antworten seiner Probe der Reihe nach.",
+ "cases": [
+  {"id": "a mac whose probe is refused twice takes its own sandbox at the third", "requested": "auto", "platform": "darwin", "answers": ["refused", "refused", "confines"], "sandbox": "darwin-sandbox", "pauses": [2000, 4000], "reasons": ["refused", "refused"]},
+  {"id": "a slow answer and a refusal are told apart", "requested": "auto", "platform": "linux", "answers": ["slow", "refused", "confines"], "sandbox": "linux-sandbox", "pauses": [2000, 4000], "reasons": ["slow", "refused"]},
+  {"id": "a probe that answers at once costs no pause", "requested": "auto", "platform": "darwin", "answers": ["confines"], "sandbox": "darwin-sandbox", "pauses": [], "reasons": []},
+  {"id": "the pauses grow to three minutes and stay there", "requested": "auto", "platform": "linux", "answers": ["refused", "refused", "refused", "refused", "refused", "refused", "refused", "refused", "refused", "confines"], "sandbox": "linux-sandbox", "pauses": [2000, 4000, 8000, 16000, 32000, 64000, 128000, 180000, 180000], "reasons": ["refused", "refused", "refused", "refused", "refused", "refused", "refused", "refused", "refused"]},
+  {"id": "a probe that never answers well never gives the private root", "requested": "auto", "platform": "darwin", "answers": ["refused", "slow", "refused"], "sandbox": null, "pauses": [2000, 4000, 8000], "reasons": ["refused", "slow", "refused"]},
+  {"id": "the private root chosen by name asks nothing", "requested": "isolated-root", "platform": "darwin", "answers": [], "sandbox": "isolated-root", "pauses": [], "reasons": []},
+  {"id": "a host without a sandbox of its own keeps the private root", "requested": "auto", "platform": "win32", "answers": [], "sandbox": "isolated-root", "pauses": [], "reasons": []}
+ ]
+}

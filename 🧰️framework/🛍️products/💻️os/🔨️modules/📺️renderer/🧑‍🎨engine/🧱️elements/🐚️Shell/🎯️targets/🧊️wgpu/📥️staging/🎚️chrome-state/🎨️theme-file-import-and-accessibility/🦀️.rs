@@ -308,6 +308,7 @@ pub struct ChromeParityPanelDrop {
 #[serde(rename_all = "camelCase")]
 pub struct ChromeParityToast {
     pub max_width_fraction: f32,
+    pub max_width_rem: f32,
 }
 
 /// 🧱️ The status notice stack sizing — [`ChromeParityConstants::status_stacks`].
@@ -315,6 +316,7 @@ pub struct ChromeParityToast {
 #[serde(rename_all = "camelCase")]
 pub struct ChromeParityStatusStacks {
     pub rem_px: f32,
+    pub centered_max_width_fraction: f32,
     pub artifact_creation_max_width_rem: f32,
     pub route_admission_max_width_fraction: f32,
     pub install_max_width_fraction: f32,

@@ -1,0 +1,56 @@
+[
+  {
+    "fail": false,
+    "removeOld": false,
+    "mode": "generate",
+    "windows": 3,
+    "oldBody": true,
+    "closeRefused": false,
+    "badKind": false
+  },
+  {
+    "fail": true,
+    "removeOld": false,
+    "mode": "paint",
+    "windows": 1,
+    "oldBody": true,
+    "closeRefused": false,
+    "badKind": false
+  },
+  {
+    "fail": false,
+    "removeOld": true,
+    "mode": "generate",
+    "windows": 2,
+    "oldBody": false,
+    "closeRefused": false,
+    "badKind": false
+  },
+  {
+    "fail": true,
+    "removeOld": true,
+    "mode": "paint",
+    "windows": 1,
+    "oldBody": true,
+    "closeRefused": false,
+    "badKind": false
+  },
+  {
+    "fail": false,
+    "removeOld": true,
+    "closeRefused": true,
+    "mode": "generate",
+    "windows": 2,
+    "oldBody": true,
+    "badKind": false
+  },
+  {
+    "fail": false,
+    "removeOld": false,
+    "closeRefused": false,
+    "badKind": true,
+    "mode": "paint",
+    "windows": 1,
+    "oldBody": true
+  }
+]

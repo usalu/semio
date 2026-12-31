@@ -497,6 +497,13 @@ impl ArtifactActor {
     }
 
     #[cfg(any(test, feature = "testing"))]
+    pub async fn persist_operations_test(&mut self, envelopes: &[MutationEnvelope]) -> PersistenceAdmission { self.persist_operations(envelopes).await }
+    #[cfg(any(test, feature = "testing"))]
+    pub async fn persist_atomic_operations_test(&mut self, envelopes: &[MutationEnvelope]) -> PersistenceAdmission { self.persist_atomic_operations(envelopes).await }
+    #[cfg(any(test, feature = "testing"))]
+    pub async fn admit_references_test(&mut self, envelopes: &[MutationEnvelope]) -> bool { self.admit_authored_references(envelopes).await }
+
+    #[cfg(any(test, feature = "testing"))]
     pub async fn retry_folder_write_test(&mut self) {
         self.folder_retry_at = Some(Instant::now());
         self.retry_folder_write().await;

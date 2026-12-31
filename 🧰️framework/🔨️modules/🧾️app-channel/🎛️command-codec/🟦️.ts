@@ -29,6 +29,8 @@ export function encodeAppCommand(cmd: AppCommandValue, checkIngress?: (kind: num
     writeVarintU64Exact(out, cmd.SubmitMediaExport.expected_base_revision);
     writeBool(out,cmd.SubmitMediaExport.checkpoint_id!==null);
     if(cmd.SubmitMediaExport.checkpoint_id!==null)writeStr(out,cmd.SubmitMediaExport.checkpoint_id);
+    if (!Number.isInteger(cmd.SubmitMediaExport.variant) || cmd.SubmitMediaExport.variant < 0 || cmd.SubmitMediaExport.variant > 0xffffffff) throw new Error("media-export.variant");
+    writeVarintU64(out, cmd.SubmitMediaExport.variant);
   } else if ("BeginProjectionCapture" in cmd) {
     out.push(APP_COMMAND_TAGS.BeginProjectionCapture);
     writeVarintU64Exact(out, cmd.BeginProjectionCapture.seq);
@@ -106,15 +108,15 @@ export function encodeAppCommand(cmd: AppCommandValue, checkIngress?: (kind: num
   } else if ("PollDocumentArchiveLoad" in cmd) {
     out.push(APP_COMMAND_TAGS.PollDocumentArchiveLoad);
     writeVarintU64(out, cmd.PollDocumentArchiveLoad.seq);
-    writeVarintU64(out, cmd.PollDocumentArchiveLoad.operation);
+    writeVarintU64Exact(out, cmd.PollDocumentArchiveLoad.operation);
   } else if ("CancelDocumentArchiveLoad" in cmd) {
     out.push(APP_COMMAND_TAGS.CancelDocumentArchiveLoad);
     writeVarintU64(out, cmd.CancelDocumentArchiveLoad.seq);
-    writeVarintU64(out, cmd.CancelDocumentArchiveLoad.operation);
+    writeVarintU64Exact(out, cmd.CancelDocumentArchiveLoad.operation);
   } else if ("AcknowledgeDocumentArchiveLoad" in cmd) {
     out.push(APP_COMMAND_TAGS.AcknowledgeDocumentArchiveLoad);
     writeVarintU64(out, cmd.AcknowledgeDocumentArchiveLoad.seq);
-    writeVarintU64(out, cmd.AcknowledgeDocumentArchiveLoad.operation);
+    writeVarintU64Exact(out, cmd.AcknowledgeDocumentArchiveLoad.operation);
   } else if ("MediaIn" in cmd) {
     out.push(APP_COMMAND_TAGS.MediaIn);
     writeVarintU64(out, cmd.MediaIn.seq);
@@ -247,7 +249,7 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
       return { ReadDocumentIdentity: { seq } };
     }
     case APP_COMMAND_TAGS.SubmitMediaExport:
-      return exactMediaExportFrame(bytes, pos, { SubmitMediaExport: { seq: readVarintU64Exact(bytes, pos), port: readStr(bytes, pos), expected_parent_document_id: readStr(bytes, pos), expected_base_revision: readVarintU64Exact(bytes, pos), checkpoint_id:readCheckpointSelection(bytes,pos) } });
+      return exactMediaExportFrame(bytes, pos, { SubmitMediaExport: { seq: readVarintU64Exact(bytes, pos), port: readStr(bytes, pos), expected_parent_document_id: readStr(bytes, pos), expected_base_revision: readVarintU64Exact(bytes, pos), checkpoint_id:readCheckpointSelection(bytes,pos), variant:readMediaVariant(bytes,pos) } });
     case APP_COMMAND_TAGS.PollMediaExport:
       return exactMediaExportFrame(bytes, pos, { PollMediaExport: { seq: readVarintU64Exact(bytes, pos), handle: readMediaExportHandle(bytes, pos) } });
     case APP_COMMAND_TAGS.CancelMediaExport:
@@ -302,11 +304,11 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
     case APP_COMMAND_TAGS.ReadDocumentArchive:
       return { ReadDocumentArchive: { seq: readVarintU64(bytes, pos) } };
     case APP_COMMAND_TAGS.PollDocumentArchiveLoad:
-      return { PollDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64(bytes, pos) } };
+      return { PollDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64Exact(bytes, pos) } };
     case APP_COMMAND_TAGS.CancelDocumentArchiveLoad:
-      return { CancelDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64(bytes, pos) } };
+      return { CancelDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64Exact(bytes, pos) } };
     case APP_COMMAND_TAGS.AcknowledgeDocumentArchiveLoad:
-      return { AcknowledgeDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64(bytes, pos) } };
+      return { AcknowledgeDocumentArchiveLoad: { seq: readVarintU64(bytes, pos), operation: readVarintU64Exact(bytes, pos) } };
     case APP_COMMAND_TAGS.MediaIn: {
       const seq = readVarintU64(bytes, pos);
       const port = readStr(bytes, pos);
@@ -435,3 +437,9 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
 
 /** 📍️ A selector is either the actual head or one bounded exact checkpoint identity. */
 function readCheckpointSelection(bytes:Uint8Array,pos:[number]):string|null{const tag=bytes[pos[0]++];if(tag===0)return null;if(tag!==1)throw Error("media export: invalid checkpoint selector");const id=readStr(bytes,pos);if(id.length===0||[...id].length>512)throw Error("media export: checkpoint identity limit");return id;}
+
+function readMediaVariant(bytes: Uint8Array, pos: [number]): number {
+  const variant = readVarintU64(bytes, pos);
+  if (!Number.isInteger(variant) || variant < 0 || variant > 0xffffffff) throw new Error("media-export.variant");
+  return variant;
+}

@@ -1,0 +1,10 @@
+[
+  {"op":"open","window":"left","value":"brush"},
+  {"op":"open","window":"right","value":"select"},
+  {"op":"toggle","window":"left","value":"brush"},
+  {"op":"focus","window":"right","value":"cut"},
+  {"op":"toggle","window":"left","value":"cut"},
+  {"op":"focus","window":"left","value":"brush"},
+  {"op":"retire","window":"left","value":""},
+  {"op":"open","window":"left","value":"brush"}
+]

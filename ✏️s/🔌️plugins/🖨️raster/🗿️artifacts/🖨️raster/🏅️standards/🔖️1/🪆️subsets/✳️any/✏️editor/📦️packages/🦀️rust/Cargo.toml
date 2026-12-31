@@ -59,6 +59,9 @@ semio-s-artifact-raster-raster-editor-draft-preview = { workspace = true }
 semio-s-artifact-raster-raster-editor-merge = { workspace = true }
 semio-s-artifact-raster-raster-editor-modes = { workspace = true }
 semio-s-artifact-raster-raster-editor-panels = { workspace = true }
+semio-s-artifact-raster-raster-editor-layer-preview = { workspace = true }
+semio-s-artifact-raster-raster-editor-export-work = { workspace = true }
+semio-s-artifact-raster-raster-editor-psd-ingress = { workspace = true }
 semio-s-artifact-raster-raster-editor-session = { workspace = true }
 semio-s-artifact-raster-raster-editor-store-preparation = { workspace = true }
 semio-s-artifact-raster-raster-editor-view = { workspace = true }

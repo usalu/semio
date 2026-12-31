@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import validator from "gltf-validator";
-import { composeOriginalBrepGlbV1, normalizedOriginalModelV1 } from "../🟦️.ts";
+import { Box3 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { composeOriginalBrepGlbV1, modelFilesV1, normalizedOriginalModelV1, validatePickedModelsV1 } from "../🟦️.ts";
 import fixture from "./ranged-glb.json";
 
 class ObservedFile extends File {
@@ -125,4 +127,39 @@ test("refuses a second original or a corrupt source before writing a retained GL
   const preview = new File([attachedGlb(fixture.sourcePackBytes, false).bytes], "preview.glb");
   await expect(composeOriginalBrepGlbV1(preview, malformed, bytes.length * 2, control)).rejects.toMatchObject({ fault: "malformed" });
   await expect(composeOriginalBrepGlbV1(preview, source, preview.size + source.size, control)).rejects.toMatchObject({ fault: "too-large" });
+});
+
+test("a BRep-bearing import previews its geometry without copying the analytic carrier", async () => {
+  const { bytes, sourceOffset } = attachedGlb();
+  const source = new ObservedFile([bytes], "block.glb");
+  const previews: File[] = [];
+  const files = await modelFilesV1([source], 0, source.size, {
+    signal: new AbortController().signal, progress, preview: file => void previews.push(file),
+  });
+  expect(files).toEqual([{ name: source.name, file: source }]);
+  expect(previews).toHaveLength(1);
+  expect(previews[0]!.size).toBeLessThan(2048);
+  expect(source.ranges.some(([start]) => start === sourceOffset)).toBe(true);
+  expect(source.ranges.reduce((total, [start, end]) => total + end - start, 0)).toBeLessThan(3 * fixture.largestRead);
+  const previewBytes = new Uint8Array(await previews[0]!.arrayBuffer());
+  expect((await validator.validateBytes(previewBytes, { maxIssues: 20 })).issues.numErrors).toBe(0);
+  const gltf = await new GLTFLoader().parseAsync(previewBytes.buffer, "");
+  const bounds = new Box3().setFromObject(gltf.scene);
+  expect(bounds.min.toArray()).toEqual([0, 0, 0]);
+  expect(bounds.max.toArray()).toEqual([1, 1, 0]);
+  expect(new Uint8Array(await source.arrayBuffer())).toEqual(bytes);
+});
+
+test("Puzzle validation can preview an original GLB and leave all picked bytes intact", async () => {
+  const { bytes } = attachedGlb();
+  const original = new File([bytes], "block.glb");
+  const sibling = new File(["semio"], "unrelated.txt");
+  const previews: File[] = [];
+  const files = await validatePickedModelsV1([sibling, original], original.size, {
+    signal: new AbortController().signal, progress, preview: file => void previews.push(file),
+  });
+  expect(files).toEqual([{ name: sibling.name, file: sibling }, { name: original.name, file: original }]);
+  expect(previews).toHaveLength(1);
+  expect(previews[0]!.size).toBeLessThan(2048);
+  expect(new Uint8Array(await original.arrayBuffer())).toEqual(bytes);
 });

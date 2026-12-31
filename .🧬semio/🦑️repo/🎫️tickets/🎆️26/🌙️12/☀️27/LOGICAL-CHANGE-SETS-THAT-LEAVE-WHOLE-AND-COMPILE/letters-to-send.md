@@ -11,6 +11,7 @@
 | g1-m10 | is joining bursts of library changes still wanted? (row 30) | same | waits |
 | g1-m21, g1-m18 | was the 30 s limit for the archive receipt dropped on purpose? (row 41) | same | waits |
 | g1-m21, g1-m11, g1-m16 | table picks: `column_slice` gives way to `band-reveal.rs`; four checks were not brought back because no test asks for them (overwritten-stages-2026-12-31.md); g1-m11's unsent newer design has to build on it | table-origin-checks-return-stage has landed | waits |
+| g1-m17 | your `👓️reading/🟦️.ts` (sum cb60779f) is joined into `pairs-driver-and-local-site-stage` except one line: `withPreparedBrowserCompletionsV1` no longer throws when a `release` completion gives no expected emitter, because live's `♻️activation/📸️prepared` calls it so. `…AndSupportV1` keeps your guard. To decide: should release completions demand an emitter there too (then: where does the activation get it, and the published pin schema must learn `release`, it allows only `prototype` today)? | after the stage has landed | the coordinating session sends it |
 
 # Follow-ups noted on the way
 
@@ -18,3 +19,4 @@
 - **A test for the site script itself:** the two tests of the site folder do not notice when it stops handing over `--expected-destination-receipt`.
 - **`#[path]` inside inline modules:** count first, then decide (coordinating session). About 37,900 lines by a rough count of 31 December, tickets included; how many name a file nobody else names is not counted.
 - **535 MB on the author's machine** when a set's workspace is the whole root: before the second machine.
+| g1-m02 | `🔁️replica/🟦️.ts` (70eab7c5…): ten lines that take up pending restores after a restart (`pendingRestoresV1`). Is the module complete? Live has the folder 🩹️pending-restores, its schema has no definitions and stops the relay | after the switch of the change sets; **not before the order for the silent machines** | waits |

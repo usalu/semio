@@ -461,7 +461,7 @@ pub async fn shard_media_in_open_with_wall<PA: semio_plugin::PluginApp>(host: fn
             for patch in result.ui_patches.iter() { patch_acks.push_back(semio_plugin::kernel::Event::PatchAck { receipt, surface: patch.surface.as_ref().to_string(), revision: patch.revision.0 }) }
         }
         for effect in &result.effects {
-            if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } = effect {
+            if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload  , .. } = effect {
                 if let Some(ack) = shell_ack_of(payload) { assert!(delivered.insert(ack.clone()), "the shell received the typed-operation result page {ack:?} twice"); open.shell_pages += 1; acks.push_back(ack) }
             }
         }
@@ -820,7 +820,7 @@ impl ShellSide {
         if let Some(event) = event { self.events.push_front(event) }
         for effect in std::mem::take(&mut result.effects) {
             match effect {
-                Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload } if shell_ack_of(payload).is_some() => {
+                Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload  , .. } if shell_ack_of(payload).is_some() => {
                     let payload = shell_ack_of(payload).expect("typed-operation page");
                     self.events.push_back(Event::Message { source: MessageEndpoint::Shell { instance: PluginInstanceId(self.instance.to_string()) }, payload });
                 }
@@ -890,7 +890,7 @@ impl ShellSide {
                 let paged = self.cross(runtime, turn_state.as_ref(), scope, Phase::Page, Some(index), offer).await;
                 if paged != Result::Accepted { break 'transfer paged }
             }
-            self.cross(runtime, turn_state.as_ref(), scope, Phase::Complete, None, || (Some(control(Control::Complete)), None)).await
+            self.cross(runtime, turn_state.as_ref(), scope, Phase::Complete, None, || (Some(control(Control::Complete { preview: false })), None)).await
         };
         if result != Result::Accepted {
             let retired = self.cross(runtime, turn_state.as_ref(), scope, Phase::Cancel, None, || (Some(control(Control::Cancel)), None)).await;

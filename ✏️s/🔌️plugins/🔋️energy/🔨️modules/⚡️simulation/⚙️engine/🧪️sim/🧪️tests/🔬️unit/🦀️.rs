@@ -63,7 +63,7 @@ struct NativeEnergyJob{job:EnergyJob,original:Option<crate::testing::OriginalEne
 impl std::ops::Deref for NativeEnergyJob{type Target=EnergyJob;fn deref(&self)->&Self::Target{&self.job}}
 impl std::ops::DerefMut for NativeEnergyJob{fn deref_mut(&mut self)->&mut Self::Target{&mut self.job}}
 impl NativeEnergyJob{
- fn from_preborn(job:EnergyJob)->Self{let original=crate::testing::OriginalEnergyCaller::new(job.operation.operation,job.operation.generation);Self{job,original:Some(original)}}
+ fn from_preborn(job:EnergyJob)->Self{let original=crate::testing::OriginalEnergyCaller::new(job.operation().operation,job.operation().generation);Self{job,original:Some(original)}}
  fn turn<R>(&mut self,grant:RetainedCloneGrant,fuel:u64,deadline:u64,run:impl FnOnce(&mut EnergyJob,&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{self.original.as_mut().unwrap().turn(grant,fuel,deadline,|cx|run(&mut self.job,cx))}
  fn close_on_original(&mut self,grant:RetainedCloneGrant)->InteractiveJobCloseStep{self.turn(grant,64,u64::MAX,|job,cx|cx.with_original_retirement(|cx|job.close_step(cx))).expect("native exact original Energy close")}
  fn close_packet(&mut self,packet:&mut EnergyWirePacket){self.original.as_mut().unwrap().close_packet(packet);}
@@ -73,7 +73,7 @@ impl NativeEnergyJob{
 impl Drop for NativeEnergyJob{fn drop(&mut self){if !std::thread::panicking(){self.close_original();}}}
 #[derive(Clone,Copy)]
 enum Probe{Original,Cancelled,Foreign(Generation)}
-fn fixture_step(job:&mut NativeEnergyJob,budget:StepBudget,probe:Probe)->Seen{match probe{Probe::Original=>project_step(&mut job.job,job.original.as_mut().unwrap(),budget.retained,budget.fuel,budget.deadline_us).expect("same original numerical step"),other=>{let generation=match other{Probe::Foreign(generation)=>generation,_=>job.operation.generation};let mut original=crate::testing::OriginalEnergyCaller::new(job.operation.operation,generation);original.prepare_return();if matches!(other,Probe::Cancelled){original.cancel()}let observed=project_step(&mut job.job,&mut original,budget.retained,budget.fuel,budget.deadline_us).expect("authentic negative source probe");original.finish();observed}}}
+fn fixture_step(job:&mut NativeEnergyJob,budget:StepBudget,probe:Probe)->Seen{match probe{Probe::Original=>project_step(&mut job.job,job.original.as_mut().unwrap(),budget.retained,budget.fuel,budget.deadline_us).expect("same original numerical step"),other=>{let generation=match other{Probe::Foreign(generation)=>generation,_=>job.operation().generation};let mut original=crate::testing::OriginalEnergyCaller::new(job.operation().operation,generation);original.prepare_return();if matches!(other,Probe::Cancelled){original.cancel()}let observed=project_step(&mut job.job,&mut original,budget.retained,budget.fuel,budget.deadline_us).expect("authentic negative source probe");original.finish();observed}}}
 fn close_owned_job(job:&mut NativeEnergyJob){job.close_original();}
 
 
@@ -85,8 +85,8 @@ fn drive_energy_job(job: NativeEnergyJob) -> (NativeEnergyJob, Vec<EnergyJobPrev
 }
 
 fn drive_energy_job_with_fuel(mut job: NativeEnergyJob, fuel: u64) -> (NativeEnergyJob, Vec<EnergyJobPreview>, usize, Vec<u8>, std::time::Duration) {
-    let operation = job.operation.operation;
-    let generation = job.operation.generation;
+    let operation = job.operation().operation;
+    let generation = job.operation().generation;
     let mut previews = Vec::new();
     let mut checkpoints = 0;
     let mut worst = std::time::Duration::ZERO;
@@ -454,8 +454,8 @@ fn p7c1_close_releases_no_more_than_one_owner_or_character_per_grant(){
 
 #[test]
 fn p7c1_direct_drop_requeues_exact_generation_and_resumes_partial_close(){
- let operation=Operation::new(allocate_operation_id(),RevisionId(33),Generation(7),101);let mut job=EnergyJob::new(operation,test_model_full_topology(),SimulationConfig::default()).expect("energy admission");let mut original=crate::testing::OriginalEnergyCaller::new(operation.operation,operation.generation);let retained_pointer=job.model.zones.as_ptr();job.begin_close();let grant=energy_self_funded(original_close_demands(&job).unwrap());assert!(matches!(original.turn(grant,1,u64::MAX,|cx|job.close_step(cx)).unwrap(),InteractiveJobCloseStep::Pending{..}));drop(job);
- let mut recovered=EnergyJob::recover_abandoned(operation).expect("same generation abandonment authority");assert_eq!(recovered.model.zones.as_ptr(),retained_pointer);assert!(EnergyJob::recover_abandoned(Operation{generation:Generation(8),..operation}).is_none());original.close_job(&mut recovered);assert!(recovered.terminal_is_empty());original.finish();
+ let operation=Operation::new(allocate_operation_id(),RevisionId(33),Generation(7),101);let mut job=EnergyJob::new(operation,test_model_full_topology(),SimulationConfig::default()).expect("energy admission");let mut original=crate::testing::OriginalEnergyCaller::new(operation.operation,operation.generation);let retained_pointer=job.model().zones.as_ptr();job.begin_close();let grant=energy_self_funded(original_close_demands(&job).unwrap());assert!(matches!(original.turn(grant,1,u64::MAX,|cx|job.close_step(cx)).unwrap(),InteractiveJobCloseStep::Pending{..}));drop(job);
+ let mut recovered=EnergyJob::recover_abandoned(operation).expect("same generation abandonment authority");assert_eq!(recovered.model().zones.as_ptr(),retained_pointer);assert!(EnergyJob::recover_abandoned(Operation{generation:Generation(8),..operation}).is_none());original.close_job(&mut recovered);assert!(recovered.terminal_is_empty());original.finish();
 }
 
 #[test]
@@ -463,14 +463,14 @@ fn p7c1_panic_unwind_requeues_the_same_incomplete_authority_once() {
     let operation = Operation::new(allocate_operation_id(), RevisionId(34), Generation(11), 131);
     let job = EnergyJob::new(operation, test_model_single_zone(), SimulationConfig::default()).expect("energy admission");
     let mut original=crate::testing::OriginalEnergyCaller::new(operation.operation,operation.generation);
-    let retained_pointer = job.model.zones.as_ptr();
+    let retained_pointer = job.model().zones.as_ptr();
     let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
         let _authority = job;
         panic!("hostile Energy session unwind");
     }));
     assert!(unwind.is_err());
     let mut recovered = EnergyJob::recover_abandoned(operation).expect("panic requeued exact authority");
-    assert_eq!(recovered.model.zones.as_ptr(), retained_pointer);
+    assert_eq!(recovered.model().zones.as_ptr(), retained_pointer);
     assert!(EnergyJob::recover_abandoned(operation).is_none(), "recovery is single-owner");
     original.close_job(&mut recovered);original.finish();
 }
@@ -727,7 +727,7 @@ fn warmup_never_contributes_to_the_per_surface_totals() {
 #[test]
 fn weather_job_original48_midnight_and_chronology_refusals_match_neutral_sources(){
  let fixture:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../📍️site/📅️chronology/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
- for case in fixture["cases"].as_array().unwrap(){let records:Vec<WeatherRecord>=serde_json::from_value(case["records"].clone()).unwrap();let policy:crate::site::WeatherCalendar=serde_json::from_value(case["calendar"].clone()).unwrap();let p:RunPeriod=serde_json::from_value(case["run"].clone()).unwrap();let original=records.clone();let config=SimulationConfig{run_period_year:p.year,run_period_start_month:p.start_month,run_period_start_day:p.start_day,run_period_end_month:p.end_month,run_period_end_day:p.end_day,warmup_days:0,weather:Some(crate::site::WeatherData{calendar:policy,location:"neutral original".into(),latitude_deg:52.37,longitude_deg:9.74,elevation_m:55.0,time_zone_hours:1.0,records}),..Default::default()};let mut job=NativeEnergyJob::from_preborn(Engine::job(test_model_single_zone(),config).unwrap());let operation=job.operation;job.stage=EnergyJobStage::ResolveWeather;let mut sequence=0;
+ for case in fixture["cases"].as_array().unwrap(){let records:Vec<WeatherRecord>=serde_json::from_value(case["records"].clone()).unwrap();let policy:crate::site::WeatherCalendar=serde_json::from_value(case["calendar"].clone()).unwrap();let p:RunPeriod=serde_json::from_value(case["run"].clone()).unwrap();let original=records.clone();let config=SimulationConfig{run_period_year:p.year,run_period_start_month:p.start_month,run_period_start_day:p.start_day,run_period_end_month:p.end_month,run_period_end_day:p.end_day,warmup_days:0,weather:Some(crate::site::WeatherData{calendar:policy,location:"neutral original".into(),latitude_deg:52.37,longitude_deg:9.74,elevation_m:55.0,time_zone_hours:1.0,records}),..Default::default()};let mut job=NativeEnergyJob::from_preborn(Engine::job(test_model_single_zone(),config).unwrap());let operation=job.operation();job.stage=EnergyJobStage::ResolveWeather;let mut sequence=0;
  for _ in 0..original.len()+2{let mut receipt=RetainedCloneProgress::default();let _=fixture_step(&mut job,semio_framework_job::StepBudget::new(1,u64::MAX,ENERGY_BATCH_GRANT),Probe::Original);if job.weather_fault.is_some()||job.stage!=EnergyJobStage::ResolveWeather{break;}}assert_eq!(job.weather_fault.is_none(),case["runAdmitted"].as_bool().unwrap(),"{}",case["id"]);assert_eq!(configuration(&job).weather.as_ref().unwrap().records,original);
  if job.weather_fault.is_none(){assert_eq!(job.stage,EnergyJobStage::Precompute);for query in case["queries"].as_array().unwrap(){if query["expected"].is_null(){continue;}let date=&query["date"];let selected=weather_index(&job, crate::calendar::SimDate::new(date[0].as_u64().unwrap()as u16,date[1].as_u64().unwrap()as u8,date[2].as_u64().unwrap()as u8),query["hour"].as_u64().unwrap()as u8).unwrap();let actual=hour_weather(&job, selected,query["policy"]=="RepeatDay").unwrap();for(i,row)in[actual.previous,actual.current,actual.next].iter().enumerate(){assert_eq!(*row,original[query["expected"][i].as_u64().unwrap()as usize]);}}}
  close_owned_job(&mut job);}
@@ -745,8 +745,8 @@ fn input_identity_original_full_fields_match_serde_and_paid_cancellation_frontie
  let(mut cursor,_)=Cursor::admit(2,energy_self_funded(Cursor::constructor_demand())).unwrap().unwrap();let mut actual=Vec::with_capacity(expected.len());
  for _ in 0..1_000_000{let source:Option<&dyn ArtifactCanonicalJson>=match cursor.source_index(){Some(0)=>Some(ArtifactCanonicalTreeSource::view(&model)),Some(1)=>Some(ArtifactCanonicalTreeSource::view(&config)),None=>None,_=>unreachable!()};let step=cursor.advance(source,energy_self_funded(cursor.next_demand())).unwrap();if let Some(byte)=step.byte{actual.push(byte);}if step.ready{break;}}
  assert!(cursor.is_ready());assert_eq!(actual,expected,"all original fields and authored UTF8 match third-party Serde JSON bytes");let expected_digest=*cursor.digest().unwrap();cursor.begin_close();cursor.close_step(energy_self_funded(cursor.next_demand())).unwrap();drop(cursor);
- for stop in [None,Some(0),Some(1),Some(17),Some(113),Some(1000)]{let mut job=NativeEnergyJob::from_preborn(Engine::job(model.clone(),config.clone()).unwrap());let pointers=(&job.model as*const Model as usize,configuration(&job) as*const SimulationConfig as usize,configuration(&job).weather.as_ref().unwrap().records.as_ptr());let mut completed=false;
- for turn in 0..1_000_000{if stop==Some(turn){break;}let demand=job.input_identity.next_demand();assert!(demand.copy_bytes<=4096&&demand.capacity_bytes<=4096);let denied=RetainedCloneGrant{maximum_items:0,..energy_self_funded(demand)};let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_input_identity(&mut job, denied).unwrap());assert_eq!(step,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let grant=energy_self_funded(demand);let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_input_identity(&mut job, grant).unwrap());assert!(step.fits(grant));assert_ne!(step,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(step.retained_capacity_bytes,step.released_bytes));assert_eq!(pointers,(&job.model as*const Model as usize,configuration(&job) as*const SimulationConfig as usize,configuration(&job).weather.as_ref().unwrap().records.as_ptr()));if let Some(digest)=job.input_identity.digest(){assert_eq!(*digest,expected_digest);assert_eq!(job.cursor().input_identity_bytes,expected.len());assert!(job.cursor().input_identity_ready);completed=true;break;}}
+ for stop in [None,Some(0),Some(1),Some(17),Some(113),Some(1000)]{let mut job=NativeEnergyJob::from_preborn(Engine::job(model.clone(),config.clone()).unwrap());let pointers=(job.model() as*const Model as usize,configuration(&job) as*const SimulationConfig as usize,configuration(&job).weather.as_ref().unwrap().records.as_ptr());let mut completed=false;
+ for turn in 0..1_000_000{if stop==Some(turn){break;}let demand=job.input_identity.next_demand();assert!(demand.copy_bytes<=4096&&demand.capacity_bytes<=4096);let denied=RetainedCloneGrant{maximum_items:0,..energy_self_funded(demand)};let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_input_identity(&mut job, denied).unwrap());assert_eq!(step,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let grant=energy_self_funded(demand);let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_input_identity(&mut job, grant).unwrap());assert!(step.fits(grant));assert_ne!(step,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(step.retained_capacity_bytes,step.released_bytes));assert_eq!(pointers,(job.model() as*const Model as usize,configuration(&job) as*const SimulationConfig as usize,configuration(&job).weather.as_ref().unwrap().records.as_ptr()));if let Some(digest)=job.input_identity.digest(){assert_eq!(*digest,expected_digest);assert_eq!(job.cursor().input_identity_bytes,expected.len());assert!(job.cursor().input_identity_ready);completed=true;break;}}
  assert_eq!(completed,stop.is_none());while !job.input_identity.terminal_is_empty(){let demand=job.input_identity.close_demand();assert!(demand.copy_bytes<=4096&&demand.release_bytes<=4096);let denied=RetainedCloneGrant{maximum_items:0,..energy_self_funded(demand)};let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||job.input_identity.close_step(denied).unwrap());assert_eq!(step,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let grant=energy_self_funded(demand);let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||job.input_identity.close_step(grant).unwrap());assert!(step.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.retained_capacity_bytes,step.released_bytes));}close_owned_job(&mut job);}
 }
 /// ♻️ Real Energy cancellation delegates original builder/model custody and every physical release to shared quotes.
@@ -754,7 +754,7 @@ fn input_identity_original_full_fields_match_serde_and_paid_cancellation_frontie
 fn energy_precompute_close_delegates_original_factory_quotes_and_physical_receipts(){
  let corpus:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧠️precompute/♻️retirement/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let mut observed_turns=0;
  for case in corpus["cases"].as_array().unwrap(){for cutoff in corpus["cutoffs"].as_array().unwrap(){
-  let model=match case["model"].as_str().unwrap(){"empty"=>Model::default(),"single"=>test_model_single_zone(),"600"=>semio_s_plugin_energy_engine_bestest::model("600").unwrap(),_=>unreachable!()};let mut builder=PrecomputeBuilder::new(10,10);let limit=if case["complete"].as_bool().unwrap(){usize::MAX}else{cutoff.as_u64().unwrap() as usize};let mut steps=0;while !builder.is_complete()&&steps<limit{builder.step(&model);steps+=1;assert!(steps<100_000);}
+  let model=match case["model"].as_str().unwrap(){"empty"=>Model::default(),"single"=>test_model_single_zone(),"600"=>semio_s_plugin_energy_engine_bestest::model("600").unwrap(),_=>unreachable!()};let mut builder=PrecomputeBuilder::new(10,10);let limit=if case["complete"].as_bool().unwrap(){usize::MAX}else{cutoff.as_u64().unwrap() as usize};let mut steps=0;while !builder.is_complete()&&steps<limit{builder.step(&model).expect("valid precompute input");steps+=1;assert!(steps<100_000);}
   let mut job=NativeEnergyJob::from_preborn(Engine::job(model,SimulationConfig::default()).unwrap());if case["complete"].as_bool().unwrap(){install_precomputed_model(&mut job, builder.finish());}else{job.precompute=Some(builder);}job.begin_close();
   for _ in 0..100_000{if job.input_identity.terminal_is_empty(){break;}let demand=job.close_demands().unwrap();let step=job.close_on_original(energy_self_funded(demand));assert!(matches!(step,InteractiveJobCloseStep::Pending{..}|InteractiveJobCloseStep::Complete{..}));}assert!(job.input_identity.terminal_is_empty());
   while job.precompute.is_some()||has_precomputed_model(&job)||!job.precompute_close.is_empty(){
@@ -861,4 +861,309 @@ fn a_year_of_samples_closes_in_turns_independent_of_its_length(){
  let mut turns=0;
  while retirement::close_time_series_step(&mut table,&mut key,4).is_some()||retirement::close_string_step(&mut key,4).is_some(){turns+=1;assert!(turns<32,"{turns} turns");}
  assert!(table.series.is_empty());
+}
+
+
+#[test]
+fn exchanged_simulation_authorities_keep_their_abandonment_slots() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/original-close.json")).unwrap();
+    let seeds = law["seeds"].as_array().unwrap();
+    let operation = |index: usize| Operation::new(
+        allocate_operation_id(),
+        RevisionId(law["revision"].as_u64().unwrap()),
+        Generation(law["generation"].as_u64().unwrap()),
+        seeds[index].as_u64().unwrap(),
+    );
+    let (a, b) = (operation(0), operation(1));
+    let mut first = EnergyJob::new(a, test_model_full_topology(), SimulationConfig::default()).unwrap();
+    let mut second = EnergyJob::new(b, test_model_full_topology(), SimulationConfig::default()).unwrap();
+    let retained = [first.model().zones.as_ptr(), second.model().zones.as_ptr()];
+    std::mem::swap(&mut *first, &mut *second);
+    drop(first);
+    drop(second);
+    for order in law["recoverOrder"].as_array().unwrap() {
+        let index = order.as_u64().unwrap() as usize;
+        let original = [a, b][index];
+        let recovered = EnergyJob::recover_abandoned(original).expect("exact abandoned authority");
+        assert_eq!(recovered.model().zones.as_ptr(), retained[index]);
+        assert!(EnergyJob::recover_abandoned(original).is_none());
+        let mut recovered = NativeEnergyJob::from_preborn(recovered);
+        close_owned_job(&mut recovered);
+    }
+}
+
+#[test]
+fn simulation_retirement_fences_raw_turns_and_pending_publication() {
+    let operation = Operation::new(allocate_operation_id(), RevisionId(1), Generation(1), 81);
+    let mut job = NativeEnergyJob::from_preborn(EnergyJob::new(operation, test_model_full_topology(), SimulationConfig::default()).unwrap());
+    set_pending_preview(&mut job);
+    InteractiveJob::begin_close(&mut job.job);
+    let before = job.numerical_cursor_signature();
+    let raw = job.turn(ENERGY_BATCH_GRANT, 1, u64::MAX, |job, cx| Ok(job.run(cx))).unwrap();
+    assert!(matches!(raw, EnergyRun::Cancelled));
+    assert!(matches!(fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original), Seen::Cancelled));
+    assert_eq!(job.numerical_cursor_signature(), before);
+    assert!(has_pending_preview(&job));
+    close_owned_job(&mut job);
+}
+
+
+#[test]
+fn simulation_validates_each_surface_before_advancing_its_original_cursor() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/surface-admission.json")).unwrap();
+    for case in law["cases"].as_array().unwrap() {
+        let mut model = test_model_single_zone();
+        model.surfaces[0].vertices_m = serde_json::from_value(case["vertices"].clone()).unwrap();
+        let id = model.surfaces[0].id.0;
+        let mut job = NativeEnergyJob::from_preborn(Engine::job(model, SimulationConfig::default()).unwrap());
+        prepare_input_identity(&mut job);
+        let mut examined = 0;
+        for _ in 0..1000 {
+            let _ = fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+            if job.refusal().is_some() || surface_validation_progress(&job).is_some_and(|(surface, _)| surface > 0) || job.stage() != EnergyJobStage::Validate { break; }
+            if let Some((0, turns)) = surface_validation_progress(&job) {
+                if turns > 0 {
+                    assert_eq!(turns, examined + 1);
+                    examined = turns;
+                    let before = surface_validation_progress(&job);
+                    let _ = fixture_step(&mut job, StepBudget::new(0, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+                    assert_eq!(surface_validation_progress(&job), before);
+                }
+            }
+        }
+        if case["accept"] == true {
+            assert!(examined > 3, "{}", case["id"]);
+            assert!(job.refusal().is_none(), "{}", case["id"]);
+            assert!(surface_validation_progress(&job).is_some_and(|(surface, _)| surface > 0));
+        } else {
+            let refusal = job.refusal().expect("invalid surface refusal");
+            assert_eq!((refusal.rule, refusal.entity), (crate::model::ModelRule::SurfaceInvalid, id), "{}", case["id"]);
+            assert_eq!(job.stage(), EnergyJobStage::Validate);
+        }
+        close_owned_job(&mut job);
+    }
+}
+
+
+#[test]
+fn simulation_precompute_uses_the_validated_original_gross_area() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/surface-admission.json")).unwrap();
+    for case in law["cases"].as_array().unwrap().iter().filter(|case| case["grossAreaM2"].is_number()) {
+        let (mut model, config) = thermostatted_single_zone();
+        model.site.north_axis_deg = 33.0;
+        model.surfaces[0].vertices_m = serde_json::from_value(case["vertices"].clone()).unwrap();
+        let surface = model.surfaces[0].id;
+        let expected = case["grossAreaM2"].as_f64().unwrap();
+        let direct = precompute::PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+        let gross = direct.surfaces.get(&surface).unwrap().gross_area_m2;
+        assert!((gross - expected).abs() < 1e-10, "{}: {gross}", case["id"]);
+        let mut job = NativeEnergyJob::from_preborn(Engine::job(model, config).unwrap());
+        let generation = job.operation().generation;
+        for _ in 0..50_000 {
+            let outcome = fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+            if let Some(area) = precomputed_surface_gross_area(&job, surface) {
+                assert!((area - expected).abs() < 1e-10, "{}: {area}", case["id"]);
+                break;
+            }
+            assert!(!matches!(outcome, Seen::Fault | Seen::Cancelled), "{}", case["id"]);
+            if let Some(mut preview) = job.take_preview_packet(generation).unwrap() {
+                job.close_packet(&mut preview);
+            }
+        }
+        assert!(precomputed_surface_gross_area(&job, surface).is_some());
+        close_owned_job(&mut job);
+    }
+}
+
+
+#[test]
+fn precompute_with_admitted_areas_does_not_fall_back_to_a_fan() {
+    use precompute::PrecomputeStage;
+    let model = test_model_single_zone();
+    let mut builder = PrecomputeBuilder::new(60, 60);
+    while builder.stage() != PrecomputeStage::Surfaces {
+        assert!(!builder.is_complete());
+        builder.step(&model).expect("valid precompute input");
+    }
+    let before = builder.retained_wire_signature();
+    let areas = crate::model::FixedTable::default();
+    let refusal = builder.step_with_geometry(&model, &areas, &areas).unwrap_err();
+    assert_eq!((refusal.rule, refusal.entity), (model::ModelRule::SurfaceInvalid, model.surfaces[0].id.0));
+    assert_eq!(builder.retained_wire_signature(), before);
+}
+
+
+#[test]
+fn simulation_validates_windows_and_uses_their_area_for_opaque_surfaces() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/window-admission.json")).unwrap();
+    let ring = |row: &serde_json::Value| row.as_array().unwrap().iter().map(|p| {
+        [p[0].as_f64().unwrap(), 0.0, p[1].as_f64().unwrap()]
+    }).collect();
+    let example = semio_s_plugin_energy_engine_bestest::model("650").unwrap();
+    for case in law["cases"].as_array().unwrap() {
+        let (mut model, config) = thermostatted_single_zone();
+        let host = model.surfaces[0].id;
+        model.surfaces[0].vertices_m = ring(&law["host"]);
+        for (index, row) in case["windows"].as_array().unwrap().iter().enumerate() {
+            let mut opening = example.fenestrations[0].clone();
+            opening.id = model::EntityId(60 + index as u32);
+            opening.surface_id = host;
+            opening.vertices_m = ring(&row["ring"]);
+            opening.area_m2 = row["area"].as_f64().unwrap();
+            opening.glazing_construction_id = None;
+            model.fenestrations.push(opening);
+        }
+        if let Some(expected) = case["net"].as_f64() {
+            let direct = precompute::PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+            let area = direct.surfaces.get(&host).unwrap().area_m2;
+            assert!((area - expected).abs() < 1e-10, "{}: {area}", case["id"]);
+        }
+        let mut job = NativeEnergyJob::from_preborn(Engine::job(model, config).unwrap());
+        let generation = job.operation().generation;
+        let mut finished = false;
+        for _ in 0..50_000 {
+            let _ = fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+            if let Some(refusal) = job.refusal() {
+                let entity = if case["id"] == "overfilled" { 61 } else { 60 };
+                assert!(case["net"].is_null(), "{}", case["id"]);
+                assert_eq!((refusal.rule.id(), refusal.entity), (case["refusal"].as_str().unwrap(), entity));
+                finished = true;
+                break;
+            }
+            if let Some(area) = precomputed_surface_net_area(&job, host) {
+                assert!((area - case["net"].as_f64().unwrap()).abs() < 1e-10, "{}: {area}", case["id"]);
+                finished = true;
+                break;
+            }
+            if let Some(mut preview) = job.take_preview_packet(generation).unwrap() {
+                job.close_packet(&mut preview);
+            }
+        }
+        assert!(finished, "{}", case["id"]);
+        close_owned_job(&mut job);
+    }
+}
+
+#[test]
+fn simulation_refuses_authored_windows_outside_their_host() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/window-containment.json")).unwrap();
+    let ring = |row: &serde_json::Value| row.as_array().unwrap().iter().map(|p| [p[0].as_f64().unwrap(), 0.0, p[1].as_f64().unwrap()]).collect();
+    let example = semio_s_plugin_energy_engine_bestest::model("650").unwrap();
+    for case in law["cases"].as_array().unwrap() {
+        let (mut model, config) = thermostatted_single_zone();
+        let host = model.surfaces[0].id;
+        model.surfaces[0].vertices_m = ring(&case["host"]);
+        let mut opening = example.fenestrations[0].clone();
+        opening.id = model::EntityId(60);
+        opening.surface_id = host;
+        opening.vertices_m = ring(&case["window"]);
+        opening.area_m2 = 1.0;
+        opening.glazing_construction_id = None;
+        opening.overhang_depth_m = 0.0;
+        opening.fin_depth_m = 0.0;
+        model.fenestrations.push(opening);
+        let mut job = NativeEnergyJob::from_preborn(Engine::job(model, config).unwrap());
+        let generation = job.operation().generation;
+        let mut finished = false;
+        for _ in 0..50_000 {
+            let outcome = fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+            if let Some(refusal) = job.refusal() {
+                assert_eq!((refusal.rule, refusal.entity), (model::ModelRule::FenestrationOutsideHost, 60), "{}", case["id"]);
+                assert_eq!(case["contained"].as_bool(), Some(false), "{}", case["id"]);
+                finished = true;
+                break;
+            }
+            if precomputed_surface_net_area(&job, host).is_some() {
+                assert_eq!(case["contained"].as_bool(), Some(true), "{}", case["id"]);
+                finished = true;
+                break;
+            }
+            assert!(!matches!(outcome, Seen::Fault | Seen::Cancelled), "{}", case["id"]);
+            if let Some(mut preview) = job.take_preview_packet(generation).unwrap() { job.close_packet(&mut preview); }
+        }
+        assert!(finished, "{}", case["id"]);
+        close_owned_job(&mut job);
+    }
+}
+
+#[test]
+fn direct_precompute_places_interleaved_windows_in_their_host_bays() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/aperture-bays.json")).unwrap();
+    let width = law["hostWidth"].as_f64().unwrap();
+    let aperture = law["apertureWidth"].as_f64().unwrap();
+    let rectangle = |left, right, y, low, high| vec![[left, y, low], [right, y, low], [right, y, high], [left, y, high]];
+    let mut model = test_model_single_zone();
+    let first = model.surfaces[0].id;
+    let second = model::EntityId(first.0 + 1);
+    model.surfaces[0].vertices_m = rectangle(0.0, width, 0.0, 0.0, 4.0);
+    let mut other = model.surfaces[0].clone();
+    other.id = second;
+    other.vertices_m = rectangle(0.0, width, 10.0, 0.0, 4.0);
+    model.surfaces.push(other);
+    let example = semio_s_plugin_energy_engine_bestest::model("650").unwrap();
+    for (index, row) in law["windows"].as_array().unwrap().iter().enumerate() {
+        let host = row["host"].as_u64().unwrap();
+        let mut opening = example.fenestrations[0].clone();
+        opening.id = model::EntityId(60 + index as u32);
+        opening.surface_id = [first, second][host as usize];
+        opening.vertices_m = row["authoredCenter"].as_f64().map(|center| rectangle(center - aperture / 2.0, center + aperture / 2.0, 10.0 * host as f64, 1.0, 2.0)).unwrap_or_default();
+        opening.height_m = 1.0;
+        opening.sill_height_m = 1.0;
+        opening.area_m2 = aperture;
+        opening.overhang_depth_m = 0.0;
+        opening.fin_depth_m = 0.0;
+        model.fenestrations.push(opening);
+    }
+    let prepared = precompute::PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+    for (index, row) in law["windows"].as_array().unwrap().iter().enumerate() {
+        let opening = prepared.windows.get(&model::EntityId(60 + index as u32)).unwrap();
+        let center = opening.polygon.iter().map(|point| point[0]).sum::<f64>() / opening.polygon.len() as f64;
+        assert!((center - row["center"].as_f64().unwrap()).abs() < 1e-10);
+    }
+}
+
+#[test]
+fn invalid_projection_depth_reports_its_model_refusal() {
+    for (overhang, fin) in [(-0.5, 0.0), (0.0, -0.5)] {
+        let (mut model, config) = thermostatted_single_zone();
+        let host = model.surfaces[0].id;
+        model.surfaces[0].vertices_m = vec![[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [4.0, 0.0, 3.0], [0.0, 0.0, 3.0]];
+        let example = semio_s_plugin_energy_engine_bestest::model("650").unwrap();
+        let mut window = example.fenestrations[0].clone();
+        window.id = model::EntityId(60);
+        window.surface_id = host;
+        window.vertices_m = vec![[1.0, 0.0, 1.0], [3.0, 0.0, 1.0], [1.0, 0.0, 2.0]];
+        window.area_m2 = 1.0;
+        window.glazing_construction_id = None;
+        window.overhang_depth_m = overhang;
+        window.fin_depth_m = fin;
+        model.fenestrations.push(window);
+        let mut job = NativeEnergyJob::from_preborn(Engine::job(model, config).unwrap());
+        let generation = job.operation().generation;
+        for _ in 0..50_000 {
+            let outcome = fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+            if job.refusal().is_some() { break; }
+            assert!(!matches!(outcome, Seen::Fault | Seen::Cancelled));
+            if let Some(mut preview) = job.take_preview_packet(generation).unwrap() { job.close_packet(&mut preview); }
+        }
+        let refusal = job.refusal().expect("invalid projection refusal");
+        assert_eq!((refusal.rule, refusal.entity), (model::ModelRule::UnsupportedFenestrationProjection, 60));
+        close_owned_job(&mut job);
+    }
+}
+
+/// 🚪️ Retained simulation refuses a door before weather or precompute.
+#[test]
+fn simulation_refuses_doors_before_precompute() {
+    let mut model = test_model_single_zone();
+    model.doors.push(crate::model::Door { id: EntityId(41), name: "door".into(), surface_id: model.surfaces[0].id, construction_id: model.surfaces[0].construction_id, area_m2: 1.0, height_m: 2.0, sill_height_m: 0.0, vertices_m: Vec::new() });
+    let mut job = NativeEnergyJob::from_preborn(Engine::job(model, SimulationConfig::default()).unwrap());
+    for _ in 0..1000 {
+        let _ = fixture_step(&mut job, StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT), Probe::Original);
+        if job.refusal().is_some() { break; }
+    }
+    let refusal = job.refusal().expect("door capability refusal");
+    assert_eq!((refusal.rule, refusal.entity), (crate::model::ModelRule::DoorThermalUnsupported, 41));
+    assert_eq!(job.stage(), EnergyJobStage::Validate);
+    close_owned_job(&mut job);
 }

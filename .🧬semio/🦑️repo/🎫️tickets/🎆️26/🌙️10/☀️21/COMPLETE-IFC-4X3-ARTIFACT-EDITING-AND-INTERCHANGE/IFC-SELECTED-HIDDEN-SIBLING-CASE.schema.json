@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fixture",
+          "source",
+          "language",
+          "sibling",
+          "product",
+          "next"
+        ],
+        "properties": {
+          "fixture": {
+            "type": "string",
+            "enum": [
+              "energy-4.ifc",
+              "energy-2x3.ifc"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de"
+            ]
+          },
+          "sibling": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "product": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "single mounted command",
+      "count": 1,
+      "command": true,
+      "sequence": 37,
+      "expected": 37
+    },
+    {
+      "name": "zero sequence refused",
+      "count": 1,
+      "command": true,
+      "sequence": 0,
+      "expected": null
+    },
+    {
+      "name": "unrelated single command",
+      "count": 1,
+      "command": false,
+      "sequence": 37,
+      "expected": null
+    },
+    {
+      "name": "multiple commands",
+      "count": 2,
+      "command": true,
+      "sequence": 37,
+      "expected": null
+    },
+    {
+      "name": "empty batch",
+      "count": 0,
+      "command": true,
+      "sequence": 37,
+      "expected": null
+    }
+  ]
+}

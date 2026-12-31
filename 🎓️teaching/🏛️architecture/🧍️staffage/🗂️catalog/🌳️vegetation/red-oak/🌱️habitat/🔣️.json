@@ -684,7 +684,7 @@
         "reference": "muenster-red-oak"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -696,13 +696,13 @@
       "site.ph",
       "site.spacingM",
       "site.notes",
-      "regions.europe",
       "regions.great-britain",
       "regions.new-zealand",
       "regions.pacific-northwest",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {

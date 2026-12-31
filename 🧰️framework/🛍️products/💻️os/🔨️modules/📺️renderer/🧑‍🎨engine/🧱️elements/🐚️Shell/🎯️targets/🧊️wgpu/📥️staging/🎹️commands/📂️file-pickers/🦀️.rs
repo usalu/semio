@@ -116,7 +116,7 @@ pub fn input_file_import(pick: &ActionDescriptor, answer: FileOpenAnswer, owner:
         file.contents = payload.to_string();
         opened.push(file);
     }
-    Some(PickedImport { owner, controller_id: target.controller_id, import_action: target.action, opened, args: Some(DslValue::Object(carried)), multiple: false, refusal: answer.refusal })
+    Some(PickedImport { owner, controller_id: target.controller_id, import_action: target.action, opened, args: Some(DslValue::Object(carried)), multiple: false, refusal: answer.refusal, #[cfg(not(target_arch = "wasm32"))] native_catalog: None })
 }
 
 async fn pick_input_file(pick: ActionDescriptor, owner: (String, u32)) -> ShellIoCompletion {

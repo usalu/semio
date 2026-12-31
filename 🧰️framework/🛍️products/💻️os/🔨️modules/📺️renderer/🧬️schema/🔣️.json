@@ -873,8 +873,8 @@
     },
     "RendererPackageCatalogBrowserEntries": {
       "type": "array",
-      "minItems": 3,
-      "maxItems": 3,
+      "minItems": 4,
+      "maxItems": 4,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -889,7 +889,8 @@
             "enum": [
               "frame-worker",
               "browser-boot",
-              "renderer-boot"
+              "renderer-boot",
+              "plugin-store-worker"
             ]
           },
           "sourceRelativePath": {

@@ -47,6 +47,13 @@ export async function verifyBimRawStoreV1(workspace:string,source:string,value:u
   assert.ok(verdict.state==="valid","The recorded BIM browser product changed");
 }
 
+/** ♻️ Releases raw export files and keeps only the receipt after a sealed package. */
+export async function finalizeBimRawScratchV1(scratch:string,identity:Readonly<{dev:bigint;ino:bigint}>,complete:boolean){
+  const actual=await lstat(scratch,{bigint:true});
+  assert.ok(actual.isDirectory()&&actual.dev===identity.dev&&actual.ino===identity.ino,"Raw export scratch changed before cleanup");
+  await rm(complete?join(scratch,"raw"):scratch,{recursive:true,force:true});
+}
+
 async function readPinned(file:string,pin:string){
   assert.ok((await lstat(file)).isFile(),"Expected a physical BIM build receipt");
   const bytes=await readFile(file);
@@ -71,8 +78,8 @@ async function command(executable:string,args:string[],cwd:string,env:NodeJS.Pro
 }
 
 async function main(){
-  const [candidateFile,candidatePin,buildFile,buildPin,output,...previous]=process.argv.slice(2);
-  assert.ok(candidateFile&&buildFile&&output&&[candidatePin,buildPin].every(value=>digest.test(value??"")),
+  const [candidateFile,candidatePin,buildFile,buildPin,output,baselinePin,...previous]=process.argv.slice(2);
+  assert.ok(candidateFile&&buildFile&&output&&[candidatePin,buildPin,baselinePin].every(value=>digest.test(value??"")),
     "Provide candidate receipt and hash, quarantined build receipt and hash, compact output, and reviewed previous releases");
   const candidate=await readPinned(candidateFile!,candidatePin!),build=await readGuardedBimBuildV1(buildFile!,buildPin!);
   const [{compileJsonSchemaSubset},{withVerifiedCheckoutSnapshotV1},{bootstrapRepoCommandV1},{BIM_PAGES_BUDGET_PATHS_V1,verifyBimFileInventoryV1,sealBimPagesCandidateV1},{default:rawSchema}]=await Promise.all([
@@ -85,7 +92,9 @@ async function main(){
   assert.ok(candidate.schema==="semio.bim.candidate-source/v1"&&digest.test(candidate.digest??"")&&
     build.candidateReceipt===candidatePin&&build.candidateDigest===candidate.digest,
     "Quarantined build and BIM candidate source do not match");
-  const {package:reportFile}=bimArtifactReceiptPathsV1(generated,candidatePin!);
+  assert.ok(previous[0]==="--baseline"&&previous[2]===baselinePin&&previous[3]==="--checkout"&&previous[5]==="--previous",
+    "Both reviewed Pages upgrade cohorts and the exact baseline pin are required");
+  const {package:reportFile}=bimArtifactReceiptPathsV1(generated,candidatePin!,baselinePin!);
   const outputRoot=resolve(output!);
   assert.notEqual(outputRoot,reportFile,"The compact output overlaps its release receipt");
   try {await lstat(reportFile);throw Error("A BIM package receipt already exists for this source");}
@@ -93,8 +102,6 @@ async function main(){
   assert.equal(dirname(outputRoot),resolve(generated),"Compact output must be a fresh ticket-generated directory");
   try {await lstat(outputRoot);throw Error("Compact output already exists");}
   catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
-  assert.ok(previous.includes("--baseline")&&previous.includes("--checkout")&&previous.includes("--previous"),
-    "Both reviewed Pages upgrade cohorts are required for an actual release");
   assert.ok(await realpath(build.workspace)===build.workspace&&build.state===join(build.workspace,".cache")&&
     await realpath(build.state)===build.state&&inside(build.state,build.raw)&&inside(build.workspace,build.storeReceipt),
     "Quarantined BIM product paths differ from the owned workspace");
@@ -109,7 +116,7 @@ async function main(){
       await held.requireFiles(BIM_PAGES_BUDGET_PATHS_V1);
       console.log("Verifying the recorded BIM browser product.");
       await verifyBimRawStoreV1(build.workspace,build.raw,storeReceipt,signal);
-      const scratch=await mkdtemp(join(build.state,"pages-export-")),bundle=join(scratch,"raw");
+      const scratch=await mkdtemp(join(build.state,"rx-")),bundle=join(scratch,"raw");
       const identity=await lstat(scratch,{bigint:true});
       let complete=false;
       try{
@@ -147,13 +154,9 @@ async function main(){
         await verifyBimFileInventoryV1(bundle,expected,signal);
         const sealed = await sealBimPagesCandidateV1(outputRoot, build.compiler.componentSha256, signal, build.compiler, held.root);
         complete=true;
-        return {candidateReceipt:candidatePin,buildReceipt:buildPin,sourceCut:build.candidateDigest,rawReceiptPath,rawReceiptSha256:sha(exportBytes),compact:outputRoot,candidateSha256:sealed.receiptSha256,componentSha256:sealed.componentSha256};
+        return {candidateReceipt:candidatePin,buildReceipt:buildPin,baselinePin,sourceCut:build.candidateDigest,rawReceiptPath,rawReceiptSha256:sha(exportBytes),compact:outputRoot,candidateSha256:sealed.receiptSha256,componentSha256:sealed.componentSha256};
       }finally{
-        if(!complete){
-          const actual=await lstat(scratch,{bigint:true});
-          assert.ok(actual.isDirectory()&&actual.dev===identity.dev&&actual.ino===identity.ino,"Raw export scratch changed before cleanup");
-          await rm(scratch,{recursive:true,force:true});
-        }
+        await finalizeBimRawScratchV1(scratch,identity,complete);
       }
     });
     const reportPin=await publishBimCandidateReceiptV1(reportFile,packaged,signal);

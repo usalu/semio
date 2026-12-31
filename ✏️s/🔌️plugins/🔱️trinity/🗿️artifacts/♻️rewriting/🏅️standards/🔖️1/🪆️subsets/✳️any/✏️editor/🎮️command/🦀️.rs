@@ -4,9 +4,9 @@ use semio_os_kernel::Viewport2d;
 /// 🎯️ The one dispatch surface of the rewriting editor. An empty `ids` means the current selection.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned)]
 pub enum TrinityRewritingCommand {
-    #[dsl(key = "node-graph-edit")]
-    NodeGraphEdit { surface_id: String, operations_json: String },
-    #[dsl(key = "node-graph-viewport")]
+    #[dsl(key = "apply-board-events")]
+    ApplyBoardEvents { surface_id: String, events_json: String },
+    #[dsl(key = "set-camera")]
     SetViewport {
         surface_id: Option<String>,
         #[dsl(block)]
@@ -22,6 +22,8 @@ pub enum TrinityRewritingCommand {
     Reorganize,
     #[dsl(key = "patch-nodes")]
     PatchNodes { node_ids: Vec<String>, field: String, value: String },
+    #[dsl(key = "add-board-node")]
+    AddBoardNode { surface_id: String, kind: String, x: f64, y: f64 },
     #[dsl(key = "add-working-node")]
     AddWorkingNode { kind: Option<String>, name: Option<String>, x: f64, y: f64 },
     #[dsl(key = "add-rule-node")]
@@ -96,13 +98,14 @@ impl TrinityRewritingCommand {
     /// 🏷️ The action id the command is declared under.
     pub const fn action_id(&self) -> &'static str {
         match self {
-            Self::NodeGraphEdit { .. } => "nodeGraphEdit",
-            Self::SetViewport { .. } => "nodeGraphViewport",
+            Self::ApplyBoardEvents { .. } => "applyBoardEvents",
+            Self::SetViewport { .. } => "setCamera",
             Self::SetLodMode { .. } => "setLodMode",
             Self::ResetRule => "resetRule",
             Self::SetActiveExample { .. } => "setActiveExample",
             Self::Reorganize => "reorganize",
             Self::PatchNodes { .. } => "patchNodes",
+            Self::AddBoardNode { .. } => "addNode",
             Self::AddWorkingNode { .. } => "addWorkingNode",
             Self::AddRuleNode { .. } => "addRuleNode",
             Self::AddConnected { .. } => "addConnectedNode",
@@ -164,7 +167,7 @@ impl protocol::OpText for TrinityRewritingCommand {
 
 /// 🎯️ Handcrafted OpBinary (P6).
 impl protocol::OpBinary for TrinityRewritingCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &["nodeGraphEdit", "nodeGraphViewport", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph"];
+    const TOOL_JOB_IDS: &'static [&'static str] = &["applyBoardEvents", "setCamera", "setLodMode", "resetRule", "setActiveExample", "reorganize", "patchNodes", "addNode", "addWorkingNode", "addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "renameVariable", "changeKind", "toggleDirected", "toggleEnsure", "addPort", "removePort", "setPort", "setAssignment", "removeAssignment", "setCondition", "editExpression", "textEdit", "textSelect", "submit", "revertExpression", "setStrategy", "setParameter", "addParameter", "removeParameter", "ruleFromSelection", "selectMatch", "scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "exportGraph", "importGraphRequest", "importGraph"];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         const OP_BINARY_FORMAT: u8 = 1;

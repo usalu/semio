@@ -79,7 +79,7 @@ export function registerReactNeutralGeometryKeepTests(): void {
               : vector.kind === "toggle"
                 ? control!.querySelector<HTMLElement>("[data-slot='toggle-group']")
                 : control!.querySelector<HTMLElement>("[data-slot='button-group']");
-      expect(heightOwner?.className.split(/\s+/), vector.controlId).toContain(vector.heightMode === "small" ? "h-small" : "h-medium");
+      expect(heightOwner?.className.split(/\s+/), vector.controlId).toContain(vector.kind === "numberStepper" ? "min-h-medium" : vector.heightMode === "small" ? "h-small" : "h-medium");
     }
     view.unmount();
   });

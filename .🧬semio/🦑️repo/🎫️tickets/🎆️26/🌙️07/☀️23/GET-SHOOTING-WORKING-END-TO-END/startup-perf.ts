@@ -1,8 +1,8 @@
-import { chromium } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 
 const [url] = process.argv.slice(2);
 if (!url) throw new Error("Usage: startup-perf.ts <base-url>");
-const browser = await chromium.launch({
+const browser = await launchBrowserV1({
   headless: true,
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
   args: ["--enable-unsafe-swiftshader"],

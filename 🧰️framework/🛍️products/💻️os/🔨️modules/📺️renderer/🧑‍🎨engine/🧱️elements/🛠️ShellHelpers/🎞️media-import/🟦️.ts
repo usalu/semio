@@ -17,8 +17,10 @@ import { probeMp4VideoV1, type Mp4VideoTrackV1 } from "./🎞️bmff/🟦️.ts"
 import { planFramesV1 } from "./🎞️frame-plan/🟦️.ts";
 import { decodeMp4FramesV1, encodeStillV1, webCodecsSupportsV1 } from "./🎞️webcodecs/🟦️.ts";
 import { type MediaImportNoticeV1 } from "./📣️notices/🟦️.ts";
+import type { MediaFramesRunV1, RequestMediaFramesArgs } from "./frame-request.ts";
 
 export { mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, type MediaImportNoticeV1 } from "./📣️notices/🟦️.ts";
+export type { MediaFramesRunV1, RequestMediaFramesArgs } from "./frame-request.ts";
 import { type EffectDispatchOne } from "../🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 
 //#region ShellHelpers
@@ -263,25 +265,8 @@ export function sampleMediaFrameTimestampsMs(durationMs: number, sampleStride: n
   return planFramesV1(Math.ceil((durationMs * fps) / 1000 - 1e-6), sampleStride, maxFrames).indexes.map((index) => (index * 1000) / fps);
 }
 
-/** ⏹️ What a media-frames decode reports and obeys while it runs: each dispatched frame (`completed` of `total`), the
- * signal that stops it before the next frame and the notices a person should see. */
-export type MediaFramesRunV1 = { readonly signal: AbortSignal; readonly frame: (completed: number, total: number) => void; readonly notify?: (notice: MediaImportNoticeV1) => void };
-
 /** ⏹️ A run nothing cancels — a decode driven directly (tests, a tier on its own). */
 const MEDIA_FRAMES_UNCANCELLABLE_RUN_V1: MediaFramesRunV1 = { signal: new AbortController().signal, frame: () => {} };
-
-/** 🎞️ D5 `RequestMediaFrames` fields the decode tiers need, decoupled from the raw `Effect`
- * union member shape so orchestration functions take a plain, easily-constructed-in-tests object. */
-export type RequestMediaFramesArgs = {
-  readonly frameAction: string;
-  readonly doneAction: string;
-  readonly fallbackAction: string;
-  readonly sampleStride: number;
-  readonly maxFrames: number;
-  readonly maxLongEdgePx: number;
-  readonly fpsHint: number;
-  readonly args?: Record<string, unknown>;
-};
 
 /** 🧳️ The most data-URL characters one import may stage — TS twin of Rust `kernel::IMPORT_STAGING_MAXIMUM_BYTES`. */
 export const MEDIA_IMPORT_STAGED_MAXIMUM_BYTES = 1792 * IMPORT_CHUNK_BYTES;

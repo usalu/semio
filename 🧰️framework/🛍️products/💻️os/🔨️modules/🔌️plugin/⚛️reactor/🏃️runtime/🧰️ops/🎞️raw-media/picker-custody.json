@@ -7,5 +7,8 @@
   "foreignActivation": 13,
   "foreignOperation": 24,
   "foreignGeneration": 32,
-  "foreignInstance": 5
+  "foreignInstance": 5,
+  "pageGeneration": 47,
+  "foreignPageGeneration": 48,
+  "zero": 0
 }

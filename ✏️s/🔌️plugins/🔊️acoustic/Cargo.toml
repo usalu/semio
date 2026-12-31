@@ -1,8 +1,18 @@
 [workspace]
 resolver = "2"
-members = ["🔨️modules/🧮️simulation/📦️packages/🦀️rust"]
+members = [
+    "🔨️modules/✏️editor/📦️packages/🦀️rust",
+    "🔨️modules/🚪️room/📦️packages/🦀️rust",
+    "🔨️modules/🧮️simulation/📦️packages/🦀️rust",
+    "🔨️modules/🪞️specular/📦️packages/🦀️rust",
+]
 
 [workspace.metadata.semio.repository]
 schema-version = 1
-member-manifests = ["🔨️modules/🧮️simulation/📦️packages/🦀️rust/Cargo.toml"]
+member-manifests = [
+    "🔨️modules/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+    "🔨️modules/🚪️room/📦️packages/🦀️rust/Cargo.toml",
+    "🔨️modules/🧮️simulation/📦️packages/🦀️rust/Cargo.toml",
+    "🔨️modules/🪞️specular/📦️packages/🦀️rust/Cargo.toml",
+]
 exclude-patterns = []

@@ -215,8 +215,11 @@ impl Drop for AtomicBackboneSender {
 }
 
 /// 🪺️ Keeps admitted message owners private until the complete canonical batch can be verified.
+static NEXT_ATOMIC_SECTION_GENERATION: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+
 pub struct AtomicBackboneSections {
     key: AtomicBackboneKey,
+    generation: usize,
     pieces: [Option<CausalPayload>; PARTS],
     received: usize,
     closing: bool,
@@ -231,7 +234,8 @@ impl AtomicBackboneSections {
 
     pub fn new(key: AtomicBackboneKey) -> Result<Self, ValueError> {
         key.part_bytes(0)?;
-        Ok(Self { key, pieces: std::array::from_fn(|_| None), received: 0, closing: false, closing_part: None })
+        let generation = NEXT_ATOMIC_SECTION_GENERATION.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |value| value.checked_add(1)).map_err(|_| refusal("atomic source generation exhausted"))?;
+        Ok(Self { key, generation, pieces: std::array::from_fn(|_| None), received: 0, closing: false, closing_part: None })
     }
 
     /// 📥️ Moves a separately funded original part into the exact immutable batch owner.
@@ -315,7 +319,7 @@ impl AtomicBackboneDigest {
         if count != 0 {
             let quote = RetirementDemand { copy_bytes: count, depth: 1, ..Default::default() };
             if !retained_clone_grant_admits(effect.grant(), quote) || !effect.performed(count as u64)? { return Ok((None, Default::default())); }
-            let source = VerifiedAtomicBackbone { extent: self.key.extent as usize, pieces: &input.pieces };
+            let source = VerifiedAtomicBackbone { extent: self.key.extent as usize, pieces: &input.pieces, generation: input.generation };
             if source.read_bytes(self.cursor, &mut scratch[..count]) != count { return Err(refusal("atomic backbone retained parts changed during sealing")); }
             self.hash.update(&scratch[..count]);
             self.cursor += count;
@@ -325,7 +329,7 @@ impl AtomicBackboneDigest {
         if self.hash.clone().finalize() != self.key.digest {
             return Err(refusal("atomic backbone message digest differs").with_retained_progress(progress));
         }
-        Ok((Some(VerifiedAtomicBackbone { extent: self.key.extent as usize, pieces: &input.pieces }), progress))
+        Ok((Some(VerifiedAtomicBackbone { extent: self.key.extent as usize, pieces: &input.pieces, generation: input.generation }), progress))
     }
 }
 
@@ -333,6 +337,24 @@ impl AtomicBackboneDigest {
 pub struct VerifiedAtomicBackbone<'a> {
     extent: usize,
     pieces: &'a [Option<CausalPayload>; PARTS],
+    generation: usize,
+}
+
+/// 🪪️ Identifies an immutable section owner and its exact original byte range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtomicSealedSourceIdentity {
+    pub source: semio_framework_replication_wire_core::OriginalWireSourceIdentity,
+    pub generation: usize,
+}
+
+impl VerifiedAtomicBackbone<'_> {
+    /// 🪪️ Distinguishes the immutable section owner even when an address is reused.
+    pub fn owner_generation(&self) -> usize { self.generation }
+
+    /// 🔐️ Captures reborrow identity without asserting any host authorization.
+    pub fn sealed_identity(&self) -> AtomicSealedSourceIdentity {
+        AtomicSealedSourceIdentity { source: semio_framework_replication_wire_core::RetainedWireByteSource::original_source_identity(self), generation: self.generation }
+    }
 }
 
 impl ByteReadSource for VerifiedAtomicBackbone<'_> {
@@ -379,9 +401,24 @@ mod verified_source_tests {
         part.extend_from_slice(&bytes);
         let mut pieces: [Option<CausalPayload>; PARTS] = std::array::from_fn(|_| None);
         pieces[0] = Some(CausalPayload::try_from_slice(&part).unwrap());
-        let first = VerifiedAtomicBackbone { extent: bytes.len(), pieces: &pieces };
-        let second = VerifiedAtomicBackbone { extent: bytes.len(), pieces: &pieces };
+        let generation = law["ownerGenerations"][0].as_u64().unwrap() as usize;
+        let replacement_generation = law["ownerGenerations"][1].as_u64().unwrap() as usize;
+        let first = VerifiedAtomicBackbone { extent: bytes.len(), pieces: &pieces, generation };
+        let second = VerifiedAtomicBackbone { extent: bytes.len(), pieces: &pieces, generation };
         assert_eq!(first.original_source_identity(), second.original_source_identity());
+        let replacement = VerifiedAtomicBackbone { extent: bytes.len(), pieces: &pieces, generation: replacement_generation };
+        assert_eq!(first.original_source_identity(), replacement.original_source_identity());
+        assert_ne!(first.owner_generation(), replacement.owner_generation());
+        assert_eq!(first.sealed_identity(), second.sealed_identity());
+        assert_ne!(first.sealed_identity(), replacement.sealed_identity());
+        let key = AtomicBackboneKey { digest: [0; 32], extent: 1 };
+        let owner = Box::new(AtomicBackboneSections::new(key).unwrap());
+        let before_move = VerifiedAtomicBackbone { extent: 1, pieces: &owner.pieces, generation: owner.generation }.sealed_identity();
+        let moved_owner = owner;
+        let after_move = VerifiedAtomicBackbone { extent: 1, pieces: &moved_owner.pieces, generation: moved_owner.generation }.sealed_identity();
+        assert_eq!(before_move, after_move);
+        let another_owner = AtomicBackboneSections::new(key).unwrap();
+        assert_ne!(moved_owner.generation, another_owner.generation);
         assert_eq!((0..bytes.len()).map(|index| RetainedWireByteSource::byte_at(&first, index).unwrap()).collect::<Vec<_>>(), bytes);
         assert_eq!(RetainedWireByteSource::byte_at(&first, bytes.len()), None);
     }
@@ -389,4 +426,6 @@ mod verified_source_tests {
 
 #[path = "prepared-header.rs"]
 pub mod prepared_header;
+#[path = "reborrowed-payload.rs"]
+pub mod reborrowed_payload;
 

@@ -738,10 +738,10 @@ mod prediction_step_tests {
             let sample: usize = f[0].parse().unwrap();
             let parse = |s: &str| s.split(',').map(|part| part.as_bytes().chunks_exact(2).map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(),16).unwrap()).collect::<Vec<_>>()).collect::<Vec<_>>();
             let mut planes = parse(f[1]); planes.push(vec![42]);
-            let mut calls = 0;
+            let mut calls = 0_usize;
             cmyk_planes_with(&mut planes, sample, f[3].parse().unwrap(), &mut || { calls += 1; true }).unwrap();
             let mut expected = parse(f[2]); expected.push(vec![42]);
-            assert_eq!(planes, expected); assert_eq!(calls, f[4].parse().unwrap());
+            assert_eq!(planes, expected); assert_eq!(calls, f[4].parse::<usize>().unwrap());
             let mut planes = parse(f[1]); let mut calls = 0;
             assert_eq!(cmyk_planes_with(&mut planes, sample, f[3].parse().unwrap(), &mut || { calls += 1; calls < 2 }), Err(PsdError::Cancelled));
             assert_eq!(calls, 2);

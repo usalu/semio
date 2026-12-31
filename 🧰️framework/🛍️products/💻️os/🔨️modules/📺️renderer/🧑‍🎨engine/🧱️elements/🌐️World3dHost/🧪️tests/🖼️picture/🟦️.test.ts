@@ -1,6 +1,8 @@
 /** 🖼️ Picture requests, their pixel size and the surface left as it was after drawing one. */
 import { expect, test } from "bun:test";
-import { Color, PerspectiveCamera, Scene, Vector2 } from "three";
+import { Color, Group, PerspectiveCamera, Scene, Vector2 } from "three";
+import { PENDING_WORLD_MESH } from "../../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
+import pendingFixture from "../../🧊️pending-mesh/🧪️tests/scene.json";
 import { parseWorldPictureRequest, renderWorldPicture, startWorldPictureDelivery, type WorldPictureStatus, worldPageColor, worldPictureSize } from "../../🖼️picture/🟦️.ts";
 
 test("requests are read and their file names made safe", () => {
@@ -17,6 +19,13 @@ test("a missing side follows the view and the limit keeps the aspect", () => {
 test("one frame at the chosen size without background, then everything as before", async () => {
   const scene = new Scene();
   scene.background = new Color("red");
+  const committed = new Group();
+  committed.name = "committed";
+  const pending = new Group();
+  pending.name = "pending";
+  pending.userData[PENDING_WORLD_MESH] = true;
+  scene.add(committed, pending);
+  const rendered: string[][] = [];
   const camera = new PerspectiveCamera(50, 2);
   const before = camera.projectionMatrix.clone();
   const frames: unknown[] = [];
@@ -32,13 +41,19 @@ test("one frame at the chosen size without background, then everything as before
     setSize: (width: number, height: number) => void (size = new Vector2(width, height)),
     getClearAlpha: () => clear,
     setClearAlpha: (next: number) => void (clear = next),
-    render: () => void frames.push([size.x, size.y, ratio, clear, scene.background, camera.aspect]),
+    render: () => {
+      frames.push([size.x, size.y, ratio, clear, scene.background, camera.aspect]);
+      const visible: string[] = [];
+      scene.traverseVisible(object => { if (object.name) visible.push(object.name); });
+      rendered.push(visible);
+    },
   };
   const blob = await renderWorldPicture({ gl: gl as never, scene: scene as never, camera, invalidate: () => {} }, { id: "1", width: 300, height: 300, transparent: true, filename: "view.png" });
   expect(blob.size).toBe(3);
   expect(frames[0]).toEqual([300, 300, 1, 0, null, 1]);
   expect(frames[1]).toEqual([800, 400, 2, 1, scene.background, 2]);
   expect(camera.projectionMatrix.elements).toEqual(before.elements);
+  expect(rendered).toEqual(pendingFixture.renderedFrames);
 });
 
 test("an opaque picture of a surface without background is laid over the page colour", async () => {

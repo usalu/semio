@@ -89,7 +89,7 @@ export function requireMachineImageMountedBelowV1(path:string,segments:readonly 
  let mount=path;for(let index=4;index<parts.length;index++)mount=dirname(mount);
  const directory=dirname(mount);
  try{lstatSync(join(directory,"fixed.dmg"));}catch{
-  const bare=process.platform==="darwin"&&!existsSync(join(directory,"fixed.dir"))&&ports.mounted(mount,directory)===false&&(()=>{try{return lstatSync(mount).isDirectory();}catch{return false;}})();
+  const bare=process.platform==="darwin"&&!["fixed.dir","plain.dir"].some(backing=>existsSync(join(directory,backing)))&&ports.mounted(mount,directory)===false&&(()=>{try{return lstatSync(mount).isDirectory();}catch{return false;}})();
   if(!bare)return;
   if(imagelessMountSettledV1(directory,mount,ports.move))return;
   throw Object.assign(new Error(`Refusing to write below ${mount}: the image ${join(directory,"fixed.dmg")} does not exist, so nothing can be mounted there / Schreiben unterhalb von ${mount} abgelehnt: das Abbild ${join(directory,"fixed.dmg")} existiert nicht, daher kann dort nichts eingehängt werden`),{code:"image-not-mounted",mountPoint:mount});

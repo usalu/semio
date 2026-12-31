@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        1400
+        1800
       ],
       "spacingM": 12,
       "notes": {
@@ -921,7 +921,7 @@
         "reference": "wiki-acer-platanoides"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -932,16 +932,14 @@
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
       "regions.great-britain",
       "regions.ireland",
-      "regions.north-america",
-      "regions.pacific-northwest",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -973,6 +971,11 @@
         "id": "wiki-platanoides",
         "citation": "Wikipedia, Acer platanoides",
         "url": "https://en.wikipedia.org/wiki/Acer_platanoides"
+      },
+      {
+        "id": "fva2-spitzahorn",
+        "citation": "FVA Baden-Württemberg (2021). Artensteckbriefe 2.0: Spitzahorn.",
+        "url": "https://www.waldwissen.net/assets/FVA/Waldwirtschaft/Artensteckbriefe_2.0/Spitzahorn.pdf"
       }
     ]
   }

@@ -46,6 +46,7 @@ pub struct MediaResource {
     pub output_port: String,
     pub revision: String,
     pub generation: String,
+    pub variant: u32,
 }
 
 /// ✂️ The unit a media editor cuts in: whole encoded frames or single samples.
@@ -275,6 +276,7 @@ impl MediaWindowKit {
         Self::put(&mut map, "outputPort", Self::value_text(&resource.output_port, "media-window.resource-port")?)?;
         Self::put(&mut map, "revision", Self::value_text(&resource.revision, "media-window.resource-revision")?)?;
         Self::put(&mut map, "generation", Self::value_text(&resource.generation, "media-window.resource-generation")?)?;
+        Self::put(&mut map, "variant", UiValue::Number(f64::from(resource.variant)))?;
         Ok(UiValue::Map(map.finish()))
     }
 }

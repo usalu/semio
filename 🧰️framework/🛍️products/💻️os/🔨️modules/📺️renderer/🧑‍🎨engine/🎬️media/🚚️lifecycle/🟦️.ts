@@ -12,7 +12,7 @@ export type MediaExportChunk = {
 };
 
 export type MediaTransportPort = {
-  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint) => Promise<MediaExportHandle>;
+  readonly submitMediaExport: (instanceId: number, port: string, parentDocumentId: string, revision: bigint, variant?: number) => Promise<MediaExportHandle>;
   readonly pollMediaExport: (instanceId: number, handle: MediaExportHandle) => Promise<MediaExportStatus>;
   readonly cancelMediaExport: (instanceId: number, handle: MediaExportHandle) => Promise<void>;
   readonly takeMediaExportChunk: (instanceId: number, handle: MediaExportHandle) => Promise<MediaExportChunk>;
@@ -33,6 +33,7 @@ export type MediaExportOperation = {
   readonly parentDocumentId: string;
   readonly revision: bigint;
   readonly outputPort: string;
+  readonly variant?: number;
   readonly mediaType: string;
   readonly port: MediaTransportPort;
   readonly cancelled: () => boolean;
@@ -111,7 +112,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   };
   checkpoint();
   if (operation.cancelled()) { sample(now(), "caller-cancelled"); return null; }
-  const handle = await operation.port.submitMediaExport(operation.instanceId, operation.outputPort, operation.parentDocumentId, operation.revision);
+  const handle = await operation.port.submitMediaExport(operation.instanceId, operation.outputPort, operation.parentDocumentId, operation.revision, operation.variant ?? 0);
   if (!exactHandle(handle, operation, generation)) throw new Error("media-export.owner");
   let cancellation: Promise<void> | undefined;
   const cancelOnce = () => cancellation ??= cancelRunning(operation, handle);

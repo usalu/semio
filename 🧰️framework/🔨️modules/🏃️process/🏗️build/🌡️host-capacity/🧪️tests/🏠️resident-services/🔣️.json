@@ -1,0 +1,1577 @@
+{
+ "comment": "EN: Real queues of 16 GB workers of 31 December 2026, 17:55, and three variations: what the light lane admits when resident services do not occupy it. DE: Echte Warteschlangen von 16-GB-Arbeitern vom 31. Dezember 2026, 17:55, und drei Abwandlungen: was die leichte Spur zulässt, wenn dauerhafte Dienste sie nicht belegen.",
+ "cases": [
+  {
+   "name": "fourteen small requests behind eight services",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3027,
+   "pressure": "warn",
+   "swapUsedMegabytes": 12324,
+   "grants": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 379,
+     "observedMegabytes": 262,
+     "ageSeconds": 232
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 377,
+     "observedMegabytes": 249,
+     "ageSeconds": 231
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 375,
+     "observedMegabytes": 250,
+     "ageSeconds": 404
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 351,
+     "observedMegabytes": 223,
+     "ageSeconds": 2859
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 347,
+     "observedMegabytes": 219,
+     "ageSeconds": 1282
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 797
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 1283
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 212,
+     "ageSeconds": 1146
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 2864
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2826
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2619
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2568
+    },
+    {
+     "operation": "command",
+     "priority": "top",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2343
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 2247
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 1945
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 1655
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 1792,
+     "leastMegabytes": 1792,
+     "waitingSeconds": 1305
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 2140,
+     "leastMegabytes": 2140,
+     "waitingSeconds": 1291
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 375,
+     "leastMegabytes": 375,
+     "waitingSeconds": 1138
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 1128
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 552
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 418
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 339
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 67
+    }
+   ]
+  },
+  {
+   "name": "twelve small requests behind four services, swap in use",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 2911,
+   "pressure": "warn",
+   "swapUsedMegabytes": 7380,
+   "grants": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 355,
+     "observedMegabytes": 227,
+     "ageSeconds": 135
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 353,
+     "observedMegabytes": 225,
+     "ageSeconds": 1480
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 353,
+     "observedMegabytes": 225,
+     "ageSeconds": 2773
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 349,
+     "observedMegabytes": 221,
+     "ageSeconds": 1261
+    },
+    {
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 1024,
+     "observedMegabytes": 77,
+     "ageSeconds": 8638
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 2760
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2470
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 768,
+     "leastMegabytes": 768,
+     "waitingSeconds": 2470
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 4944,
+     "leastMegabytes": 4944,
+     "waitingSeconds": 2166
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 4944,
+     "leastMegabytes": 4944,
+     "waitingSeconds": 1940
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 4944,
+     "leastMegabytes": 4944,
+     "waitingSeconds": 1575
+    },
+    {
+     "operation": "tool-query",
+     "priority": "top",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 686
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 486,
+     "leastMegabytes": 486,
+     "waitingSeconds": 398
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 486,
+     "leastMegabytes": 486,
+     "waitingSeconds": 388
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 237
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 486,
+     "leastMegabytes": 486,
+     "waitingSeconds": 138
+    },
+    {
+     "operation": "command",
+     "priority": "background",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 107
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 1549,
+     "leastMegabytes": 1549,
+     "waitingSeconds": 102
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 89
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 486,
+     "leastMegabytes": 486,
+     "waitingSeconds": 41
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 15
+    }
+   ]
+  },
+  {
+   "name": "five small requests behind services",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 2771,
+   "pressure": "warn",
+   "swapUsedMegabytes": 5827,
+   "grants": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 417,
+     "observedMegabytes": 289,
+     "ageSeconds": 2767
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 366,
+     "observedMegabytes": 238,
+     "ageSeconds": 8379
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 355,
+     "observedMegabytes": 227,
+     "ageSeconds": 164
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 354,
+     "observedMegabytes": 226,
+     "ageSeconds": 164
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 349,
+     "observedMegabytes": 221,
+     "ageSeconds": 585
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 348,
+     "observedMegabytes": 220,
+     "ageSeconds": 910
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 342,
+     "observedMegabytes": 214,
+     "ageSeconds": 2613
+    },
+    {
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 1024,
+     "observedMegabytes": 99,
+     "ageSeconds": 8632
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 1792,
+     "leastMegabytes": 1792,
+     "waitingSeconds": 2740
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2149
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 4048,
+     "leastMegabytes": 1872,
+     "waitingSeconds": 1519
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 490,
+     "leastMegabytes": 490,
+     "waitingSeconds": 159
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 490,
+     "leastMegabytes": 490,
+     "waitingSeconds": 154
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 1132,
+     "leastMegabytes": 1132,
+     "waitingSeconds": 152
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 118
+    },
+    {
+     "operation": "command",
+     "priority": "background",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 118
+    }
+   ]
+  },
+  {
+   "name": "three small requests, normal pressure",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3450,
+   "pressure": "normal",
+   "swapUsedMegabytes": 787,
+   "grants": [
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1847,
+     "ageSeconds": 1828
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "reservedMegabytes": 128,
+     "observedMegabytes": 894,
+     "ageSeconds": 523345
+    },
+    {
+     "operation": "cargo-growth",
+     "priority": "batch",
+     "reservedMegabytes": 642,
+     "observedMegabytes": 0,
+     "ageSeconds": 7
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 276,
+     "observedMegabytes": 229,
+     "ageSeconds": 1247
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 276,
+     "observedMegabytes": 218,
+     "ageSeconds": 1150
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 276,
+     "observedMegabytes": 216,
+     "ageSeconds": 1111
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 276,
+     "observedMegabytes": 208,
+     "ageSeconds": 1094
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 276,
+     "observedMegabytes": 215,
+     "ageSeconds": 1192
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 4081,
+     "leastMegabytes": 4081,
+     "waitingSeconds": 2126
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 768,
+     "leastMegabytes": 768,
+     "waitingSeconds": 1848
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 3584,
+     "leastMegabytes": 3584,
+     "waitingSeconds": 1777
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 1536,
+     "leastMegabytes": 1536,
+     "waitingSeconds": 1752
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 1536,
+     "leastMegabytes": 1536,
+     "waitingSeconds": 1499
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 3584,
+     "leastMegabytes": 3584,
+     "waitingSeconds": 1321
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 1244
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 2368,
+     "leastMegabytes": 1920,
+     "waitingSeconds": 395
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 28
+    }
+   ]
+  },
+  {
+   "name": "services only, one large request",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 4384,
+   "pressure": "normal",
+   "swapUsedMegabytes": 479,
+   "grants": [
+    {
+     "operation": "command",
+     "priority": "batch",
+     "reservedMegabytes": 1175,
+     "observedMegabytes": 1409,
+     "ageSeconds": 540
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 874,
+     "ageSeconds": 1935
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 820,
+     "observedMegabytes": 1571,
+     "ageSeconds": 1364
+    },
+    {
+     "operation": "command",
+     "priority": "batch",
+     "reservedMegabytes": 640,
+     "observedMegabytes": 0,
+     "ageSeconds": 3075
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 630,
+     "observedMegabytes": 502,
+     "ageSeconds": 3206
+    },
+    {
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 1024,
+     "observedMegabytes": 98,
+     "ageSeconds": 8621
+    },
+    {
+     "operation": "cargo-growth",
+     "priority": "batch",
+     "reservedMegabytes": 1280,
+     "observedMegabytes": 0,
+     "ageSeconds": 2744
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "exec",
+     "priority": "batch",
+     "wantedMegabytes": 3192,
+     "leastMegabytes": 3192,
+     "waitingSeconds": 2064
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 6349,
+     "leastMegabytes": 2963,
+     "waitingSeconds": 2028
+    },
+    {
+     "operation": "cargo-growth",
+     "priority": "batch",
+     "wantedMegabytes": 1975,
+     "leastMegabytes": 1975,
+     "waitingSeconds": 16
+    }
+   ]
+  },
+  {
+   "name": "the same queue at critical pressure",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3027,
+   "pressure": "critical",
+   "swapUsedMegabytes": 12324,
+   "grants": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 379,
+     "observedMegabytes": 262,
+     "ageSeconds": 232
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 377,
+     "observedMegabytes": 249,
+     "ageSeconds": 231
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 375,
+     "observedMegabytes": 250,
+     "ageSeconds": 404
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 351,
+     "observedMegabytes": 223,
+     "ageSeconds": 2859
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 347,
+     "observedMegabytes": 219,
+     "ageSeconds": 1282
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 797
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 1283
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 212,
+     "ageSeconds": 1146
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 2864
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2826
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2619
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2568
+    },
+    {
+     "operation": "command",
+     "priority": "top",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2343
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 2247
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 1945
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 1655
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 1792,
+     "leastMegabytes": 1792,
+     "waitingSeconds": 1305
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 2140,
+     "leastMegabytes": 2140,
+     "waitingSeconds": 1291
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 375,
+     "leastMegabytes": 375,
+     "waitingSeconds": 1138
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 1128
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 552
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 418
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 339
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 67
+    }
+   ]
+  },
+  {
+   "name": "the same queue behind three young commands of 340 MB",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3027,
+   "pressure": "warn",
+   "swapUsedMegabytes": 12324,
+   "grants": [
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 200,
+     "ageSeconds": 5
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 200,
+     "ageSeconds": 20
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 200,
+     "ageSeconds": 60
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 2864
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2826
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2619
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2568
+    },
+    {
+     "operation": "command",
+     "priority": "top",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2343
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 2247
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 1945
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 1655
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 1792,
+     "leastMegabytes": 1792,
+     "waitingSeconds": 1305
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 2140,
+     "leastMegabytes": 2140,
+     "waitingSeconds": 1291
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 375,
+     "leastMegabytes": 375,
+     "waitingSeconds": 1138
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 1128
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 552
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 418
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 339
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 67
+    }
+   ]
+  },
+  {
+   "name": "the same three commands after six minutes",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3027,
+   "pressure": "warn",
+   "swapUsedMegabytes": 12324,
+   "grants": [
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 200,
+     "ageSeconds": 360
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 200,
+     "ageSeconds": 360
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 200,
+     "ageSeconds": 360
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "command",
+     "priority": "batch",
+     "wantedMegabytes": 2048,
+     "leastMegabytes": 1024,
+     "waitingSeconds": 2864
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2826
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2619
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2568
+    },
+    {
+     "operation": "command",
+     "priority": "top",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 2343
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 2247
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 1945
+    },
+    {
+     "operation": "tool-query",
+     "priority": "batch",
+     "wantedMegabytes": 512,
+     "leastMegabytes": 512,
+     "waitingSeconds": 1655
+    },
+    {
+     "operation": "command",
+     "priority": "interactive",
+     "wantedMegabytes": 1792,
+     "leastMegabytes": 1792,
+     "waitingSeconds": 1305
+    },
+    {
+     "operation": "cargo",
+     "priority": "batch",
+     "wantedMegabytes": 2140,
+     "leastMegabytes": 2140,
+     "waitingSeconds": 1291
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 375,
+     "leastMegabytes": 375,
+     "waitingSeconds": 1138
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 1128
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 552
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 418
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 379,
+     "leastMegabytes": 379,
+     "waitingSeconds": 339
+    },
+    {
+     "operation": "command",
+     "priority": "tooling",
+     "wantedMegabytes": 256,
+     "leastMegabytes": 256,
+     "waitingSeconds": 67
+    }
+   ]
+  },
+  {
+   "name": "a flood of twenty new services",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3027,
+   "pressure": "warn",
+   "swapUsedMegabytes": 12324,
+   "grants": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 379,
+     "observedMegabytes": 262,
+     "ageSeconds": 600
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 377,
+     "observedMegabytes": 249,
+     "ageSeconds": 600
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 375,
+     "observedMegabytes": 250,
+     "ageSeconds": 600
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 351,
+     "observedMegabytes": 223,
+     "ageSeconds": 2859
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 347,
+     "observedMegabytes": 219,
+     "ageSeconds": 1282
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 797
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 1283
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 212,
+     "ageSeconds": 1146
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 60
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 59
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 58
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 57
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 56
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 55
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 54
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 53
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 52
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 51
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 50
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 49
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 48
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 47
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 46
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 45
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 44
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 43
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 42
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 41
+    }
+   ]
+  },
+  {
+   "name": "the flood after three of its services started",
+   "totalMegabytes": 16384,
+   "availableMegabytes": 3027,
+   "pressure": "warn",
+   "swapUsedMegabytes": 12324,
+   "grants": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 379,
+     "observedMegabytes": 262,
+     "ageSeconds": 600
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 377,
+     "observedMegabytes": 249,
+     "ageSeconds": 600
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 375,
+     "observedMegabytes": 250,
+     "ageSeconds": 600
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 351,
+     "observedMegabytes": 223,
+     "ageSeconds": 2859
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 347,
+     "observedMegabytes": 219,
+     "ageSeconds": 1282
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 797
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 343,
+     "observedMegabytes": 215,
+     "ageSeconds": 1283
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 212,
+     "ageSeconds": 1146
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 210,
+     "ageSeconds": 1
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 210,
+     "ageSeconds": 1
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 340,
+     "observedMegabytes": 210,
+     "ageSeconds": 1
+    }
+   ],
+   "waiting": [
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 57
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 56
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 55
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 54
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 53
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 52
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 51
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 50
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 49
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 48
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 47
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 46
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 45
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 44
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 43
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 42
+    },
+    {
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "wantedMegabytes": 340,
+     "leastMegabytes": 340,
+     "waitingSeconds": 41
+    }
+   ]
+  }
+ ],
+ "large": {
+  "comment": "EN: Free megabytes at which one large request that waited 20 minutes starts beside four old services of 340 MB on 16 GB at normal pressure, measured on 31 December 2026 with the rule before residents left the lane; it must not start later. DE: Freie Megabyte, bei denen eine große Anfrage nach 20 Minuten Wartezeit neben vier alten Diensten zu 340 MB auf 16 GB bei normalem Druck beginnt, gemessen am 31. Dezember 2026 mit der Regel, bevor dauerhafte Dienste die Spur verließen; später darf sie nicht beginnen.",
+  "services": 4,
+  "serviceMegabytes": 340,
+  "waitingSeconds": 1200,
+  "starts": [
+   {
+    "needMegabytes": 2000,
+    "availableMegabytes": 3230
+   },
+   {
+    "needMegabytes": 3000,
+    "availableMegabytes": 4230
+   },
+   {
+    "needMegabytes": 4000,
+    "availableMegabytes": 5230
+   }
+  ]
+ }
+}

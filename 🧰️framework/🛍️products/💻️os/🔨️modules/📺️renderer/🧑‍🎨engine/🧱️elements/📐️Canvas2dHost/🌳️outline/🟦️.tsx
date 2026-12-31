@@ -129,6 +129,28 @@ export function selectionOutlinePageActionV1(outline: CanvasOutlineV1, offset: n
   return { action: "interactionSelect", args: { domainId: page.domainId, targets: JSON.stringify(targets), merge: "replace", method: "pick" } };
 }
 
+type OutlineSearch = { readonly query: string; readonly time: number; readonly anchor: string; readonly offset: number };
+
+type OutlinePageFocus = { readonly anchor: string; readonly offset: number; readonly id: string; readonly pending: boolean };
+
+const OUTLINE_SEARCH_PAUSE_MS = 700;
+
+function outlineSearchText(text: string, locale: string): string {
+  const lower = locale ? text.toLocaleLowerCase(locale) : text.toLowerCase();
+  return lower.normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function outlineSearchTarget(outline: CanvasOutlineV1, active: string | null, query: string, includeActive: boolean, locale: string): string | null {
+  const { rows } = outline;
+  const current = rows.findIndex((row) => row.id === active);
+  const start = current < 0 ? 0 : current + (includeActive ? 0 : 1);
+  for (let distance = 0; distance < rows.length; distance++) {
+    const row = rows[(start + distance) % rows.length]!;
+    if (outlineSearchText(row.label.trimStart(), locale).startsWith(query)) return row.id;
+  }
+  return null;
+}
+
 type SelectionOutlineActionsV1 = Readonly<{ onAction(action: string, args: Record<string, unknown>): void | Promise<unknown>; onLeave(): void }>;
 
 /** ♿️ The common selection outline with a visible focus panel and a live announcement. */
@@ -145,7 +167,12 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   const list = useRef<HTMLUListElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menuFor = useRef<string | null>(null);
-  const active = canvasOutlineActiveV1(outline, held);
+  const search = useRef<OutlineSearch | null>(null);
+  const activePaging = useRef<OutlinePageFocus | null>(null);
+  const [pageFocus, setPageFocus] = useState<OutlinePageFocus | null>(null);
+  const paging = pageFocus?.pending === true;
+  const pageTarget = pageFocus && pageFocus.anchor === outline.page.anchor && pageFocus.offset === outline.offset ? pageFocus.id : held;
+  const active = canvasOutlineActiveV1(outline, pageTarget);
   const activeIndex = outline.rows.findIndex((row) => row.id === active);
   const activeElementId = activeIndex >= 0 ? `${id}-${outline.offset + activeIndex}` : undefined;
   useEffect(() => {
@@ -160,18 +187,38 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   }, [menuReady]);
   const earlier = outlinePageStep(outline, true), later = outlinePageStep(outline, false);
   const hasPager = Boolean(outline.page.earlier && outline.page.later && (earlier || later));
-  const canOpen = hasPager || outline.rows.length > 1;
+  const canOpen = outline.mode === "mixed" || hasPager || outline.rows.length > 1;
   const panelPosition = "absolute left-0 z-40 max-w-[min(100%,24rem)] bg-background text-xs";
   const closedClass = canOpen ? panelPosition : "sr-only";
   const applyStep = (step: CanvasOutlineStepV1) => {
+    search.current = null;
+    if (activePaging.current) {
+      if (step.leave && !step.select) onLeave();
+      return;
+    }
+    if (step.page !== null) {
+      const { action, args } = selectionOutlinePageActionV1(outline, step.page);
+      const target = { anchor: outline.page.anchor, offset: step.page, id: step.activeId, pending: true };
+      const request = onAction(action, args);
+      if (!request || typeof request.then !== "function") {
+        setPageFocus({ ...target, pending: false });
+        return;
+      }
+      activePaging.current = target;
+      setPageFocus(target);
+      const finish = (accepted: boolean) => {
+        if (activePaging.current !== target) return;
+        activePaging.current = null;
+        setPageFocus(accepted ? { ...target, pending: false } : null);
+      };
+      void request.then(() => finish(true), () => finish(false));
+      return;
+    }
+    setPageFocus(null);
     setHeld(step.activeId);
     if (step.select) {
       const args = canvasOutlineSelectArgsV1(outline, step.select);
       if (args) void onAction("interactionSelect", args);
-    }
-    if (step.page !== null) {
-      const { action, args } = selectionOutlinePageActionV1(outline, step.page);
-      void onAction(action, args);
     }
     if (step.leave) onLeave();
   };
@@ -182,15 +229,37 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
     applyStep(step);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.nativeEvent.isComposing || event.key === "Process") return;
     const menu = editorMenuKey(event);
     if (!menu && editorMenuKey({ key: event.key, shiftKey: event.shiftKey })) return;
     const step = canvasOutlineStepV1(outline, active, event.key, event.shiftKey);
-    if (!step) return;
-    if (step.handled) {
+    if (!step) {
+      const shortcut = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState("AltGraph"));
+      if (shortcut || !/^[^\p{C}\s]$/u.test(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (activePaging.current) return;
+      const key = outlineSearchText(event.key, locale);
+      if (!key) return;
+      const previous = search.current;
+      const recent = previous && previous.anchor === outline.page.anchor && previous.offset === outline.offset
+        && event.timeStamp - previous.time < OUTLINE_SEARCH_PAUSE_MS ? previous.query : "";
+      const extend = recent.length > 0 && recent !== key;
+      const query = extend ? recent + key : key;
+      search.current = { query, time: event.timeStamp, anchor: outline.page.anchor, offset: outline.offset };
+      const target = outlineSearchTarget(outline, active, query, extend, locale);
+      if (target !== null) {
+        setPageFocus(null);
+        setHeld(target);
+      }
+      menuFor.current = null;
+      return;
+    }
+    if (step.handled || activePaging.current) {
       event.preventDefault();
       event.stopPropagation();
     }
-    menuFor.current = step.select && menu ? step.activeId : null;
+    menuFor.current = !activePaging.current && step.select && menu ? step.activeId : null;
     applyStep(step);
   };
   return (
@@ -202,7 +271,10 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
       className={focused ? `${panelPosition} max-h-[60%] overflow-hidden` : closedClass}
       onFocus={(event) => { if (event.nativeEvent.target !== trigger.current) setFocused(true); }}
       onBlur={(event) => {
-        if (event.nativeEvent.target === list.current) menuFor.current = null;
+        if (event.nativeEvent.target === list.current) {
+          menuFor.current = null;
+          search.current = null;
+        }
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
       onPointerDown={(event) => event.stopPropagation()}
@@ -220,6 +292,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
         id={id}
         role="listbox"
         aria-multiselectable="true"
+        aria-busy={paging || undefined}
         aria-label={outline.label}
         aria-describedby={`${id}-hint`}
         aria-keyshortcuts={earlier || later ? "PageUp PageDown" : undefined}
@@ -243,6 +316,9 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
             onPointerDown={() => list.current?.focus({ preventScroll: true })}
             onClick={() => {
               list.current?.focus({ preventScroll: true });
+              if (activePaging.current) return;
+              search.current = null;
+              setPageFocus(null);
               setHeld(row.id);
               const args = canvasOutlineSelectArgsV1(outline, { id: row.id, merge: multiple ? "invertive" : "replace" });
               if (args) void onAction("interactionSelect", args);
@@ -256,8 +332,8 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
       {focused && canOpen ? (
         <SharedBorderRow framed={false} data-shared-border-cell="" wrap className="shrink-0">
           <button type="button" aria-controls={id} aria-pressed={multiple} onClick={() => setMultiple(value => !value)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted aria-pressed:bg-muted pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{localizedLabelTextV1({ en: "Select multiple", de: "Mehrere auswählen" }, locale)}</button>
-          {hasPager ? <><button type="button" aria-controls={id} disabled={!earlier} onClick={() => takePage(earlier)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.earlier}</button>
-          <button type="button" aria-controls={id} disabled={!later} onClick={() => takePage(later)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.later}</button></> : null}
+          {hasPager ? <><button type="button" aria-controls={id} disabled={paging || !earlier} onClick={() => takePage(earlier)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.earlier}</button>
+          <button type="button" aria-controls={id} disabled={paging || !later} onClick={() => takePage(later)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.later}</button></> : null}
         </SharedBorderRow>
       ) : null}
       {focused && outline.hint ? (

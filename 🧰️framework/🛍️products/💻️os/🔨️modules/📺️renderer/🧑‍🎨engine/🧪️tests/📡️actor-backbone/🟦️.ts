@@ -97,10 +97,14 @@ describe("actor-owned document backbone", () => {
         },
       });
       const ready = binding.bind();
-      const observed = duplicates ? expect(ready).rejects.toThrow("actor-document-control.receipt-count") : ready;
+      const observed = ready.then(() => null, (error: unknown) => error);
       const closed = binding.port.retire();
       release.resolve();
-      await observed;
+      const error = await observed;
+      if (duplicates) {
+        expect(error).toBeInstanceOf(Error);
+        expect((error as Error).message).toContain("actor-document-control.receipt-count");
+      } else expect(error).toBeNull();
       await closed;
       expect(binding.port.send(binding.port.uri, Uint8Array.of(1))).toBe(false);
       expect(deepEqual(events, ["bind", "retire"])).toBe(true);
@@ -248,14 +252,16 @@ describe("actor-owned document backbone", () => {
     const turn = port.acquireTurn()!;
     let retirement: Promise<void> | undefined;
     const actorId = owner.actorId;
+    const activation = { actorId, activationGeneration: owner.activationGeneration, assertActive: () => {} };
     const scope = {
       pluginId: "test", state: { disposing: false }, closingInstances: new Set(), actorIdByInstance: new Map([[owner.instanceId, actorId]]),
       documentBindings: new Map([[owner.instanceId, {port}]]), turnOutcomes: [],
-      shardClient: { captureActorActivation: () => ({assertActive: () => {}}), startJob: async () => { retirement = port.retire(); }, stepJob: async () => ({status: "done", value: Uint8Array.of(0)}), cancelJob: async () => {} },
+      unsolicitedHostEffects: { publish: (_instance: number, effects: unknown[]) => { expect(effects).toEqual([]); } },
+      shardClient: { captureActorActivation: () => activation, startJob: async () => { retirement = port.retire(); }, stepJob: async () => ({status: "done", value: Uint8Array.of(0)}), cancelJob: async () => {} },
     };
     const instances = {requireActorId: () => actorId, submitTurn: async () => ({uiPatches: [], nextWake: null, status: {tag: "idle"}, effects: [{tag: "send-message", val: {target: {tag: "backbone", val: port.uri}, payload}}]})};
     const driver = createSpawnedJobDriver(scope as never, instances as never, {acceptUiPatches: async () => []} as never, {drainTypedOperations: async () => {}});
-    await driver.commitReservedToolSpawnsWhileSerialized(owner.instanceId, actorId, [{tag: "spawn-job", val: {job: 1n, kind: FRAMEWORK_RESERVED_JOB_KIND, input: Uint8Array.of(1)}}], turn);
+    await driver.commitReservedToolSpawnsWhileSerialized(owner.instanceId, actorId, [{tag: "spawn-job", val: {job: 1n, kind: FRAMEWORK_RESERVED_JOB_KIND, input: Uint8Array.of(1)}}], turn, activation);
     expect(events).toEqual(["send:3"]);
     turn.release();
     await retirement;
@@ -272,7 +278,7 @@ describe("actor-owned document backbone", () => {
     });
     const bytes = Uint8Array.of(1, 2, 3);
     const first = port.receive(source, bytes);
-    const failed = expect(first).rejects.toThrow("guest failed");
+    const failed = first.then(() => null, (error: unknown) => error);
     bytes.fill(9);
     await started.promise;
     const second = port.receive(source, Uint8Array.of(4, 5, 6));
@@ -281,7 +287,9 @@ describe("actor-owned document backbone", () => {
     expect(() => port.send(`actor://${owner.runtimeKey}`, new Uint8Array(5))).toThrow("actor-document-port.message-size");
     expect(port.pending).toEqual({ bytes: 6, messages: 2 });
     release.resolve();
-    await failed;
+    const error = await failed;
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toContain("guest failed");
     expect(await second).toBe(true);
     expect(deepEqual(received, [[1, 2, 3], [4, 5, 6]])).toBe(true);
     await port.retire();

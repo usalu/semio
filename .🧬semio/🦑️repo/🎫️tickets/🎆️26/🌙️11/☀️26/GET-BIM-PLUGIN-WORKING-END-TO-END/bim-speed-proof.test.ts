@@ -12,7 +12,7 @@ import vectors from "./bim-speed-proof-vectors.json";
 const cases: Record<string, [number, number]> = { "hover.plan": [24,16], "hover.world": [24,16], "wallPreview.plan": [8,16], "drag.plan": [8,16], "commitWall.plan": [10,100], "commitWall.world": [10,100], "commitDrag.plan": [8,100], "commitDrag.world": [8,100], "changeProperty.plan": [8,100], "changeProperty.world": [8,100], "undo.plan": [4,100], "undo.world": [4,100], "switchStorey.plan": [8,100], "switchStorey.world": [8,100], "switchStorey.section": [8,100] };
 const witnesses = (name: string) => { const kind = name.endsWith("Plan") ? "canvas" : "camera"; const before = kind === "canvas" ? 1 : { position:[1,2,3], target:[0,0,0], zoom:1 }; const after = kind === "canvas" ? 2 : { position:[1,2,4], target:[0,0,0], zoom:1 }; return Array.from({length:name.startsWith("zoom") ? 2 : 1}, () => ({kind,before,after})); };
 const row = (n: number, target: number) => ({ count: n, withoutVisibleChange: 0, blankFrames: 0, targetMs: target, p95Ms: target, met: true, observationsMs: Array(n).fill(target) });
-const report = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [] as string[], skipped: [] as string[], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(cases).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1 } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(3,16.7),witnesses:witnesses(k)}])) });
+const report = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [] as string[], skipped: [] as string[], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(cases).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1, observationsMs: [1], withoutVisibleChange: 0, blankFrames: 0, targetMs: null, met: null } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(3,16.7),witnesses:witnesses(k)}])) });
 const identity = { candidateSha256: "a".repeat(64), releaseSha256: "b".repeat(64), componentSha256: "c".repeat(64), sourceCut: "d".repeat(64), provenanceSha256: "e".repeat(64), suiteSha256: "1".repeat(64) };
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 test("complete profiles reject gaps, misleading verdicts and precise threshold misses", () => {
@@ -23,6 +23,29 @@ test("complete profiles reject gaps, misleading verdicts and precise threshold m
   expect(() => checkBimSpeedReportV1(empty, "empty")).toThrow("Missed action hover.plan");
   for (const vector of vectors.cases) { const sorted=[...vector.samples].sort((a,b)=>a-b); const p=sorted[Math.ceil(sorted.length*.95)-1]!; expect(measured({ count: sorted.length, observationsMs: vector.samples, p95Ms: Math.round(p*10)/10, met: p<=vector.target }, vector.target)).toBe(vector.pass); }
 });
+test("schedule evidence needs an independently checkable displayed sample", () => {
+  using db=new Database(":memory:");
+  const rounded=db.query("select round(?1,1) as value");
+  for (const [sample, p95, accepted] of [[12.34,12.3,true],[12.34,0,false],[12.34,12.4,false]] as const) {
+    const evidence=report("house");
+    evidence.actions["openSchedule.schedule"]=Object.assign(evidence.actions["openSchedule.schedule"],{
+      observationsMs:[sample],p95Ms:p95,withoutVisibleChange:0,blankFrames:0,targetMs:null,met:null,
+    });
+    expect((rounded.get(sample) as {value:number}).value===p95).toBe(accepted);
+    const verify=()=>checkBimSpeedReportV1(evidence,"house");
+    if(accepted)expect(verify).not.toThrow();
+    else expect(verify).toThrow("Invalid schedule observation");
+  }
+  const sample=report("house");
+  sample.actions["openSchedule.schedule"].observationsMs=[];
+  expect(()=>checkBimSpeedReportV1(sample,"house")).toThrow("Invalid schedule observation");
+  const empty=report("empty");
+  delete (empty.actions as Partial<typeof empty.actions>)["openSchedule.schedule"];
+  expect(()=>checkBimSpeedReportV1(empty,"empty")).toThrow("Missing schedule observation");
+  empty.skipped.push("schedule: no schedule offers Show");
+  expect(()=>checkBimSpeedReportV1(empty,"empty")).not.toThrow();
+});
+
 test("each drag commit surface requires all eight observations", () => {
   for (const action of ["commitDrag.plan", "commitDrag.world"]) for (const count of [1, 7]) {
     const sample = report("house");

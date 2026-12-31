@@ -12,15 +12,15 @@ fn only_a_backbone_effect_addressed_at_this_channel_is_document_egress() {
     let backbone = |uri: &str| semio_framework::kernel::Effect::SendMessage {
         target: semio_framework::kernel::MessageEndpoint::Backbone { uri: uri.to_string() },
         payload: vec![7, 8, 9],
-    };
+     origin: None };
     assert_eq!(document_backbone_payload(actor, &backbone(actor)), Some([7u8, 8, 9].as_slice()));
     assert_eq!(document_backbone_payload(actor, &backbone("agent:other#sess")), None, "another actor's backbone is another document's egress");
     let shell = semio_framework::kernel::Effect::SendMessage {
         target: semio_framework::kernel::MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId("0".to_string()) },
         payload: vec![7, 8, 9],
-    };
+     origin: None };
     assert_eq!(document_backbone_payload(actor, &shell), None, "the shell reply lane is an answer, never document egress");
-    let topic = semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Topic { name: actor.to_string() }, payload: vec![7, 8, 9] };
+    let topic = semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Topic { name: actor.to_string() }, payload: vec![7, 8, 9] , origin: None };
     assert_eq!(document_backbone_payload(actor, &topic), None, "a topic that happens to be named like the actor is not the backbone");
 }
 

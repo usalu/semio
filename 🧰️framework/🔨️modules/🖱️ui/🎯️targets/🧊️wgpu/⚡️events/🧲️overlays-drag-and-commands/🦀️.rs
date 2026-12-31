@@ -239,9 +239,13 @@ pub(super) fn nearest_scrollable_ancestor(tree: &UiTree, from: NodeId) -> Option
 
 /// 📜️ The scrollbar of one axis `scrollable` shows: its viewport is its own placed rect, its content the furthest extent of its children, exactly the extent wheel scrolling clamps to; `None` when everything fits.
 pub fn scrollbar_for(tree: &UiTree, scrollable: NodeId, vertical: bool, rtl: bool) -> Option<semio_ui_wgpu_layout::layout::Scrollbar> {
+    let node = tree.node(scrollable)?;
+    let (can_x, can_y) = node.content_scroll_axes();
+    if !(if vertical { can_y } else { can_x }) { return None; }
     let viewport = node_abs_rect(tree, scrollable)?;
-    let content = tree.children(scrollable).filter_map(|child| tree.accepted_layout(child)).fold(0.0_f32, |extent, child| extent.max(if vertical { child.y + child.height } else { child.x + child.width }));
-    let (x, y) = tree.node(scrollable)?.state.scroll_offset;
+    let (width, height) = tree.content_scroll_extent(scrollable)?;
+    let content = if vertical { height } else { width };
+    let (x, y) = node.content_scroll_offset();
     semio_ui_wgpu_layout::layout::scrollbar(viewport, content, if vertical { y } else { x }, vertical, rtl)
 }
 //#endregion 🔖️Scroll

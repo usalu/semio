@@ -31,3 +31,7 @@ pub use semio_plugin_instance_docs_envelope::maintenance_ladder as docs_maintena
 pub use semio_plugin_instance_docs_envelope::projection_mount;
 pub use semio_plugin_instance_docs_envelope::ReplayIngressPoll;
 pub use semio_plugin_document_media::ArchiveLoadIntent;
+
+/// 🗂️ Bounded archive byte-reference queries and receipts.
+#[path = "📦️archive-byte-references/🦀️.rs"]
+pub mod archive_byte_references;

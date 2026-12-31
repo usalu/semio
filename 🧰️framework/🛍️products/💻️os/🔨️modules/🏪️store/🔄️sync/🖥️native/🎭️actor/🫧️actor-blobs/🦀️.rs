@@ -69,7 +69,8 @@ impl ArtifactActor {
     async fn advance_fetch(&mut self) {
         self.fetch.want(semio_framework_blob_folder::take_wanted());
         let folders: Vec<&BlobFolder> = self.blobs.iter().chain(&self.blob_staging).collect();
-        let advanced = self.fetch.advance(&mut |hash| BlobFolder::read_content(&folders, hash).ok());
+        let sources = self.catalog_sources.as_ref();
+        let advanced = self.fetch.advance(&mut |hash| BlobFolder::read_content(&folders, hash).ok().or_else(|| sources.and_then(|custody| custody.read(hash))));
         match advanced {
             Ok(Some(request)) => self.send_client_frame(ClientFrame::Blob(request), Lane::Command).await,
             Ok(None) => {}
@@ -91,7 +92,8 @@ impl ArtifactActor {
             }
             self.upload.add_stored(waiting.iter().copied());
             let folders: Vec<&BlobFolder> = self.blobs.iter().chain(&self.blob_staging).collect();
-            let advanced = self.upload.advance(&mut |hash| BlobFolder::read_content(&folders, hash).ok());
+            let sources = self.catalog_sources.as_ref();
+            let advanced = self.upload.advance(&mut |hash| BlobFolder::read_content(&folders, hash).ok().or_else(|| sources.and_then(|custody| custody.read(hash))));
             let frames = match advanced {
                 Ok(frames) => frames,
                 Err(fault) => return self.fail_blob_upload(fault.code()).await,

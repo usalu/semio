@@ -208,11 +208,12 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
     let writerLock: Promise<void> | undefined;
     const locked = new Promise<void>((granted, denied) => {
       if (!locks) return granted();
-      writerLock = locks.request(LOCK_PREFIX + id, () => new Promise<void>(resolve => {
+      const request = locks.request(LOCK_PREFIX + id, () => new Promise<void>(resolve => {
         release = resolve;
         granted();
-      }));
-      void writerLock.catch(denied);
+      })).then(() => undefined);
+      writerLock = request;
+      void request.catch(denied);
     });
     void locked.catch(() => undefined);
     let closing: Promise<void> | undefined;
@@ -344,10 +345,10 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
         }
         return replayOrder(claimed.sort((left, right) => left.sequence! - right.sequence!));
       });
-      const claimWithLocks = (index: number): Promise<DurableRecord[]> => {
+      const claimWithLocks = async (index: number): Promise<DurableRecord[]> => {
         const writer = writers[index];
         if (writer === undefined) return available.size === 0 ? Promise.resolve([]) : claim();
-        return recoveryLocks.request(LOCK_PREFIX + writer, { mode: "exclusive", ifAvailable: true }, lock => {
+        return await recoveryLocks.request(LOCK_PREFIX + writer, { mode: "exclusive", ifAvailable: true }, lock => {
           if (lock) available.add(writer);
           return claimWithLocks(index + 1);
         });

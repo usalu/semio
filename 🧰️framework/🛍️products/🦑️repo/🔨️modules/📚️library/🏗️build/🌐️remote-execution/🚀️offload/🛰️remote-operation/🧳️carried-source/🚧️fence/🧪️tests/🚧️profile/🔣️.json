@@ -1,0 +1,39 @@
+{
+ "links": {"/tmp": "/private/tmp"},
+ "folders": {"checkout": "/Users/ada/checkout", "state": "/Users/ada/checkout/.cache", "home": "/Users/ada", "temporary": "/tmp/semio-fence-1"},
+ "writable": ["/private/tmp/semio-fence-1"],
+ "scratch": [
+  {"id": "an integration test of the lane", "environment": {"CARGO_BUILD_BUILD_DIR": "/tmp/lane/b"}, "program": "/tmp/lane/b/debug/deps/x-1", "expected": ["/private/tmp/lane/b/tmp", "/private/tmp/lane/b/debug/tmp"]},
+  {"id": "only a target directory", "environment": {"CARGO_TARGET_DIR": "/lane/t"}, "program": "/lane/t/aarch64-apple-darwin/debug/deps/x-1", "expected": ["/lane/t/tmp", "/lane/t/aarch64-apple-darwin/tmp"]},
+  {"id": "a doctest outside the build directory", "environment": {"CARGO_BUILD_BUILD_DIR": "/lane/b"}, "program": "/var/folders/r/rustdoctest/x", "expected": []},
+  {"id": "no directory named", "environment": {}, "program": "/lane/b/debug/x", "expected": []}
+ ],
+ "lines": [
+  "(deny network*)",
+  "(deny signal)",
+  "(allow signal (target same-sandbox))",
+  "(deny process-exec* (literal \"/bin/ps\"))",
+  "(deny lsopen)",
+  "(deny appleevent-send)"
+ ],
+ "environment": [
+  {
+   "id": "cargo tells a test where it is",
+   "environment": {"PATH": "/bin", "HOME": "/Users/ada", "CARGO": "/c/cargo", "CARGO_MANIFEST_DIR": "/l/t/a", "OUT_DIR": "/t/out", "RUST_MIN_STACK": "1", "DYLD_FALLBACK_LIBRARY_PATH": "/r/lib", "SEMIO_LANGUAGE": "de"},
+   "expected": {"PATH": "/bin", "HOME": "/Users/ada", "CARGO": "/c/cargo", "CARGO_MANIFEST_DIR": "/l/t/a", "OUT_DIR": "/t/out", "RUST_MIN_STACK": "1", "DYLD_FALLBACK_LIBRARY_PATH": "/r/lib", "SEMIO_LANGUAGE": "de"}
+  },
+  {
+   "id": "no key, no foreign name, no Git configuration of the account",
+   "environment": {"CARGO_REGISTRY_TOKEN": "t", "CARGO_REGISTRIES_X_CREDENTIAL_PROVIDER": "p", "RUST_SECRET": "s", "SSH_AUTH_SOCK": "/s", "TMPDIR": "/var/folders/x", "GIT_CONFIG_GLOBAL": "/Users/ada/.gitconfig", "BUN_OPTIONS": "--preload x"},
+   "expected": {}
+  }
+ ],
+ "refusals": [
+  {"id": "linux", "platform": "linux", "answer": "confines", "text": "platform"},
+  {"id": "windows", "platform": "win32", "answer": "confines", "text": "platform"},
+  {"id": "no sandbox-exec", "platform": "darwin", "answer": "refused", "text": "probe"},
+  {"id": "no answer", "platform": "darwin", "answer": "slow", "text": "probe"},
+  {"id": "confines", "platform": "darwin", "answer": "confines", "text": null}
+ ]
+}
+

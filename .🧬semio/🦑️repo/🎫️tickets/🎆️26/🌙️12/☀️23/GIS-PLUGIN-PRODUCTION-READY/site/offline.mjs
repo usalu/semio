@@ -34,12 +34,39 @@ for (const [index, route] of routes.entries()) {
       && document.body.innerText.includes("Inspection")
       && document.querySelector("canvas") !== null && document.querySelector("[data-editor-cover]") === null
       && !/editor stopped|Loading semio|can’t be reached/.test(document.body.innerText);
+    const oneDocument = async () => {
+      await page.getByRole("menubar", { name: "Menu bar" }).getByRole("menuitem", { name: "File", exact: true }).click();
+      await page.getByRole("menuitem", { name: /^Documents in this browser/ }).click();
+      const library = page.locator("[data-semio-document-library]");
+      await library.getByRole("heading", { name: "Documents in this browser" }).waitFor();
+      await page.waitForFunction(() => document.querySelectorAll("[data-semio-document-library] [data-semio-document-id]").length === 1, null, { timeout: 20000 });
+      const active = await library.locator("[data-semio-document-id] button[aria-current=true]").count();
+      if (active !== 1) throw new Error(`Expected one active saved document, found ${active}`);
+      await library.getByRole("button", { name: "Back to the document" }).click();
+      await library.waitFor({ state: "hidden" });
+    };
+    const selectedCount = async (expected) => {
+      const canvas = page.locator("canvas[role=application]:visible");
+      await canvas.focus();
+      if (!await canvas.evaluate((node) => document.activeElement === node)) throw new Error("Map canvas did not receive focus");
+      await page.keyboard.press("ControlOrMeta+a");
+      const result = await page.waitForFunction((wanted) => {
+        const texts = [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent);
+        for (const text of texts) { const match = text.match(/(?:^|\D)(\d+) features selected\b/); if (match && (wanted === null || Number(match[1]) === wanted)) return Number(match[1]); }
+        return false;
+      }, expected ?? null, { timeout: 15000 });
+      return result.jsonValue();
+    };
     const coldStart = performance.now();
     await page.goto(`http://localhost:${routePort}/${route}/`);
     await page.waitForFunction(ready, undefined, { timeout: 45000 });
     const coldMilliseconds = Math.round(performance.now() - coldStart);
+    const initialCount = route === "map" ? await selectedCount() : null;
     await page.evaluate(readFileSync(join(here, "page", route === "map" ? "drop.js" : "asc.js"), "utf8"));
-    await page.getByText("Saved documents (1)", { exact: true }).waitFor({ timeout: 20000 });
+    if (route === "map") await selectedCount(initialCount + 3);
+    else await page.getByText(/129 × 129/).first().waitFor({ timeout: 20000 });
+    await page.getByText("Saved in this browser", { exact: false }).first().waitFor({ timeout: 30000 });
+    await oneDocument();
     const modules = process.env.SEMIO_VERIFY_STDIO === "1" ? ["🌍️gis", "🗄️stdio"] : ["🌍️gis"];
     const verified = await page.waitForFunction(async (names) => {
       const cache = await caches.open("semio-gis-offline");
@@ -58,7 +85,9 @@ for (const [index, route] of routes.entries()) {
     await page.reload({ waitUntil: "domcontentloaded" });
     try {
       await page.waitForFunction(ready, undefined, { timeout: 45000 });
-      await page.getByText("Saved documents (1)", { exact: true }).waitFor({ timeout: 15000 });
+      await oneDocument();
+      if (route === "map") await selectedCount(initialCount + 3);
+      else await page.getByText(/129 × 129/).first().waitFor({ timeout: 15000 });
     } catch (error) {
       const probe = await page.evaluate(async () => {
         const cache = await caches.open("semio-gis-offline");

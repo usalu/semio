@@ -4,7 +4,7 @@ import { test } from "node:test";
 import Ajv from "ajv";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🟦️.ts";
+import { mountedWindowDocumentV1, windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🟦️.ts";
 
 test("window identity follows each concrete session and document", () => {
   const rows = JSON.parse(readFileSync(new URL("../🧫️fixtures/🔣️.json", import.meta.url), "utf8"));
@@ -29,4 +29,10 @@ test("scope resolves only for one exact session owner", () => {
   assert.equal(windowDocumentScopeV1([b], owner), null);
   assert.equal(windowDocumentScopeV1([a, a], owner), null);
   assert.equal(windowDocumentScopeV1([{ session: a.session }], owner), null);
+  const mounts = [["runtime-b", b], ["runtime-a", a]] as const;
+  assert.deepEqual(mountedWindowDocumentV1(mounts, owner), { runtimeKey: "runtime-a", scope: a.scope });
+  assert.equal(mountedWindowDocumentV1([mounts[0]], owner), null);
+  assert.equal(mountedWindowDocumentV1([mounts[1], ["another-mount", a]], owner), null);
+  assert.deepEqual(mountedWindowDocumentV1([["local-mount", { session: a.session }]], owner), { runtimeKey: "local-mount", scope: null });
+
 });

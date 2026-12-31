@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { listenTo, type Heard } from "./bim-evidence.ts";
-import { installProbe, messageBytes } from "./bim-editor-speed.ts";
+import { installProbe, messageBytes, readDue } from "./bim-editor-speed.ts";
+import { pagesWindowSurface } from "./site/window-surface.mjs";
 import { HOUSE, calibrate, shownNumber, type Box, type Counts, type Effort, type Point } from "./bim-model-from-scratch-plan.ts";
 import { holdCamera } from "./bim-hold-camera.ts";
 
@@ -46,7 +47,7 @@ export async function launchEditorPage(language: Language = "en"): Promise<{ bro
   const errors: string[] = [];
   page.on("pageerror", (error: Error) => errors.push(error.message));
   const heard = listenTo(page);
-  await page.addInitScript(`(${installProbe})(${messageBytes}, false)`);
+  await page.addInitScript(`(${installProbe})(${messageBytes}, false, ${readDue}, ${pagesWindowSurface})`);
   if (process.env.BIM_HOLD_CAMERA === "1") await holdCamera(page);
   return { browser, page, errors, heard };
 }
@@ -108,7 +109,7 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   const undo = async (times = 1) => { for (let index = 0; index < times; index += 1) await press("ControlOrMeta+z"); await settle(1500); };
   const visible = (locator: Locator): Promise<boolean> => locator.first().isVisible().catch(() => false);
   /** 🪟️ A window's surface, by the id of the current build or of the published one the upgrade starts from. */
-  const surface = (window: Window): Locator => page.locator(`[data-surface-id="window:${WINDOWS[window]}"], [data-surface-id^="window:"][data-surface-id$='"${WINDOWS[window]}"]']`).first();
+  const surface = (window: Window): Locator => page.locator(pagesWindowSurface(WINDOWS[window])).first();
   const frame = (window: Window): Locator => surface(window).locator("xpath=ancestor::*[@data-slot='window']");
   const node = (key: string): Locator => page.locator(`[data-ui-node-key="${key}"], [id$="/${key}"]`).first();
   const byId = (id: string): Locator => page.locator(`[id="${id}"]`).first();

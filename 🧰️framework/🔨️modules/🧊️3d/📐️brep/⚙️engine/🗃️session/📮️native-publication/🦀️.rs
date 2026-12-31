@@ -135,6 +135,24 @@ impl BrepSession {
         self.native.live_bore_preview(handle)
     }
 
+    /// 🧱️ Identifies a live orthogonal result whose face roles are certified.
+    pub fn live_orthogonal_cut_preview(&self, handle: &str) -> Option<SolidId> { self.native.live_orthogonal_cut_preview(handle) }
+
+    /// 🎨️ Reads the original operand role of a published orthogonal face label.
+    pub fn live_orthogonal_cut_face_role(&self, handle: &str, label: u64) -> Option<semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalFaceRole> {
+        self.native.live_orthogonal_cut_face_role(handle, label)
+    }
+
+    /// 🎨️ Reads the operand role of a published orthogonal edge label.
+    pub fn live_orthogonal_cut_edge_role(&self, handle: &str, label: u64) -> Option<semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalFaceRole> {
+        self.native.live_orthogonal_cut_edge_role(handle, label)
+    }
+
+    /// 📐️ Reads whether a published orthogonal edge is a geometric feature.
+    pub fn live_orthogonal_cut_edge_is_feature(&self, handle: &str, label: u64) -> Option<bool> {
+        self.native.live_orthogonal_cut_edge_is_feature(handle, label)
+    }
+
     /// ✂️ Stages one supported exact section of a certified live solid.
     pub fn plan_section(&mut self, source:&str, origin:EVec3, normal:EVec3)->Result<SectionPlan,ValueError>{
         self.native.plan_section(source,origin,normal)

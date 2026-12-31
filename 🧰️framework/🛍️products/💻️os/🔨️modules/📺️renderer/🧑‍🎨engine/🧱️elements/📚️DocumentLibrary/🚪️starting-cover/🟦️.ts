@@ -10,7 +10,7 @@ export const STARTING_WAYS_AFTER_MS_V1 = 20_000;
 export type StartingCoverWordV1 = "openingNamed" | "openingDrawing" | "takesLong" | "openPrevious" | "saveStored" | "startNew" | "keptInList" | "noPrevious" | "unreadableStored" | "savedWithoutImages" | "cancelOpening" | "cancelling" | "openingProgressExtent" | "openingProgressWork";
 type Way = () => Promise<"noPrevious" | "savedWithoutImages" | undefined | void>;
 
-export type StartingCoverPortV1 = Readonly<{ host: Document; locale: string; words(word: StartingCoverWordV1, values?: Readonly<Record<string, string>>): string; named: boolean; previous: Way; save: Way; fresh: Way; cancel(): void; delay?: (milliseconds: number, then: () => void) => () => void }>;
+export type StartingCoverPortV1 = Readonly<{ host: Document; locale: string; words(word: StartingCoverWordV1, values?: Readonly<Record<string, string>>): string; named: boolean; recovery?: Readonly<{ previous: Way; save: Way; fresh: Way }>; cancel(): void; delay?: (milliseconds: number, then: () => void) => () => void }>;
 
 const later = (milliseconds: number, then: () => void): (() => void) => {
   const timer = setTimeout(then, milliseconds);
@@ -61,7 +61,9 @@ export function startingCoverV1(port: StartingCoverPortV1): (() => void) & { pro
   const offer = delay(STARTING_WAYS_AFTER_MS_V1, () => {
     if (cancelling) return;
     sentence.textContent = port.words("takesLong");
-    for (const [word, way] of [["openPrevious", port.previous], ["saveStored", port.save], ["startNew", port.fresh]] as const) {
+    const { recovery } = port;
+    if (recovery === undefined) return;
+    for (const [word, way] of [["openPrevious", recovery.previous], ["saveStored", recovery.save], ["startNew", recovery.fresh]] as const) {
       const button = port.host.createElement("button");
       button.type = "button";
       button.className = "underline";
@@ -104,7 +106,7 @@ export function startingCoverV1(port: StartingCoverPortV1): (() => void) & { pro
 
 
 /** 🖼️ Watches only a thumbnail proven to match the archive being opened; a changed head withdraws the old image immediately. */
-export function watchStartingPreviewV1(store: Pick<BrowserStoreV1, "subscribe" | "thumbnailForArchive">, id: string, archive: Uint8Array, signal: AbortSignal, show: (bytes: Uint8Array | null) => void): () => void {
+export function watchStartingPreviewV1(store: Pick<BrowserStoreV1, "subscribe"> & Readonly<{ thumbnailForArchive(id: string, archive: Uint8Array): Promise<Uint8Array | null> }>, id: string, archive: Uint8Array, signal: AbortSignal, show: (bytes: Uint8Array | null) => void): () => void {
   let live = true, revision = 0;
   const refresh = () => {
     if (!live || signal.aborted) return;

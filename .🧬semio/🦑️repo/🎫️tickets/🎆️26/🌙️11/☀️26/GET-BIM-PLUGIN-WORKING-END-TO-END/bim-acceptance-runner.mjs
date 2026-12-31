@@ -365,7 +365,7 @@ export async function readGapReportV1(output, group, origin, signal, expected) {
     assert.ok(before.dev === after.dev && before.ino === after.ino && before.size === bytes.length
       && after.size === bytes.length && before.ctimeMs === after.ctimeMs && before.mtimeMs === after.mtimeMs,
     "Visual evidence changed for " + check);
-    review.push({ check, group, look, screenshot, sha256: createHash("sha256").update(bytes).digest("hex") });
+    review.push({ check, group, look, screenshot: name, sha256: createHash("sha256").update(bytes).digest("hex") });
   }
   return { review, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
@@ -602,7 +602,7 @@ async function runAcceptanceV1(options, signal, { suite, outputRoot = generated,
     await run("repo", ["capacity", "run", `--memory=${scenario.memory ?? 3072}`, "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", join(ticket, scenario.script ?? "bim-browser-smoke.ts")], smokeEnv, join(folder, scenario.name + ".log"), signal);
     if (scenario.group) {
       const gap = await readGapReportV1(output, scenario.group, home, signal, await expectedGapChecksV1(scenario.group, scenario.checks));
-      visualReview.push(...gap.review);
+      visualReview.push(...gap.review.map(row => ({ ...row, screenshot: scenario.name + "/" + row.screenshot })));
       gapReports.push({ scenario: scenario.name, sha256: gap.sha256 });
     }
     if (original) {

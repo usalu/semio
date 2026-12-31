@@ -21,7 +21,7 @@
       ],
       "precipitationMm": [
         500,
-        2500
+        1600
       ],
       "limitC": -3
     },
@@ -957,26 +957,18 @@
         "reference": "nc-sycamore-leaf"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.great-britain",
-      "regions.ireland",
-      "regions.southern-scandinavia",
-      "regions.north-america",
-      "regions.new-zealand",
-      "regions.southeast-australia",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -1011,6 +1003,16 @@
         "id": "wiki-pseudoplatanus",
         "citation": "Wikipedia, Acer pseudoplatanus",
         "url": "https://en.wikipedia.org/wiki/Acer_pseudoplatanus"
+      },
+      {
+        "id": "fva2-bergahorn",
+        "citation": "FVA Baden-Württemberg (2021). Artensteckbriefe 2.0: Bergahorn.",
+        "url": "https://www.waldwissen.net/assets/FVA/Waldwirtschaft/Artensteckbriefe_2.0/Bergahorn.pdf"
+      },
+      {
+        "id": "goettingen-sycamore",
+        "citation": "Universität Göttingen. Berg-Ahorn, Vorkommen (to 1650 m in the Alps, rarely 2000 m).",
+        "url": "https://www.uni-goettingen.de/de/vorkommen/16396.html"
       }
     ]
   }

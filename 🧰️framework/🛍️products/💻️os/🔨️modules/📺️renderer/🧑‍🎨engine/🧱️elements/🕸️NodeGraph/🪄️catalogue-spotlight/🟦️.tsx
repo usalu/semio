@@ -4,7 +4,7 @@ import { SharedBorderRow, Surface } from "@semio-tech/ui-react";
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
-import type { WireDrop } from "../🪢️wire-drop/🟦️.ts";
+import type { WireDrop } from "../🪢️wire-drop/🧬️contract/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import {

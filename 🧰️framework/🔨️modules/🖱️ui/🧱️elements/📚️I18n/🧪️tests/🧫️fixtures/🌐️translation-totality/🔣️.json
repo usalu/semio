@@ -185,6 +185,38 @@
       "options": {},
       "normal": "Dieser Text ist zu lang. Kürze ihn oder verwirf diese Änderung.",
       "beginner": "Dieser Text ist zu lang. Kürze ihn oder verwirf diese Änderung."
+    },
+    {
+      "locale": "en",
+      "key": "ui.host.fileCancelling",
+      "options": {
+        "name": "model.png"
+      },
+      "normal": "Cancelling upload of “model.png”…",
+      "beginner": "Cancelling upload of “model.png”…"
+    },
+    {
+      "locale": "de",
+      "key": "ui.host.fileCancelling",
+      "options": {
+        "name": "model.png"
+      },
+      "normal": "Übertragung von „model.png“ wird abgebrochen…",
+      "beginner": "Übertragung von „model.png“ wird abgebrochen…"
+    },
+    {
+      "locale": "en",
+      "key": "ui.tree.tabsAll",
+      "options": {},
+      "normal": "All panels",
+      "beginner": "All panels"
+    },
+    {
+      "locale": "de",
+      "key": "ui.tree.tabsAll",
+      "options": {},
+      "normal": "Alle Paneele",
+      "beginner": "Alle Paneele"
     }
   ]
 }

@@ -20,11 +20,12 @@ export async function verifyRasterDevices(folder: string, signal?: AbortSignal):
     const stop = () => { void browser.close().catch(() => undefined); };
     signal?.addEventListener("abort", stop, { once: true });
     try {
-      assert.equal(fixture.cases.filter(device=>device.name===fixture.retouchDevice).length,1,"The touch retouch gate must run on exactly one configured viewport");
+      assert.deepEqual(fixture.retouchDevices, fixture.cases.map(device => device.name));
       for (const device of fixture.cases) {
         signal?.throwIfAborted();
         console.log("Checking " + device.name);
-        const context = await browser.newContext({ locale: "en-US", viewport: device.viewport, deviceScaleFactor: device.deviceScaleFactor, isMobile: true, hasTouch: true });
+        const labels = fixture.labels[device.locale as keyof typeof fixture.labels];
+        const context = await browser.newContext({ locale: device.locale, viewport: device.viewport, deviceScaleFactor: device.deviceScaleFactor, isMobile: true, hasTouch: true });
         try {
           await context.addInitScript({ path: fileURLToPath(new URL("acceptance-harness.js", import.meta.url)) });
           const page = await context.newPage();
@@ -37,12 +38,12 @@ export async function verifyRasterDevices(folder: string, signal?: AbortSignal):
           assert.equal(await page.locator("[data-semio-os-error]").count(), 0, "The shell must start without an error");
           await dismissIntroduction(page);
           const surface = page.locator(composite).first();
-          const editor = surface.getByRole("application", { name: fixture.editorRole, exact: true });
+          const editor = surface.getByRole("application", { name: labels.editor, exact: true });
           await editor.waitFor({ state: "visible", timeout: fixture.timeoutMs });
           const canvas = surface.locator("canvas").first();
           await canvas.waitFor({ state: "visible", timeout: fixture.timeoutMs });
           await waitForDocumentOpening(page, fixture.timeoutMs);
-          await page.getByRole("button", { name: fixture.addLayer, exact: true }).filter({ visible: true }).first().tap({ timeout: fixture.timeoutMs });
+          await page.getByRole("button", { name: labels.addLayer, exact: true }).filter({ visible: true }).first().tap({ timeout: fixture.timeoutMs });
           const changed = await page.waitForFunction(({ selector, kind }) => {
             const rows = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { kind: string }[];
             return rows.length === 1 && rows[0]?.kind === kind;
@@ -65,7 +66,7 @@ export async function verifyRasterDevices(folder: string, signal?: AbortSignal):
           });
           await page.touchscreen.tap(point.x, point.y);
           assert.equal(await page.evaluate(() => (window as any).__deviceTouch), true, "The editor must receive a real touch event");
-          if(device.name===fixture.retouchDevice)await verifyTouchRetouch(page,fixture.timeoutMs);
+          await verifyTouchRetouch(page, fixture.timeoutMs, labels);
           const health = await page.evaluate("window.__h.faults()") as { stopped: boolean; log: string[] };
           assert.equal(health.stopped, false);
           assert.deepEqual(health.log, []);

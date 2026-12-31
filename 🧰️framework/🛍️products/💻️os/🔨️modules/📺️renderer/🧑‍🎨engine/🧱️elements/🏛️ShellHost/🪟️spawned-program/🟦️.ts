@@ -97,20 +97,6 @@ export function guestWindowIdV1(windowId: string | null | undefined, spawnedIds:
   return spawnedWindowKindOfInstanceV1(windowId, spawnedIds) ?? windowId;
 }
 
-/** 🌳️ The tree-window state one program is addressed with. A spawned window streams under its shell window id (`${spawnedId}::<guest window>`), so the session's own state must not carry it and a spawned program receives only its own windows, restated under the body key its guest window kind declares. `guestBodyKeyOf` maps the guest window id to that body key. */
-export function treeWindowViewFieldsOfProgramV1<F extends { readonly treeWindows?: readonly { readonly bodyKey: string }[] }>(fields: F, spawnedId: string | null, spawnedIds: readonly string[], guestBodyKeyOf: (guestWindowId: string) => string | undefined): F {
-  if (fields.treeWindows === undefined) return fields;
-  const treeWindows = fields.treeWindows.flatMap((request) => {
-    const owner = spawnedIdOfWindowInstanceV1(request.bodyKey, spawnedIds);
-    if (spawnedId === null) return owner === null ? [request] : [];
-    if (owner !== spawnedId) return [];
-    const bodyKey = guestBodyKeyOf(request.bodyKey.slice(owner.length + SPAWNED_WINDOW_SEPARATOR.length));
-    return bodyKey === undefined ? [] : [{ ...request, bodyKey }];
-  });
-  const { treeWindows: _dropped, ...rest } = fields;
-  return (treeWindows.length > 0 ? { ...rest, treeWindows } : rest) as F;
-}
-
 /** 🧾️ What each spawned program's refresh passes agree on: the seed of the instance a program id currently stands for and the refresh cache built for that seed. Both are kept PER PROGRAM — one shared pair let the refresh of a background program (`stdio-office-3`) swap the seed under the pass of the program just opened (`stdio-office-4`), whose finished response was then dropped as stale and never asked for again: the editor stayed a skeleton until some unrelated refresh came by. */
 export type SpawnedRefreshLedgerV1<C> = {
   /** 🌱️ Seats `seed` for the program `programId`, giving it a fresh cache when the seed changed, and returns that cache. */
@@ -138,15 +124,9 @@ export function createSpawnedRefreshLedgerV1<C>(fresh: () => C): SpawnedRefreshL
   };
 }
 
-/** 🪧️ The body key a panel tab of the program `spawnedId` streams its tree windows under: namespaced like its windows (`${spawnedId}::<bodyKey>`), because two programs declare the same `framework.history` body and a plain key would hand one program's open rows and windows to the other — and a plain key is never addressed to a spawned program at all ({@link treeWindowViewFieldsOfProgramV1}), so its nested windows stayed unanswered. `null` (the session's own app) keeps the plain key. */
+/** 🪧️ The body key a panel tab streams under, namespaced to its program. */
 export function spawnedPanelBodyKeyV1(spawnedId: string | null, bodyKey: string): string {
   return spawnedId === null ? bodyKey : spawnedWindowInstanceIdV1(spawnedId, bodyKey);
-}
-
-/** 🔎️ The guest body key a tree-window request addressed to a spawned program names once its namespace is stripped: the body of the window instance it spells, else the body key of one of the program's own panel tabs. */
-export function spawnedGuestBodyKeyOfV1(windowInstances: readonly { readonly id: string; readonly bodyKey: string }[], panelBodyKeys: Iterable<string>): (guestId: string) => string | undefined {
-  const panels = new Set(panelBodyKeys);
-  return (guestId) => windowInstances.find((instance) => instance.id === guestId)?.bodyKey ?? (panels.has(guestId) ? guestId : undefined);
 }
 
 /** 🧭️ A shell-keyed record as ONE program knows it — the mode-level chrome (panel bodies, tool measures) of whichever

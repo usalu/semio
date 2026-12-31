@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "scenarios": [
+  {
+   "name": "ordinary-stop",
+   "endpoint": true,
+   "stopWhen": "worker",
+   "workers": 1
+  },
+  {
+   "name": "worker-throws",
+   "endpoint": true,
+   "throwAt": "worker",
+   "workers": 1
+  },
+  {
+   "name": "detection-throws",
+   "endpoint": true,
+   "throwAt": "detection",
+   "workers": 0
+  },
+  {
+   "name": "drain-during-search",
+   "endpoint": false,
+   "drainWhen": "search",
+   "workers": 0
+  },
+  {
+   "name": "drain-at-start",
+   "endpoint": true,
+   "drainWhen": "start",
+   "workers": 0
+  },
+  {
+   "name": "drain-before-worker",
+   "endpoint": true,
+   "drainWhen": "detection",
+   "workers": 0
+  },
+  {
+   "name": "drain-while-working",
+   "endpoint": true,
+   "drainWhen": "worker",
+   "workers": 1
+  },
+  {
+   "name": "stop-after-drain",
+   "endpoint": true,
+   "drainWhen": "worker",
+   "stopWhen": "worker",
+   "workers": 1
+  },
+  {
+   "name": "relay-stop-fails",
+   "endpoint": true,
+   "stopWhen": "worker",
+   "relayStopFails": true,
+   "workers": 1
+  }
+ ]
+}
+

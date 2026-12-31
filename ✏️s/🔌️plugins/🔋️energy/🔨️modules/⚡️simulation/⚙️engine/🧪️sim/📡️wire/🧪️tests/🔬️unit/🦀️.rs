@@ -61,7 +61,7 @@ fn adversarial_timestep_work_unit_stays_below_watchdog() {
             surface
         })
         .collect();
-    let pre = PrecomputedModel::build(&model, 60, 15);
+    let pre = PrecomputedModel::build(&model, 60, 15).expect("valid precompute input");
     let weather = site::design_day_hour(12, 35.0);
     let date = calendar::SimDate::new(weather.year, weather.month, weather.day);
     let mut state = SimulationKernel::initialize(&model, &pre, &weather);

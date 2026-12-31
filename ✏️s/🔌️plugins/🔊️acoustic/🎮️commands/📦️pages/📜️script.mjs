@@ -20,7 +20,7 @@ if (contains(source, destination) || contains(destination, source)) {
 }
 
 const bundle = await Bun.build({
-  entrypoints: [join(application, "app.mjs"), join(application, "coverage.worker.js"), join(application, "specular.worker.js"), join(application, "spectrum.worker.js")],
+  entrypoints: [join(application, "app.mjs"), join(application, "analysis-export.worker.js"), join(application, "coverage.worker.js"), join(application, "specular.worker.js"), join(application, "spectrum.worker.js")],
   target: "browser",
   naming: "[name].[ext]",
   minify: true,
@@ -28,7 +28,7 @@ const bundle = await Bun.build({
 });
 if (!bundle.success) throw new Error(bundle.logs.join("\n") || "Unable to bundle the browser application.");
 const entries = new Map(bundle.outputs.map((entry) => [basename(entry.path), entry]));
-const assetNames = ["app.js", "coverage.worker.js", "specular.worker.js", "spectrum.worker.js"];
+const assetNames = ["app.js", "analysis-export.worker.js", "coverage.worker.js", "specular.worker.js", "spectrum.worker.js"];
 if (entries.size !== assetNames.length || assetNames.some((name) => !entries.has(name))) {
   throw new Error("The browser app or worker bundle is missing.");
 }

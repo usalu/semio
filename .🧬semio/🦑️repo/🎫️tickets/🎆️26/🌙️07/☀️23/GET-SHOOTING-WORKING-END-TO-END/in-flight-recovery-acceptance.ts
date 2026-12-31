@@ -1,12 +1,13 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
 import { exportDrawing, findShootingWorker, replaceShootingWorker } from "./recovery-browser-support.ts";
 import { inFlightAtLoss, installWireObserver, type RecoveryObservation } from "./recovery-wire-observer.ts";
 
 const [url] = process.argv.slice(2);
 assert(url && new URL(url).hostname === "127.0.0.1", "Pass a loopback Pages URL");
-const browser = await chromium.launch({
+const browser = await launchBrowserV1({
   executablePath: process.env.CHROME_PATH, headless: true, args: ["--enable-unsafe-swiftshader"],
 });
 const saved = (page: Page) => page.locator('[data-semio-save-state="saved"]').waitFor({ timeout: 120000 });

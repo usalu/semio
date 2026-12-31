@@ -354,14 +354,15 @@ for (const fixture of offlineNotices) test(`offline notices: ${fixture.name}`, a
       show: (state: { text: string; quiet?: boolean } | null) => { context.view = state; notices.push(state?.text ?? null); },
     });
     new Script(code + "\nkeepTheRest();").runInContext(context);
-    for (const { type, fetched, otherWorker } of fixture.events) {
+    for (const event of fixture.events) {
+      const { type, fetched } = event;
       if (type === "controllerchange") {
         workers.controller = { postMessage() {} };
         events.controllerchange({});
       } else if (type === "timeout") {
         timers.shift()?.();
       } else {
-        events.message({ data: { type, fetched }, source: otherWorker ? original : workers.controller });
+        events.message({ data: { type, fetched }, source: "otherWorker" in event && event.otherWorker ? original : workers.controller });
       }
     }
     assert.deepEqual(notices, fixture.notices);
@@ -411,10 +412,10 @@ for (const fixture of controlCases) test(`first installation handles ${fixture.n
   const listeners = new Set<() => void>(), stateListeners = new Set<() => void>();
   const timers = new Map<number, () => void>();
   let nextTimer = 0, imports = 0, reloads = 0;
-  let shown: { text: string; action?: { run: () => void } } | null = null;
+  const notice: { shown: { text: string; action?: { run: () => void } } | null } = { shown: null };
   const worker = { state: "installing", addEventListener: (_: string, callback: () => void) => stateListeners.add(callback), removeEventListener: (_: string, callback: () => void) => stateListeners.delete(callback) };
   const serviceWorker = { controller: null as object | null, addEventListener: (_: string, callback: () => void) => listeners.add(callback), removeEventListener: (_: string, callback: () => void) => listeners.delete(callback), register: async () => ({ active: null, installing: worker }) };
-  const show = (next: typeof shown) => { shown = next; };
+  const show = (next: typeof notice.shown) => { notice.shown = next; };
   const running = new Script(boot + "\nboot();").runInNewContext({
     URL, BASE: "https://draw.example/", AbortController, window: {}, navigator: { serviceWorker },
     describe() {}, remember() {}, announce() {}, browserSupportV1: () => "full", keeps: async () => true, release: async () => ({ entry: "drawing.js", files: [] }),
@@ -426,8 +427,8 @@ for (const fixture of controlCases) test(`first installation handles ${fixture.n
   for (let i = 0; i < 100 && stateListeners.size === 0; i++) await Promise.resolve();
   assert.equal(stateListeners.size, 1);
   assert.equal(imports, 0);
-  assert.equal(shown?.text, "starting");
-  assert.equal(shown?.action, undefined);
+  assert.equal(notice.shown?.text, "starting");
+  assert.equal(notice.shown?.action, undefined);
   if (fixture.event === "redundant") { worker.state = "redundant"; for (const listener of [...stateListeners]) listener(); }
   if (fixture.event === "controller") { serviceWorker.controller = {}; for (const listener of [...listeners]) listener(); }
   if (fixture.event === "timeout") { assert.equal(timers.size, 1); const [id, callback] = [...timers.entries()][0]; timers.delete(id); callback(); }

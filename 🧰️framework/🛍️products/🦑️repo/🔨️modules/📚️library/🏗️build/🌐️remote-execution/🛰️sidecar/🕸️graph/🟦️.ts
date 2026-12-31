@@ -53,6 +53,7 @@ export function graphServerHeadroomV1<Pressure>(host:Readonly<{totalMegabytes:nu
  return{freeMegabytes:host.totalMegabytes<serveTotalMegabytes?0:Math.max(0,Math.round(host.availableMegabytes)),pressure:host.pressure};
 }
 
+import{graphRefreshesItselfV1}from"./🔄️refresh/🟦️.ts";
 export{inferGraphReadV1,adoptGraphReadV1}from"./🔭️read/🟦️.ts";
 import{adoptGraphReadV1, graphReadCapacityProbeV1, inferGraphReadV1, type GraphReadInputV1}from"./🔭️read/🟦️.ts";
 
@@ -108,7 +109,7 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1,ports:Rea
   },
   async headroom(){const host=(await readRemoteExecutionHostViewV1(environment)).host;return{...graphServerHeadroomV1(host,policy.serveTotalMegabytes),reachMegabytes:hostGrowthReachMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,host)};},
   async mayServe(){return(await readRemoteExecutionHostViewV1(environment)).host.totalMegabytes>=policy.serveTotalMegabytes&&!readyForegroundBusyOfStoreV1(store,origin);},
-   refreshDeferred:async()=>await swapFull()||await yields(Number.POSITIVE_INFINITY)!==undefined||await graphRefreshDeferredV1(peek,{generationsRoot:generations,leaseDirectory,environment,signal:context.signal}),
+   refreshDeferred:async()=>await swapFull()||!graphRefreshesItselfV1()||await yields(Number.POSITIVE_INFINITY)!==undefined||await graphRefreshDeferredV1(peek,{generationsRoot:generations,leaseDirectory,environment,signal:context.signal}),
   async mayRefresh(){if(readyForegroundBusyOfStoreV1(store,origin))return false;const key=createHash("sha256").update(JSON.stringify(["graph-refresh",graphPlatformV1()])).digest("hex");return(await client.claim(key,origin,policy.refreshIntervalMilliseconds).catch(()=>({state:"fault"}))).state==="granted";},
   async quietMilliseconds(){try{return Math.max(0,Date.now()-statSync(machinePathV1(context.root,".cache","f","state.wal")).mtimeMs);}catch{return 0;}}});}
  finally{clearInterval(tickTimer);uploader.stop();await uploader.idle();await Promise.all([reader.close(),peek.close()]);}

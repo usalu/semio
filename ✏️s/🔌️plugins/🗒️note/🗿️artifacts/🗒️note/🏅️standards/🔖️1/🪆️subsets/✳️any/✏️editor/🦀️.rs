@@ -312,13 +312,23 @@ impl ArtifactEditor for NotePlayApp {
         rendered.map(Some).map_err(Into::into)
         }
 
+    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+        if !matches!(verb, semio_plugin::InteractionVerb::Select | semio_plugin::InteractionVerb::ClearSelection | semio_plugin::InteractionVerb::SelectAll) || !domains.contains(&NOTE_INTERACTION_BLOCKS) { return None; }
+        if domains.iter().any(|domain| *domain != NOTE_INTERACTION_BLOCKS) { return Some(semio_plugin::kernel::UiDirtyScope::Full); }
+        Some(semio_plugin::kernel::UiDirtyScope::Partial {
+            window_bodies: vec![NOTE_PLAY_BODY_COMPOSITE.into()],
+            panel_bodies: vec![NOTE_PLAY_BODY_ARTIFACT.into(), NOTE_PLAY_BODY_CATALOGUE.into(), NOTE_PLAY_BODY_PROPERTIES.into()],
+            utilities: false, tools: false, engagements: true, measures: true, labels: false,
+        })
+    }
+
     fn window_engagements(doc: &ArtifactView<'_, NoteSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, WindowEngagement> {
         let Some(window_id) = view_state.window_id.as_deref() else { return HashMap::new() };
         let kind = view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
         let config = crate::editor::note::window::config_from_view(cfg);
         let active_utility = view_state.window_utility(None).unwrap_or("selectDirect");
         match kind {
-            Some(NOTE_PLAY_WINDOW_COMPOSITE) => HashMap::from([(window_id.to_string(), composite::engagement(doc.snapshot, &config.camera, ""))]),
+            Some(NOTE_PLAY_WINDOW_COMPOSITE) => HashMap::from([(window_id.to_string(), composite::engagement(doc.snapshot, &config.camera, "", note_play_labels(view_state), &[]))]),
             Some(NOTE_PLAY_WINDOW_NAVIGATOR) => HashMap::from([(window_id.to_string(), navigator::engagement(active_utility))]),
             _ => HashMap::new(),
         }
@@ -329,7 +339,7 @@ impl ArtifactEditor for NotePlayApp {
         cfg: &ConfigView<'_, NoConfig>,
         view_state: &semio_plugin::ViewModel,
         transient: &semio_plugin::TransientView<'_, Self::Transient>,
-        _interaction: &InteractionView<'_>,
+        interaction: &InteractionView<'_>,
     ) -> HashMap<String, WindowEngagement> {
         let Some(window_id) = view_state.window_id.as_deref() else { return HashMap::new() };
         let kind = view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
@@ -337,7 +347,7 @@ impl ArtifactEditor for NotePlayApp {
         let transient = crate::editor::note::window::transient_from_view(transient);
         let active_utility = view_state.window_utility(None).unwrap_or("selectDirect");
         match kind {
-            Some(NOTE_PLAY_WINDOW_COMPOSITE) => HashMap::from([(window_id.to_string(), composite::engagement(doc.snapshot, &config.camera, &transient.engagement_input))]),
+            Some(NOTE_PLAY_WINDOW_COMPOSITE) => HashMap::from([(window_id.to_string(), composite::engagement(doc.snapshot, &config.camera, &transient.engagement_input, note_play_labels(view_state), &interaction.selection(NOTE_INTERACTION_BLOCKS).ids))]),
             Some(NOTE_PLAY_WINDOW_NAVIGATOR) => HashMap::from([(window_id.to_string(), navigator::engagement(active_utility))]),
             _ => HashMap::new(),
         }

@@ -16,7 +16,7 @@ test("fit accumulates a large authored path and skips non-finite points", () => 
   );
   const box = new Box2().setFromPoints(points.map(([x, y]) => new Vector2(x, y)));
   expect([box.min.x, box.min.y, box.max.x, box.max.y]).toEqual(expected);
-  expect(canvasContentBoundsV1([{ points: [...points, [Number.NaN, 0], [0, Infinity]] }])).toEqual(expected);
+  expect<readonly number[] | null>(canvasContentBoundsV1([{ points: [...points, [Number.NaN, 0], [0, Infinity]] }])).toEqual(expected);
 });
 
 for (const row of imageFit) test(`viewport fit preserves image extent for ${row.name}`, () => {
@@ -50,7 +50,7 @@ test("viewport fit uses the same dimensions as paint when an image omits its siz
 });
 
 test("hidden geometry does not participate in the streaming fit", () => {
-  expect(canvasContentBoundsV1(hiddenFit.layers as never)).toEqual(hiddenFit.expected);
+  expect<readonly number[] | null>(canvasContentBoundsV1(hiddenFit.layers as never)).toEqual(hiddenFit.expected);
   expect(canvasContentBoundsV1(hiddenFit.layers as never, new Set(["hidden"]))).toBeNull();
 });
 
@@ -72,7 +72,7 @@ for (const row of arcFit) test(`fit includes the painted extent of ${row.name}`,
 });
 
 for (const row of bezierFit) test(`fit uses the painted Bézier extrema for ${row.name}`, () => {
-  const [a, b, c, d, e, f] = row.matrix as [number, number, number, number, number, number];
+  const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = row.matrix ?? [];
   const matrix = new Matrix3().set(a, c, e, b, d, f, 0, 0, 1);
   const vectors = row.points.map(([x, y]) => new Vector2(x, y));
   const reference = row.kind === "quad"
@@ -95,6 +95,6 @@ for (const row of bezierFit) test(`fit uses the painted Bézier extrema for ${ro
 test("fit uses authored layers and the artboard even while a distant overlay is visible", () => {
   const box = new Box2().setFromPoints(overlayFit.layers.slice(0, 2).flatMap(layer => layer.points.map(([x, y]) => new Vector2(x, y))));
   expect([box.min.x, box.min.y, box.max.x, box.max.y]).toEqual(overlayFit.expected);
-  expect(canvasContentBoundsV1(overlayFit.layers as never)).toEqual(overlayFit.expected);
+  expect<readonly number[] | null>(canvasContentBoundsV1(overlayFit.layers as never)).toEqual(overlayFit.expected);
   expect(canvasContentBoundsV1(overlayFit.layers as never, new Set(["measure"]))).toBeNull();
 });

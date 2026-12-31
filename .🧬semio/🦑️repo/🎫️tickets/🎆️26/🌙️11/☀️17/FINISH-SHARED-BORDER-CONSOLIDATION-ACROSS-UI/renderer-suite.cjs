@@ -15,8 +15,10 @@ process.env.SEMIO_VITEST_POLICY = JSON.stringify({
   budgetMs: 300000,
   maxWorkers: 1,
 });
+const list = process.env.SEMIO_VITEST_LIST === "1";
 process.argv = [
-  process.execPath, toolPath, "run", "--configLoader", "native", "--config", config,
-  "--pool=threads", "--maxWorkers=1", ...filters,
+  process.execPath, toolPath, list ? "list" : "run",
+  "--configLoader", process.env.SEMIO_VITEST_CONFIG_LOADER ?? "native", "--config", config,
+  ...(list ? ["--filesOnly", "--json"] : ["--pool=threads", "--maxWorkers=1"]), ...filters,
 ];
 import(pathToFileURL(toolPath).href);

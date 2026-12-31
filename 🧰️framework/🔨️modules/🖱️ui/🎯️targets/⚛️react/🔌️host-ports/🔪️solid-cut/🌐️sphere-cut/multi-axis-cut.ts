@@ -1,10 +1,10 @@
 import { appendCutCavities } from "./multi-cut-cavities.ts";
 import { generateFloat32Hull, type HullPoint, type HullResult } from "./float32-hull.ts";
 import { planSphereCuts, type SphereCutsPlan } from "./multi-cut.ts";
-import { generateSphereCut, type SphereCutOptions, type SphereCutResult, type SphereCutSphere, type SphereCutVector } from "./🟦️.ts";
+import { generateSphereCut, planCavityStock, type SphereCutOptions, type SphereCutResult, type SphereCutSphere, type SphereCutVector } from "./🟦️.ts";
 
 export const MULTI_AXIS_MAX_CUTTERS = 4;
-export type MultiAxisProgress = { phase: "patches" | "hull" | "assembly" | "certification"; completed: number; total: number };
+export type MultiAxisProgress = { phase: "patches" | "sampling" | "hull" | "assembly" | "cavities" | "certification"; completed: number; total: number };
 export type MultiAxisResult = { origin: SphereCutVector; positions: number[]; subjectIndices: number[]; cutterIndices: number[][]; cavityIndices: number[][]; rims: SphereCutResult["rim"][]; sampling: { maxAngle: number; maxEdgeAngle: number; longitudeSegments: number } };
 export type MultiAxisOptions = SphereCutOptions & { maxChecks: number; allowExternalIntersection?: boolean };
 type ExactPoint = [bigint, bigint, bigint];
@@ -16,6 +16,7 @@ export function* generateMultiAxisSphereCuts(subject: SphereCutSphere, cutters: 
   cutters = cutters.map<SphereCutSphere>((cut) => ({ center: [...cut.center], radius: cut.radius }));
   options = { ...options };
   cavities = cavities.map((cavity) => ({ center: [...cavity.center], radius: cavity.radius }));
+  if (cavities.length) planCavityStock(subject, cavities, options, cavities.length);
   const planner = planSphereCuts(subject, cutters, options);
   let plan: SphereCutsPlan;
   for (;;) {
@@ -47,12 +48,12 @@ export function* generateMultiAxisSphereCuts(subject: SphereCutSphere, cutters: 
     const theta = cut.subjectAngle + layer * options.maxAngle / 2;
     if (theta >= Math.PI) continue;
     for (let j = 0; j < n; j++) { const phi = 2 * Math.PI * j / n, c = Math.cos(phi), s = Math.sin(phi), axial = subject.radius * Math.cos(theta), radial = subject.radius * Math.sin(theta), rim = cut.rim; const p: HullPoint = [rim.axis[0] * axial + radial * (rim.u[0] * c + rim.v[0] * s), rim.axis[1] * axial + radial * (rim.u[1] * c + rim.v[1] * s), rim.axis[2] * axial + radial * (rim.u[2] * c + rim.v[2] * s)]; if (outsideCaps(p)) add(p, false); }
-    yield { phase: "assembly", completed: candidates.length, total: 512 };
+    yield { phase: "sampling", completed: candidates.length, total: 512 };
   }
   for (let i = 0; i <= latitude; i++) {
     const theta = Math.PI * i / latitude, count = i === 0 || i === latitude ? 1 : n;
     for (let j = 0; j < count; j++) { const phi = 2 * Math.PI * j / n, p: HullPoint = [subject.radius * Math.sin(theta) * Math.cos(phi), subject.radius * Math.sin(theta) * Math.sin(phi), subject.radius * Math.cos(theta)]; if (outsideCaps(p)) add(p, false); }
-    yield { phase: "assembly", completed: candidates.length, total: 512 };
+    yield { phase: "sampling", completed: candidates.length, total: 512 };
   }
   const hull = generateFloat32Hull(candidates, { maxVertices: 512, maxFaces: 1020, maxChecks: options.maxChecks, requiredIndices: Array.from({ length: cutters.length * n }, (_, i) => i) });
   let hullResult: HullResult, checks = 0;
@@ -158,7 +159,9 @@ export function* generateMultiAxisSphereCuts(subject: SphereCutSphere, cutters: 
   for (;;) {
     const step = cavityWork.next();
     if (step.done === true) { cavityIndices = step.value; break; }
-    yield { phase: "certification", completed: options.maxChecks * (0.9 + 0.1 * step.value), total: options.maxChecks };
+    yield step.value <= 0.5
+      ? { phase: "cavities", completed: step.value * 2, total: 1 }
+      : { phase: "certification", completed: 0.9 + 0.1 * step.value, total: 1 };
   }
   return { origin: [...subject.center], positions, subjectIndices, cutterIndices, cavityIndices, rims: cuts.map((cut) => cut.rim), sampling: { maxAngle: options.maxAngle, maxEdgeAngle, longitudeSegments: n } };
 }

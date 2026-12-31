@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 pub const PUZZLE3D_MANIFEST_BYTES: usize = 256 * 1024;
 pub const BLOCK5D_SCHEMA: &str = "block5d.catalog.geometry.bundle.v1";
 pub const MAX_BYTES: usize = 3 * 1024 * 1024;
-pub const MAX_GLB_BYTES: usize = 750_000;
+pub const MAX_INLINE_GLB_BYTES: usize = 750_000;
+pub const MAX_ARCHIVE_GLB_BYTES: usize = MAX_BYTES;
 pub const MAX_SOURCES: usize = 32;
 pub const JSON_ENTRY: &str = "catalog.json";
 pub const GLB_DATA_PREFIX: &str = "data:model/gltf-binary;base64,";
@@ -74,11 +75,15 @@ pub fn resolved_meshes<'a>(
         let Some(url) = url else { continue; };
         if referenced_slot(url)?.is_some() { return Err("unbound-catalog-asset-reference"); }
         let mesh = if is_stored_url(url) {
-            let limit = MAX_GLB_BYTES.min(MAX_BYTES - total);
-            read(url, limit)?
+            let limit = MAX_ARCHIVE_GLB_BYTES.min(MAX_BYTES - total);
+            let mesh = read(url, limit)?;
+            if mesh.len() > limit { return Err("catalog-asset-budget-exceeded"); }
+            mesh
         } else if let Some(encoded) = url.strip_prefix(GLB_DATA_PREFIX) {
-            if encoded.len() > MAX_GLB_BYTES.div_ceil(3) * 4 { return Err("catalog-asset-budget-exceeded"); }
-            semio_framework_value::base64_standard_decode(encoded).map_err(|_| "invalid-catalog-glb")?
+            if encoded.len() > MAX_INLINE_GLB_BYTES.div_ceil(3) * 4 { return Err("catalog-asset-budget-exceeded"); }
+            let mesh = semio_framework_value::base64_standard_decode(encoded).map_err(|_| "invalid-catalog-glb")?;
+            if mesh.len() > MAX_INLINE_GLB_BYTES { return Err("catalog-asset-budget-exceeded"); }
+            mesh
         } else { continue; };
         validate_glb(&mesh)?;
         total = total.checked_add(mesh.len()).filter(|bytes| *bytes <= MAX_BYTES).ok_or("catalog-archive-budget-exceeded")?;
@@ -101,7 +106,7 @@ pub fn take_referenced_mesh<'a>(
 /// 📡️ Recreates a canonical inline GLB URL using one final allocation.
 pub fn mesh_data_url(mesh: &[u8]) -> Result<String, &'static str> {
     let prefix = GLB_DATA_PREFIX.as_bytes();
-    if mesh.len() > MAX_GLB_BYTES { return Err("catalog-asset-budget-exceeded"); }
+    if mesh.len() > MAX_INLINE_GLB_BYTES { return Err("catalog-asset-budget-exceeded"); }
     let extent = prefix.len() + mesh.len().div_ceil(3) * 4;
     let mut url = Vec::new();
     url.try_reserve_exact(extent).map_err(|_| "catalog-asset-budget-exceeded")?;
@@ -113,7 +118,7 @@ pub fn mesh_data_url(mesh: &[u8]) -> Result<String, &'static str> {
 }
 
 pub(super) fn validate_glb(bytes: &[u8]) -> Result<(), &'static str> {
-    if bytes.len() > MAX_GLB_BYTES { return Err("catalog-asset-budget-exceeded"); }
+    if bytes.len() > MAX_ARCHIVE_GLB_BYTES { return Err("catalog-asset-budget-exceeded"); }
     let Some(header) = bytes.get(..20) else { return Err("invalid-catalog-glb"); };
     if &header[..4] != b"glTF" || header[4..8] != 2u32.to_le_bytes()
         || header[8..12] != (bytes.len() as u32).to_le_bytes() || &header[16..20] != b"JSON" {
@@ -162,6 +167,15 @@ impl CatalogBundle {
 
     /// 📥️ Validates stored members and returns views tied to the original archive.
     pub fn decode(bytes: &[u8], catalog_limit: usize) -> Result<CatalogBundleView<'_>, &'static str> {
+        Self::decode_members(bytes, catalog_limit, MAX_ARCHIVE_GLB_BYTES)
+    }
+
+    /// 📡️ Admits stored members only when each can be converted to an inline GLB URL.
+    pub fn decode_inline(bytes: &[u8], catalog_limit: usize) -> Result<CatalogBundleView<'_>, &'static str> {
+        Self::decode_members(bytes, catalog_limit, MAX_INLINE_GLB_BYTES)
+    }
+
+    fn decode_members(bytes: &[u8], catalog_limit: usize, asset_limit: usize) -> Result<CatalogBundleView<'_>, &'static str> {
         if bytes.len() > MAX_BYTES { return Err("catalog-archive-budget-exceeded"); }
         let directory = open_zip_directory(bytes).map_err(|_| "invalid-catalog-archive")?;
         if !(2..=MAX_SOURCES + 1).contains(&directory.count) { return Err("invalid-catalog-archive-members"); }
@@ -180,7 +194,7 @@ impl CatalogBundle {
                 return Err("invalid-catalog-archive-order");
             }
             previous = index;
-            let limit = index.map_or(catalog_limit, |_| MAX_GLB_BYTES);
+            let limit = index.map_or(catalog_limit, |_| asset_limit);
             if entry.deflated || entry.payload.end > directory.offset || entry.payload.len() != entry.uncompressed_size
                 || entry.uncompressed_size > limit { return Err("invalid-catalog-archive-member"); }
             extent = extent.checked_add(entry.uncompressed_size).filter(|bytes| *bytes <= MAX_BYTES).ok_or("catalog-archive-budget-exceeded")?;
@@ -246,12 +260,12 @@ fn retained_mesh_resolution_preserves_ordinal_and_refuses_unavailable_or_invalid
         calls.push((source.to_owned(), limit));
         Ok(mesh.clone())
     }).unwrap();
-    assert_eq!(calls, vec![(url.to_owned(), MAX_GLB_BYTES)]);
+    assert_eq!(calls, vec![(url.to_owned(), MAX_ARCHIVE_GLB_BYTES)]);
     assert_eq!(resolved.get(&1), Some(&mesh));
     assert_eq!(inline_meshes([Some(url)]).unwrap_err(), "unavailable-catalog-byte-file");
     assert_eq!(resolved_meshes([Some(url)], |_, _| Err("unauthorized-byte-file")).unwrap_err(), "unauthorized-byte-file");
     assert_eq!(resolved_meshes([Some(url)], |_, _| Ok(vec![0; 20])).unwrap_err(), "invalid-catalog-glb");
-    assert_eq!(resolved_meshes([Some(url)], |_, _| Ok(vec![0; MAX_GLB_BYTES + 1])).unwrap_err(), "catalog-asset-budget-exceeded");
+    assert_eq!(resolved_meshes([Some(url)], |_, _| Ok(vec![0; MAX_ARCHIVE_GLB_BYTES + 1])).unwrap_err(), "catalog-asset-budget-exceeded");
 }
 
 #[cfg(test)]
@@ -313,4 +327,31 @@ fn catalog_bundle_checks_every_glb_chunk_before_handoff() {
             assert_eq!(encoded.err(), Some("invalid-catalog-glb"), "{case}");
         }
     }
+}
+
+
+#[cfg(test)]
+#[test]
+fn retained_members_cross_inline_bounds_without_expanding_inline_urls() {
+    use semio_framework_pack_json::{JsonMemberPolicy, Value, parse};
+    let law = parse(include_str!("../🖐️5d/🎒️bundle/🔣️.json"), JsonMemberPolicy::Reject).unwrap();
+    assert_eq!(law["asset"]["maximumInlineBytes"].as_u64().unwrap() as usize, MAX_INLINE_GLB_BYTES);
+    assert_eq!(law["asset"]["maximumBytes"].as_u64().unwrap() as usize, MAX_ARCHIVE_GLB_BYTES);
+    assert_eq!(law["maximumArchiveBytes"].as_u64().unwrap() as usize, MAX_BYTES);
+    let fixture = parse(include_str!("../🖐️5d/🧪️tests/🔣️catalog-geometry.json"), JsonMemberPolicy::Reject).unwrap();
+    let mut triangle = fixture["bundle"]["mesh"].clone();
+    triangle.as_object_mut().unwrap().insert("paddingBytes".into(), Value::from(MAX_INLINE_GLB_BYTES as u64));
+    let mesh = fixture_triangle(&triangle);
+    assert!(mesh.len() > MAX_INLINE_GLB_BYTES && mesh.len() < MAX_ARCHIVE_GLB_BYTES);
+    let url = format!("semio-blob:{}:{}b", "a".repeat(64), mesh.len());
+    let meshes = resolved_meshes([Some(url.as_str())], |source, limit| {
+        assert_eq!(source, url.as_str());
+        assert_eq!(limit, MAX_ARCHIVE_GLB_BYTES);
+        Ok(mesh.clone())
+    }).unwrap();
+    let zip = CatalogBundle { catalog: "{}".into(), meshes }.encode(4096).unwrap();
+    let decoded = CatalogBundle::decode(&zip, 4096).unwrap();
+    assert_eq!(decoded.meshes[&0], mesh.as_slice());
+    assert_eq!(mesh_data_url(decoded.meshes[&0]), Err("catalog-asset-budget-exceeded"));
+    assert_eq!(CatalogBundle::decode_inline(&zip, 4096).err(), Some("invalid-catalog-archive-member"));
 }

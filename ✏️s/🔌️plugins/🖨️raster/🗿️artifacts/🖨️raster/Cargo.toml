@@ -3,8 +3,10 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️controls/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🥞️editable/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/📦️packages/🦀️rust",
@@ -27,8 +29,10 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🖼️thumbnail-work/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🖼️layer-preview/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/📦️packages/🦀️rust",
@@ -49,6 +53,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🥞️psd/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust",
@@ -318,6 +323,9 @@ path = "📦️packages/🦀️rust"
 [workspace.dependencies.semio-s-artifact-raster-raster-diff]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-psd-ingress]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🥞️editable/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-raster-raster-editor]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust"
 
@@ -341,6 +349,9 @@ path = "🔨️modules/🏠️host/🧰️owned/🧭️navigation/📦️package
 
 [workspace.dependencies.semio-s-artifact-raster-raster-io]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-io-psd]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🥞️psd/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-raster-raster-io-formats]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust"
@@ -477,6 +488,12 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️c
 [workspace.dependencies.semio-s-artifact-raster-raster-editor-panels]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-layer-preview]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🖼️layer-preview/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-thumbnail-work]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🖼️thumbnail-work/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-raster-raster-editor-session]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/📦️packages/🦀️rust"
 
@@ -569,3 +586,6 @@ codegen-units = 64
 [profile.dev.package.semio-s-artifact-raster-raster-editor-mounted-tests]
 debug = "line-tables-only"
 codegen-units = 64
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-export-work]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust"

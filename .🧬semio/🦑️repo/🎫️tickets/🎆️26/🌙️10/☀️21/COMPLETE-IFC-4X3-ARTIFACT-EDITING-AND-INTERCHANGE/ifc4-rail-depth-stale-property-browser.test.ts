@@ -1,18 +1,18 @@
-/** 🧾 Keeps an independent property draft legible after a native column depth revision. */
+/** 🧾 Keeps an independent property draft legible after a native wall depth revision. */
 import {expect, test} from "bun:test";
 import {chromium} from "playwright";
 import {candidate,closeStaticSite,exactExport,selectProduct,serveStaticSite} from "./ifc-selected-body-browser-helpers.ts";
-import {inchColumnFixture} from "./ifc4-inch-column-fixture.ts";
+import {buildRailInchFixture} from "./ifc4-rail-inch-fixture.ts";
 
 const extra=[
-  "#1310=IFCPROPERTYSINGLEVALUE('Label',$,IFCLABEL('Existing'),$);",
-  "#1311=IFCPROPERTYSET('0VR9VgJ8P5X9qES$MRi_N4',$,'Draft test',$,(#1310));",
-  "#1312=IFCRELDEFINESBYPROPERTIES('0VR9VgJ8P5X9qES$MRi_N5',$,$,$,(#512),#1311);",
+  "#1310=IFCPROPERTYSINGLEVALUE('Reference',$,IFCLABEL('Existing'),$);",
+  "#1311=IFCPROPERTYSET('0VR9VgJ8P5X9qES$MRi_N4',$,'Pset_WallCommon',$,(#1310));",
+  "#1312=IFCRELDEFINESBYPROPERTIES('0VR9VgJ8P5X9qES$MRi_N5',$,$,$,(#219),#1311);",
 ];
 const withProperty=(source:string)=>source.replace("\nENDSEC;\nEND-ISO-10303-21;", "\n"+extra.join("\n")+"\nENDSEC;\nEND-ISO-10303-21;");
 
 test("geometry marks retained property rows stale and keeps the separate draft visible",async()=>{
-  const {before,after}=inchColumnFixture();
+  const {before,after}=await buildRailInchFixture();
   const {origin,server}=await serveStaticSite(candidate),browser=await chromium.launch();
   try{
     const page=await browser.newPage({acceptDownloads:true});
@@ -20,8 +20,8 @@ test("geometry marks retained property rows stale and keeps the separate draft v
     await page.goto(origin);
     await page.locator("#language").selectOption("en");
     await page.locator("#editor").waitFor();
-    await page.locator("#file").setInputFiles({name:"column-with-property.ifc",mimeType:"application/x-ifc",buffer:Buffer.from(withProperty(before))});
-    await selectProduct(page,512);
+    await page.locator("#file").setInputFiles({name:"wall-with-property.ifc",mimeType:"application/x-ifc",buffer:Buffer.from(withProperty(before))});
+    await selectProduct(page,219);
     await page.getByRole("button",{name:"Inspect properties"}).click();
     const selector=page.locator("#property-selector"),field=page.locator("#property-value");
     await selector.selectOption("o:1312:1311:1310");

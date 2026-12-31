@@ -9,7 +9,8 @@ ticket = Path(__file__).parent
 generated = ticket / '🗑️generated'
 root = Path.cwd()
 owner = root / '✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/⚡️idf/🧪️tests'
-block, _, _, _ = readidf.parse_idd.extractidddata(str(generated / 'Energy+.idd.in'))
+dictionary = generated / 'energyplus-oracle' / 'runtime' / 'Energy+.idd'
+block, _, _, _ = readidf.parse_idd.extractidddata(str(dictionary))
 idd = readidf.eplusdata.Idd(block, 2)
 
 
@@ -24,7 +25,8 @@ expected = independent(fixture.read_text())
 actual = independent(canonical)
 assert expected == actual
 count = sum(map(len, expected.values()))
-for index, vector in enumerate(json.loads((owner / 'lexical-vectors.json').read_text())):
+vectors = json.loads((owner / 'lexical-vectors.json').read_text())
+for index, vector in enumerate(vectors):
     path = generated / f'idf-vector-{index}.idf'
     path.write_text(vector['input'])
     result = subprocess.run([str(generated / 'idf-lexical-harness'), str(path)], text=True, capture_output=True)
@@ -37,4 +39,4 @@ for index, vector in enumerate(json.loads((owner / 'lexical-vectors.json').read_
     for record in vector['records']:
         expected.setdefault(record['kind'].upper(), []).append([record['kind'], *record['fields']])
     assert actual == expected, (actual, expected)
-print(f'PASS: {count} official EnergyPlus IDF objects match Eppy; 5 language-neutral lexical vectors pass')
+print(f'PASS: {count} official EnergyPlus IDF objects match Eppy; {len(vectors)} language-neutral lexical vectors pass')

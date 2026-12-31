@@ -25,33 +25,45 @@ pub fn shell_turn<'a, R>(turn: impl std::future::Future<Output = R> + 'a) -> She
     Box::pin(turn)
 }
 
+fn deferred_backbone_for_owner(batch: &semio_renderer_wgpu_shell_surfaces::DeferredHostEffects, owner: &semio_renderer_wgpu_shell_sync::ShellSyncOwner) -> bool {
+    if batch.backbone_binding != Some(owner.binding_generation) { return false; }
+    if batch.action_owner.as_ref().or(batch.session.as_ref()).is_some_and(|(plugin, instance)| plugin != &owner.plugin_id || *instance != owner.instance_id) { return false; }
+    batch.backbone_retry.iter().chain(batch.effects.as_slice()).any(|effect| matches!(effect, semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, .. } if uri == &owner.actor_uri))
+}
+
+#[cfg(test)]
+#[path = "🧪️retirement/🦀️.rs"]
+mod retirement_tests;
+
 impl<'ctx> ActionsCtx<'ctx> {
     //#region 🔖️NativeBackboneSync
-    /// ✂️ Retires the guest's exact generation before stopping the actor. A refusal still
-    /// closes the local owner and is returned to the caller; it is never retried or hidden.
+    /// ✂️ Retires the exact guest binding only after its deferred backbone handoff settles.
     pub async fn detach_sync_backbone_internal(&mut self) -> Result<(), String> {
-        #[cfg(not(target_arch="wasm32"))]
-        self.directory.cancel_inference_port();
-        self.opening.document_execution_target_lease=None;
         let owner = self.sync.active_sync_owner();
-        let retirement = if let Some(owner) = owner.as_ref() {
-            match self.plugins.plugins.iter().find(|entry| entry.plugin_id == owner.plugin_id).cloned() {
-                Some(plugin) => plugin.retire_document_backbone(owner.instance_id, owner.binding_generation, &owner.actor_uri).await,
-                None => Err("document-backbone plugin owner is missing".into()),
+        if self.sync.sync_channel.is_some() && owner.is_none() { return Err("document-backbone owner is unavailable for retirement".into()); }
+        if let Some(owner) = owner.as_ref() {
+            if self.settle.held_host_continuation.iter().chain(self.settle.held_host_effects.iter()).any(|batch| deferred_backbone_for_owner(batch, owner)) {
+                return Err("document-backbone effects are still awaiting their original actor".into());
             }
-        } else {
-            Ok(Vec::new())
-        };
-        let retirement = retirement.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome));
-        if let (Some(owner), Ok(effects)) = (owner.as_ref(), retirement.as_ref()) {
-            if self.sync.active_sync_owner().as_ref().is_some_and(|active| shell_sync_owner_matches(active, owner)) {
-                if let Some(channel) = self.sync.sync_channel.as_ref() {
-                    let remaining = route_document_backbone_effects(&channel.actor_uri, &channel.cmd_tx, effects.clone())?;
-                    if let Some(controller_id) = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
-                        self.as_window_actions().queue_host_effects(&controller_id, remaining);
-                    }
-                }
+        }
+        if let Some(owner) = owner.as_ref() {
+            #[cfg(not(target_arch="wasm32"))]
+            if self.sync.sync_channel.as_ref().is_some_and(|channel| !channel.native_blob_registrations.is_empty()) {
+                return Err("document-backbone private sources await an actor durability receipt".into());
             }
+            if !self.sync.sync_channel.as_ref().is_some_and(|channel| channel.guest_backbone_retired) {
+                let controller = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()).ok_or_else(|| "document-backbone controller is unavailable for retirement".to_string())?;
+                let plugin = self.plugins.plugins.iter().find(|entry| entry.plugin_id == owner.plugin_id).cloned().ok_or_else(|| "document-backbone plugin owner is missing".to_string())?;
+                let effects = plugin.retire_document_backbone(owner.instance_id, owner.binding_generation, &owner.actor_uri).await
+                    .map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
+                if !self.sync.active_sync_owner().as_ref().is_some_and(|active| shell_sync_owner_matches(active, owner)) { return Err("document-backbone owner changed during retirement".into()); }
+                self.sync.sync_channel.as_mut().expect("validated owner retains its channel").guest_backbone_retired = true;
+                self.as_window_actions().queue_owned_host_effects(&controller, effects, Some((owner.plugin_id.clone(), owner.instance_id)));
+            }
+            if self.settle.held_host_continuation.iter().chain(self.settle.held_host_effects.iter()).any(|batch| deferred_backbone_for_owner(batch, owner)) {
+                return Err("document-backbone effects are still awaiting their original actor".into());
+            }
+            if self.sync.sync_terminal_fault.is_some() { return Err("document-backbone actor refused retirement effects".into()); }
         }
         #[cfg(not(target_arch="wasm32"))]
         self.directory.cancel_inference_port();
@@ -67,7 +79,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         self.directory.presence_peers.clear();
         self.directory.presence_surface = None;
         self.directory.presence_self = None;
-        retirement.map(|_| ())
+        Ok(())
     }
 
     //#endregion 🔖️NativeBackboneSync

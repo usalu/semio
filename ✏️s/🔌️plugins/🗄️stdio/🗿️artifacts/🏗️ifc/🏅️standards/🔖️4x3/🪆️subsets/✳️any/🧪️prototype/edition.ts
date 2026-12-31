@@ -1,3 +1,5 @@
+import {IfcLivenessDeadline,IfcWorkerLivenessError,ifcLivenessClock} from "./ifc-worker-liveness.ts";
+import {createLabelSessionV1} from "./held-label-session.ts";
 import {readColumnDepthLexeme} from "../../../../../🔎️details/✏️edit/column-depth-lexeme.ts";
 import {readDepthLengthUnit,type DepthLengthUnit} from "../../../../../🔎️details/✏️edit/depth-length-unit.ts";
 import type {GeometryScene} from "../../../../../📐️geometry/🟦️.ts";
@@ -20,7 +22,7 @@ function ifcWorkerUrl():URL {
 
 export type EarlierIfcEdition = "IFC4" | "IFC2X3";
 export type IfcEdition = EarlierIfcEdition | "IFC4X3_ADD2";
-export type EditionEntity = { id: bigint; globalId?: string; typeName: string; materialType?: boolean; materialOccurrence?: boolean; name: string | undefined; editable: boolean; optional: boolean; description?: string; descriptionEditable: boolean; descriptionOptional: boolean; objectType?: string; objectTypeEditable: boolean; tag?: string; tagEditable: boolean; longName?: string; longNameEditable: boolean };
+export type EditionEntity = { id: bigint; globalId?: string; typeName: string; materialType?: boolean; materialOccurrence?: boolean; name: string | undefined; editable: boolean; optional: boolean; description?: string; descriptionEditable: boolean; descriptionOptional: boolean; columnDepthSimple?: boolean; objectType?: string; objectTypeEditable: boolean; tag?: string; tagEditable: boolean; longName?: string; longNameEditable: boolean };
 export type EditionLayerUsage={id:bigint;set:bigint;setName?:string;direction:"AXIS1"|"AXIS2"|"AXIS3";sense:"POSITIVE"|"NEGATIVE";offset:string;offsetPrecision?:"source"|"binary64";extent?:string;extentPrecision?:"source"|"binary64";unit:string;layers:{id:bigint;material:bigint;name:string;layerName?:string;thickness:string;precision?:"source"|"binary64"}[]};
 function materialDecimal(value:unknown,precision:unknown,domain:"signed"|"nonnegative"|"positive"):boolean{
  if(typeof value!=="string"||value.length>4096||!Number.isFinite(Number(value)))return false;
@@ -54,7 +56,12 @@ export type EditionEdit = {kind:"setWallDepth";product:bigint;value:string} | {k
 export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
 export type ForkChange={kind:"fork-property";product:bigint;relation:bigint;set:bigint;property:bigint;newProperty?:bigint;membersBefore:readonly bigint[];direction:"set"|"undo"|"redo";before:string;after:string;unchanged?:true};
 export type EditionChange = {kind:"wall-depth";id:bigint;product:bigint;representation:bigint;value:string;sourceOriginal:string;scene:GeometryScene;unchanged?:true} | {kind:"column-depth";id:bigint;product:bigint;representation:bigint;value:string;sourceOriginal:string;scene:GeometryScene;unchanged?:true} | {kind:"material-replacement";id:bigint;product:bigint;relation:bigint;original:bigint;replacement:bigint;sourceOriginal:bigint;value:bigint} | {kind:"type-material";id:bigint;type:bigint;relation:bigint;material:bigint;slot:number;value:string;unchanged?:true} | {kind:"material-name";id:bigint;product:bigint;relation:bigint;material:bigint;value:string;unchanged?:true} | {kind:"type-property";id:bigint;type:bigint;set:bigint;property:bigint;slot:number;value:string;unchanged?:true} | ForkChange | {kind:"property-scalar";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:PrivateScalarValue;unchanged?:true} | {kind:"property";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:string;unchanged?:true} | { id: bigint; value: string | null; field?: "description" | "objectType" | "tag" | "longName" } | { kind: "header"; field: "fileName"; value: string };
+type HeldLabelTarget=Readonly<{product:bigint;relation:bigint;set:bigint;property:bigint}>;
 export type EditionRequest =
+  | ({kind:"held-label-hold";revision:string;requestId:string}&HeldLabelTarget)
+  | {kind:"held-label-recheck"|"held-label-release";revision:string;requestId:string;token:string}
+  | {kind:"held-label-apply";revision:string;requestId:string;token:string;value:string}
+
   | {kind:"column-depth-inspection";revision:string;product:bigint;requestId:string}
   | {kind:"prepare-column-depth-history";revision:string;direction:"undo"|"redo"}
   | {kind:"prepare-column-depth";revision:string;product:bigint;value:string}
@@ -84,7 +91,12 @@ export type EditionRequest =
   | {kind:"property-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint}
   | {kind:"property-scalar-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint;expected:"IFCBOOLEAN"|"IFCLOGICAL"|"IFCINTEGER"|"IFCTEXT"|"IFCREAL"|"IFCPOSITIVELENGTHMEASURE"|"IFCCOUNTMEASURE"|"IFCLENGTHMEASURE"|"IFCAREAMEASURE"|"IFCVOLUMEMEASURE"|"IFCPLANEANGLEMEASURE"|"IFCTHERMODYNAMICTEMPERATUREMEASURE"|"IFCMASSMEASURE"|"IFCNORMALISEDRATIOMEASURE"|"IFCIDENTIFIER"|"IFCQUANTITYLENGTH"|"IFCQUANTITYAREA"|"IFCQUANTITYVOLUME"};
 export type EditionMessage =
-  | {kind:"column-depth-inspection";revision:string;product:bigint;requestId:string;solid:bigint;representation:bigint;value:string;unit:DepthLengthUnit}
+  | ({kind:"held-label-held";revision:string;requestId:string;token:string}&HeldLabelTarget)
+  | ({kind:"held-label-checked";revision:string;requestId:string;raw:string;type:"IFCLABEL";unit:"absent";value:string}&HeldLabelTarget)
+  | {kind:"held-label-released";revision:string;requestId:string}
+  | {kind:"held-label-edited";requestId:string;change:Extract<EditionChange,{kind:"property"}>;state:EditionEditState}
+
+  | {kind:"column-depth-inspection";revision:string;product:bigint;requestId:string;solid:bigint;representation:bigint;value:string;unit:DepthLengthUnit;editScope:"depth"|"quantities"|"read-only"}
   | {kind:"column-depth-history-prepared";revision:string;nonDepth:true}
   | {kind:"column-depth-prepared";revision:string;product:bigint;representation:bigint;scene:GeometryScene;unchanged:true}
   | {kind:"column-depth-prepared";revision:string;product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}
@@ -150,6 +162,10 @@ const editionSessionReplies={
   "material-inspection":["material-eligibility"],
   properties:["properties"],
   "type-property-eligibility":["type-property-eligibility"],
+  "held-label-hold":["held-label-held"],
+  "held-label-recheck":["held-label-checked"],
+  "held-label-apply":["held-label-edited"],
+  "held-label-release":["held-label-released"],
   "property-eligibility":["property-eligibility"],
   "property-scalar-eligibility":["property-scalar-eligibility"],
 } as const satisfies Record<EditionSessionRequest["kind"],readonly EditionResponse["kind"][]>;
@@ -172,6 +188,10 @@ function validEditionReply(request:EditionSessionRequest,data:EditionResponse):b
   const kinds:readonly string[]=editionSessionReplies[request.kind];
   if(!kinds.includes(data.kind))return false;
   switch(data.kind){
+    case "held-label-held":return request.kind==="held-label-hold"&&data.requestId===request.requestId&&data.revision===request.revision&&data.product===request.product&&data.relation===request.relation&&data.set===request.set&&data.property===request.property&&typeof data.token==="string";
+    case "held-label-checked":return request.kind==="held-label-recheck"&&data.requestId===request.requestId&&data.revision===request.revision&&data.type==="IFCLABEL"&&data.unit==="absent"&&typeof data.raw==="string"&&typeof data.value==="string";
+    case "held-label-released":return request.kind==="held-label-release"&&data.requestId===request.requestId&&data.revision===request.revision;
+    case "held-label-edited":return request.kind==="held-label-apply"&&data.requestId===request.requestId&&editionState(data.state)&&editionRecord(data.change)&&data.change.kind==="property";
     case "opened":return editionState(data.state)&&(data.preview===undefined?request.kind!=="open"||!request.preview:editionPreview(data.preview,request.kind==="open"&&request.edition==="IFC4"));
     case "edited":return editionState(data.state)&&editionRecord(data.change)&&(
       ("kind" in data.change&&data.change.kind==="header")||
@@ -224,6 +244,36 @@ export class EditionSession {
   #state: EditionEditState | undefined;
   readonly #operations=new EarlierPropertySessionGate(256);
   #generation = 0;
+
+ #heldEpoch:object={};
+ #heldControl:IfcIoControl|undefined;
+ #heldBridge=createLabelSessionV1({
+  generation:()=>this.#heldEpoch,
+  invoke:(request,signal)=>this.#request(request as EditionSessionRequest,{...this.#heldControl,signal}),
+  record:(command,state)=>{this.#edits.push(command as EditionEdit);this.#state=state as EditionEditState},
+  retire:()=>this.#closeWorker(),
+ });
+ #heldOperation<T>(control:IfcIoControl,resume:boolean,task:(signal:AbortSignal)=>Promise<T>):Promise<T>{
+  return this.#ordered(control,async owned=>{
+   if(this.#edition!=="IFC2X3")throw Error("ifc.label.edition");
+   if(resume)await this.#resume(owned);else if(!this.#worker||!this.#state)throw Error("ifc.label.session-retired");
+   this.#heldControl=owned;
+   try{return await task(owned.signal??new AbortController().signal)}finally{this.#heldControl=undefined}
+  });
+ }
+ holdPrivateLabelDraftV1(revision:string,target:HeldLabelTarget,control:IfcIoControl){
+  const captured={...target};return this.#heldOperation(control,true,signal=>{if(this.#state!.revision!==revision)throw Error("ifc.label.stale");return this.#heldBridge.hold(revision,captured,signal)});
+ }
+ recheckPrivateLabelDraftV1(handle:object,revision:string,control:IfcIoControl){
+  return this.#heldOperation(control,false,signal=>{if(this.#state!.revision!==revision)throw Error("ifc.label.stale");return this.#heldBridge.recheck(handle,revision,signal)});
+ }
+ applyPrivateLabelDraftV1(handle:object,revision:string,value:string,control:IfcIoControl){
+  return this.#heldOperation(control,false,signal=>{if(this.#state!.revision!==revision)throw Error("ifc.label.stale");if(this.#edits.length>=16384)throw Error("IFC edit history limit reached");return this.#heldBridge.apply(handle,revision,value,signal)});
+ }
+ discardPrivateLabelDraftV1(handle:object,control:IfcIoControl){
+  return this.#heldOperation(control,false,signal=>this.#heldBridge.release(handle,this.#state!.revision,signal));
+ }
+
   readonly #companions = new Set<()=>void>();
   #pending: { worker: Worker; fail: (failure: unknown) => void } | undefined;
 
@@ -246,6 +296,7 @@ export class EditionSession {
     const worker = this.#worker;
     this.#worker = undefined;
     this.#generation++;
+    this.#heldEpoch={};this.#heldBridge.invalidate();
     if (worker) worker.terminate();
     if (worker && this.#pending?.worker === worker) this.#pending.fail(new Error("IFC edition session closed"));
   }
@@ -285,7 +336,7 @@ export class EditionSession {
     return response.preview;
   }
 
-  inspectColumnDepthAtRevision(revision:string,product:bigint,requestId:string,control:IfcIoControl){if(this.#edition!=="IFC4"||!revision||typeof product!=="bigint"||product<1n||product>18446744073709551615n||typeof requestId!=="string"||!requestId||requestId.length>128)return Promise.reject(Error("ifc.depth.input"));return this.#ordered(control,async owned=>{if(this.#state?.revision!==revision)throw Error("ifc.depth.stale");await this.#resume(owned);const workerRevision=this.#state!.revision,response=await this.#request({kind:"column-depth-inspection",revision:workerRevision,product,requestId},owned);owned.signal?.throwIfAborted();if(this.#state!.revision!==workerRevision||response.kind!=="column-depth-inspection"||response.revision!==workerRevision||response.product!==product||response.requestId!==requestId||![response.solid,response.representation].every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)||typeof response.value!=="string"||response.value.length>4096||!/^[+]?(?:[0-9]+[.][0-9]*|[.][0-9]+)(?:[Ee][+-]?[0-9]+)?$/.test(response.value)||!Number.isFinite(Number(response.value))||Number(response.value)<=0)throw Error("ifc.depth.stale");const unit=readDepthLengthUnit(response.unit);if(!unit)throw Error("ifc.depth.unit");return {...response,unit}})}
+  inspectColumnDepthAtRevision(revision:string,product:bigint,requestId:string,control:IfcIoControl){if(this.#edition!=="IFC4"||!revision||typeof product!=="bigint"||product<1n||product>18446744073709551615n||typeof requestId!=="string"||!requestId||requestId.length>128)return Promise.reject(Error("ifc.depth.input"));return this.#ordered(control,async owned=>{if(this.#state?.revision!==revision)throw Error("ifc.depth.stale");await this.#resume(owned);const workerRevision=this.#state!.revision,response=await this.#request({kind:"column-depth-inspection",revision:workerRevision,product,requestId},owned);owned.signal?.throwIfAborted();if(this.#state!.revision!==workerRevision||response.kind!=="column-depth-inspection"||response.revision!==workerRevision||response.product!==product||response.requestId!==requestId||![response.solid,response.representation].every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)||typeof response.value!=="string"||response.value.length>4096||!/^[+]?(?:[0-9]+[.][0-9]*|[.][0-9]+)(?:[Ee][+-]?[0-9]+)?$/.test(response.value)||!Number.isFinite(Number(response.value))||Number(response.value)<=0)throw Error("ifc.depth.stale");const unit=readDepthLengthUnit(response.unit);if(!unit)throw Error("ifc.depth.unit");if(response.editScope!=="depth"&&response.editScope!=="quantities"&&response.editScope!=="read-only")throw Error("ifc.depth.scope");return {...response,unit}})}
   inspectWallDepthAtRevision(revision:string,product:bigint,requestId:string,control:IfcIoControl){if((this.#edition!=="IFC2X3"&&this.#edition!=="IFC4")||!revision||typeof product!=="bigint"||product<1n||product>18446744073709551615n||typeof requestId!=="string"||!requestId||requestId.length>128)return Promise.reject(Error("ifc.depth.input"));return this.#ordered(control,async owned=>{if(this.#state?.revision!==revision)throw Error("ifc.depth.stale");await this.#resume(owned);const workerRevision=this.#state!.revision,response=await this.#request({kind:"wall-depth-inspection",revision:workerRevision,product,requestId},owned);owned.signal?.throwIfAborted();if(this.#state!.revision!==workerRevision||response.kind!=="wall-depth-inspection"||response.revision!==workerRevision||response.product!==product||response.requestId!==requestId||![response.solid,response.representation].every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)||typeof response.value!=="string"||response.value.length>4096||!/^[+]?(?:[0-9]+[.][0-9]*|[.][0-9]+)(?:[Ee][+-]?[0-9]+)?$/.test(response.value)||!Number.isFinite(Number(response.value))||Number(response.value)<=0)throw Error("ifc.depth.stale");const unit=readDepthLengthUnit(response.unit);if(!unit||this.#edition==="IFC2X3"&&unit.kind!=="si")throw Error("ifc.depth.unit");return {...response,unit}})}
   edit(edit: EditionEdit, control: IfcIoControl): Promise<EditionChange> { if(edit.kind==="setWallDepth"||edit.kind==="setColumnDepth"||edit.kind==="replaceOccurrenceMaterial"||edit.kind==="setPrivateTypeLabel"||edit.kind==="setPrivateLabel"||edit.kind==="setPrivateScalar"||edit.kind==="forkIdentifier")return Promise.reject(Error("ifc.label.revision-required")); const captured={...edit}; return this.#ordered(control,c=>this.#edit(captured,c)); }
   setColumnDepthStagedAtRevision(expectedRevision:string,edit:Extract<EditionEdit,{kind:"setColumnDepth"}>,stage:(scene:GeometryScene,representation:bigint)=>Promise<(change:Extract<EditionChange,{kind:"column-depth"}>)=>void>,fresh:()=>boolean,control:IfcIoControl):Promise<boolean>{if(this.#edition!=="IFC4"||!expectedRevision||edit.kind!=="setColumnDepth"||typeof edit.product!=="bigint"||edit.product<1n||typeof edit.value!=="string")return Promise.reject(Error("ifc.depth.input"));const value=readColumnDepthLexeme(edit.value);if(value===undefined)return Promise.reject(Error("ifc.depth.value"));const captured={...edit,value};return this.#ordered(control,async owned=>{if(this.#edits.length>=16384)throw Error("ifc.depth.capacity");if(this.#state?.revision!==expectedRevision||!fresh())throw Error("ifc.depth.stale");await this.#resume(owned);if(!fresh())throw Error("ifc.depth.stale");const revision=this.#state!.revision,prepared=await this.#request({kind:"prepare-column-depth",revision,product:captured.product,value:captured.value},owned);if(prepared.kind!=="column-depth-prepared"||prepared.revision!==revision||prepared.product!==captured.product||prepared.scene.status!=="complete"||prepared.scene.meshes.length!==1||prepared.scene.meshes[0]?.product!==captured.product||prepared.scene.meshes[0]?.representation!==prepared.representation)throw Error("ifc.depth.preparation");if("unchanged" in prepared)return false;const publish=await stage(prepared.scene,prepared.representation);owned.signal?.throwIfAborted();if(this.#state!.revision!==revision||!fresh())throw Error("ifc.depth.stale");const response=await this.#request({kind:"commit-column-depth",revision,token:prepared.token},owned),change=response.kind==="edited"?response.change:undefined,signature=(scene:GeometryScene)=>JSON.stringify(scene.meshes.map(m=>[m.product.toString(),m.representation.toString(),m.vertices,m.triangles]));if(response.kind!=="edited"||!change||!("kind" in change)||change.kind!=="column-depth"||change.id!==prepared.solid||change.product!==captured.product||change.representation!==prepared.representation||change.sourceOriginal!==prepared.sourceOriginal||change.value!==captured.value||signature(change.scene)!==signature(prepared.scene)||response.state.revision===revision||!fresh()){this.#closeWorker();return false}this.#edits.push(captured);this.#state=response.state;publish(change);return true})}
@@ -450,7 +501,10 @@ export class EditionSession {
       if (this.#pending) { reject(new Error("IFC edition session busy")); return; }
       const generation = this.#generation;
       let settled = false;
+      let phase="",completed=-1;
+      let deadline:IfcLivenessDeadline|undefined;
       const dispose = () => {
+        deadline?.close();
         control.signal?.removeEventListener("abort", cancel);
         worker.onmessage = null;
         worker.onerror = null;
@@ -464,6 +518,7 @@ export class EditionSession {
         if (this.#worker === worker && this.#generation === generation) this.#closeWorker();
         reject(failure);
       };
+      if(request.kind==="open"&&request.preview===true)deadline=new IfcLivenessDeadline(ifcLivenessClock,()=>fail(new IfcWorkerLivenessError()));
       this.#pending = { worker, fail };
       const cancel = () => fail(control.signal?.reason);
       control.signal?.addEventListener("abort", cancel, { once: true });
@@ -473,6 +528,7 @@ export class EditionSession {
         if(!editionRecord(data)){invalid();return}
         if(data.kind==="progress"){
           if(!editionProgress(data)){invalid();return}
+          if(deadline&&(data.phase!==phase||data.completed>completed)){phase=data.phase;completed=data.completed;deadline.progress()}
           try{control.progress?.(data)}catch(failure){fail(failure)}
           return;
         }
@@ -571,34 +627,38 @@ export async function readIfc4x3WorkerPreview(source:string,control:Pick<IfcIoCo
  catch(failure){throw new IfcWorkerUnavailableError(failure instanceof Error?failure.message:String(failure));}
  return new Promise((resolve,reject)=>{
   let done=false,ready=false;
+  let phase="",completed=-1;
+  let deadline:IfcLivenessDeadline;
   const defineEntity=Object.defineProperty,isArray=Array.isArray;
   let snapshot:IfcSnapshot|undefined,expectedCount=-1,expectedBatches=-1,sequence=0;
   const ack=(sequence:number)=>worker.postMessage({kind:"ifc4x3-ack",sequence} satisfies EditionRequest);
-  const dispose=()=>{control.signal?.removeEventListener("abort",cancel);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;worker.terminate();};
+  const dispose=()=>{deadline?.close();control.signal?.removeEventListener("abort",cancel);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;worker.terminate();};
   const fail=(failure:unknown)=>{if(done)return;done=true;dispose();reject(failure);};
   const cancel=()=>fail(control.signal?.reason);
+  deadline=new IfcLivenessDeadline(ifcLivenessClock,()=>fail(new IfcWorkerLivenessError()));
   control.signal?.addEventListener("abort",cancel,{once:true});
   worker.onmessage=({data}:MessageEvent<EditionMessage>)=>{
    if(done)return;
    if(!data||typeof data!=="object"){fail(new Error("Invalid IFC preview worker response"));return;}
    if(!ready){
     if(data.kind!=="detect-ready"){fail(new Error("Invalid IFC preview worker response"));return;}
-    ready=true;
+    ready=true;deadline.ready();
     try{control.signal?.throwIfAborted();worker.postMessage({kind:"ifc4x3-preview",source,...control.sourceIdentity?{sourceIdentity:true as const}:{}} satisfies EditionRequest);}catch(failure){fail(failure);}
     return;
    }
    if(data.kind==="progress"){
     if(typeof data.phase!=="string"||!Number.isFinite(data.completed)||!Number.isFinite(data.total)||data.completed<0||data.total<0){fail(new Error("Invalid IFC preview worker response"));return;}
+    if(data.phase!==phase||data.completed>completed){phase=data.phase;completed=data.completed;deadline.progress()}
     try{control.progress?.(data);control.signal?.throwIfAborted();}catch(failure){fail(failure);}return;
    }
    if(data.kind==="ifc4x3-header"){
     if(snapshot||!data.header||!Number.isSafeInteger(data.count)||data.count<0||data.count>1_000_000||!Number.isSafeInteger(data.batches)||data.batches<0||data.batches>data.count){fail(new Error("Invalid IFC preview header"));return;}
-    snapshot={schema:"stdio.ifc",header:data.header,entities:[]};expectedCount=data.count;expectedBatches=data.batches;
+    deadline.progress();snapshot={schema:"stdio.ifc",header:data.header,entities:[]};expectedCount=data.count;expectedBatches=data.batches;
     try{control.signal?.throwIfAborted();ack(-1);}catch(failure){fail(failure)}return;
    }
    if(data.kind==="ifc4x3-batch"){
     if(!snapshot||data.sequence!==sequence||sequence>=expectedBatches||data.start!==snapshot.entities.length||!isArray(data.entities)||!data.entities.length||snapshot.entities.length+data.entities.length>expectedCount){fail(new Error("Invalid IFC preview batch"));return;}
-    try{control.signal?.throwIfAborted();for(let i=0;i<data.entities.length;i++)defineEntity(snapshot.entities,snapshot.entities.length,{value:data.entities[i],writable:true,enumerable:true,configurable:true});control.progress?.({phase:"snapshot-transfer",completed:snapshot.entities.length,total:expectedCount});control.signal?.throwIfAborted();ack(sequence++);}catch(failure){fail(failure)}return;
+    deadline.progress();try{control.signal?.throwIfAborted();for(let i=0;i<data.entities.length;i++)defineEntity(snapshot.entities,snapshot.entities.length,{value:data.entities[i],writable:true,enumerable:true,configurable:true});control.progress?.({phase:"snapshot-transfer",completed:snapshot.entities.length,total:expectedCount});control.signal?.throwIfAborted();ack(sequence++);}catch(failure){fail(failure)}return;
    }
    if(data.kind==="ifc4x3-complete"){
     if(!snapshot||sequence!==expectedBatches||snapshot.entities.length!==expectedCount||!data.geometry||!["lossless","geometry","partial","unsupported"].includes(data.geometry.fidelity)||!Array.isArray(data.geometry.diagnostics)||(data.geometry.artifact!==undefined&&!Array.isArray(data.geometry.artifact))){fail(new Error("Invalid IFC preview completion"));return;}
@@ -631,20 +691,23 @@ async function detectIfcEditionWorker(source:Blob,control:IfcIoControl):Promise<
  catch(failure){throw new IfcWorkerStartupError(failure instanceof Error?failure.message:String(failure));}
  return new Promise((resolve,reject)=>{
   let done=false,ready=false;
-  const dispose=()=>{control.signal?.removeEventListener("abort",cancel);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;worker.terminate();};
+  let phase="",completed=-1;
+  let deadline:IfcLivenessDeadline;
+  const dispose=()=>{deadline?.close();control.signal?.removeEventListener("abort",cancel);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;worker.terminate();};
   const fail=(failure:unknown)=>{if(done)return;done=true;dispose();reject(failure);};
   const cancel=()=>fail(control.signal?.reason);
+  deadline=new IfcLivenessDeadline(ifcLivenessClock,()=>fail(new IfcWorkerLivenessError()));
   control.signal?.addEventListener("abort",cancel,{once:true});
   worker.onmessage=({data}:MessageEvent<EditionMessage>)=>{
    if(done)return;
    if(!data || typeof data!=="object"){fail(new Error("Invalid IFC edition worker response"));return;}
    if(!ready){
     if(data.kind!=="detect-ready"){fail(new Error("Invalid IFC edition worker response"));return;}
-    ready=true;
+    ready=true;deadline.ready();
     try{control.signal?.throwIfAborted();worker.postMessage({kind:"detect",source} satisfies EditionRequest);}catch(failure){fail(failure);}
     return;
    }
-   if(data.kind==="progress"){try{control.progress?.(data);}catch(failure){fail(failure);}return;}
+   if(data.kind==="progress"){if(typeof data.phase!=="string"||!Number.isFinite(data.completed)||!Number.isFinite(data.total)||data.completed<0||data.total<0){fail(new Error("Invalid IFC edition worker response"));return;}if(data.phase!==phase||data.completed>completed){phase=data.phase;completed=data.completed;deadline.progress()}try{control.progress?.(data);}catch(failure){fail(failure);}return;}
    if(data.kind==="detect-error"){fail(new IfcEditionDetectError(data.reason,data.detail));return;}
    if(data.kind==="error"){fail(new Error(data.message));return;}
    if(data.kind!=="detected"){fail(new Error("Invalid IFC edition worker response"));return;}

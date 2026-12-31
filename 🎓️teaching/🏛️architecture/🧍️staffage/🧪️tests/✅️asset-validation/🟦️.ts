@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, Manifest } from "../../🧬️schema/🟦️.ts";
-import { plateLean, validateAsset, validateManifest } from "../../🔨️modules/🗂️catalog/🟦️.ts";
+import { plateLean, validateAsset, validateManifest, viewExtent } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 import { samplePose } from "../../🔨️modules/🎞️animation/🟦️.ts";
 import { restFrames, solveChain } from "../../🔨️modules/🦴️rig/🟦️.ts";
 
@@ -63,6 +63,14 @@ const round3 = (value: number): number => Math.round(value * 1e3) / 1e3;
 export default defineTestAdapter({
   implementation: "typescript",
   scenarios: {
+    "large-drawing": {
+      subject: () => {
+        const { points, x, y } = fixture.largeDrawing as { points: number; x: [number, number]; y: [number, number] };
+        const ring = Array.from({ length: points }, (_, i) => ({ x: ((i * x[0]) % x[1]) / 1000, y: ((i * y[0]) % y[1]) / 1000 }));
+        const extent = viewExtent({ shapes: { plan: [{ shape: { role: "body" }, rings: [ring] }] } } as unknown as Parameters<typeof viewExtent>[0], "plan")!;
+        return { projection: { horizontal: round6(extent.horizontal), vertical: round6(extent.vertical) } };
+      },
+    },
     "reference-walker-valid": {
       subject: () => {
         assert.deepEqual(validateAsset(base), []);

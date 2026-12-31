@@ -463,7 +463,7 @@ impl<PA:semio_plugin_reactor_app::PluginApp> NativeLifetimeSlot<PA>{
         if intent.loan() != current || intent.kind() != semio_framework::kernel::ORIGINAL_MEDIA_COMMAND_KIND {
             return Err(crate::life_reactor_close::reactor_close_fault("original picker changed before runtime admission").into());
         }
-        if origin.is_some_and(|origin|origin.activation_generation!=key.lifetime.activation_generation||origin.action_sequence==0){return Err(crate::life_reactor_close::reactor_close_fault("mounted picker origin changed its native activation").into())}
+        if !valid_picker_origin(origin) { return Err(crate::life_reactor_close::reactor_close_fault("invalid mounted picker origin").into()); }
         if key.instance() != current.instance_id || !self.admit_command_origin(key, cx)? { return Ok(false); }
         if self.raw_media.picker.issued_loan() == Some(current) {
             return Err(crate::life_reactor_close::reactor_close_fault("original picker was already issued").into());
@@ -490,6 +490,10 @@ impl<PA:semio_plugin_reactor_app::PluginApp> NativeLifetimeSlot<PA>{
 
  /// 📮️ The actual instance and every close peer prove retirement before their Source alias can return.
  pub fn close_command_origin<P:ClosePeers+?Sized>(&mut self,peers:&P,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if self.command_origin.terminal_is_empty(){return Ok(true)}if !matches!(self.cell.phase,Phase::Closing|Phase::Retired){return Ok(false)}let Some(owner)=self.cell.owner()else{return Ok(false)};if !owner.terminal_is_empty(peers)?{return Ok(false)}self.command_origin.validate(cx)?;if !self.folder_archive.cancel(cx)?||!self.raw_media.close(cx)?{return Ok(false)}if let Some(source)=self.natural_source.as_mut(){if !source.retire(true,cx)?{return Ok(false)}}cx.with_original_retirement(|cx|self.command_origin.return_step(cx))}
+}
+
+fn valid_picker_origin(origin: Option<semio_framework::kernel::MountedUiActionOrigin>) -> bool {
+    origin.is_none_or(|origin| origin.activation_generation != 0 && origin.action_sequence != 0)
 }
 
 /// 🧭 Routes an authenticated natural source turn within one unpublished native lifetime.

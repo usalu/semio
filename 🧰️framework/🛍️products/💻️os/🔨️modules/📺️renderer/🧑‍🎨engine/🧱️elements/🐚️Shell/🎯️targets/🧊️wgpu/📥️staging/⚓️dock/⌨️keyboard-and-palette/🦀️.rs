@@ -204,6 +204,34 @@ impl ShellDockState {
         true
     }
 
+    /// 🪟️ Stages a hosted pane without mutating the primary dock or publishing an unrendered leaf.
+    pub fn stage_hosted_window(&mut self, docs: &DocumentState, session: &ActiveSession, kind: &str) -> Result<WindowKindFocus, String> {
+        let owner = (session.plugin_id.clone(), session.instance_id, session.app.id.clone());
+        if self.hosted_workspace.as_ref().is_none_or(|workspace| workspace.owner != owner) {
+            let initial = session.view_state.window_instances.first().ok_or("hosted window owner is not mounted")?;
+            self.hosted_workspace = Some(HostedDockWorkspace::new(owner, &initial.id, &initial.window_kind_id));
+        }
+        let mut occupied = self.dock.collect_window_ids();
+        occupied.extend(docs.window_ui.keys().cloned());
+        let workspace = self.hosted_workspace.as_mut().ok_or("hosted workspace is unavailable")?;
+        let (window_id, opened) = workspace.stage_window(kind, session.app.default_layout.as_ref().map(|layout| &layout.root), &occupied)?;
+        Ok(if opened { WindowKindFocus::Opened { window_id } } else { WindowKindFocus::Raised { window_id } })
+    }
+
+    /// 🪟️ Stages a hosted named-mode layout while keeping the old mode and tree committed.
+    pub fn stage_hosted_mode(&mut self, docs: &DocumentState, session: &ActiveSession, mode: &str) -> Result<(), String> {
+        let owner = (session.plugin_id.clone(), session.instance_id, session.app.id.clone());
+        if self.hosted_workspace.as_ref().is_none_or(|workspace| workspace.owner != owner) {
+            let initial = session.view_state.window_instances.first().ok_or("hosted window owner is not mounted")?;
+            self.hosted_workspace = Some(HostedDockWorkspace::new(owner, &initial.id, &initial.window_kind_id));
+        }
+        let mut occupied = self.dock.collect_window_ids();
+        occupied.extend(docs.window_ui.keys().cloned());
+        let workspace = self.hosted_workspace.as_mut().ok_or("hosted workspace is unavailable")?;
+        let layout = semio_framework::resolve_layout_for_mode(&session.app, mode).unwrap_or_else(|| workspace.dock.to_window_layout());
+        workspace.stage_mode(mode, &layout, &occupied)
+    }
+
     /// 🎯️ Focuses the window of kind `window_kind_id`: the focused instance of that kind if it is mounted, else the first one, else it opens one as a split at the right of the mode root (the first instance carries the kind id as its id). The window becomes the active one of its stack and of the dock, the keyboard ring starts at it (no chrome stop keeps the focus) and the layout is remembered when a window was opened. Refuses with the reason when no app is mounted, the app never declared the kind or the topology queue is full; the caller announces the outcome.
     ///
     /// 🔗️ The ONE verb behind the `focusWindow` action ([`semio_framework::FOCUS_WINDOW_ACTION_ID`]) a chord, a menu row and the palette all raise.
@@ -222,9 +250,9 @@ impl ShellDockState {
                 if !windows.window_topology_publication_has_credit() {
                     return Err("the window topology queue is full".to_string());
                 }
-                if !self.dock.split_root_with_window(window_kind_id, semio_renderer_wgpu_dock::DockSide::Right) {
-                    return Err(format!("window kind {window_kind_id} could not be opened"));
-                }
+                let window = semio_ui_layout::layout::WindowLayoutNode::Window { window_kind_id: window_kind_id.to_owned(), title: None, instance_id: None, template_id: None, corner: None };
+                let root = ui_contract::window_layout_ops::open_window_to_right(self.dock.to_window_layout().root, &window, session.app.default_layout.as_ref().map(|layout| &layout.root));
+                self.dock.apply_layout_diff(&semio_ui_layout::layout::WindowLayout { root });
                 self.bind_new_agent_window(session, window_kind_id);
                 (window_kind_id.to_string(), true)
             }

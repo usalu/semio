@@ -15,7 +15,7 @@ import Ajv from "ajv/dist/2020";
 import { createElement } from "react";
 import graphlib from "graphlib";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { inject, afterEach, describe, expect, it, vi } from "vitest";
 import { PlaygroundBootPlanner, expandPluginRegistry, orderPluginRegistryEntries, createMemoryStoragePort, type PluginCatalog } from "@semio-tech/framework";
 import { admitWgpuPluginModules, prepareWgpuPluginModules, assertWgpuPluginPlan, createWgpuOnDemandActivator } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
 import pluginModulesFixture from "../🧫️fixtures/🧩️plugin-modules/🔣️.json";
@@ -753,6 +753,12 @@ describe("admitted General empty React mounts", () => {
 });
 
 
+declare module "vitest" {
+  export interface ProvidedContext {
+    embeddedBootRenderer: "react" | "wgpu";
+  }
+}
+
 describe("actual admitted General Dev receiving", () => {
   it("boots an explicit empty variant without generated session authority", async () => {
     const { default: rows } = await import("@semio-tech/plugin-registry/testing/fixtures/composition.json");
@@ -760,19 +766,31 @@ describe("actual admitted General Dev receiving", () => {
     const operation = new AbortController(), events: { completed: number; total: number; work: number }[] = [], admission = { maxBytes: 2097152, maxRows: 128, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => operation.signal.aborted, progress: (event: { completed: number; total: number; work: number }) => events.push(event) };
     installBrowserRuntime();
     const root = mountRoots()[0]!; root.id = rows.devBoot.rootId;
-    vi.stubEnv("VITE_SEMIO_RENDERER", "wgpu");
+    const capability = document.createElement("meta");
+    capability.name = "semio-extension-store"; capability.content = "configured"; document.head.append(capability);
+    const renderer = inject("embeddedBootRenderer");
+    vi.stubEnv("VITE_SEMIO_RENDERER", renderer);
     try {
       const { bootFrameworkOsDev } = await import("@semio-tech/framework-os-dev");
-      const mounted = await bootFrameworkOsDev({ catalogRows: input as PluginCatalogRowsV1, admission, variant: rows.devBoot.variant, brands: [] });
+      const mounted = await bootFrameworkOsDev({
+        catalogRows: input as PluginCatalogRowsV1, admission, variant: rows.devBoot.variant, brands: [],
+        backboneWorkerFactory: () => new MountWorker("https://example.test/backbone.js", { type: "module" }) as unknown as Worker,
+      });
       cleanups.push(() => mounted.dispose());
       expect(events.some(event => event.total === 0)).toBe(true);
-      expect(MountWorker.owners).toHaveLength(rows.devBoot.expectedWorkers);
-      expect(root.querySelector("canvas")).not.toBeNull();
-      expect(MountWorker.owners[0]!.messages.find(message => message.kind === "boot").catalog).toEqual(input);
+      if (renderer === "wgpu") {
+        expect(MountWorker.owners).toHaveLength(rows.devBoot.expectedWorkers);
+        expect(root.querySelector("canvas")).not.toBeNull();
+        expect(MountWorker.owners[0]!.messages.find(message => message.kind === "boot").catalog).toEqual(input);
+      } else {
+        await untilShellsReady([root]);
+      }
       await expect(bootFrameworkOsDev({ catalogRows: input as PluginCatalogRowsV1, admission, variant: rows.devBoot.missingVariant, brands: [] })).rejects.toThrow("absent");
       mounted.dispose();
-      await vi.waitFor(() => expect(MountWorker.owners[0]!.terminated).toBe(true));
-      expect(root.childElementCount).toBe(0);
-    } finally { vi.unstubAllEnvs(); }
+      await vi.waitFor(() => {
+        expect(MountWorker.owners.every(worker => worker.terminated)).toBe(true);
+        expect(root.childElementCount).toBe(0);
+      });
+    } finally { capability.remove(); vi.unstubAllEnvs(); }
   });
 });

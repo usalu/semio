@@ -11,7 +11,7 @@ use super::*;
 ///
 /// 🎯️ Argument order on the normal port is `(nodes, edges, handles)`; the owning app's own
 /// selectable-kind filter decides which granularity a pick may reach at all.
-pub fn sync_board_engine(host: &mut infinite_canvas::BoardHost, cache: &mut BoardSyncCache, board: &semio_ui_declaration::ui::Board2dScene, width: u32, height: u32) -> bool {
+pub fn sync_board_engine(host: &mut infinite_canvas::BoardHost, cache: &mut BoardSyncCache, board: &semio_ui_declaration::ui::Board2dScene, width: u32, height: u32) -> Result<bool, &'static str> {
     let mut changed = false;
     let size_key = format!("{width}x{height}");
     if cache.size_key.as_deref() != Some(size_key.as_str()) {
@@ -21,7 +21,8 @@ pub fn sync_board_engine(host: &mut infinite_canvas::BoardHost, cache: &mut Boar
     }
     let snapshot_applied = cache.snapshot_json.as_deref() != Some(board.snapshot_json.as_str());
     if snapshot_applied {
-        {let mut accepted=|_|true;let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64*1024*1024,&mut accepted);infinite_canvas::board::io::text::snapshot_assembly::load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox,&board.snapshot_json,&mut control)};
+        let accepted = {let mut progress=|_|true;let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64*1024*1024,&mut progress);infinite_canvas::board::io::text::snapshot_assembly::load_board_snapshot_json(&mut host.scene, &mut host.focus, &mut host.style, &mut host.outbox,&board.snapshot_json,&mut control)};
+        if !accepted { return Err("Board snapshot was rejected; correct the scene data and retry."); }
         cache.granularity_by_id = board2d_granularity_by_id(&board.snapshot_json);
         cache.snapshot_json = Some(board.snapshot_json.clone());
         changed = true;
@@ -132,7 +133,7 @@ pub fn sync_board_engine(host: &mut infinite_canvas::BoardHost, cache: &mut Boar
         cache.area_brush_size = Some(area_brush_size);
         changed = true;
     }
-    changed
+    Ok(changed)
 }
 
 /// 🖍️ What a board that never declares `areaBrushSize` paints on a click — a non-positive axis is
@@ -246,7 +247,14 @@ pub fn sync_board2d_scene(scene: &UiComponentSceneNode, window_id: &str, bounds:
         }
         let catalogs_changed = entry.board_sync_cache.glyph_catalogs_json.as_deref() != Some(board.glyph_catalogs_json.as_str());
         let host = entry.board_host.as_mut()?;
-        let engine_changed = sync_board_engine(host, &mut entry.board_sync_cache, board, width, height);
+        let engine_changed = match sync_board_engine(host, &mut entry.board_sync_cache, board, width, height) {
+            Ok(changed) => { entry.board_sync_cache.snapshot_rejected = false; changed },
+            Err(error) => {
+                if !entry.board_sync_cache.snapshot_rejected { eprintln!("{error}"); }
+                entry.board_sync_cache.snapshot_rejected = true;
+                return entry.board_sync_cache.snapshot_json.as_ref().map(|_| created);
+            }
+        };
         let trace_changed = sync_board_tool_run_trace(entry, board, window_id, theme, catalogs_changed);
         if engine_changed || trace_changed || created {
             entry.scene_revision = entry.scene_revision.wrapping_add(1);
@@ -256,7 +264,9 @@ pub fn sync_board2d_scene(scene: &UiComponentSceneNode, window_id: &str, bounds:
     let Some(created) = created else {
         return false;
     };
-    register_engine_surface(scene, window_id, bounds, EngineSurfaceKindDetail::Board2d { snapshot_json: board.snapshot_json.clone(), suggestion_menu_json: board.suggestion_menu_json.clone() }, created, Some(snapshot.identity.token));
+    let accepted_snapshot = ENGINE_SURFACES.with(|cell| cell.borrow().get(&scene.host_id).and_then(|entry| entry.board_sync_cache.snapshot_json.clone()));
+    let Some(accepted_snapshot) = accepted_snapshot else { return false };
+    register_engine_surface(scene, window_id, bounds, EngineSurfaceKindDetail::Board2d { snapshot_json: accepted_snapshot, suggestion_menu_json: board.suggestion_menu_json.clone() }, created, Some(snapshot.identity.token));
     true
 }
 //#endregion 🧩️EngineSurfaceAttach

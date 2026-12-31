@@ -38,6 +38,30 @@ use semio_framework_ui_row_thumbnail as thumbnail;
 pub const RASTER_PLAY_BODY_LAYERS: &str = "raster.play.layers";
 const THUMBNAILS_PER_RENDER: usize = 32;
 
+/// 🪪️ An exact committed image and document frontier for a paid preview.
+pub type ThumbnailProjection = crate::thumbnail_work::session::ThumbnailProjection;
+
+/// 🎯️ A fixed prepaid number of visible rows may propose one opaque address.
+pub struct RowCandidateCapture { remaining: std::cell::Cell<usize>, row: std::cell::Cell<usize> }
+impl RowCandidateCapture {
+    pub const PROBES: usize = 8;
+    pub fn new() -> Self { Self { remaining: std::cell::Cell::new(Self::PROBES), row: std::cell::Cell::new(0) } }
+    pub fn row(&self) -> usize { self.row.get() }
+    fn probe(&self, layer: &RasterLayerNode) {
+        let remaining = self.remaining.get();
+        if remaining == 0 || self.row.get() != 0 { return; }
+        self.remaining.set(remaining - 1);
+        if matches!(layer, RasterLayerNode::Pixel { image_key: Some(_), .. }) { self.row.set(layer as *const RasterLayerNode as usize); }
+    }
+}
+
+/// 🖼️ One retained URI can be moved into its already-verified snapshot row.
+pub struct RetainedThumbnail<'a> {
+    pub row_pointer: usize,
+    pub text: &'a std::cell::RefCell<Option<UiText>>,
+}
+
+
 thread_local! {
     static THUMBNAILS: std::cell::RefCell<thumbnail::Cache> = const { std::cell::RefCell::new(thumbnail::Cache::new(256)) };
 }
@@ -84,10 +108,12 @@ fn empty_group_item(group_id: &str, labels: &RasterPlayLabels) -> UiAssemblyResu
 }
 
 /// 🖼️ The cached picture of a pixel layer's own pixels, made while this render's budget lasts.
-fn layer_thumbnail(layer: &RasterLayerNode, document: &RasterDocument, budget: &std::cell::Cell<usize>) -> Option<String> {
+fn layer_thumbnail(layer: &RasterLayerNode, document: &RasterDocument, budget: &std::cell::Cell<usize>, preview: Option<&ThumbnailProjection>, scan: bool) -> Option<String> {
     let RasterLayerNode::Pixel { image_key: Some(key), .. } = layer else { return None };
     let asset = document.assets.get(key)?;
     let image = semio_s_artifact_raster_raster_model::raster_asset_image_ref(asset)?;
+    if let Some(cells) = preview.and_then(|preview| preview.cells_for(key)) { return Some(thumbnail::data_url(cells)); }
+    if !scan { return None; }
     let frame = image.frames.first()?;
     let mut left = budget.get();
     let url = THUMBNAILS.with_borrow_mut(|cache| cache.resolve(&asset.child_id, &mut left, || thumbnail::render(&frame.rgba8, image.width as usize, image.height as usize)));
@@ -101,7 +127,8 @@ fn layer_thumbnail(layer: &RasterLayerNode, document: &RasterDocument, budget: &
 ///
 /// 🪟️ Recursive: a `Group` is a windowed container of its own at every depth, so an expanded group
 /// costs the first paint one slice instead of its whole subtree.
-fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &RasterPlayLabels, document: &RasterDocument, budget: &std::cell::Cell<usize>, inherited_lock: bool) -> UiAssemblyResult<BuiltNode> {
+fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &RasterPlayLabels, document: &RasterDocument, budget: &std::cell::Cell<usize>, preview: Option<&ThumbnailProjection>, retained: Option<&RetainedThumbnail<'_>>, capture: Option<&RowCandidateCapture>, scan: bool, inherited_lock: bool) -> UiAssemblyResult<BuiltNode> {
+    if let Some(capture) = capture { capture.probe(layer); }
     let (description, icon_id) = match layer {
         RasterLayerNode::Pixel { .. } => (labels.pixel_layer.as_str(), "image"),
         RasterLayerNode::Group { .. } => (labels.group_layer.as_str(), "folder"),
@@ -113,11 +140,19 @@ fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &
     let description=if protection.editable {description} else {format!("{description} · {}",labels.locked.as_str())};
     let description = if matches!(layer, RasterLayerNode::Pixel { alpha_locked: true, .. }) { format!("{description} · {}", labels.alpha_lock.as_str()) } else { description };
     let row_id = layer_row_id(layer);
+    let retained_icon = match (layer, retained) {
+        (RasterLayerNode::Pixel { .. }, Some(retained)) if layer as *const RasterLayerNode as usize == retained.row_pointer => retained.text.borrow_mut().take(),
+        _ => None,
+    };
+    let icon = match retained_icon {
+        Some(icon) => icon,
+        None => row_text(layer_thumbnail(layer, document, budget, preview, scan).as_deref().unwrap_or(icon_id), "raster layer icon admission failed")?,
+    };
     let item = ui::tree_item(ui_label(layer_name(layer))?)
         .try_id(&row_id)
         .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster layer row id admission failed"))?
         .description(row_text(&description, "raster layer description admission failed")?)
-        .icon(row_text(layer_thumbnail(layer, document, budget).as_deref().unwrap_or(icon_id), "raster layer icon admission failed")?)
+        .icon(icon)
         .granularity(row_text(RASTER_INTERACTION_GRANULARITY, "raster layer granularity admission failed")?)
         .draggable(protection.structural)
         .drag_data(reorder_data(&row_id, matches!(layer, RasterLayerNode::Group { .. }))?)
@@ -130,7 +165,7 @@ fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &
                     return empty_group_item(layer_node_id(layer), labels);
                 }
                 let child = &children[children.len() - 1 - index];
-                layer_tree_item(windows, child, labels, document, budget, protection.inherited || protection.locked)
+                layer_tree_item(windows, child, labels, document, budget, preview, retained, capture, scan, protection.inherited || protection.locked)
             })
         }
         _ => item.default_open(false).try_build().map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster layer row admission failed")),
@@ -150,13 +185,32 @@ fn renamable(item: ui::TreeItemBuilder, layer_id: &str, name: &str) -> UiAssembl
 /// pick row dispatches through and has the framework stamp presence from `InteractionState`, replacing
 /// the deleted `.selected()?`/`.highlighted()?`/`.selection_change()` calls (row ids ARE the domain's
 /// ids — this tree is the sole consumer of the `"layers"` domain today).
-pub fn render(document: &RasterDocument, _runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &RasterDocument, runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    render_with_thumbnail(document, runtime, labels, windows, None, true)
+}
+
+/// 🖼️ Projects a certified thumbnail only against its exact committed frontier.
+pub fn render_with_thumbnail(document: &RasterDocument, runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>, preview: Option<&ThumbnailProjection>, scan: bool) -> UiAssemblyResult<BuiltNode> {
+    render_with_previews(document, runtime, labels, windows, preview, None, None, scan)
+}
+
+/// 🧵️ Moves one already-paid URI into its matching visible layer row.
+pub fn render_with_retained_uri(document: &RasterDocument, runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>, retained: &RetainedThumbnail<'_>) -> UiAssemblyResult<BuiltNode> {
+    render_with_previews(document, runtime, labels, windows, None, Some(retained), None, false)
+}
+
+/// 🎯️ Records the first actually rendered image row as an opaque address.
+pub fn render_with_candidate(document: &RasterDocument, runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>, retained: Option<&RetainedThumbnail<'_>>, capture: &RowCandidateCapture) -> UiAssemblyResult<BuiltNode> {
+    render_with_previews(document, runtime, labels, windows, None, retained, Some(capture), false)
+}
+
+fn render_with_previews(document: &RasterDocument, _runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>, preview: Option<&ThumbnailProjection>, retained: Option<&RetainedThumbnail<'_>>, capture: Option<&RowCandidateCapture>, scan: bool) -> UiAssemblyResult<BuiltNode> {
     let layers = &document.layers;
     let budget = std::cell::Cell::new(THUMBNAILS_PER_RENDER);
     PanelTreeBuilder::new(RASTER_TREE_PREFIX)?
         .window_indexed_section(windows, RASTER_TREE_PREFIX, Some(ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, layers.len(), |index| {
             let layer = &layers[layers.len() - 1 - index];
-            layer_tree_item(windows, layer, labels, document, &budget, false)
+            layer_tree_item(windows, layer, labels, document, &budget, preview, retained, capture, scan, false)
         })?
         .interaction_domain(RASTER_PLAY_CONTROLLER_ID, RASTER_INTERACTION_DOMAIN)?
         .drop_action(raster_action("moveLayer", None)?.0)

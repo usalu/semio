@@ -11,7 +11,7 @@ import { rangeAnimationAsync, tessellate, validateModelExportRange, type ModelEx
 import { encodeFbxDetailed, type FbxResult } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🎬️fbx/🟦️.ts";
 import type { JobControl, View } from "../../🔗️contracts/🟦️.ts";
 import { type SharedModelOptions, type StyleOptions, ModelRequestError, modeOf, modelOf } from "../../🧊️volume/🟦️.ts";
-import { PHASES, cancellable, jobOf, qualityOf } from "../../🧊️volume/⏱️job/🟦️.ts";
+import { PHASES, cancellable, jobOf, qualityOf, sceneBudget } from "../../🧊️volume/⏱️job/🟦️.ts";
 import { trianglesOf } from "../🗿️model/🟦️.ts";
 import { exportQuality, type ModelGeometryQuality } from "../🗿️model/🎚️quality/🟦️.ts";
 
@@ -31,7 +31,7 @@ export async function writeFbxViews(asset: Asset, options: Omit<FbxFileOptions, 
   const job = jobOf(control, [{ label: PHASES.model, weight: 6 }, { label: PHASES.tessellate, weight: 3 }, ...(animation === undefined ? [] : [{ label: PHASES.sample, weight: 1 }]), { label: PHASES.encode, weight: 2 }]);
   return cancellable(control, async () => {
     const procedural = await modelOf(asset, { ...rest, ...(animation === undefined ? {} : { clipFps: animation.fps }), scale, view: views[0]!, at: { kind: "clip", clip, timeS: animation?.startS ?? 0 }, poses: [], clips: [clip] }, job.operation(0));
-    const resolved = await tessellate(procedural, exportQuality(qualityOf(asset, scale), geometryQuality), job.operation(1));
+    const resolved = await tessellate(procedural, exportQuality(qualityOf(asset, scale), geometryQuality), job.operation(1), { budget: geometryQuality === "fine" ? undefined : sceneBudget(scale) });
     const selected = animation === undefined ? resolved : { ...resolved, animations: await Promise.all(resolved.animations.map((track) => track.id === clip ? rangeAnimationAsync(track, animation, job.operation(2)) : track)) };
     const out: { view: View; result: FbxFileResult }[] = [];
     for (const [index, view] of views.entries()) {

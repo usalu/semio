@@ -1,4 +1,6 @@
 """🕳️ Names every member and every path dependency in a tracked Cargo.toml of live (or --stage=<folder> over live) that has no manifest: each one keeps its workspace from loading. Reads only. Usage, from the checkout root: python3 -I absent-paths.py [--stage=<folder>]"""
+import os as _o,sys as _s
+_o.path.isdir("🧰️framework") and _o.path.isfile("Cargo.toml") or _s.exit("start this from the checkout root / bitte aus der Wurzel des Checkouts starten")
 import os,re,subprocess,sys
 S=next((a[8:].rstrip("/") for a in sys.argv if a.startswith("--stage=")),None);there=lambda p:os.path.isfile(p) or bool(S) and os.path.isfile(f"{S}/tree/{p}")
 read=lambda p:open(f"{S}/tree/{p}" if S and os.path.isfile(f"{S}/tree/{p}") else p,encoding="utf8").read()

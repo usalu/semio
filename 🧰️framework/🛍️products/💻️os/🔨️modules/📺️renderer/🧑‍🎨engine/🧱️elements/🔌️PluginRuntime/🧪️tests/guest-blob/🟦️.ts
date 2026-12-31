@@ -7,6 +7,7 @@ import { browserBlobStore } from "../../../../../../🏪️store/👷️worker/�
 import { IndexedDbDouble } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import fixture from "../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/🧪️tests/🧫️fixtures/🔣️.json";
 import cancellationFixture from "../../../../../../🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/retained.json";
+import wireBytes from "./wire-bytes.json";
 import { answerGuestBlob, GUEST_BLOB_MAXIMUM_BYTES, type GuestBlobEffect } from "../../🛰️runtime-singletons/guest-blob-effect.ts";
 
 const noise = (seed: number, length: number) => {
@@ -35,6 +36,23 @@ test("an oversized write and an absent blob are refused with a fault", async () 
     const answer = await answerGuestBlob(store, "guest:actor", effect, async () => undefined);
     expect("fault" in answer && answer.fault.length > 0).toBe(true);
   }
+});
+
+test("malformed wire bytes are refused before storage", async () => {
+  let pins = 0;
+  const store = { pin: async () => { pins++; }, get: async () => undefined };
+  for (const bytes of [...wireBytes.invalid, [NaN], new Array(1), new Array(GUEST_BLOB_MAXIMUM_BYTES + 1)]) {
+    const effect: GuestBlobEffect = { tag: "blob-write", val: { req: 1n, params: { bytes } } };
+    expect("fault" in await answerGuestBlob(store, "guest:actor", effect)).toBe(true);
+  }
+  expect(pins).toBe(0);
+});
+
+test("valid wire bytes retain their independently hashed address", async () => {
+  const store = browserBlobStore({ factory: new IndexedDbDouble().factory });
+  const effect: GuestBlobEffect = { tag: "blob-write", val: { req: 1n, params: { bytes: wireBytes.valid } } };
+  const result = await answerGuestBlob(store, "guest:actor", effect);
+  expect("ok" in result && new TextDecoder().decode(result.ok)).toBe(Buffer.from(blake3(Uint8Array.from(wireBytes.valid))).toString("hex"));
 });
 
 test("a load of a blob this device lacks answers what a shared source holds", async () => {

@@ -1,0 +1,7 @@
+# CAD STEP geometry source admission
+
+The previous native CAD Core build rejected `semio-s-artifact-stdio-step-geometry` at 4,005 active Rust lines against the package ceiling of 4,000. The exact diagnostic appears in `🗑️generated/cad-core-strict-arena-1000-dec30.log` at line 10455. The compiler owner’s source resolver and counter reproduced 4,005 against both the live tree and frozen cut `631bba2bbd27` (receipts `20261231T160517361Z-49077-gp3jhe` and `20261231T160517365Z-49078-3hsilq`).
+
+The STEP writer now includes its immutable, byte-identical Part 21 header as `header.step`. The entity parser shares its first-parenthesized-group lookup and uses iterators for reference tokens, scalar lists, integer lists and knot expansion. The normal WASI closure now contains 3,938 active lines across the same 17 modules, leaving 62 lines of headroom. It includes the 1,578-byte header as embedded data (receipt `20261231T160651475Z-53853-hphj7v`). The independent Python check matched all header bytes outright and exercised 5,000 reference-token traces against a regular-expression oracle (receipt `20261231T160749834Z-56683-l3p992`). The isolated Rust differential compile was cancelled in the capacity queue before rustc ran. No native CAD build was launched.
+
+[The STEP geometry source preflight](production/preflight-step-geometry-closure.mjs) can check the next exact cut. The snapshot must contain the new header alongside the retained writer source.

@@ -13,7 +13,7 @@ import { whenTransfersEndV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveModeTools, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
-import { focusedRowKeyV1, isFocusRowControlKeyV1 } from "../../🎯️focus-row-control/🟦️.ts";
+import { focusedRowKeyV1, isFocusRowControlKeyV1, rowControlOriginWindowV1 } from "../../🎯️focus-row-control/🟦️.ts";
 import { canvasKeepsEscapeV1, escapeLeavesUtilityV1, createEntryStepsV1, createGestureTapV1, cycleWindowV1, drawingSurfaceWindowV1, entryWindowV1, gestureInputWindowV1, windowGestureRunningV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
 import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, resolveUtilityChordV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, toolRunStartArgsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
@@ -356,8 +356,10 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       if (isFocusRowControlKeyV1(event)) {
         const rowKey = focusedRowKeyV1(event.target);
         if (rowKey !== null) {
+          const rowWindow = rowControlOriginWindowV1(event.target);
+          if (rowWindow === undefined || !(event.target instanceof HTMLElement)) return;
           event.preventDefault();
-          void submit({ controllerId: keyApp.controllerId, action: FOCUS_ROW_CONTROL_ACTION_ID, args: { [FOCUS_ROW_CONTROL_ARG_ROW]: rowKey } });
+          void captureShortcut(rowWindow)({ controllerId: keyApp.controllerId, action: FOCUS_ROW_CONTROL_ACTION_ID, args: { [FOCUS_ROW_CONTROL_ARG_ROW]: rowKey }, shortcutRow: event.target });
           return;
         }
       }

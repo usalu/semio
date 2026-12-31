@@ -388,3 +388,28 @@ async fn a_window_of_a_sheet_holds_the_view_notes_at_every_scale_it_is_printed_a
     }
 }
 
+#[semio_framework_async_macros::async_test]
+async fn crop_keeps_the_extent_of_curved_paths_and_regions() {
+    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanBounds, PlanPolyline, PlanRegion, PlanVertex};
+    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::crop_plan;
+    use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::view_linework::clip::Rect;
+
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("curved-crop.json")).unwrap();
+    for case in cases {
+        let frame: [f64; 4] = serde_json::from_value(case["frame"].clone()).unwrap();
+        let vertices: Vec<[f64; 3]> = serde_json::from_value(case["vertices"].clone()).unwrap();
+        let vertices: Vec<_> = vertices.into_iter().map(|[x, y, bulge]| PlanVertex { x, y, bulge }).collect();
+        let keep = case["visible"].as_bool().unwrap();
+        let id = case["name"].as_str().unwrap();
+        let mut lines = PlanLinework { storey: "s".into(), cut_height: 1.0, cut_elevation: 1.0, regions: Vec::new(), polylines: Vec::new(), texts: Vec::new(), bounds: PlanBounds::default() };
+        if case["kind"].as_str() == Some("region") {
+            lines.regions.push(PlanRegion { id: id.into(), element: id.into(), kind: PlanKind::WallCut, style: PlanStyle::Cut, outer: vertices, holes: Vec::new() });
+        } else {
+            let closed = case["closed"].as_bool().unwrap();
+            lines.polylines.push(PlanPolyline { id: id.into(), element: id.into(), kind: PlanKind::WallOutline, style: PlanStyle::Projection, closed, vertices });
+        }
+        let [x0, y0, x1, y1] = frame;
+        let result = crop_plan(lines, &Rect { x0, y0, x1, y1 });
+        assert_eq!(result.regions.len() + result.polylines.len(), usize::from(keep), "{id}");
+    }
+}

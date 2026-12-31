@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createDocumentSwitchesV1 } from "../../../../🏛️ShellHost/🔀️document-switch/🟦️.ts";
 import custody from "../../🧫️fixtures/fresh-history-custody.json";
 import { freshHistoryV1 } from "../../../🧭️session/🟦️.ts";
 
@@ -19,6 +20,26 @@ describe("a fresh history", () => {
     const calls: unknown[] = [];
     await expect(freshHistoryV1({ current: () => true, discard: async () => {}, fresh: async () => { throw new Error("no"); }, references: async () => [], keep: async () => { calls.push("keep"); return "new"; }, open: async () => {} })).rejects.toThrow("no");
     expect(calls).toEqual([]);
+  });
+  it("never revives a retired source lease even if the same source returns", async () => {
+    let current = true;
+    const discard = vi.fn(async (_key: string) => {});
+    await expect(freshHistoryV1({
+      current: () => current, fresh: async () => new Uint8Array([7]), references: async () => [], keep: async () => "new", discard,
+      open: async (_key, assertCurrent) => { current = false; expect(assertCurrent).toThrow("fresh-history.source-retired"); current = true; assertCurrent(); },
+    })).rejects.toThrow("fresh-history.source-retired");
+    expect(discard).toHaveBeenCalledExactlyOnceWith("new");
+  });
+  it("does not revive the source after a completed intervening document choice", async () => {
+    const switches = createDocumentSwitchesV1();
+    const mark = switches.choiceMark();
+    const keep = vi.fn(async () => "new");
+    await expect(freshHistoryV1({
+      current: () => !mark.running && switches.choiceMark().made === mark.made,
+      fresh: async () => { const choice = switches.begin("other"); choice.end(); return new Uint8Array([7]); },
+      references: async () => [], keep, open: async () => {}, discard: async () => {},
+    })).rejects.toThrow("fresh-history.source-retired");
+    expect(keep).not.toHaveBeenCalled();
   });
   for (const { retiredAt, opened, steps } of custody.cases) {
     it(`keeps the active document when the origin is retired at ${retiredAt ?? "no step"}`, async () => {

@@ -1,0 +1,213 @@
+{
+  "source": "c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161",
+  "status": "surface-boundary-only",
+  "rails": [
+    {
+      "edge": 93,
+      "curve": 92,
+      "curvePoints": [
+        91,
+        90
+      ],
+      "vertices": [
+        36,
+        38
+      ],
+      "vertexPoints": [
+        37,
+        39
+      ],
+      "faces": [
+        131,
+        179
+      ],
+      "surfaces": [
+        122,
+        170
+      ],
+      "columns": [
+        0,
+        1
+      ],
+      "oriented": [
+        116,
+        167
+      ],
+      "controls": [
+        [
+          123,
+          125,
+          127,
+          129
+        ],
+        [
+          172,
+          174,
+          176,
+          178
+        ]
+      ],
+      "boundNumerators": [
+        0,
+        10,
+        10
+      ]
+    },
+    {
+      "edge": 81,
+      "curve": 80,
+      "curvePoints": [
+        79,
+        78
+      ],
+      "vertices": [
+        30,
+        44
+      ],
+      "vertexPoints": [
+        31,
+        45
+      ],
+      "faces": [
+        131,
+        147
+      ],
+      "surfaces": [
+        122,
+        138
+      ],
+      "columns": [
+        1,
+        0
+      ],
+      "oriented": [
+        118,
+        133
+      ],
+      "controls": [
+        [
+          124,
+          126,
+          128,
+          130
+        ],
+        [
+          139,
+          141,
+          143,
+          145
+        ]
+      ],
+      "boundNumerators": [
+        10,
+        0,
+        10
+      ]
+    },
+    {
+      "edge": 85,
+      "curve": 84,
+      "curvePoints": [
+        83,
+        82
+      ],
+      "vertices": [
+        32,
+        42
+      ],
+      "vertexPoints": [
+        33,
+        43
+      ],
+      "faces": [
+        147,
+        163
+      ],
+      "surfaces": [
+        138,
+        154
+      ],
+      "columns": [
+        1,
+        0
+      ],
+      "oriented": [
+        135,
+        149
+      ],
+      "controls": [
+        [
+          140,
+          142,
+          144,
+          146
+        ],
+        [
+          155,
+          157,
+          159,
+          161
+        ]
+      ],
+      "boundNumerators": [
+        0,
+        10,
+        10
+      ]
+    },
+    {
+      "edge": 89,
+      "curve": 88,
+      "curvePoints": [
+        87,
+        86
+      ],
+      "vertices": [
+        34,
+        40
+      ],
+      "vertexPoints": [
+        35,
+        41
+      ],
+      "faces": [
+        163,
+        179
+      ],
+      "surfaces": [
+        154,
+        170
+      ],
+      "columns": [
+        1,
+        0
+      ],
+      "oriented": [
+        151,
+        165
+      ],
+      "controls": [
+        [
+          156,
+          158,
+          160,
+          162
+        ],
+        [
+          171,
+          173,
+          175,
+          177
+        ]
+      ],
+      "boundNumerators": [
+        10,
+        0,
+        10
+      ]
+    }
+  ],
+  "context": 15,
+  "precision": "0.00001",
+  "unit": "metre"
+}

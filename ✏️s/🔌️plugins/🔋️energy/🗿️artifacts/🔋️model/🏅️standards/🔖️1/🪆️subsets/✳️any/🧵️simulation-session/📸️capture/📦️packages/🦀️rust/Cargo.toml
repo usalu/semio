@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-energy-model-session-capture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bounded retained Energy model capture"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-job = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-persistent = { workspace = true }
+semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-plugin-energy-engine-kernel = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
+semio-s-plugin-energy-engine-schedule = { workspace = true }
+semio-s-plugin-energy-engine-sim-retirement = { workspace = true }
+
+[dev-dependencies]
+semio-s-artifact-energy-model-examples = { workspace = true }
+semio-framework-trace = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

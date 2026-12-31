@@ -48,7 +48,9 @@
     "key": "id",
     "inverse": "CreateFenestration",
     "inverseMode": "fenestration",
-    "restriction": "none",
+    "restriction": {
+      "kind": "fenestration-host-without-doors"
+    },
     "labels": {
       "en": "Delete fenestration",
       "de": "Fenster löschen"

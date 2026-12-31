@@ -44,7 +44,7 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
  if let Some((identity,snapshot))=store.live.tail_undo_cache.replace(next){stage.tail_edit_id=identity;stage.post=Some(snapshot)}
  drop(old);
  let diagnostics=publish_prepared_diagnostics(store,&mut stage.diagnostics,grant.retained_grant())?;
- let queued=store.wire.original_outbox.append_reserved(&mut stage.message,grant.retained_grant()).map_err(VcsError::InverseRefused)?.expect("original commit preflight funds its reserved queue slot");
+ let queued=match (publication.caller_generation,publication.caller_binding){(Some(generation),Some(binding))=>store.wire.original_outbox.append_reserved_operation(&mut stage.message,publication.operation.0,generation.0,Some(binding),grant.retained_grant()),_=>store.wire.original_outbox.append_reserved_unscoped(&mut stage.message,grant.retained_grant())}.map_err(VcsError::InverseRefused)?.expect("original commit preflight funds its reserved queue slot");
  let seeded=store.log.dag.commit_original_seeds(&mut stage.seed_owner,grant.retained_grant()).map_err(VcsError::InverseRefused)?.expect("original commit preflight funds its exact causal suffix");
  let lane=if let Some(owner)=publication.lane_insert.as_mut(){let(slot,p)=owner.commit_controlled(&mut store.log.envelope.lanes,lane_grant,|lane|lane).expect("original commit retains its lane reservation");assert!(slot.is_some());p}else{Default::default()};
  store.log.edit_sequence=sequence;store.log.clock=stage.next_clock;store.live.fold_frontier=None;

@@ -1,0 +1,8 @@
+# ☑️ The marked entries on the real tree: a copy of this machine's present graph store (written without marks) in `.cache/f/closure-graph-check`, then three new processes one after another with the check and the import repair together, and one of live. The results must be equal; the first run visits and marks, the next ones take the short way. Waits for other import-phase runs. usage, from the checkout root: marked-store-check.sh <output file>
+D=$(cd "$(dirname "$0")" && pwd); R=$PWD; O=$1; B=$(ls ~/Library/Caches/semio/runtimes/bun/90987a3a*/bun); I="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs"; S=~/.local/share/semio/a-checked-walk-is-not-walked-again-stage/tree
+for i in $(seq 1 360); do ps -Ao command= | grep -qE '^[^ ]*/bun [^ ]*/import-phase[.]ts' || break; sleep 10; done
+: > "$O"; [ -d "$R/.cache/f/closure-graph-check" ] && rm -r "$R/.cache/f/closure-graph-check"; cp -R "$R/.cache/f/closure-graph" "$R/.cache/f/closure-graph-check"
+one() { echo "== $1 $(date +%T) load $(sysctl -n vm.loadavg)" >> "$O"; shift; env BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 /usr/bin/time -l "$@" 2>&1 | grep -vE '^t=' | grep -E 'whole |command-sources|second walk|list from|saved|maximum resident|peak memory|rror|ENOENT' | cut -c1-200 >> "$O"; }
+for n in 1 2 3; do one "marked $n" env GRAPH="$R/$I/🌳️closure-graph/🟨️.mjs" TURN="$HOME/.local/share/semio/a-stored-import-list-is-believed-when-it-was-checked-stage/tree/$I/🌳️closure-graph/🪧️first-build/" "$B" "$D/import-phase.ts" "$S/$I/🟨️.mjs"; done
+one "live" "$B" "$D/import-phase.ts" live
+rm -r "$R/.cache/f/closure-graph-check"; echo done >> "$O"; cat "$O"

@@ -225,3 +225,33 @@ async fn decode_rejects_unsupported_format() {
     assert!(matches!(err, ProtocolError::Malformed { .. }));
 }
 //#endregion 🔖️Payloads
+
+#[semio_framework_async_macros::async_test]
+async fn per_operation_reference_sidecars_round_trip() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️reference-sidecar/🔣️.json")).unwrap();
+    let line = fixture["cases"][2]["references"].as_str().unwrap().to_string();
+    let edit = HistoryEdit { line: None, id: "references".into(), actor: None, started_at: "2024-02-01T00:00:00Z".into(), finished_at: None, verb: None,
+        ops: vec![OpPayload { text: None, binary: Some(vec![1]) }, OpPayload { text: None, binary: Some(vec![2]) }, OpPayload { text: None, binary: Some(vec![3]) }].into(),
+        inverse: Default::default(), lane: None,
+        meta: Some(vec![HistoryOpMeta { references: None, ..Default::default() }, HistoryOpMeta { references: Some(String::new()), ..Default::default() }, HistoryOpMeta { references: Some(line.clone()), ..Default::default() }].into()) };
+    let mut dictionary = DictBuilder::new();
+    let payload = encode_edit(&edit, &mut dictionary, |_| None).await.unwrap();
+    assert_eq!(payload[1] & 4, 4);
+    let encoded = fixture["cases"][2]["bytes"].as_str().unwrap();
+    let expected: Vec<u8> = encoded.as_bytes().chunks_exact(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect();
+    let mut oracle = Vec::new();
+    leb128::write::unsigned(&mut oracle, line.len() as u64 + 1).unwrap();
+    oracle.extend_from_slice(line.as_bytes());
+    assert_eq!(oracle, expected);
+    assert!(payload.ends_with(&expected));
+    let mut reader = DictReader::new();
+    reader.extend(0, dictionary.entries_since(0).to_vec()).unwrap();
+    let decoded = decode_edit(&payload, &reader, |ord| Err(ProtocolError::DictMiss(ord as u32))).await.unwrap();
+    assert_eq!(decoded, edit);
+    let mut invalid = payload.clone();
+    invalid[1] &= !16;
+    assert!(decode_edit(&invalid, &reader, |ord| Err(ProtocolError::DictMiss(ord as u32))).await.is_err());
+    let mut trailing = payload;
+    trailing.push(0);
+    assert!(decode_edit(&trailing, &reader, |ord| Err(ProtocolError::DictMiss(ord as u32))).await.is_err());
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "ownerOk": true,
+    "a": true,
+    "b": true,
+    "expected": [
+      "host-a",
+      "host-b"
+    ]
+  },
+  {
+    "ownerOk": true,
+    "a": true,
+    "b": false,
+    "expected": [
+      "host-a"
+    ]
+  },
+  {
+    "ownerOk": true,
+    "a": false,
+    "b": true,
+    "expected": [
+      "host-b"
+    ]
+  },
+  {
+    "ownerOk": true,
+    "a": false,
+    "b": false,
+    "expected": []
+  },
+  {
+    "ownerOk": false,
+    "a": true,
+    "b": true,
+    "expected": []
+  }
+]

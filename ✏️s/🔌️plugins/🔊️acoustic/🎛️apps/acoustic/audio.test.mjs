@@ -122,8 +122,10 @@ test("offline mixes serialize and skip a cancelled export that is still queued",
   try {
     await Promise.resolve();
     assert.equal(contexts, 1);
+    const rejectedWhileQueued = await Promise.race([checkCancelled.then(() => true), new Promise((resolve) => setImmediate(() => resolve(false)))]);
     releases.shift()();
     await Promise.all([first, checkCancelled]);
+    assert.equal(rejectedWhileQueued, true, "cancellation must settle while the previous render is held");
     await Promise.resolve();
     assert.equal(contexts, 1);
     assert.equal((await third).type, "audio/wav");
@@ -265,13 +267,18 @@ test("an abort during rendering rejects and does not populate the completed cach
     const pending = renderImpulseResponse(pair, [], { signal: controller.signal });
     const rejected = assert.rejects(pending, { name: "AbortError" });
     await Promise.resolve();
-    controller.abort(); release();
-    await rejected;
+    controller.abort();
+    const releasedCaller = await Promise.race([rejected.then(() => true), new Promise((resolve) => setImmediate(() => resolve(false)))]);
     const next = renderImpulseResponse(pair, []);
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(contexts, 1, "the native renderer must stay serialized until the held render settles");
+    release();
+    await rejected;
+    await new Promise((resolve) => setImmediate(resolve));
     assert.equal(contexts, 2);
     release();
     await next;
+    assert.equal(releasedCaller, true, "cancellation must release the caller before native rendering finishes");
   } finally { globalThis.OfflineAudioContext = prior; }
 });
 

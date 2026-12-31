@@ -92,7 +92,7 @@ impl ProgramBridgeEntry {
     async fn gateway_export(&self, instance: u32, port: &str, cancelled: &impl Fn() -> bool) -> Result<serde_json::Value, GatewayRefusal> {
         let identity = self.read_app_document_identity(instance).await.map_err(refused_read)?;
         let document = identity.parent_document_id.clone().ok_or_else(|| gateway_refusal("plugin.unavailable", "the instance holds no document to export", "die Instanz hält kein Dokument zum Exportieren"))?;
-        let handle = self.submit_media_export(instance, port, &document, identity.base_revision, None).await.map_err(refused_read)?;
+        let handle = self.submit_media_export(instance, port, &document, identity.base_revision, None, 0).await.map_err(refused_read)?;
         let answer = self.collect_gateway_export(instance, port, &handle, cancelled).await;
         if answer.is_err() { let _ = self.cancel_media_export(instance, &handle).await; }
         answer

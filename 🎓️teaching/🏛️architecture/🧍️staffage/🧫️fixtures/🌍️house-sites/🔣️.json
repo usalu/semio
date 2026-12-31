@@ -1,0 +1,10 @@
+{
+  "corner-football-house": [-1, 0],
+  "courtyard-pool-house": [1, 0],
+  "garden-veranda-house": [1, 0],
+  "hillside-badminton-house": [0, -1],
+  "slope-cantilever-house": [1, 0],
+  "stacked-box-house": [0, -1],
+  "street-court-house": [-1, 0],
+  "twin-cantilever-house": [0, 1]
+}

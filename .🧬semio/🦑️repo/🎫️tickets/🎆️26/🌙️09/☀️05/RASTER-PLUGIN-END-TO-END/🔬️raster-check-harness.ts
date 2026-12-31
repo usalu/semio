@@ -112,16 +112,41 @@ export async function timed<T>(run: () => Promise<T>) {
 
 /** 🎞️ Intervals between animation frames of the page while `run` executes, plus its long tasks. */
 export async function frameTimes(page: Page, run: () => Promise<void>) {
-  await page.evaluate(() => {
-    const state = { frames: [] as number[], long: [] as number[], on: true, last: 0 };
-    (globalThis as any).__frames = state;
-    const tick = (now: number) => { if (!state.on) return; if (state.last) state.frames.push(now - state.last); state.last = now; requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-    new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (state.on) state.long.push(entry.duration); }).observe({ type: "longtask" });
+  const recorder = await page.evaluateHandle(() => {
+    const frames: number[] = [];
+    const long: number[] = [];
+    let last: number | undefined;
+    let requested = 0;
+    const tick = (now: number) => {
+      if (last !== undefined) frames.push(now - last);
+      last = now;
+      requested = requestAnimationFrame(tick);
+    };
+    requested = requestAnimationFrame(tick);
+    const supportsLongTasks = typeof PerformanceObserver !== "undefined" && PerformanceObserver.supportedEntryTypes.includes("longtask");
+    const observer = supportsLongTasks ? new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) long.push(entry.duration);
+    }) : undefined;
+    observer?.observe({ type: "longtask" });
+    return () => {
+      cancelAnimationFrame(requested);
+      const pending = observer?.takeRecords() ?? [];
+      observer?.disconnect();
+      for (const entry of pending) long.push(entry.duration);
+      return { frames, long, supportsLongTasks };
+    };
   });
-  await run();
-  const result = await page.evaluate(() => { const state = (globalThis as any).__frames; state.on = false; return { frames: state.frames as number[], long: state.long as number[] }; });
-  return { frameInterval: statistics(result.frames), longTasks: statistics(result.long) };
+  const stop = async () => {
+    try { return await recorder.evaluate(finish => finish()); }
+    finally { await recorder.dispose(); }
+  };
+  try { await run(); }
+  catch (error) {
+    await stop().catch(() => undefined);
+    throw error;
+  }
+  const result = await stop();
+  return { frameInterval: statistics(result.frames), longTasks: statistics(result.long), supportsLongTasks: result.supportsLongTasks };
 }
 
 /** ⏱️ Milliseconds from `trigger` to the first composited frame in which the CSS-pixel `probe` satisfies `painted`; null when no frame showed it. */

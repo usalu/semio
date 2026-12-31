@@ -6,13 +6,13 @@ import { createBundledPluginSource, type PluginSourceEvent } from "../../../../.
 import { pluginSourceActionsV1 } from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
 import { dependsOnToPluginDependencies } from "@semio-tech/framework-kernel/plugin-registry";
 import type { PluginPackageDescriptor } from "@semio-tech/framework-kernel/descriptor-admission";
-import { assertWgpuPluginPlan, createWgpuOnDemandActivator, prepareWgpuPluginModules } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
+import { assertWgpuPluginPlan, createWgpuOnDemandActivator, prepareWgpuPluginModules, type WgpuPreparedPluginModules } from "@semio-tech/framework-renderer-wgpu/plugin-modules";
 import schema from "../../../../📺️renderer/🧑‍🎨engine/🧬️schema/🧩️plugin-modules/🔣️.json";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findWorkspaceRoot } from "@semio-tech/process/routing";
 import { admitPluginCatalogV1, pluginCatalogV1 } from "../../🟦️.ts";
-import { parseSemioActivatesOn } from "../../🔎️discovery/🟦️.ts";
+import { parseComponentSourceOwnerV1, parseSemioActivatesOn, parseTomlStringArray, tomlBlocksAfterHeader } from "../../🔎️discovery/🟦️.ts";
 import fixture from "../🧫️fixtures/⏳️on-demand-activation/🔣️.json";
 
 const receiptSource = { async read() { throw Error("no package receipt is requested by the lazy activation oracle"); } };
@@ -27,6 +27,11 @@ const modules = fixture.catalog.map(row => ({ pluginId: row.pluginId, moduleUrl:
 const descriptor = (id: string, dependencies: readonly object[] = []) => ({ manifest: { pluginId: id, version: "1.0.0", dependencies } }) as unknown as PluginPackageDescriptor;
 const hostEdges = (id: string) => id.startsWith("flow-extension-") || id === "forms-eager" ? [{ pluginId: "flow", version: "=1.0.0" }] : id === "playbook-module-procedural" ? [{ pluginId: "playbook", version: "=1.0.0" }] : [];
 
+const bootMounts = (prepared: WgpuPreparedPluginModules) => {
+  const planned = new Set(resolvePlaygroundBoot(prepared.catalog, fixture.variant).plugins.map(plugin => plugin.pluginId));
+  return prepared.installed.filter(entry => planned.has(entry.pluginId));
+};
+
 type Harness = { reads: string[]; mounts: string[]; statuses: OnDemandStatus[] };
 async function prepare(options: { readonly unpublished?: readonly string[] } = {}) {
   const harness: Harness = { reads: [], mounts: [], statuses: [] };
@@ -35,7 +40,7 @@ async function prepare(options: { readonly unpublished?: readonly string[] } = {
     if (options.unpublished?.includes(id)) throw new Error(`descriptor unpublished: ${id}`);
     return descriptor(id, hostEdges(id));
   };
-  const prepared = await prepareWgpuPluginModules(catalog(), modules, receiptSource, { bootVariant: fixture.variant, readDescriptor: readDescriptor as never });
+  const prepared = await prepareWgpuPluginModules(catalog(), modules, receiptSource, { bootVariant: fixture.variant, readDescriptor });
   const boot = [...harness.reads];
   harness.reads.length = 0;
   return { prepared, harness, boot, readDescriptor };
@@ -48,7 +53,7 @@ describe("boot plan: primary plus hard requirements only", () => {
     const plan = resolvePlaygroundBoot(prepared.catalog, fixture.variant);
     assertWgpuPluginPlan(plan, prepared, "variant");
     expect(plan.plugins.map(row => row.pluginId).sort()).toEqual(fixture.expected.plan);
-    expect(prepared.deferred.map(row => row.pluginId).sort()).toEqual(fixture.expected.deferred);
+    expect(onDemandPluginEntries(prepared.installed, bootMounts(prepared)).map(row => row.pluginId).sort()).toEqual(fixture.expected.deferred);
   });
   test("the declared hard dependency joins the plan although no descriptor edge names it", async () => {
     const without = (id: string) => id !== "forms-eager";
@@ -69,7 +74,7 @@ describe("boot plan: primary plus hard requirements only", () => {
     const supplied = modules.filter(row => !fixture.expected.deferred.includes(row.pluginId));
     const prepared = await prepareWgpuPluginModules(catalog(), supplied, receiptSource, { bootVariant: fixture.variant, readDescriptor: (async (id: string) => descriptor(id, hostEdges(id))) as never });
     assertWgpuPluginPlan(resolvePlaygroundBoot(prepared.catalog, fixture.variant), prepared, "variant");
-    expect(prepared.deferred).toEqual([]);
+    expect(onDemandPluginEntries(prepared.installed, bootMounts(prepared))).toEqual([]);
   });
   test("a required edge still refuses a missing dependency", async () => {
     const supplied = modules.filter(row => row.pluginId !== "flow");
@@ -119,7 +124,7 @@ describe("React and WGPU hosts share one plan", () => {
 describe("on-demand activation", () => {
   test("a node kind starts its extension: descriptor admitted, module mounted, progress and states reported", async () => {
     const { prepared, harness, readDescriptor } = await prepare();
-    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { readDescriptor: readDescriptor as never, mount: async (id, moduleUrl) => { harness.mounts.push(`${id}@${moduleUrl}`); }, onStatus: status => harness.statuses.push(status) });
+    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { mounted: bootMounts(prepared), readDescriptor, mount: async (id, moduleUrl) => { harness.mounts.push(`${id}@${moduleUrl}`); }, onStatus: status => harness.statuses.push(status) });
     const outcome = await activator.request({ kind: "node-kind", nodeKind: "brep.bool.cut" });
     expect(outcome).toEqual({ requested: ["flow-extension-brep"], active: ["flow-extension-brep"], unavailable: [], cancelled: [] });
     expect(harness.reads).toEqual(["flow-extension-brep"]);
@@ -132,44 +137,55 @@ describe("on-demand activation", () => {
   });
   test("a request in flight is joined, never started twice", async () => {
     const { prepared, harness, readDescriptor } = await prepare();
-    let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
-    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { readDescriptor: readDescriptor as never, mount: async id => { harness.mounts.push(id); await gate; } });
+    const gate = Promise.withResolvers<void>(), mathStarted = Promise.withResolvers<void>();
+    const activator = createWgpuOnDemandActivator(prepared, receiptSource, {
+      mounted: bootMounts(prepared), readDescriptor,
+      mount: async id => { harness.mounts.push(id); if (id === "flow-extension-math") mathStarted.resolve(); await gate.promise; },
+    });
     const first = activator.request({ kind: "tag", tag: "flow.extension" });
     const second = activator.request({ kind: "node-kind", nodeKind: "math.vector" });
-    await new Promise(resolve => setTimeout(resolve, 5));
-    release();
-    expect((await first).active.sort()).toEqual(["flow-extension-brep", "flow-extension-math", "flow-extension-primitive"]);
+    await mathStarted.promise;
+    gate.resolve();
+    expect([...(await first).active].sort()).toEqual(["flow-extension-brep", "flow-extension-math", "flow-extension-primitive"]);
     expect((await second).active).toEqual(["flow-extension-math"]);
     expect(harness.mounts.filter(id => id === "flow-extension-math").length).toBe(1);
   });
   test("cancellation settles the caller at once and a later request starts again", async () => {
     const { prepared, harness, readDescriptor } = await prepare();
-    let stall = true;
-    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { readDescriptor: readDescriptor as never, mount: async id => { harness.mounts.push(id); if (stall) await new Promise(() => {}); }, onStatus: status => harness.statuses.push(status) });
+    const started = Promise.withResolvers<void>(), stalled = Promise.withResolvers<void>();
+    const activator = createWgpuOnDemandActivator(prepared, receiptSource, {
+      mounted: bootMounts(prepared), readDescriptor,
+      mount: async id => { harness.mounts.push(id); if (harness.mounts.length === 1) { started.resolve(); await stalled.promise; } },
+      onStatus: status => harness.statuses.push(status),
+    });
     const pending = activator.request({ kind: "plugin", pluginId: "flow-extension-math" });
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await started.promise;
     expect(activator.cancel("flow-extension-math")).toBe(1);
     expect(await pending).toMatchObject({ active: [], cancelled: ["flow-extension-math"], unavailable: [] });
     expect(harness.statuses.at(-1)?.phase).toBe("cancelled");
     expect(activator.cancel("flow-extension-math")).toBe(0);
-    stall = false;
     expect(await activator.request({ kind: "plugin", pluginId: "flow-extension-math" })).toMatchObject({ active: ["flow-extension-math"] });
+    stalled.resolve();
   });
   test("a caller signal withdraws the request", async () => {
     const { prepared, readDescriptor } = await prepare();
-    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { readDescriptor: readDescriptor as never, mount: () => new Promise(() => {}) });
+    const started = Promise.withResolvers<void>(), stalled = Promise.withResolvers<void>();
+    const activator = createWgpuOnDemandActivator(prepared, receiptSource, {
+      mounted: bootMounts(prepared), readDescriptor,
+      mount: async () => { started.resolve(); await stalled.promise; },
+    });
     const caller = new AbortController();
     const pending = activator.request({ kind: "plugin", pluginId: "flow-extension-brep" }, caller.signal);
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await started.promise;
     caller.abort();
     expect((await pending).cancelled).toEqual(["flow-extension-brep"]);
+    stalled.resolve();
   });
   test("a missing optional descriptor reports unavailable and settles instead of throwing", async () => {
     const { prepared, harness, readDescriptor } = await prepare();
-    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { readDescriptor: (async (id: string) => { if (id === "flow-extension-primitive") throw new Error("descriptor 404"); return readDescriptor(id); }) as never, mount: async id => { harness.mounts.push(id); }, onStatus: status => harness.statuses.push(status) });
+    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { mounted: bootMounts(prepared), readDescriptor: (async (id: string) => { if (id === "flow-extension-primitive") throw new Error("descriptor 404"); return readDescriptor(id); }) as never, mount: async id => { harness.mounts.push(id); }, onStatus: status => harness.statuses.push(status) });
     const outcome = await activator.request({ kind: "tag", tag: "flow.extension" });
-    expect(outcome.active.sort()).toEqual(["flow-extension-brep", "flow-extension-math"]);
+    expect([...outcome.active].sort()).toEqual(["flow-extension-brep", "flow-extension-math"]);
     expect(outcome.unavailable).toEqual([{ pluginId: "flow-extension-primitive", phase: "unavailable", completed: 0, total: 1, reason: "load-failed" }]);
     expect(harness.mounts).not.toContain("flow-extension-primitive");
     expect(await activator.request({ kind: "plugin", pluginId: "not-installed" })).toMatchObject({ requested: [], unavailable: [{ pluginId: "not-installed", reason: "not-installed" }] });
@@ -177,16 +193,16 @@ describe("on-demand activation", () => {
   });
   test("a required dependency is started first and a missing one makes the plugin unavailable", async () => {
     const { prepared, harness, readDescriptor } = await prepare();
-    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { readDescriptor: readDescriptor as never, mount: async id => { harness.mounts.push(id); } });
+    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { mounted: bootMounts(prepared), readDescriptor, mount: async id => { harness.mounts.push(id); } });
     expect(await activator.request({ kind: "event", event: "on-artifact-kind:s.playbook.procedural" })).toMatchObject({ requested: ["playbook-module-procedural"], active: ["playbook-module-procedural"] });
     expect(harness.mounts).toEqual(["playbook", "playbook-module-procedural"]);
     const lonely = await prepareWgpuPluginModules(catalog(), modules.filter(row => row.pluginId !== "playbook"), receiptSource, { bootVariant: fixture.variant, readDescriptor: (async (id: string) => descriptor(id, hostEdges(id))) as never });
-    const isolated = createWgpuOnDemandActivator(lonely, receiptSource, { readDescriptor: (async (id: string) => descriptor(id, hostEdges(id))) as never, mount: async () => {} });
+    const isolated = createWgpuOnDemandActivator(lonely, receiptSource, { mounted: bootMounts(lonely), readDescriptor: (async (id: string) => descriptor(id, hostEdges(id))) as never, mount: async () => {} });
     expect((await isolated.request({ kind: "event", event: "on-artifact-kind:s.playbook.procedural" })).unavailable).toMatchObject([{ pluginId: "playbook-module-procedural", reason: "dependency-missing" }]);
   });
   test("a descriptor of another identity is refused", async () => {
     const { prepared } = await prepare();
-    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { readDescriptor: (async () => descriptor("something-else")) as never, mount: async () => {} });
+    const activator = createWgpuOnDemandActivator(prepared, receiptSource, { mounted: bootMounts(prepared), readDescriptor: (async () => descriptor("something-else")) as never, mount: async () => {} });
     expect((await activator.request({ kind: "plugin", pluginId: "flow-extension-brep" })).unavailable).toMatchObject([{ reason: "load-failed" }]);
   });
 });
@@ -237,17 +253,24 @@ describe("schema against an independent validator", () => {
   });
 });
 
-describe("the committed catalog declares the classification", () => {
-  const root = findWorkspaceRoot();
-  const rows = JSON.parse(readFileSync(join(root, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json"), "utf8")) as { pluginId: string; dependsOn: string[]; activationEvents: string[]; contributes: string[] }[];
-  const namespaces: Record<string, string> = { bim: "bim", brep: "brep", dictionary: "dictionary", draw: "draw", list: "list", logic: "logic", math: "math", primitive: "primitive", text: "text" };
-  test("procedural requires the flow hub alone and defers its nine flow extensions", () => {
-    expect(rows.find(row => row.pluginId === "procedural")?.dependsOn).toEqual(["flow"]);
-    for (const [slug, namespace] of Object.entries(namespaces)) {
-      const row = rows.find(candidate => candidate.pluginId === `flow-extension-${slug}`)!;
-      expect(row.contributes).toContain("flow.extension");
-      expect(row.activationEvents).toEqual([`on-node-kind:${namespace}`]);
-    }
+describe("authored Flow extension classification", () => {
+  test("Flow extensions contribute to the hub and declare on-demand activation", () => {
+    const root = findWorkspaceRoot();
+    const extensions = join(root, "✏️s", "🔌️plugins", "🌊️flow", "🧩️extensions");
+    const manifests = readdirSync(extensions).map(name => join(extensions, name, "🧩️component", "📦️packages", "🦀️rust", "Cargo.toml")).filter(path => existsSync(path));
+    const expected = ["bim", "brep", "dictionary", "draw", "list", "logic", "math", "primitive", "text"];
+    const declared = manifests.map(path => {
+      const owner = parseComponentSourceOwnerV1(path, root);
+      expect(owner.extends).toBe("flow");
+      const [metadata] = tomlBlocksAfterHeader(readFileSync(path, "utf8").split("\n"), line => line === "[package.metadata.semio]");
+      const text = metadata?.join("\n") ?? "";
+      const namespace = owner.pluginId.slice("flow-extension-".length);
+      expect(owner.pluginId).toBe(`flow-extension-${namespace}`);
+      expect(parseTomlStringArray(text, "contributes")).toContain("flow.extension");
+      expect(parseSemioActivatesOn(text, path)).toEqual([`on-node-kind:${namespace}`]);
+      return namespace;
+    });
+    expect(declared.sort()).toEqual(expected);
   });
   test("an authored activation event is a well-formed catalog event", () => {
     expect(parseSemioActivatesOn('activates-on = ["on-node-kind:brep"]', "Cargo.toml")).toEqual(["on-node-kind:brep"]);

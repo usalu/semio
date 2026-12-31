@@ -30,9 +30,9 @@
   "frameWorkerTurn": "session.try_step_on_original_caller(cx)",
   "forbiddenFrameDriveLoop": "drive_deadline_us",
   "workerInvocation": {
-    "nativeType": "RendererAssetDecodeInvocation",
+    "nativeType": "RendererAssetDecodeSession",
     "grantField": "retained",
-    "receiptPort": "take_retained_step_receipt",
+    "receiptPort": "take_checked_out_retained_step_receipt",
     "ackPort": "acknowledge_outcome",
     "expectedGrantAdmissions": [
       true,
@@ -90,8 +90,8 @@
     ]
   },
   "frameReceiving": {
-    "admissionPort": "try_admit_owned",
-    "receiptPort": "take_retained_step_receipt",
+    "admissionPort": "WorkerJobSessionAdmission",
+    "receiptPort": "take_checked_out_retained_step_receipt",
     "acknowledgementPort": "acknowledge_outcome",
     "forbiddenOutcomeRemoval": "owner.take_outcome()",
     "forbiddenAdmission": "WorkerJobSession::try_new"

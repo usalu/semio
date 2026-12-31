@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { closeSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { join } from "node:path";
 
-const resolverId = "20261230T160755434Z-88724-v4z5k0";
-const readbackPin = "914d8e83be51730d5b8a409d4d6e7bff963ceea321132628bf735393352f6b0d";
+const resolverId = "20261231T160934492Z-52946-eoa579";
+const readbackPin = "684d1e7177445e9b5663d81a9fad3296a13fdc524f14075b8e793bedc171f0c0";
 type Run = Readonly<{
   id: string; pid: number; version: number; state: string; exitCode: number;
   command: string; startedAtMs: number; finishedAtMs: number; result: readonly string[];
@@ -54,10 +54,25 @@ export function assertBimNativeLockCustodyV1(request: Input & {run: Run; plan: P
   return { id, pid: run.pid, affected: plan.affected, unchanged: plan.affected - seen.size };
 }
 
+
+/** 🧩 Proves the completed stage publishes the retained bytes or leaves an identical frozen base. */
+export function assertRecoveredLockPostimages(
+  retained: readonly Readonly<{path: string; hash: string}>[],
+  entries: readonly Readonly<{path: string; after: string | null}>[],
+  frozenHash: (path: string) => string,
+) {
+  const postimages = new Map(entries.map(entry => [entry.path, entry.after]));
+  for (const { path, hash } of retained) {
+    assert.ok(validLock(path) && /^[a-f0-9]{64}$/u.test(hash), "Invalid retained postimage");
+    assert.equal(postimages.has(path) ? postimages.get(path) : frozenHash(path), hash,
+      "Published lock differs from the retained governed output: " + path);
+  }
+}
+
 /** 📂 Reads the issued native record and the pinned readback for the frozen BIM release. */
-export function readBimNativeLockCustodyV1(workspace: string, generated: string, input: Omit<Input,"id">) {
+export function readBimNativeLockCustodyV1(workspace: string, generated: string, input: Omit<Input,"id"|"entries"> & { entries: readonly Readonly<{ path: string; op: string; after: string | null }>[] }) {
   const sha = (bytes: Uint8Array) => Bun.SHA256.hash(bytes, "hex");
-  const reviewed = readFileSync(join(generated,"bim-native-lock-plan-readback-1744.json"));
+  const reviewed = readFileSync(join(generated,"bim-native-lock-plan-readback-1231.json"));
   assert.equal(sha(reviewed), readbackPin, "Reviewed native workspace plan changed");
   const directory = join(workspace,".cache","f","runs",resolverId);
   const terminal = readFileSync(join(directory,"run.json"));
@@ -76,5 +91,18 @@ export function readBimNativeLockCustodyV1(workspace: string, generated: string,
   const summary = assertBimNativeLockCustodyV1({
     ...input, id: resolverId, run: JSON.parse(terminal.toString("utf8")), plan: JSON.parse(reviewed.toString("utf8")), publication,
   });
-  return { ...summary, readbackPin, terminalPin: sha(terminal), publicationPin: sha(Buffer.from(publication)) };
+  const checkpointPin = "87897e2144a4cd3c8d902d4ff8657f9b8fe54ba3555987e107aaf19b915e8055";
+  const checkpoint = readFileSync(join(generated, "aq2", "locks.json"));
+  assert.equal(sha(checkpoint), checkpointPin, "Retained lock checkpoint changed");
+  const { records, anchorPin, sourceCut, resolver, terminalPin } = JSON.parse(checkpoint.toString("utf8"));
+  assert.equal(anchorPin, input.anchorPin);
+  assert.equal(sourceCut, input.sourceCut);
+  assert.equal(resolver, "20261230T160755434Z-88724-v4z5k0");
+  assert.equal(sha(readFileSync(join(workspace, ".cache", "f", "runs", resolver, "run.json"))), terminalPin);
+  assert.ok(Array.isArray(records) && records.length === 243 && new Set(records.map(record => record.path)).size === records.length);
+  const anchorReceipt = readFileSync(join(generated, "anw-source.json"));
+  assert.equal(sha(anchorReceipt), input.anchorPin);
+  const anchor = JSON.parse(anchorReceipt.toString("utf8"));
+  assertRecoveredLockPostimages(records, input.entries, path => sha(readFileSync(join(anchor.snapshot, path))));
+  return { ...summary, readbackPin, terminalPin: sha(terminal), publicationPin: sha(Buffer.from(publication)), checkpointPin };
 }

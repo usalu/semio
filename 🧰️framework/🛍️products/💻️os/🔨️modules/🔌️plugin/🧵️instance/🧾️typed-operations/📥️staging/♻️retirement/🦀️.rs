@@ -42,6 +42,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     fn retire_typed_operation_unit_in_window(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>,publication:Option<(RetainedCloneGrant,RetainedCloneProgress)>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         if self.tools.detached_retirement_receipt.is_some(){return Ok(PluginLifecycleStep::Progress(Default::default()))}
+        if A::mounted_artifact_commit_enabled() {
+            if let Some(owner) = self.tools.tool_operations.get(operation_id) {
+                let before = cx.retained_progress();
+                let settled = A::mounted_artifact_commit(&self.tools.instance_operation_owner, owner.meta.instance_id, operation_id, owner.artifact_generation, &owner.canonical_revision, owner.document_incarnation.map(|value| value.value()), true, cx)?;
+                let progress = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+                if !settled || progress != RetainedCloneProgress::default() { return Ok(PluginLifecycleStep::Progress(progress)); }
+            }
+        }
         let archive_mounted = self.tools.tool_operations.get(operation_id).is_some_and(|owner| matches!(owner.publication.as_ref(), Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::ArchiveMedia(..))));
         if let Some(picker) = self.media.original_picker.as_mut().filter(|picker| picker.mount_id.is_some_and(|id| id.0 == operation_id)) {
             if archive_mounted && !picker.source.matches(cx) { return Ok(PluginLifecycleStep::AwaitingInput { reason: "mounted archive retirement awaits its original picker source" }); }
@@ -163,7 +171,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if !self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Retiring) {
                 return Ok(());
             }
-            if self.tools.tool_operations.get(operation_id).is_some_and(|operation|operation.granted_retirement_ready()&&operation.granted_retirement_pending()){
+            if !A::mounted_artifact_commit_enabled() && self.tools.tool_operations.get(operation_id).is_some_and(|operation|operation.granted_retirement_ready()&&operation.granted_retirement_pending()){
                 let owner=self.tools.tool_operations.get_mut(operation_id).expect("the selected retiring operation is mounted");
                 let made=semio_plugin_retained_command_operation::retirement_run::retire_granted_typed_operation_run(owner, cx, started_us, authority, direct, remaining_plugin_turn_grant)?;
                 if !made {

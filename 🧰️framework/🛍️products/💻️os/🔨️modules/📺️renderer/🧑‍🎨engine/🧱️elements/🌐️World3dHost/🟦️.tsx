@@ -14,6 +14,7 @@ import { focusDrawingSurfaceV1 } from "../🏛️ShellHost/⌨️gesture-keys/�
 import { SelectionOutlineV1, selectionOutlineV1 } from "../📐️Canvas2dHost/🌳️outline/🟦️.tsx";
 import { GpuUnavailableNotice, ShellFaultBoundary } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { shellLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { PendingWorldMeshV1, usePendingWorldMeshV1 } from "./🧊️pending-mesh/🟦️.tsx";
 import { useWorldCanvasDeviceV1 } from "./🎮️canvas-device/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useContext } from "../⚛️react-port/🟦️.ts";
 import { attachTouchContextMenuV1 } from "../👆️long-press/🟦️.ts";
@@ -136,6 +137,7 @@ const WORLD3D_GL = { antialias: true, stencil: true, alpha: true, toneMapping: W
  * and keep their identity by lane hash (`useStableWorld3dLane`). */
 export function World3dHost(props: ComponentSceneHostProps) {
   const meshLoading = useMemo(createWorldMeshLoading, []);
+  const pendingMesh = usePendingWorldMeshV1();
   const core = {} as WorldCore7;
   Object.assign(core, useWorldSceneLanes(props));
   Object.assign(core, useWorldFitAndPresence(core));
@@ -584,6 +586,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
       <SelectionOutlineV1 outline={selectionOutline} onAction={dispatch} onLeave={focusViewport} />
       <span role="status" aria-live="polite" data-slot="tool-pick-refusal" className={toolPick.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{toolPick.refusal}</span>
       <WorldBatchStatusLine store={batchStatusStore} locale={editorLocale} />
+      {pendingMesh ? <span role="status" data-slot="world-pending-mesh" className="sr-only">{localizedLabelTextV1({ en: "Mesh import preview", de: "Vorschau des Netzimports" }, editorLocale)}</span> : null}
       <WorldGumballReadoutLine store={gumballReadoutStore} locale={editorLocale} />
       {pictureStatus ? <HostActivity message={pictureStatus.error ? pictureErrorLabel : pictureLoadingLabel} error={pictureStatus.error} progress={pictureStatus.error ? undefined : { label: pictureLoadingLabel }} action={{ label: pictureCancelLabel, run: pictureStatus.cancel }} /> : null}
       <span role="status" aria-live="polite" data-slot="surface-brush-refusal" className={surfaceBrush.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{surfaceBrush.refusal ? [localizedLabelTextV1(WORLD_SURFACE_BRUSH_LABELS_V1[surfaceBrush.refusal.reason], editorLocale), surfaceBrush.refusal.detail].filter(Boolean).join(": ") : ""}</span>
@@ -676,6 +679,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             />
           ) : null}
           <WorldOrbitGated
+            hostHandlesArrowKeys
             controlsGate={marqueeDown || gumballDragActive || handleDragActive || relocateDragActive || markerDrag.active || connectDragSource !== null || faceDragSession !== null}
             reservePrimaryTouch={terrainCapturesPrimary}
             onCamera={handleCameraChange}
@@ -757,6 +761,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             {windowInstanceId ? (
               <IntroductionWorldResolverBridge windowInstanceId={windowInstanceId} vortices={vortices} instances={instances} attractions={attractions} />
             ) : null}
+            {pendingMesh ? <PendingWorldMeshV1 scene={pendingMesh} /> : null}
             <WorldMeshLoadingContext.Provider value={meshLoading}>
               {brushMeshUrls.map((url) => (
                 <WorldMeshAsset key={url} url={url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
@@ -912,7 +917,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             }}
           />
       ) : null}
-      {emptyState && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
+      {emptyState && !pendingMesh && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
       <GestureBarV1 owner={core.gestureOwner} windowId={windowInstanceId} running={selection.engagementGesture === true} cycle={selection.engagementCycle === true} clear={clearSelection} surface={hostRef} />
       <ContextMenuController
         focusOwnerRef={hostRef}

@@ -160,7 +160,7 @@ it("paint host preserves the edit completion promise",async()=>{
   let settle!:(value:unknown)=>void;
   const completion=new Promise(resolve=>{settle=resolve;});
   const onEdit=vi.fn((action:ActionDescriptor,lifecycle?:ActionDispatchLifecycleV1)=>{
-    if(action.action!=="applyFilter")return undefined;
+    if(action.action!=="selectPixels")return undefined;
     lifecycle?.started({operationId:"1",generation:"1",cancel:async()=>({kind:"applied",inputSeq:2})});
     return completion;
   });
@@ -169,8 +169,8 @@ it("paint host preserves the edit completion promise",async()=>{
   const edited={...node,paint2d:{...paint,documentSyncJson:'{"layers":[{"kind":"pixel","id":"p","width":2,"height":2}]}',selectionJson:'["p"]'}};
   let view!:ReturnType<typeof render>;
   await act(async()=>{view=render(createElement(Paint2dHost,{node:edited,onAction:onEdit}));await vi.advanceTimersByTimeAsync(30);});
-  await act(async()=>{fireEvent.keyDown(view.getByRole("application",{name:"Image editor"}),{key:"Delete"});});
-  expect(onEdit.mock.calls.filter(([action])=>action.action==="applyFilter")).toHaveLength(1);
+  await act(async()=>{fireEvent.keyDown(view.getByRole("application",{name:"Image editor"}),{key:"a",ctrlKey:true});});
+  expect(onEdit.mock.calls.filter(([action])=>action.action==="selectPixels")).toHaveLength(1);
   expect(view.getByText("Editing image; progress and cancellation are available in Tasks.")).toBeDefined();
   expect(view.container.textContent).not.toContain("Edit applied");
   await act(async()=>{settle({kind:"applied",inputSeq:1});await completion;});

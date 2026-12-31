@@ -55,5 +55,5 @@ export function useWorldCanvasDeviceV1(hasScene: boolean, retireGpu?: () => void
     return () => { unwatch(); retire(canvas); };
   }, [hasScene, canvas, attempt, retire]);
 
-  return { attempt, canvasReady, contextGeneration, ready: hasScene && canvas !== null && !loss, fault: hasScene && loss?.canvas === canvas ? loss.fault : null, retry };
+  return { attempt, canvas, canvasReady, contextGeneration, ready: hasScene && canvas !== null && !loss, fault: hasScene && loss?.canvas === canvas ? loss.fault : null, retry };
 }

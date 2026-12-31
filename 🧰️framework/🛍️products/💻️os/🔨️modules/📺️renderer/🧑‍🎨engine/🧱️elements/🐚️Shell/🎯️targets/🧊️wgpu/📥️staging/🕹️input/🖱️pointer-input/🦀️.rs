@@ -294,7 +294,7 @@ impl ShellInputState {
         if windows.active_window_id.as_deref() == Some(window_id.as_str()) {
             return false;
         }
-        dock.dock.sync_active_window(&window_id);
+        dock.sync_window_focus(&window_id);
         windows.active_window_id = Some(window_id);
         true
     }

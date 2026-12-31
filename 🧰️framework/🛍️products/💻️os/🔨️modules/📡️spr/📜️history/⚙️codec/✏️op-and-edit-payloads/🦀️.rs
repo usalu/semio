@@ -8,7 +8,7 @@ pub use projected::{BorrowedBinaryOperationCursor, BorrowedBinaryOperationProgre
 
 //#region 🔖️Payloads
 //#region 🔖️Edit
-// REC_EDIT layout: format u8, presence u8 (bit0 actor, bit1 finished, bits 2-3 unassigned and refused,
+// REC_EDIT layout: format u8, presence u8 (bit0 actor, bit1 finished, bit2 reference sidecars, bit3 unassigned and refused,
 // bit4 explicit_meta, bit5 has_backwards_section, bit6 lane, bit7 verb), id, started(ts), [actor(dictref)],
 // [finished(ts)], [lane(str)], [verb(str)], op_count varint, op_count x op-payload (see
 // write_op_payload: op_tag u8 [bit0 has_text=1 required in v1, bit1 has_binary] + text_len varint
@@ -163,7 +163,36 @@ pub async fn read_op_meta<'d>(input: &mut ByteReader<'_>, dict: &'d DictReader, 
         Vec::new()
     };
     let transaction = if presence & (1 << 7) != 0 { Some(protocol::mutation::TransactionRef { id: read_id_field(input, dict, ordinal_to_id)?, tool: read_id_field(input, dict, ordinal_to_id)? }) } else { None };
-    Ok(HistoryOpMeta { op_id, dependencies, base_version, author_id, hlt, undo_policy, payload_hash, group_id, origin, messages, transaction })
+    Ok(HistoryOpMeta { op_id, dependencies, base_version, author_id, hlt, undo_policy, payload_hash, group_id, origin, messages, transaction, references: None })
+}
+
+fn reference_line_valid(line: &str) -> bool {
+    line.len() <= protocol::mutation::ENVELOPE_REFERENCES_MAXIMUM_BYTES && (line.is_empty() || protocol::mutation::StoredReference::is_canonical_line(line))
+}
+
+fn write_reference_sidecar(out: &mut ByteWriter, line: Option<&str>) -> Result<(), ProtocolError> {
+    match line {
+        None => out.write_varint_u64(0),
+        Some(line) => {
+            if !reference_line_valid(line) { return Err(ProtocolError::Malformed { what: "reference sidecar", offset: 0, detail: "invalid reference line".into() }); }
+            out.write_varint_u64(line.len() as u64 + 1);
+            out.write_bytes(line.as_bytes());
+        }
+    }
+    Ok(())
+}
+
+fn read_reference_sidecar(input: &mut ByteReader<'_>) -> Result<Option<String>, ProtocolError> {
+    let start = input.position();
+    let value = input.read_varint_u64()?;
+    let used = input.position() - start;
+    if used > 1 && value < (1u64 << (7 * (used - 1))) { return Err(ProtocolError::Malformed { what: "reference sidecar", offset: start as u64, detail: "noncanonical length".into() }); }
+    if value == 0 { return Ok(None); }
+    let length = usize::try_from(value - 1).map_err(|_| ProtocolError::LimitExceeded("reference sidecar length exceeds platform"))?;
+    if length > protocol::mutation::ENVELOPE_REFERENCES_MAXIMUM_BYTES { return Err(ProtocolError::LimitExceeded("reference sidecar exceeds maximum")); }
+    let line = std::str::from_utf8(input.read_bytes(length)?).map_err(|_| ProtocolError::Malformed { what: "reference sidecar", offset: start as u64, detail: "invalid UTF-8".into() })?;
+    if !reference_line_valid(line) { return Err(ProtocolError::Malformed { what: "reference sidecar", offset: start as u64, detail: "invalid reference line".into() }); }
+    Ok(Some(line.to_string()))
 }
 
 pub async fn encode_edit(edit: &HistoryEdit, dict: &mut DictBuilder, edit_ordinal_of: impl Fn(&str) -> Option<u64> + Send + Sync) -> Result<Vec<u8>, ProtocolError> {
@@ -187,6 +216,8 @@ pub async fn encode_edit(edit: &HistoryEdit, dict: &mut DictBuilder, edit_ordina
     if edit.meta.is_some() {
         presence |= 1 << 4;
     }
+    let references = edit.meta.as_ref().is_some_and(|metas| metas.iter().any(|meta| meta.references.is_some()));
+    if references { presence |= 1 << 2; }
     if !edit.inverse.is_empty() {
         presence |= 1 << 5;
     }
@@ -232,6 +263,7 @@ pub async fn encode_edit(edit: &HistoryEdit, dict: &mut DictBuilder, edit_ordina
         }
         for meta in metas {
             write_op_meta(&mut out, meta, dict, edit_ordinal_of).await?;
+            if references { write_reference_sidecar(&mut out, meta.references.as_deref())?; }
         }
     }
     Ok(out.into_bytes())
@@ -256,8 +288,8 @@ pub async fn decode_edit<'d>(payload: &[u8], dict: &'d DictReader, ordinal_to_id
         None
     };
     let _ = prev_epoch_ms;
-    if presence & 0b1100 != 0 {
-        return Err(ProtocolError::Malformed { what: "edit presence", offset: 0, detail: "bits 2 and 3 are unassigned".into() });
+    if presence & 8 != 0 || presence & 4 != 0 && presence & 16 == 0 {
+        return Err(ProtocolError::Malformed { what: "edit presence", offset: 0, detail: "invalid reference sidecar flags".into() });
     }
     let lane = if presence & (1 << 6) != 0 { Some(read_str_field(&mut input).await?) } else { None };
     let verb = if presence & (1 << 7) != 0 { Some(read_str_field(&mut input).await?) } else { None };
@@ -291,12 +323,16 @@ pub async fn decode_edit<'d>(payload: &[u8], dict: &'d DictReader, ordinal_to_id
     let meta = if presence & (1 << 4) != 0 {
         let mut metas = super::HistoryOpMetas::new();
         for _ in 0..op_count {
-            metas.push(read_op_meta(&mut input, dict, ordinal_to_id).await?);
+            let mut meta = read_op_meta(&mut input, dict, ordinal_to_id).await?;
+            if presence & 4 != 0 { meta.references = read_reference_sidecar(&mut input)?; }
+            metas.push(meta);
         }
+        if presence & 4 != 0 && !metas.iter().any(|meta| meta.references.is_some()) { return Err(ProtocolError::Malformed { what: "reference sidecar", offset: input.position() as u64, detail: "empty sidecar section".into() }); }
         Some(metas)
     } else {
         None
     };
+    if input.remaining() != 0 { return Err(ProtocolError::Malformed { what: "edit", offset: input.position() as u64, detail: "trailing bytes".into() }); }
     Ok(HistoryEdit { id, actor, started_at, finished_at, verb, line, ops, inverse, meta, lane })
 }
 //#endregion 🔖️Edit

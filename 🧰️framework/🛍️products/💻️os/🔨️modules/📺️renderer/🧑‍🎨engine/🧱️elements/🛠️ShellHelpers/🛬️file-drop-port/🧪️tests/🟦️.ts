@@ -8,6 +8,7 @@ import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloa
 import { installNaturalFileDropV1 } from "../../../🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
 import companionCases from "./🧫️fixtures/🧊️model-companions.json";
 import sets from "./🧫️fixtures/🔣️.json";
+import objDropCases from "./🧫️fixtures/obj-drop.cases.json";
 import { acceptsDroppedSetMemberV1, DROPPED_FILE_ARG, droppedDocumentSetLimitV1, droppedSetMaximumV1, FILE_DROP_SET_ARG, FILE_DROP_SET_DOCUMENTS_ARG, droppedFileImportEffectV1, droppedSetNoticeTextV1, fileDropPortV1, importDroppedFilesV1, takeDroppedPickV1, takesDroppedSetV1, withDroppedPickV1 } from "../🟦️.ts";
 
 const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
@@ -197,5 +198,28 @@ describe("the glTF companion drop", () => {
       const single = { ...app, modes: [{ commands: [{ ...command, args: [...args, { id, schema: { kind: "boolean" } }] }] }] } as unknown as AppDefinition;
       expect(takesDroppedSetV1(single)).toBe(false);
     }
+  });
+});
+
+
+describe("the OBJ companion drop", () => {
+  const args = [...command.args.map(arg => arg.id === declaration.typesArg ? { ...arg, schema: { options: [".obj"].map(value => ({ value })) } } : arg), { id: "fileObjSetAsGlb", presentation: { kind: "hidden" }, schema: { kind: "boolean" } }];
+  const objApp = { ...app, modes: [{ commands: [{ ...command, args }] }] } as unknown as AppDefinition;
+  it.each(objDropCases.cases)("$name", async row => {
+    const log: unknown[] = [];
+    await importDroppedFilesV1(objApp, "scene", row.files.map(name => new File(["x"], name)), { open: async file => void log.push({ open: file.name }), dispatch: async ({ args }) => void log.push({ import: takePastedMediaV1(args[DROPPED_FILE_ARG])?.map(file => file.name) }), refuse: () => { throw new Error("unexpected refusal"); }, report: report => void log.push({ report }) });
+    expect(log).toEqual(row.log);
+  });
+  it("keeps companion ownership and enforces the set cap", async () => {
+    const primary = new File(["x"], "mesh.obj"), material = new File([new Uint8Array(8 * 1024 * 1024)], "surface.mtl");
+    const port = fileDropPortV1(objApp, primary)!;
+    expect(takesDroppedSetV1(objApp)).toBe(true);
+    expect(acceptsDroppedSetMemberV1(objApp, port, primary, material)).toBe(true);
+    const other = { ...objApp, commands: [{ id: "materials", args: [{ id: declaration.typesArg, schema: { options: [{ value: ".mtl" }] } }, { id: declaration.bytesArg, schema: { max: 1024 } }] }] } as unknown as AppDefinition;
+    expect(acceptsDroppedSetMemberV1(other, port, primary, material)).toBe(false);
+    const dispatch = vi.fn(), refuse = vi.fn();
+    await importDroppedFilesV1(objApp, "scene", [primary, material], { open: async () => {}, dispatch, refuse, report: () => {} });
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(refuse).toHaveBeenCalledWith(primary.name, Math.min(port.maximumBytes, 8 * 1024 * 1024));
   });
 });

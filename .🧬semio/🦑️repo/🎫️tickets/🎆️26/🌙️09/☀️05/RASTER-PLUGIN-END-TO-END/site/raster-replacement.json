@@ -5,5 +5,17 @@
   },
   "catalogName": "Locked drawing before New",
   "archiveExtension": ".semio-archive",
-  "newLayerCount": 0
+  "newLayerCount": 0,
+  "storageRefusal": {
+    "database": "semio-local-documents",
+    "initialName": "Drawing before unavailable storage",
+    "secondImage": {
+      "width": 66,
+      "height": 50
+    },
+    "dialog": "Unsaved changes",
+    "stay": "Stay here",
+    "save": "Save as file",
+    "discard": "Discard and continue"
+  }
 }

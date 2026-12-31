@@ -1,0 +1,22 @@
+[
+  {
+    "method": "drop-direct",
+    "outcome": "replace"
+  },
+  {
+    "method": "drop-keep",
+    "outcome": "keep-then-replace"
+  },
+  {
+    "method": "drop-stale",
+    "outcome": "refuse"
+  },
+  {
+    "method": "picker-direct",
+    "outcome": "replace"
+  },
+  {
+    "method": "drop-blur-change",
+    "outcome": "refuse-blur"
+  }
+]

@@ -2,9 +2,7 @@
 use crate::life_instance_registry::{PLUGIN_RUNTIME_INSTANCE_SLOTS,PluginRuntime};
 use semio_framework::kernel::{Effect,MessageEndpoint};
 use semio_framework::Fault;
-use semio_framework_actor::typed_operation_page::{ResultPageDelivery,ResultPageWireReceiver,TypedOperationResultPage};
-#[cfg(test)]
-use semio_framework_actor::typed_operation_page::TypedOperationResultToken;
+use semio_framework_actor::typed_operation_page::{ResultPageDelivery,ResultPageWireReceiver,TypedOperationResultPage,TypedOperationResultToken,TypedOperationResultLane};
 use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
 use semio_plugin_reactor_app::PluginApp;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind};
@@ -34,9 +32,9 @@ pub const TYPED_OPERATION_UNITS_PER_TURN: u32 = 256;
 /// over DISTINCT live operations, never over one operation's own sequence.
 pub const TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM: usize = 8;
 
-struct PageSlot{page:Option<TypedOperationResultPage>,delivery:Option<ResultPageDelivery>,receiver:Option<ResultPageWireReceiver>,publication:ManuallyDrop<Option<Effect>>,refused:Option<ControlledRetirement<(String,Vec<u8>)>>,closing:bool}
+struct PageSlot{fence:Option<TypedOperationResultToken>,page:Option<TypedOperationResultPage>,delivery:Option<ResultPageDelivery>,receiver:Option<ResultPageWireReceiver>,publication:ManuallyDrop<Option<Effect>>,refused:Option<ControlledRetirement<(String,Vec<u8>)>>,closing:bool}
 impl PageSlot{
- fn empty(&self)->bool{self.page.is_none()&&self.delivery.is_none()&&self.receiver.is_none()&&self.publication.is_none()&&self.refused.is_none()}
+ fn empty(&self)->bool{self.fence.is_none()&&self.page.is_none()&&self.delivery.is_none()&&self.receiver.is_none()&&self.publication.is_none()&&self.refused.is_none()}
  fn transfer_bytes()->usize{size_of::<Option<ResultPageDelivery>>()+size_of::<Option<ResultPageWireReceiver>>()}
  fn advance(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
   let grant=effect.grant();
@@ -54,7 +52,7 @@ impl PageSlot{
  fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
   fn fixed(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
   if self.empty(){return Ok(Default::default())}
-  if !self.closing{return Ok(fixed(3*size_of::<bool>()))}
+  if !self.closing{return Ok(fixed(3*size_of::<bool>()+size_of::<Option<TypedOperationResultToken>>()))}
   if self.publication.is_some(){return Ok(fixed(size_of::<Option<Effect>>()+size_of::<Option<ControlledRetirement<(String,Vec<u8>)>>>()+size_of::<(String,Vec<u8>)>()))}
   if let Some(owner)=self.refused.as_ref(){
    return if owner.terminal_is_empty(){Ok(fixed(size_of::<Option<ControlledRetirement<(String,Vec<u8>)>>>()))}else{owner.next_demand(body)}
@@ -85,9 +83,10 @@ impl PageSlot{
   if !self.closing{
    if let Some(owner)=self.receiver.as_mut(){owner.begin_close()}
    if let Some(owner)=self.delivery.as_mut(){owner.begin_close()}
+   self.fence=None;
    self.closing=true;
   }else if let Some(publication)=self.publication.take(){
-   let Effect::SendMessage{target:MessageEndpoint::Shell{instance},payload}=publication else{unreachable!("original receiving publishes only a typed Shell destination")};
+   let Effect::SendMessage{target:MessageEndpoint::Shell{instance},payload, .. }=publication else{unreachable!("original receiving publishes only a typed Shell destination")};
    self.refused=Some(ControlledRetirement::retain((instance.0,payload)));
   }else if self.refused.is_some(){
    self.refused=None;
@@ -109,7 +108,7 @@ fn fits(d:RetirementDemand,g:RetainedCloneGrant)->bool{g.maximum_items>0&&g.maxi
 pub fn close_loan_is_starved(current:RetirementDemand,grant:RetainedCloneGrant,full:RetirementDemand,policy:RetainedCloneGrant)->bool{!fits(current,grant)&&fits(full,policy)}
 pub struct NativeResultPages{slots:[PageSlot;TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM]}
 impl NativeResultPages{
- pub fn new()->Self{Self{slots:[const{PageSlot{page:None,delivery:None,receiver:None,publication:ManuallyDrop::new(None),refused:None,closing:false}};TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM]}}
+ pub fn new()->Self{Self{slots:[const{PageSlot{fence:None,page:None,delivery:None,receiver:None,publication:ManuallyDrop::new(None),refused:None,closing:false}};TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM]}}
  pub fn terminal_is_empty(&self)->bool{self.slots.iter().all(PageSlot::empty)}
  /// 🪫️ Distinguishes a reduced turn loan from a page that exceeds its full close policy.
  pub fn close_loan_starved(&self,grant:RetainedCloneGrant,policy:RetainedCloneGrant)->Result<bool,ValueError>{
@@ -122,9 +121,9 @@ impl NativeResultPages{
   let mut admitted=0;
   for slot in self.slots.iter_mut().filter(|slot|slot.empty()){
    for _ in 0..2{
-    let parent=size_of::<Option<TypedOperationResultPage>>();let grant=cx.retained_grant();let mut demand=app.typed_operation_result_page_demands(instance)?;if demand==RetirementDemand::default(){return Ok(admitted)}demand.copy_bytes=demand.copy_bytes.checked_add(parent).ok_or_else(||plugin_internal_fault("original page handoff quote overflows"))?;if !fits(demand,grant){return Ok(admitted)}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-parent,..grant};
+    let parent=size_of::<Option<TypedOperationResultPage>>()+size_of::<Option<TypedOperationResultToken>>();let grant=cx.retained_grant();let mut demand=app.typed_operation_result_page_demands(instance)?;if demand==RetirementDemand::default(){return Ok(admitted)}demand.copy_bytes=demand.copy_bytes.checked_add(parent).ok_or_else(||plugin_internal_fault("original page handoff quote overflows"))?;if !fits(demand,grant){return Ok(admitted)}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-parent,..grant};
     let Some((taken,performed))=cx.with_original_source_effect(child,|_,effect|app.take_typed_operation_result_page(instance,effect)).map_err(|e|plugin_internal_fault(e.into_message()))?else{return Ok(admitted)};cx.consume_work(performed);let(page,mut progress)=taken?;
-    if let Some(page)=page{slot.page=Some(page);progress.copied_bytes+=parent;progress.copied_items=progress.copied_items.max(1);admitted+=1;cx.consume_retained(progress).map_err(|e|plugin_internal_fault(e.into_message()))?;break}
+    if let Some(page)=page{if matches!(page.lane,TypedOperationResultLane::Terminal|TypedOperationResultLane::Fault|TypedOperationResultLane::Download){slot.fence=Some(page.token);}slot.page=Some(page);progress.copied_bytes+=parent;progress.copied_items=progress.copied_items.max(1);admitted+=1;cx.consume_retained(progress).map_err(|e|plugin_internal_fault(e.into_message()))?;break}
     cx.consume_retained(progress).map_err(|e|plugin_internal_fault(e.into_message()))?;if progress==RetainedCloneProgress::default(){return Ok(admitted)}
    }
   }
@@ -155,6 +154,21 @@ pub fn plugin_drive_result_pages<PA:PluginApp>(runtime:&PluginRuntime<PA>,effect
   for slot in &mut pages.slots{
    for _ in 0..TYPED_OPERATION_UNITS_PER_TURN{
     if slot.empty(){break}if slot.publication.is_some()||slot.refused.is_some()||cx.should_yield(){pending=true;break}
+    if let Some(token)=slot.fence {
+     let mut active=match cell.instance.try_lock(){Ok(active)=>active,Err(std::sync::TryLockError::WouldBlock)=>{pending=true;break},Err(std::sync::TryLockError::Poisoned(_))=>return Err(plugin_internal_fault("picker fence authority is poisoned"))};
+     let parent=size_of::<Option<TypedOperationResultToken>>();let grant=cx.retained_grant();
+     if grant.maximum_items==0||grant.maximum_copy_bytes<parent||grant.maximum_depth==0 {pending=true;break}
+     let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-parent,..grant};
+     let Some((result,work))=cx.with_original_source_effect(child,|_,effect|{
+      if !effect.performed(1)? {return Ok((false,RetainedCloneProgress::default()))}
+      active.app.admit_picker_outbound_fence(token,effect)
+     }).map_err(|error|plugin_internal_fault(error.into_message()))? else {pending=true;break};
+     cx.consume_work(work);let(done,mut progress)=match result{Ok(value)=>value,Err(error)=>{cx.consume_retained(error.retained_progress()).map_err(|failure|plugin_internal_fault(failure.into_message()))?;return Err(plugin_internal_fault(error.into_message()))}};
+     if done{slot.fence=None;pending=true;progress.copied_items=progress.copied_items.max(1);progress.copied_bytes+=parent;}
+     cx.consume_retained(progress).map_err(|error|plugin_internal_fault(error.into_message()))?;
+     if !done&&progress==RetainedCloneProgress::default(){pending=true;break}
+     continue
+    }
     let result=if slot.ready(){publish(slot,id,effects,maximum_effects,cx)}else{let grant=cx.retained_grant();match cx.with_original_source_effect(grant,|_,effect|slot.advance(effect)){Ok(Some((advanced,performed)))=>{cx.consume_work(performed);advanced.map(|p|(false,p))},Ok(None)=>Ok((false,Default::default())),Err(error)=>Err(error)}};
     match result{Ok((published,p))=>{cx.consume_retained(p).map_err(|e|plugin_internal_fault(e.into_message()))?;if published{effects.push(slot.publication.take().expect("accepted original publication remains in its receiving owner"))}if p==RetainedCloneProgress::default(){pending=true;break}},Err(error)=>{cx.consume_retained(error.retained_progress()).map_err(|e|plugin_internal_fault(e.into_message()))?;return Err(plugin_internal_fault(error.into_message()))}}
    }
@@ -168,7 +182,7 @@ fn publish(slot:&mut PageSlot,instance:u32,effects:&mut Vec<Effect>,maximum:usiz
  let name=&digits[start..];let capacity=if effects.len()==effects.capacity(){effects.len().checked_add(1).and_then(|len|len.checked_mul(size_of::<Effect>())).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"renderer effect capacity quote overflows"))?}else{0};let relocation=if capacity>0{effects.len()*size_of::<Effect>()}else{0};let parent=relocation+name.len()+size_of::<Effect>()+size_of::<Option<Effect>>()*2;let mut d=slot.take_demand()?;d.copy_bytes=d.copy_bytes.checked_add(parent).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"renderer effect copy quote overflows"))?;d.capacity_bytes=d.capacity_bytes.checked_add(capacity+name.len()).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"renderer effect capacity quote overflows"))?;if !fits(d,grant){return Ok((false,Default::default()))}
  let old_capacity=if capacity>0{effects.capacity()*size_of::<Effect>()}else{0};if grant.maximum_release_bytes<old_capacity{return Ok((false,Default::default()))}let mut retained=0;let mut released=0;if capacity>0{effects.try_reserve_exact(1).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"renderer effect destination allocation failed"))?;retained+=effects.capacity()*size_of::<Effect>();released+=old_capacity;}
  let mut target=String::new();if target.try_reserve_exact(name.len()).is_err(){return Err(ValueError::literal(ValueRefusalKind::AllocationFailed,"renderer target allocation failed").with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:relocation,retained_capacity_bytes:retained,released_bytes:released}))}target.push_str(std::str::from_utf8(name).unwrap());retained+=target.capacity();
- let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-parent,maximum_capacity_bytes:grant.maximum_capacity_bytes-retained,maximum_release_bytes:grant.maximum_release_bytes-released,..grant};let Some((payload,mut p))=slot.take(child)?else{unreachable!("original receiving transfer was preflighted")};p.copied_items=p.copied_items.max(1);p.copied_bytes+=parent;p.retained_capacity_bytes+=retained;p.released_bytes+=released;*slot.publication=Some(Effect::SendMessage{target:MessageEndpoint::Shell{instance:semio_framework::kernel::PluginInstanceId(target)},payload});Ok((true,p))
+ let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-parent,maximum_capacity_bytes:grant.maximum_capacity_bytes-retained,maximum_release_bytes:grant.maximum_release_bytes-released,..grant};let Some((payload,mut p))=slot.take(child)?else{unreachable!("original receiving transfer was preflighted")};p.copied_items=p.copied_items.max(1);p.copied_bytes+=parent;p.retained_capacity_bytes+=retained;p.released_bytes+=released;*slot.publication=Some(Effect::SendMessage{target:MessageEndpoint::Shell{instance:semio_framework::kernel::PluginInstanceId(target)},payload, origin: None });Ok((true,p))
 }
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]

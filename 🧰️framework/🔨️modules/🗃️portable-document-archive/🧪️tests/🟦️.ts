@@ -55,3 +55,7 @@ test("oversized declared file extent is rejected before slicing", async () => {
   new DataView(data.buffer).setUint32(data.length - 7, 128 * 1024 * 1024 + 1, true);
   await assert.rejects(decodePortableDocumentArchive(new Blob([data])));
 });
+
+test("portable carrier rejects a BOM-prefixed reference", async () => {
+  await assert.rejects(decodePortableDocumentArchive(new Blob([Buffer.from(fixture.bomHex, "hex")])));
+});

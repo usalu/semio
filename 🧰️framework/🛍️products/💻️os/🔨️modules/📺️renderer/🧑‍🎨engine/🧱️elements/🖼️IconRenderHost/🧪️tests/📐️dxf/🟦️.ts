@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** 📐️ DXF drawings, read back and audited by ezdxf. */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -19,7 +20,7 @@ function read(drawings: readonly Uint8Array[]) {
       writeFileSync(file, bytes);
       return file;
     });
-    return JSON.parse(execFileSync("uv", ["run", "--script", ORACLE, ...files], { encoding: "utf8" })) as { audit: string[]; layers: Record<string, unknown>; entities: { type: string; layer: string }[] }[];
+    return JSON.parse(execFileSync("uv", ["run", "--script", ORACLE, ...files], { encoding: "utf8" })) as { audit: string[]; linetypes: Record<string, number[]>; layers: Record<string, unknown>; entities: { type: string; layer: string }[] }[];
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -29,6 +30,27 @@ describe("Icon DXF export", () => {
   it("draws every fixture as CAD entities that pass the audit", () => {
     const summaries = read(fixture.drawings.map((sample) => writeIconDxf(sample.svg)));
     for (const [index, sample] of fixture.drawings.entries()) expect(summaries[index], sample.name).toEqual(sample.expected);
+  }, 120_000);
+
+  it("retains nested stroke opacity while clipping to the sheet", () => {
+    const svg = '<svg width="10mm" height="10mm" viewBox="0 0 10 10"><g opacity="0.5" fill="none"><path d="M-5,5L15,5" stroke="#ff0000" stroke-opacity="0.5"/></g></svg>';
+    const [drawing] = read([writeIconDxf(svg)]);
+    expect(drawing!.audit).toEqual([]);
+    expect(drawing!.entities).toMatchObject([{ type: "LWPOLYLINE", color: "#ff0000", opacity: 0.25, points: [[0, 5], [10, 5]] }]);
+  }, 120_000);
+
+  it("scales authored dash patterns to millimetres", () => {
+    const svg = '<svg width="10mm" height="10mm" viewBox="0 0 20 20"><path d="M0,10L20,10" fill="none" stroke="#ff0000" stroke-dasharray="6 2"/></svg>';
+    const [drawing] = read([writeIconDxf(svg)]);
+    expect(drawing!.audit).toEqual([]);
+    expect(drawing!.linetypes).toEqual({ DASHED: [3, -1] });
+  }, 120_000);
+
+  it("keeps disjoint filled loops as separate outer boundaries", () => {
+    const svg = '<svg width="10mm" height="10mm" viewBox="0 0 10 10"><path d="M1,1L3,1L3,3L1,3ZM7,7L9,7L9,9L7,9Z" fill="#ff0000"/></svg>';
+    const [drawing] = read([writeIconDxf(svg)]);
+    expect(drawing!.audit).toEqual([]);
+    expect(drawing!.entities).toMatchObject([{ type: "HATCH", loops: [{ hole: false }, { hole: false }] }]);
   }, 120_000);
 
   it("is deterministic", () => {

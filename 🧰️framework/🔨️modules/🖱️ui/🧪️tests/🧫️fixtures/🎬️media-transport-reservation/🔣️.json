@@ -48,7 +48,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -295,7 +296,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -350,7 +352,8 @@
           "appInstanceId": 17,
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -405,7 +408,8 @@
           "appInstanceId": 17,
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
-          "revision": "7"
+          "revision": "7",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -462,7 +466,8 @@
           "outputPort": "playback:out",
           "revision": "7",
           "generation": "3",
-          "owner": "forged"
+          "owner": "forged",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -518,7 +523,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -574,7 +580,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -630,7 +637,8 @@
           "parentDocumentId": "",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -686,7 +694,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "03"
+          "generation": "03",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -742,7 +751,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "18446744073709551616"
+          "generation": "18446744073709551616",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -798,7 +808,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "8",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -855,7 +866,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -911,7 +923,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -974,7 +987,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -1037,7 +1051,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -1100,7 +1115,8 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
@@ -1164,13 +1180,184 @@
           "parentDocumentId": "document-7",
           "outputPort": "playback:out",
           "revision": "7",
-          "generation": "3"
+          "generation": "3",
+          "variant": 0
         },
         "capability": {
           "status": "ready",
           "reason": null
         },
         "hostContentHeight": 240
+      }
+    },
+    {
+      "name": "invalid-negative-variant",
+      "extensionId": "framework.media.transport@1",
+      "schemaValid": false,
+      "expectedHostStatus": "Invalid media transport contract",
+      "props": {
+        "schemaVersion": 1,
+        "kind": "video",
+        "mediaType": "video/mp4",
+        "revision": "7",
+        "durationMs": 12500,
+        "positionMs": 2500,
+        "selectionStartMs": 1000,
+        "selectionEndMs": 3000,
+        "locale": "en",
+        "labels": {
+          "play": "Play",
+          "pause": "Pause",
+          "seek": "Seek",
+          "position": "Position",
+          "duration": "Duration",
+          "selectionStart": "Selection start",
+          "selectionEnd": "Selection end",
+          "loading": "Loading",
+          "progress": "Progress",
+          "cancel": "Cancel",
+          "unsupported": "This media cannot be played on this device.",
+          "unknownDuration": "Unknown duration",
+          "audio": "Audio",
+          "video": "Video",
+          "cancelled": "Cancelled",
+          "cutSelection": "Cut selection",
+          "hourOne": "hour",
+          "hourOther": "hours",
+          "minuteOne": "minute",
+          "minuteOther": "minutes",
+          "secondOne": "second",
+          "secondOther": "seconds"
+        },
+        "resource": {
+          "kind": "artifact-media-export",
+          "controllerId": "video.viewer",
+          "appInstanceId": 17,
+          "parentDocumentId": "document-7",
+          "outputPort": "playback:out",
+          "revision": "7",
+          "generation": "3",
+          "variant": -1
+        },
+        "capability": {
+          "status": "ready",
+          "reason": null
+        },
+        "hostContentHeight": 240,
+        "trim": null
+      }
+    },
+    {
+      "name": "invalid-variant-overflow",
+      "extensionId": "framework.media.transport@1",
+      "schemaValid": false,
+      "expectedHostStatus": "Invalid media transport contract",
+      "props": {
+        "schemaVersion": 1,
+        "kind": "video",
+        "mediaType": "video/mp4",
+        "revision": "7",
+        "durationMs": 12500,
+        "positionMs": 2500,
+        "selectionStartMs": 1000,
+        "selectionEndMs": 3000,
+        "locale": "en",
+        "labels": {
+          "play": "Play",
+          "pause": "Pause",
+          "seek": "Seek",
+          "position": "Position",
+          "duration": "Duration",
+          "selectionStart": "Selection start",
+          "selectionEnd": "Selection end",
+          "loading": "Loading",
+          "progress": "Progress",
+          "cancel": "Cancel",
+          "unsupported": "This media cannot be played on this device.",
+          "unknownDuration": "Unknown duration",
+          "audio": "Audio",
+          "video": "Video",
+          "cancelled": "Cancelled",
+          "cutSelection": "Cut selection",
+          "hourOne": "hour",
+          "hourOther": "hours",
+          "minuteOne": "minute",
+          "minuteOther": "minutes",
+          "secondOne": "second",
+          "secondOther": "seconds"
+        },
+        "resource": {
+          "kind": "artifact-media-export",
+          "controllerId": "video.viewer",
+          "appInstanceId": 17,
+          "parentDocumentId": "document-7",
+          "outputPort": "playback:out",
+          "revision": "7",
+          "generation": "3",
+          "variant": 4294967296
+        },
+        "capability": {
+          "status": "ready",
+          "reason": null
+        },
+        "hostContentHeight": 240,
+        "trim": null
+      }
+    },
+    {
+      "name": "resource-missing-variant",
+      "extensionId": "framework.media.transport@1",
+      "schemaValid": false,
+      "expectedHostStatus": "Invalid media transport contract",
+      "props": {
+        "schemaVersion": 1,
+        "kind": "video",
+        "mediaType": "video/mp4",
+        "revision": "7",
+        "durationMs": 12500,
+        "positionMs": 2500,
+        "selectionStartMs": 1000,
+        "selectionEndMs": 3000,
+        "locale": "en",
+        "labels": {
+          "play": "Play",
+          "pause": "Pause",
+          "seek": "Seek",
+          "position": "Position",
+          "duration": "Duration",
+          "selectionStart": "Selection start",
+          "selectionEnd": "Selection end",
+          "loading": "Loading",
+          "progress": "Progress",
+          "cancel": "Cancel",
+          "unsupported": "This media cannot be played on this device.",
+          "unknownDuration": "Unknown duration",
+          "audio": "Audio",
+          "video": "Video",
+          "cancelled": "Cancelled",
+          "cutSelection": "Cut selection",
+          "hourOne": "hour",
+          "hourOther": "hours",
+          "minuteOne": "minute",
+          "minuteOther": "minutes",
+          "secondOne": "second",
+          "secondOther": "seconds"
+        },
+        "resource": {
+          "kind": "artifact-media-export",
+          "controllerId": "video.viewer",
+          "appInstanceId": 17,
+          "parentDocumentId": "document-7",
+          "outputPort": "playback:out",
+          "revision": "7",
+          "generation": "3"
+        },
+        "capability": {
+          "status": "ready",
+          "reason": null
+        },
+        "hostContentHeight": 240,
+        "trim": null
       }
     }
   ]

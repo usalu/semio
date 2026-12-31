@@ -95,7 +95,10 @@ fn progressive_work_keeps_its_borrow_and_publishes_only_complete_cells() {
         let mut current = replacement;
         assert!(work.take_if(|source| source.as_ptr() == image.as_ptr() && current == captured).is_none());
         current = captured;
-        let (source, cells) = work.take_if(|source| source.as_ptr() == image.as_ptr() && current == captured).unwrap();
+        let completed = work.take_if(|source| source.as_ptr() == image.as_ptr() && current == captured).unwrap();
+        assert_eq!(completed.source().as_ptr(), image.as_ptr());
+        assert_eq!(completed.cells()[target], std::array::from_fn(|i| expected[i + 2].as_u64().unwrap() as u8));
+        let (source, cells) = completed.into_parts();
         assert_eq!(cells[target], std::array::from_fn(|i| expected[i + 2].as_u64().unwrap() as u8));
         assert_eq!(cells.iter().filter(|cell| cell[3] != 0).count(), 1);
         assert_eq!(source.as_ptr(), image.as_ptr());
@@ -113,6 +116,89 @@ fn progressive_work_keeps_its_borrow_and_publishes_only_complete_cells() {
     image[at..at + 4].fill(0);
     let mut cleared = SparseThumbnailWork::new(image.as_slice(), width, height).unwrap();
     while !cleared.is_complete() { assert!(cleared.advance(4096) > 0); }
-    let (_, cells) = cleared.take_if(|_| true).unwrap();
+    let (_, cells) = cleared.take_if(|_| true).unwrap().into_parts();
     assert!(cells.iter().all(|cell| cell[3] == 0));
+}
+
+
+#[test]
+fn retained_indexed_encoder_matches_neutral_urls_with_single_actions() {
+    for case in fixture()["cases"].as_array().expect("cases") {
+        let width = case["rows"][0].as_str().expect("row").len();
+        let height = case["rows"].as_array().expect("rows").len();
+        let cells = sample(&pixels(case), width, height).expect("sample");
+        let mut quantizer = IndexedQuantizer::default();
+        for _ in 0..1_000_000 {
+            if quantizer.is_complete() { break; }
+            assert_eq!(quantizer.advance(&cells, 1), 1);
+        }
+        assert!(quantizer.is_complete());
+        let mut encoder = IndexedPng::default();
+        for _ in 0..10_000 {
+            if encoder.result().is_some() { break; }
+            assert_eq!(encoder.advance(&quantizer, 1), 1);
+        }
+        assert_eq!(encoder.result(), case["url"].as_str(), "{}", case["name"]);
+    }
+}
+
+    #[test]
+    fn one_action_quantization_matches_existing_indexed_thumbnail() {
+        let cases: [Cells; 4] = [
+            [[235, 45, 19, 64]; 256],
+            std::array::from_fn(|i| if i % 2 == 0 { [12, 24, 36, 0] } else { [235, 45, 19, 64] }),
+            std::array::from_fn(|i| [i as u8, (i * 3) as u8, (i * 17) as u8, if i % 5 == 0 { 0 } else { 190 }]),
+            std::array::from_fn(|i| [(i % 7) as u8 * 31, (i % 11) as u8 * 19, (i % 13) as u8 * 17, (i % 4) as u8 * 63]),
+        ];
+        for cells in &cases {
+            let expected = decode(&data_url(cells)).unwrap();
+            for budget in [1, 17, 4096] {
+                let mut work = IndexedQuantizer::default();
+                assert_eq!(work.advance(cells, 0), 0);
+                assert!(work.result().is_none());
+                for _ in 0..1_000_000 {
+                    if work.is_complete() { break; }
+                    assert!(work.advance(cells, budget) > 0);
+                }
+                let (palette, indices) = work.result().expect("quantizer terminates");
+                let actual: Cells = std::array::from_fn(|i| palette[usize::from(indices[i])]);
+                assert_eq!(actual, expected);
+                let mut png = IndexedPng::default();
+                assert_eq!(png.advance(&work, 0), 0);
+                for _ in 0..1_000_000 {
+                    if png.result().is_some() { break; }
+                    assert!(png.advance(&work, budget) > 0);
+                }
+                let uri = png.result().expect("indexed PNG terminates");
+                assert!(uri.len() <= 512);
+                assert_eq!(decode(uri).unwrap(), expected);
+                assert_eq!(uri, data_url(cells));
+            }
+        }
+    }
+
+#[test]
+fn indexed_cursor_refuses_changed_cell_owner() {
+    let a: Cells = [[1, 2, 3, 4]; 256];
+    let b: Cells = [[1, 2, 3, 4]; 256];
+    let mut work = IndexedQuantizer::default();
+    assert_eq!(work.advance(&a, 1), 1);
+    assert_eq!(work.advance(&b, 1), 0);
+    assert!(work.is_invalid());
+    assert!(work.result().is_none());
+}
+
+#[test]
+fn indexed_work_reaches_the_neutral_uri_with_one_action_turns() {
+    for case in fixture()["cases"].as_array().expect("cases") {
+        let width = case["rows"][0].as_str().expect("row").len();
+        let height = case["rows"].as_array().expect("rows").len();
+        let cells = sample(&pixels(case), width, height).expect("sample");
+        let mut work = IndexedWork::default();
+        for _ in 0..1_000_000 {
+            if work.result().is_some() { break; }
+            assert_eq!(work.advance(&cells, 1), 1);
+        }
+        assert_eq!(work.result(), case["url"].as_str(), "{}", case["name"]);
+    }
 }

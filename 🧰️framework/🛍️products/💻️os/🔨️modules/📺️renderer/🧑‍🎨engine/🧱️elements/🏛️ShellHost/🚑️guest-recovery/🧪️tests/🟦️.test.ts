@@ -48,8 +48,7 @@ describe("guest recovery", () => {
   it("releases the new instance for editing only after all documents reopen", async () => {
     const documents = partialReopen.documents.map(entry => named({ id: entry.key, unsaved: entry.unsaved }));
     const { port, recovery, log } = harness(documents);
-    port.ready = id => void log.push(`ready ${id}`);
-    await recovery.lost("shooting#editor", 1, port);
+    await recovery.lost("shooting#editor", 1, { ...port, ready: id => void log.push(`ready ${id}`) });
     expect(log.slice(-3)).toEqual([...partialReopen.expectedRetry.map(key => `reopen ${key} 2`), "ready 2"]);
   });
 
@@ -109,12 +108,16 @@ describe("guest recovery", () => {
     });
     await reopening;
     try {
-      await recovery.lost("shooting#editor", 2, port);
+      const retried: string[] = [];
+      await recovery.lost("shooting#editor", 2, {
+        ...port,
+        reopen: async (document, instance) => {
+          retried.push(document.key);
+          return port.reopen(document, instance);
+        },
+      });
       expect(statuses.at(-1)).toMatchObject({ phase: "stopped", unsaved: true });
       expect(recovery.documents("shooting#editor")).toEqual(documents);
-      const retried: string[] = [];
-      const reopen = port.reopen;
-      port.reopen = async (document, instance) => { retried.push(document.key); return reopen(document, instance); };
       await recovery.retry("shooting#editor");
       const expected = oracle.prepare("SELECT key FROM documents ORDER BY ordinal").all().map(row => row.key);
       expect(expected).toEqual(partialReopen.expectedRetry);
@@ -132,18 +135,18 @@ describe("guest recovery", () => {
       id: entry.key, unsaved: entry.unsaved, archive: Uint8Array.from(entry.archive),
     }));
     const { port, recovery, log, statuses } = harness(documents);
-    const reopened = port.reopen;
-    const close = port.close;
-    port.reopen = async (document, instance) => {
-      if (instance === 2 && !partialReopen.reopenedBeforeLoss.includes(document.key)) return false;
-      oracle.prepare("INSERT INTO remaining_writers VALUES (?)").run(document.key);
-      return reopened(document, instance);
-    };
-    port.close = document => {
-      oracle.prepare("DELETE FROM remaining_writers WHERE key = ?").run(document.key);
-      close(document);
-    };
-    await recovery.lost("shooting#editor", 1, port);
+    await recovery.lost("shooting#editor", 1, {
+      ...port,
+      reopen: async (document, instance) => {
+        if (instance === 2 && !partialReopen.reopenedBeforeLoss.includes(document.key)) return false;
+        oracle.prepare("INSERT INTO remaining_writers VALUES (?)").run(document.key);
+        return port.reopen(document, instance);
+      },
+      close: document => {
+        oracle.prepare("DELETE FROM remaining_writers WHERE key = ?").run(document.key);
+        port.close(document);
+      },
+    });
     expect(statuses.at(-1)).toMatchObject({ phase: "stopped", unsaved: true });
     expect(log.slice(-2)).toEqual(partialReopen.expectedFailedReopenCleanup);
     expect(oracle.prepare("SELECT key FROM remaining_writers").all()).toEqual([]);

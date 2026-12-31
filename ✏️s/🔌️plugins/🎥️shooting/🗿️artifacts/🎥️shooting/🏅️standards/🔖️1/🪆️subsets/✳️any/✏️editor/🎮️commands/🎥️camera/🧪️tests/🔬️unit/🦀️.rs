@@ -49,7 +49,7 @@ async fn restored_camera_ids_are_not_reused_by_save() {
 #[semio_framework_async_macros::async_test]
 async fn set_camera_never_touches_the_document() {
     let mut app = shooting_app().await;
-    let result = dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() }, viewport: Vec::new(), resized: false })).await;
+    let result = dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() }, viewport: Vec::new(), resized: false, synchronized: false })).await;
     assert!(!result.edited_document(), "the free/live camera is config-only");
 }
 
@@ -92,7 +92,7 @@ async fn a_shot_view_turns_only_the_addressed_shot_and_fits_it() {
 async fn a_viewport_gesture_keeps_the_chosen_projection() {
     let mut app = shooting_app().await;
     dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: "front".into() })).await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() }, viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() }, viewport: Vec::new(), resized: false, synchronized: false })).await;
     dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
     let snapshot = app.snapshot().expect("snapshot");
     let shot = crate::active_shot(&snapshot).unwrap();
@@ -109,11 +109,20 @@ async fn use_current_view_follows_the_shared_fixture() {
         dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: case["view"].as_str().unwrap().into() })).await;
         if case["posed"].as_bool().unwrap() {
             let viewport = case["viewport"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_f64).collect();
-            dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], zoom: case["zoom"].as_f64().unwrap_or(1.0), ..ShootingCamera::default() }, viewport, resized: false })).await;
+            dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], zoom: case["zoom"].as_f64().unwrap_or(1.0), ..ShootingCamera::default() }, viewport, resized: false, synchronized: false })).await;
         }
         dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
         let snapshot = app.snapshot().expect("snapshot");
-        assert_eq!(crate::active_shot(&snapshot).unwrap().auto_fit, case["autoFit"].as_bool(), "{case}");
+        let shot = crate::active_shot(&snapshot).unwrap();
+        assert_eq!(shot.auto_fit, case["autoFit"].as_bool(), "{case}");
+        if case["posed"].as_bool() == Some(true) && case["autoFit"].as_bool() == Some(false) {
+            if let Some(viewport) = case["viewport"].as_array() {
+                let viewport: Vec<_> = viewport.iter().map(|value| value.as_f64().unwrap()).collect();
+                let camera = &snapshot.saved_cameras.iter().find(|entry| Some(&entry.id) == shot.camera_id.as_ref()).unwrap().camera;
+                let expected = case["zoom"].as_f64().unwrap_or(1.0) * shot_zoom_factor(camera, &viewport, shot).unwrap();
+                assert!((camera.zoom - expected).abs() < 1.0e-9, "{case}");
+            }
+        }
     }
 }
 
@@ -146,4 +155,14 @@ async fn a_standard_view_reframes_through_the_camera_alone() {
         seen.push((scene.camera_json.clone(), fit["revision"].clone()));
     }
     assert!(seen.windows(2).all(|pair| pair[0].0 != pair[1].0 && pair[0].1 == pair[1].1), "{seen:?}");
+}
+
+/// 🧭️ A host synchronization keeps a fitted scene fitted until the user navigates.
+#[semio_framework_async_macros::async_test]
+async fn camera_sync_does_not_pose_a_fitted_scene() {
+    let mut app = shooting_app().await;
+    dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: "front".into() })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera::default(), viewport: vec![1600.0, 500.0], resized: false, synchronized: true })).await;
+    dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
+    assert_eq!(crate::active_shot(&app.snapshot().expect("snapshot")).unwrap().auto_fit, Some(true));
 }

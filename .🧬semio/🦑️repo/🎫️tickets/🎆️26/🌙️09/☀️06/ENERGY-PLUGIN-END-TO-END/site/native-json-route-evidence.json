@@ -4,6 +4,22 @@
     "native Energy JSON accepted by the file dialog",
     "native Energy JSON opens",
     "UTF-8 BOM native Energy JSON accepted by the file dialog",
-    "UTF-8 BOM native Energy JSON opens"
+    "UTF-8 BOM native Energy JSON opens",
+    "en: foreign native JSON is refused with its own notice",
+    "en: foreign native JSON leaves the current model intact",
+    "de: foreign native JSON is refused with its own notice",
+    "de: foreign native JSON leaves the current model intact",
+    "en: JSON duplicate fields shows its localized refusal",
+    "en: JSON duplicate fields leaves the current model intact",
+    "en: JSON incomplete model shows its localized refusal",
+    "en: JSON incomplete model leaves the current model intact",
+    "en: JSON foreign array shows its localized refusal",
+    "en: JSON foreign array leaves the current model intact",
+    "de: JSON duplicate fields shows its localized refusal",
+    "de: JSON duplicate fields leaves the current model intact",
+    "de: JSON incomplete model shows its localized refusal",
+    "de: JSON incomplete model leaves the current model intact",
+    "de: JSON foreign array shows its localized refusal",
+    "de: JSON foreign array leaves the current model intact"
   ]
 }

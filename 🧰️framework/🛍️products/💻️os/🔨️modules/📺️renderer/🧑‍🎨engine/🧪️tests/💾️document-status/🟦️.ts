@@ -1,3 +1,4 @@
+import { FolderArchivePersistenceV1 } from "../../🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 /** 💾️ The actual worker event handler retains typed storage failures for the close guard. */
 import { describe, expect, it, vi } from "vitest";
 import Ajv from "ajv";
@@ -12,7 +13,7 @@ describe("document status event", () => {
   for (const row of fixture.cases) it(row.name, () => {
     const dispatch = vi.fn();
     handleDocumentEventMessage({
-      openDocumentSessionsRef: { current: new Map([["doc", { clientInstanceId: "live" }]]) },
+      openDocumentSessionsRef: { current: new Map([["doc", { clientInstanceId: "live", persistence: new FolderArchivePersistenceV1(async () => {}) }]]) },
       dispatch,
       message: { kind: "event", documentId: "doc", clientInstanceId: row.client, event: { kind: "status", ...row.status } },
     } as unknown as Parameters<typeof handleDocumentEventMessage>[0]);

@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-s-artifact-stdio-psd-document-pixels"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Retained PSD Raw document pixel pages"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-deflate = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-s-artifact-stdio-psd = { path = "../../../../../../../../../../../📦️packages/🦀️rust" }
+semio-s-artifact-stdio-psd-document-plan = { path = "../../../📦️packages/🦀️rust" }
+semio-s-artifact-stdio-psd-compression = { path = "../../../../../../🗜️compression/📦️packages/🦀️rust" }

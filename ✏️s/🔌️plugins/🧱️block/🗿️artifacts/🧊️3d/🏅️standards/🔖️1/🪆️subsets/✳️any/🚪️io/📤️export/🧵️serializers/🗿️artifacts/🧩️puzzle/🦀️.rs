@@ -168,6 +168,12 @@ mod tests {
         assert_eq!(rows[3]["url"].as_str(), Some("semio-catalog:meshes/3.glb"));
         let stored = format!("semio-blob:{}:{}b", "a".repeat(64), mesh.len());
         block.representations[1].mesh_url = Some(stored.clone());
+        block.representations[1].mesh_url = Some(format!("semio-blob:{}:{}b", "a".repeat(64), catalog_bundle::MAX_BYTES));
+        let error = puzzle3d_catalog_plan(&block, [0xab; 32]).unwrap_err();
+        let notice = semio_s_plugin_block_exchange::PUZZLE_CATALOG_ARCHIVE_LIMIT_NOTICE;
+        assert_eq!(error, notice.0);
+        assert_eq!(semio_s_plugin_block_exchange::puzzle_catalog_export_fault(error).code.as_str(), notice.0);
+        block.representations[1].mesh_url = Some(stored.clone());
         let plan = puzzle3d_catalog_plan(&block, [0xab; 32]).unwrap();
         assert_eq!(plan["version"].as_u64(), Some(1));
         assert_eq!(plan["revision"].as_str(), Some("abababababababababababababababababababababababababababababababab"));

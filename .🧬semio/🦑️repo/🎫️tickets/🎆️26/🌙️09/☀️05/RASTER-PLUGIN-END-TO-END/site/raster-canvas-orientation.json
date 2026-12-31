@@ -1,0 +1,14 @@
+{
+  "palette": [[0,0,0,0],[237,31,42,255],[250,184,22,255],[43,206,77,255],[27,132,215,255],[168,36,199,255],[181,221,41,255],[216,120,67,255],[21,226,217,255],[126,78,224,255],[41,102,109,255],[215,31,147,255],[245,227,118,255]],
+  "base": [[1,0,2,3,0],[4,5,0,6,7],[0,8,9,0,10]],
+  "top": [[11,0,12]],
+  "origin": {"x": 1, "y": 1},
+  "combined": [[1,0,2,3,0],[4,11,0,12,7],[0,8,9,0,10]],
+  "cases": [
+    {"action": "rotateClockwise", "label": "Rotate canvas clockwise", "pixels": [[0,4,1],[8,11,0],[9,0,2],[0,12,3],[10,7,0]]},
+    {"action": "rotateCounterclockwise", "label": "Rotate canvas counterclockwise", "pixels": [[0,7,10],[3,12,0],[2,0,9],[0,11,8],[1,4,0]]},
+    {"action": "rotate180", "label": "Rotate canvas 180°", "pixels": [[10,0,9,8,0],[7,12,0,11,4],[0,3,2,0,1]]},
+    {"action": "flipHorizontal", "label": "Flip canvas horizontally", "pixels": [[0,3,2,0,1],[7,12,0,11,4],[10,0,9,8,0]]},
+    {"action": "flipVertical", "label": "Flip canvas vertically", "pixels": [[0,8,9,0,10],[4,11,0,12,7],[1,0,2,3,0]]}
+  ]
+}

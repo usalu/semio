@@ -219,9 +219,10 @@ interface events {
     activation-generation: u64,
     action-sequence: u64,
   }
+  record original-media-complete { preview: bool }
   variant original-media-control {
     begin(original-media-begin),
-    complete,
+    complete(original-media-complete),
     cancel,
     custody-page,
     custody-ack(picker-custody-identity),

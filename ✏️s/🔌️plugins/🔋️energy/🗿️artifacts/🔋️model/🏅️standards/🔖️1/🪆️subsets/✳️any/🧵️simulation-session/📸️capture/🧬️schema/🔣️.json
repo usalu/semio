@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Retained Energy model capture law",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "maximumItems",
+    "maximumBytes",
+    "overflow",
+    "runPeriod"
+  ],
+  "properties": {
+    "maximumItems": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maximumBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "overflow": {
+      "const": "energy.session.capture-admission-exceeded"
+    },
+    "runPeriod": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "startMonth",
+        "startDay",
+        "endMonth",
+        "endDay"
+      ],
+      "properties": {
+        "startMonth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startDay": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endMonth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endDay": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

@@ -57,8 +57,10 @@ describe("🎯️ grip focus", () => {
     expect(marked()).toEqual(["a.height"]);
     expect(press("Tab")).toBe(true);
     expect(marked()).toEqual(["a.angle"]);
-    for (const _ of [0, 1, 2]) press("Tab");
-    expect(marked()).toEqual(["b.height"]);
+    for (const id of ["b.length", "b.height"]) {
+      expect(press("Tab")).toBe(true);
+      expect(marked()).toEqual([id]);
+    }
     expect(press("Tab"), "past the last grip the shell's Tab order continues").toBe(false);
     expect(marked()).toEqual([]);
     expect(press("Enter")).toBe(true);

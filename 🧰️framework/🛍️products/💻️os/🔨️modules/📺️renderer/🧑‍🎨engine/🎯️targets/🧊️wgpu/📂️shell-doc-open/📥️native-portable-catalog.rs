@@ -1,10 +1,11 @@
 //! 📥️ Inspects and stages one bounded native portable catalog.
 
 use std::{collections::BTreeMap, io::{Read, Seek, SeekFrom}, ops::Range};
+use semio_framework_blob_folder::OwnedBlobSource;
 use semio_framework_deflate::checksum::crc32_update;
 use semio_framework_pack_json::{parse, JsonMemberPolicy, Value};
 use semio_framework_replication_mutation::{address_text, parse_byte_file_url, ByteReference, ByteTreeWriter};
-use super::{native_byte_staging::{stage_validated_model, stage_validated_stream}, native_stored_zip::GlbFrame};
+use super::{native_byte_staging::{stage_validated_model, stage_validated_owned_stream, stage_validated_stream}, native_stored_zip::GlbFrame};
 
 const MAX_ARCHIVE: usize = 3 * 1024 * 1024;
 const MAX_MANIFEST: usize = 256 * 1024;
@@ -13,6 +14,21 @@ const CHUNK: usize = 65_536;
 
 /// 📦️ Original catalog text and the byte roots staged for its exact mesh ordinals.
 pub struct NativePortableCatalog { pub manifest: String, pub assets: BTreeMap<usize, String> }
+
+/// 📦️ Private attachment source and the exact verified byte roots supplied to the guest.
+#[derive(Clone, Debug)]
+pub struct NativeCatalogAttachments {
+    pub source: OwnedBlobSource,
+    pub roots: Vec<ByteReference>,
+}
+
+/// 📦️ Validated catalog bindings and their private, independently retained source.
+pub struct OwnedNativePortableCatalog {
+    pub catalog: NativePortableCatalog,
+    pub attachments: NativeCatalogAttachments,
+}
+
+type CatalogStage<'a> = dyn FnMut(&mut dyn Read, u64, u64, &dyn Fn() -> bool, &mut dyn FnMut(u64, u64)) -> Result<String, String> + 'a;
 
 struct Member { ordinal: usize, range: Range<usize>, reference: ByteReference }
 struct Validated { manifest: String, members: Vec<Member>, total_work: u64 }
@@ -49,17 +65,28 @@ fn read_at<R: Read + Seek>(reader: &mut R, source_len: usize, at: usize, bytes: 
 fn validate<R: Read + Seek>(reader: &mut R, source_len: usize, schema: &str, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64)) -> Result<Validated, String> {
     if cancelled() { return Err("portable-catalog.cancelled".into()); }
     if !(22..=MAX_ARCHIVE).contains(&source_len) { return Err(invalid()); }
-    let tail_start = source_len.saturating_sub(22 + u16::MAX as usize);
-    let mut tail = vec![0; source_len - tail_start];
-    read_at(reader, source_len, tail_start, &mut tail, cancelled)?;
-    let relative_end = (0..=tail.len() - 22).rev().find(|at| u32_at(&tail, *at) == Some(0x0605_4b50)).ok_or_else(invalid)?;
-    let end = tail_start + relative_end;
-    if u16_at(&tail, relative_end + 20).is_none_or(|n| end + 22 + n as usize != source_len) { return Err(invalid()); }
-    let count = u16_at(&tail, relative_end + 10).ok_or_else(invalid)? as usize;
-    let central = u32_at(&tail, relative_end + 16).ok_or_else(invalid)? as usize;
-    let central_size = u32_at(&tail, relative_end + 12).ok_or_else(invalid)? as usize;
-    if u16_at(&tail, relative_end + 4) != Some(0) || u16_at(&tail, relative_end + 6) != Some(0) || u16_at(&tail, relative_end + 8) != Some(count as u16)
-        || !(2..=MAX_MEMBERS + 1).contains(&count) || central.checked_add(central_size) != Some(end) { return Err(invalid()); }
+    let last = source_len - 22;
+    let admits_end = |bytes: &[u8], at: usize, offset: usize| {
+        let count = u16_at(bytes, at + 10)? as usize;
+        let central = u32_at(bytes, at + 16)? as usize;
+        let central_size = u32_at(bytes, at + 12)? as usize;
+        (u32_at(bytes, at) == Some(0x0605_4b50)
+            && u16_at(bytes, at + 20) == Some((last - offset) as u16)
+            && u16_at(bytes, at + 4) == Some(0) && u16_at(bytes, at + 6) == Some(0)
+            && u16_at(bytes, at + 8) == Some(count as u16)
+            && (2..=MAX_MEMBERS + 1).contains(&count) && central.checked_add(central_size) == Some(offset))
+            .then_some((offset, count, central))
+    };
+    let mut end_record = [0; 22];
+    read_at(reader, source_len, last, &mut end_record, cancelled)?;
+    let (end, count, central) = if let Some(record) = admits_end(&end_record, 0, last) {
+        record
+    } else {
+        let start = last.saturating_sub(u16::MAX as usize);
+        let mut tail = vec![0; source_len - start];
+        read_at(reader, source_len, start, &mut tail, cancelled)?;
+        (0..=last - start).rev().find_map(|at| admits_end(&tail, at, start + at)).ok_or_else(invalid)?
+    };
     let mut at = central;
     let mut local = 0usize;
     let mut entries = Vec::with_capacity(count);
@@ -119,32 +146,17 @@ fn validate<R: Read + Seek>(reader: &mut R, source_len: usize, schema: &str, can
     }
     if at != end || local != central { return Err(invalid()); }
     let total_work = source_len as u64 + asset_total;
+    let (manifest_entry, attachments) = entries.split_first().ok_or_else(invalid)?;
     let mut checked = 0u64;
-    let mut members = Vec::new();
-    let mut manifest = Vec::new();
-    let mut buffer = [0u8; CHUNK];
-    for entry in entries {
-        let mut crc = 0;
-        let mut frame = if entry.ordinal.is_some() { Some(GlbFrame::new(entry.range.len() as u64)?) } else { None };
-        let mut tree = entry.ordinal.map(|_| ByteTreeWriter::default());
-        let mut discard = |_: [u8; 32], _: Vec<u8>| {};
-        let mut offset = entry.range.start;
-        while offset < entry.range.end {
-            let length = (entry.range.end - offset).min(CHUNK);
-            read_at(reader, source_len, offset, &mut buffer[..length], cancelled)?;
-            let chunk = &buffer[..length];
-            crc = crc32_update(crc, chunk);
-            if let Some(frame) = frame.as_mut() { frame.feed(chunk)?; }
-            if let Some(tree) = tree.as_mut() { tree.push(chunk, &mut discard).map_err(|_| invalid())?; } else { manifest.extend_from_slice(chunk); }
-            offset += length; checked += length as u64; progress(checked, total_work);
-        }
-        if crc != entry.crc { return Err(invalid()); }
-        if let Some(frame) = frame { frame.finish()?; }
-        if let (Some(ordinal), Some(tree)) = (entry.ordinal, tree) {
-            let reference = tree.finish(&mut discard).map_err(|_| invalid())?;
-            members.push(Member { ordinal, range: entry.range, reference });
-        }
+    let mut manifest = vec![0; manifest_entry.range.len()];
+    let mut crc = 0;
+    for (index, chunk) in manifest.chunks_mut(CHUNK).enumerate() {
+        read_at(reader, source_len, manifest_entry.range.start + index * CHUNK, chunk, cancelled)?;
+        crc = crc32_update(crc, chunk);
+        checked += chunk.len() as u64;
+        progress(checked, total_work);
     }
+    if crc != manifest_entry.crc { return Err(invalid()); }
     let manifest = String::from_utf8(manifest).map_err(|_| invalid())?;
     let parsed = parse(&manifest, JsonMemberPolicy::Reject).map_err(|_| invalid())?;
     if parsed.get("schema").and_then(Value::as_str) != Some(schema) { return Err(invalid()); }
@@ -168,7 +180,34 @@ fn validate<R: Read + Seek>(reader: &mut R, source_len: usize, schema: &str, can
             bindings.push(ordinal);
         } else if url.split_once(':').is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("semio-blob") || scheme.eq_ignore_ascii_case("semio-catalog")) { return Err(invalid()); }
     }
-    if bindings.len() != members.len() || !bindings.iter().zip(&members).all(|(ordinal, member)| *ordinal == member.ordinal) { return Err(invalid()); }
+    if bindings.len() != attachments.len() || !bindings.into_iter().zip(attachments).all(|(ordinal, entry)| Some(ordinal) == entry.ordinal) {
+        return Err(invalid());
+    }
+    let mut members = Vec::with_capacity(attachments.len());
+    let mut buffer = [0u8; CHUNK];
+    let mut discard = |_: [u8; 32], _: Vec<u8>| {};
+    for entry in attachments {
+        let ordinal = entry.ordinal.ok_or_else(invalid)?;
+        let mut frame = GlbFrame::new(entry.range.len() as u64)?;
+        let mut tree = ByteTreeWriter::default();
+        let mut crc = 0;
+        let mut offset = entry.range.start;
+        while offset < entry.range.end {
+            let length = (entry.range.end - offset).min(CHUNK);
+            read_at(reader, source_len, offset, &mut buffer[..length], cancelled)?;
+            let chunk = &buffer[..length];
+            crc = crc32_update(crc, chunk);
+            frame.feed(chunk)?;
+            tree.push(chunk, &mut discard).map_err(|_| invalid())?;
+            offset += length;
+            checked += length as u64;
+            progress(checked, total_work);
+        }
+        if crc != entry.crc { return Err(invalid()); }
+        frame.finish()?;
+        let reference = tree.finish(&mut discard).map_err(|_| invalid())?;
+        members.push(Member { ordinal, range: entry.range.clone(), reference });
+    }
     progress(source_len as u64, total_work);
     Ok(Validated { manifest, members, total_work })
 }
@@ -197,7 +236,7 @@ pub fn inspect_native_catalog(
         if cancelled() { return Err("portable-catalog.cancelled".into()); }
         let size = member.range.len() as u64;
         let url = stage(&bytes[member.range], MAX_ARCHIVE as u64, cancelled, &mut |done, _| { let value = length as u64 + completed + done.min(size); if value < validated.total_work { progress(value, validated.total_work); } })?;
-        checked_url(&url, size)?;
+        if checked_url(&url, size)? != member.reference { return Err("portable-catalog.changed".into()); }
         completed += size;
         assets.insert(member.ordinal, url);
     }
@@ -209,7 +248,7 @@ pub fn inspect_native_catalog(
 /// 🚰️ Validates a seekable catalog and stages only exact spans whose byte-tree identities remain unchanged.
 pub fn inspect_native_catalog_reader<R: Read + Seek>(
     reader: &mut R, length: usize, schema: &str, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
-    stage: &mut dyn FnMut(&mut dyn Read, u64, u64, &dyn Fn() -> bool, &mut dyn FnMut(u64, u64)) -> Result<String, String>,
+    stage: &mut CatalogStage<'_>,
 ) -> Result<NativePortableCatalog, String> {
     let validated = validate(reader, length, schema, cancelled, progress)?;
     let mut completed = 0u64;
@@ -239,18 +278,51 @@ pub fn stage_native_catalog_path(
     path: &std::path::Path, maximum: u32, schema: &str, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
 ) -> Result<NativePortableCatalog, &'static str> {
     if cancelled() { return Err("import-cancelled"); }
-    let mut file = std::fs::File::open(path).map_err(|_| "import-failed")?;
+    let mut file = super::native_regular_file::open_regular_read(path).map_err(|_| "import-failed")?;
+    stage_native_catalog_file(&mut file, maximum, schema, cancelled, progress)
+}
+
+/// 🗝️ Stages the exact already-open selected file while its picker witness remains live.
+pub fn stage_native_catalog_file(
+    file: &mut std::fs::File, maximum: u32, schema: &str, cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
+) -> Result<NativePortableCatalog, &'static str> {
+    stage_native_catalog_file_with(file, maximum, schema, cancelled, progress, &mut stage_validated_stream)
+}
+
+/// 📦️ Stages one validated file into its own source, releasing partial bytes on any refusal.
+pub fn stage_native_catalog_owned_file(
+    file: &mut std::fs::File, staging_parent: &std::path::Path, maximum: u32, schema: &str,
+    cancelled: &dyn Fn() -> bool, progress: &mut dyn FnMut(u64, u64),
+) -> Result<OwnedNativePortableCatalog, &'static str> {
+    let mut source = None;
+    let catalog = stage_native_catalog_file_with(file, maximum, schema, cancelled, progress, &mut |reader, size, maximum, cancelled, progress| {
+        if source.is_none() {
+            source = Some(OwnedBlobSource::create(staging_parent).map_err(|error| error.to_string())?);
+        }
+        let source = source.as_ref().ok_or("model.staging-unavailable")?;
+        stage_validated_owned_stream(source, reader, size, maximum, cancelled, progress)
+    })?;
+    let roots = catalog.assets.values().map(|url| parse_byte_file_url(url).ok_or("import-failed")).collect::<Result<Vec<_>, _>>()?;
+    let attachments = NativeCatalogAttachments { source: source.ok_or("import-failed")?, roots };
+    Ok(OwnedNativePortableCatalog { catalog, attachments })
+}
+
+fn stage_native_catalog_file_with(
+    file: &mut std::fs::File, maximum: u32, schema: &str, cancelled: &dyn Fn() -> bool,
+    progress: &mut dyn FnMut(u64, u64), stage: &mut CatalogStage<'_>,
+) -> Result<NativePortableCatalog, &'static str> {
     if cancelled() { return Err("import-cancelled"); }
     let before = file.metadata().map_err(|_| "import-failed")?;
+    if !before.is_file() { return Err("import-failed"); }
     let length = before.len();
     if length > u64::from(maximum).min(MAX_ARCHIVE as u64) { return Err("import-size-limit"); }
     let size = usize::try_from(length).map_err(|_| "import-size-limit")?;
     let modified = before.modified().ok();
     let mut total_work = 0;
-    let result = stage_native_catalog_reader(&mut file, size, schema, cancelled, &mut |done, total| {
+    let result = inspect_native_catalog_reader(file, size, schema, cancelled, &mut |done, total| {
         total_work = total;
         if done < total { progress(done, total); }
-    }).map_err(|_| if cancelled() { "import-cancelled" } else { "import-failed" })?;
+    }, stage).map_err(|_| if cancelled() { "import-cancelled" } else { "import-failed" })?;
     if cancelled() { return Err("import-cancelled"); }
     let after = file.metadata().map_err(|_| "import-failed")?;
     if after.len() != length || after.modified().ok() != modified { return Err("import-failed"); }
@@ -262,6 +334,50 @@ pub fn stage_native_catalog_path(
 mod tests {
     use super::*;
     use semio_framework_deflate::zip_archive::stream::StoredZipStream;
+
+    #[test]
+    fn private_file_staging_binds_exact_catalog_and_retires_on_refusal() {
+        use semio_framework_blob_folder::BlobRead;
+        use semio_framework_replication_mutation::ByteTreeReader;
+        use std::{cell::Cell, fs, time::{SystemTime, UNIX_EPOCH}};
+
+        let id = (std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos());
+        let root = std::env::temp_dir().join(format!("semio-catalog-{}-{:x}", id.0, id.1));
+        fs::create_dir(&root).unwrap();
+        struct Clean(std::path::PathBuf);
+        impl Drop for Clean {
+            fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+        }
+        let _cleanup = Clean(root.clone());
+        let path = root.join("catalog.zip");
+        let staging = root.join("private");
+        let manifest = r#"{"schema":"manifest","objectKinds":[{"representations":[{"url":""},{"url":"semio-catalog:meshes/1.glb"}]}]}"#;
+        let mesh = glb();
+        let package = archive(true, manifest, &mesh);
+        fs::write(&path, &package).unwrap();
+
+        let mut file = fs::File::open(&path).unwrap();
+        let result = stage_native_catalog_owned_file(&mut file, &staging, MAX_ARCHIVE as u32, "manifest", &|| false, &mut |_, _| {}).unwrap();
+        assert_eq!(result.catalog.manifest, manifest);
+        let reference = parse_byte_file_url(&result.catalog.assets[&1]).unwrap();
+        assert_eq!(result.attachments.roots.as_slice(), &[reference]);
+        let mut read = ByteTreeReader::new(&reference).unwrap();
+        while let Some(link) = read.next() {
+            let BlobRead::Present(bytes) = result.attachments.source.read(&link.hash).unwrap() else { panic!("catalog span missing") };
+            read.accept(&bytes).unwrap();
+        }
+        assert_eq!(read.into_bytes().unwrap(), mesh);
+        assert_eq!(fs::read_dir(&staging).unwrap().count(), 1);
+        drop(result);
+        assert_eq!(fs::read_dir(&staging).unwrap().count(), 0);
+
+        let cancelled = Cell::new(false);
+        let refused = stage_native_catalog_owned_file(&mut file, &staging, MAX_ARCHIVE as u32, "manifest", &|| cancelled.get(), &mut |done, _| {
+            if done > package.len() as u64 { cancelled.set(true); }
+        });
+        assert_eq!(refused.err(), Some("import-cancelled"));
+        assert_eq!(fs::read_dir(&staging).unwrap().count(), 0);
+    }
 
     fn glb() -> Vec<u8> {
         let size = 1_440_388u32;
@@ -317,10 +433,8 @@ mod tests {
         let mesh = glb();
         let bytes = archive(true, manifest, &mesh);
         let mut marks = Vec::new();
-        let result = inspect_native_catalog(&bytes, "block5d.catalog.geometry.v2", &|| false, &mut |done, total| marks.push((done, total)), &mut |input, _, _, progress| {
-            progress(input.len() as u64 / 2, input.len() as u64);
-            progress(input.len() as u64, input.len() as u64);
-            Ok(format!("semio-blob:{}:{}b", "b".repeat(64), input.len()))
+        let result = inspect_native_catalog(&bytes, "block5d.catalog.geometry.v2", &|| false, &mut |done, total| marks.push((done, total)), &mut |input, maximum, cancelled, progress| {
+            stage_tree(&mut std::io::Cursor::new(input), input.len() as u64, maximum, cancelled, progress)
         }).unwrap();
         assert_eq!(result.manifest, manifest);
         assert_eq!(result.assets.len(), 1);
@@ -336,13 +450,18 @@ mod tests {
         for descriptor in [false, true] {
             let bytes = archive(descriptor, manifest, &mesh);
             let mut seen = Vec::new();
-            let result = inspect_native_catalog(&bytes, "manifest", &|| false, &mut |_, _| {}, &mut |source, _, _, _| {
+            let expected = stage_tree(&mut std::io::Cursor::new(&mesh), mesh.len() as u64, MAX_ARCHIVE as u64, &|| false, &mut |_, _| {}).unwrap();
+            let result = inspect_native_catalog(&bytes, "manifest", &|| false, &mut |_, _| {}, &mut |source, maximum, cancelled, progress| {
                 seen.extend_from_slice(source);
-                Ok(format!("semio-blob:{}:{}b", "a".repeat(64), source.len()))
+                stage_tree(&mut std::io::Cursor::new(source), source.len() as u64, maximum, cancelled, progress)
             }).unwrap();
             assert_eq!(result.manifest, manifest);
-            assert_eq!(result.assets[&1], format!("semio-blob:{}:{}b", "a".repeat(64), mesh.len()));
+            assert_eq!(result.assets[&1], expected);
             assert_eq!(seen, mesh);
+            let wrong_root = inspect_native_catalog(&bytes, "manifest", &|| false, &mut |_, _| {}, &mut |source, _, _, _| {
+                Ok(format!("semio-blob:{}:{}b", "a".repeat(64), source.len()))
+            });
+            assert_eq!(wrong_root.err().as_deref(), Some("portable-catalog.changed"));
             if descriptor {
                 let mut malformed = bytes.clone();
                 malformed[14] = 1;
@@ -378,6 +497,45 @@ mod tests {
         }
         let reference = writer.finish(&mut discard).map_err(|_| "test.tree")?;
         Ok(format!("semio-blob:{}:{}b", address_text(&reference.root), reference.byte_size))
+    }
+
+    #[test]
+    fn seekable_archive_rejects_unbound_mesh_without_reading_its_payload() {
+        struct CountReads { inner: std::io::Cursor<Vec<u8>>, bytes: usize }
+        impl Read for CountReads {
+            fn read(&mut self, data: &mut [u8]) -> std::io::Result<usize> {
+                let read = self.inner.read(data)?;
+                self.bytes += read;
+                Ok(read)
+            }
+        }
+        impl Seek for CountReads {
+            fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> { self.inner.seek(position) }
+        }
+        let manifest = r#"{"schema":"manifest","objectKinds":[{"representations":[{"url":"semio-catalog:meshes/0.glb"}]}]}"#;
+        for descriptor in [false, true] {
+            let bytes = archive(descriptor, manifest, &glb());
+            let length = bytes.len();
+            let mut reader = CountReads { inner: std::io::Cursor::new(bytes), bytes: 0 };
+            assert!(inspect_native_catalog_reader(&mut reader, length, "manifest", &|| false, &mut |_, _| {}, &mut |_, _, _, _, _| panic!("unbound member staged")).is_err());
+            assert!(reader.bytes < 1024);
+        }
+    }
+
+    #[test]
+    fn seekable_archive_skips_false_directory_end_inside_archive_comment() {
+        let manifest = r#"{"schema":"manifest","objectKinds":[{"representations":[{"url":""},{"url":"semio-catalog:meshes/1.glb"}]}]}"#;
+        let mut bytes = archive(true, manifest, &glb());
+        let end = bytes.len();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🔣️stored.json")).unwrap();
+        let hex = fixture["commentWithFalseEndRecord"].as_str().unwrap();
+        let comment = (0..hex.len()).step_by(2).map(|offset| u8::from_str_radix(&hex[offset..offset + 2], 16).unwrap()).collect::<Vec<_>>();
+        bytes[end - 2..end].copy_from_slice(&(comment.len() as u16).to_le_bytes());
+        bytes.extend(comment);
+        let length = bytes.len();
+        let parsed = inspect_native_catalog_reader(&mut std::io::Cursor::new(bytes), length, "manifest", &|| false, &mut |_, _| {}, &mut stage_tree).unwrap();
+        assert_eq!(parsed.manifest, manifest);
+        assert_eq!(parsed.assets.len(), 1);
     }
 
     #[test]
@@ -429,6 +587,24 @@ mod tests {
         let checks = Cell::new(0); let mut source = std::io::Cursor::new(original);
         let result = inspect_native_catalog_reader(&mut source, len, "manifest", &|| { checks.set(checks.get() + 1); checks.get() > 5 }, &mut |_, _| {}, &mut |_,_,_,_,_| panic!("cancelled archive staged"));
         assert_eq!(result.err().as_deref(), Some("portable-catalog.cancelled"));
+    }
+
+    #[test]
+    fn seekable_inspector_cancels_after_staging_begins_without_completing() {
+        use std::cell::Cell;
+        let manifest = r#"{"schema":"manifest","objectKinds":[{"representations":[{"url":""},{"url":"semio-catalog:meshes/1.glb"}]}]}"#;
+        let bytes = archive(true, manifest, &glb());
+        let mut reader = std::io::Cursor::new(&bytes);
+        let cancelled = Cell::new(false);
+        let mut marks = Vec::new();
+        let result = inspect_native_catalog_reader(&mut reader, bytes.len(), "manifest", &|| cancelled.get(), &mut |done, total| marks.push((done, total)), &mut |span, size, maximum, check, progress| {
+            let result = stage_tree(span, size, maximum, check, progress);
+            cancelled.set(true);
+            result
+        });
+        assert_eq!(result.err().as_deref(), Some("portable-catalog.cancelled"));
+        assert!(marks.iter().any(|(done, _)| *done > bytes.len() as u64));
+        assert!(marks.iter().all(|(done, total)| done < total));
     }
 
 

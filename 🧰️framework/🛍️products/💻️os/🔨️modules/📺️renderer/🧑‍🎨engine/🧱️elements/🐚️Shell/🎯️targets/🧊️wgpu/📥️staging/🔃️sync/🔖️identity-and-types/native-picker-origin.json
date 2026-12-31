@@ -1,0 +1,65 @@
+{
+  "origin": {
+    "activation": 5,
+    "sequence": 9
+  },
+  "binding": {
+    "plugin": "block",
+    "app": "editor",
+    "instance": 7,
+    "generation": 3,
+    "uri": "actor",
+    "document": "doc"
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "accepted": true
+    },
+    {
+      "name": "stale activation",
+      "activation": 6,
+      "accepted": false
+    },
+    {
+      "name": "different action",
+      "sequence": 10,
+      "accepted": false
+    },
+    {
+      "name": "window no longer live",
+      "live": false,
+      "accepted": false
+    },
+    {
+      "name": "replacement document",
+      "document": "other",
+      "accepted": false
+    },
+    {
+      "name": "replacement binding",
+      "generation": 4,
+      "accepted": false
+    },
+    {
+      "name": "other app",
+      "app": "other",
+      "accepted": false
+    },
+    {
+      "name": "other instance",
+      "instance": 8,
+      "accepted": false
+    },
+    {
+      "name": "other actor",
+      "uri": "other",
+      "accepted": false
+    },
+    {
+      "name": "other plugin",
+      "plugin": "other",
+      "accepted": false
+    }
+  ]
+}

@@ -45,6 +45,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       appInstanceId: fixture.identity.instanceId,
       parentDocumentId: fixture.identity.parentDocumentId,
       outputPort: fixture.identity.outputPort,
+      variant: fixture.identity.variant,
       revision,
       generation: fixture.identity.generation,
     },
@@ -92,7 +93,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(port.cancelMediaExport).not.toHaveBeenCalled();
     });
 
-    it("accepts an exact zero-byte terminal and drains a nonterminal empty page before refusing it", async () => {
+    it("accepts an exact zero-byte terminal and cancels a nonterminal empty page", async () => {
       const zeroPort = makePort();
       zeroPort.pollMediaExport.mockReset();
       zeroPort.pollMediaExport.mockResolvedValue({ ...status("complete"), total_bytes: 0n });
@@ -105,7 +106,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       emptyPort.takeMediaExportChunk.mockReset();
       emptyPort.takeMediaExportChunk.mockResolvedValueOnce({ handle, data: new Uint8Array(), terminal: false }).mockResolvedValueOnce({ handle, data: new Uint8Array(), terminal: true });
       await expect(collectMediaTransportBytes({ instanceId: fixture.identity.instanceId, parentDocumentId: fixture.identity.parentDocumentId, revision: BigInt(fixture.identity.revision), generation: BigInt(fixture.identity.generation), mediaType: fixture.media.mediaType, port: emptyPort, cancelled: () => false, progress: () => {} })).rejects.toThrow("media-export.empty-page");
-      expect(emptyPort.takeMediaExportChunk).toHaveBeenCalledTimes(2);
+      expect(emptyPort.takeMediaExportChunk).toHaveBeenCalledTimes(1);
+      expect(emptyPort.cancelMediaExport).toHaveBeenCalledExactlyOnceWith(fixture.identity.instanceId, handle);
     });
 
     it("submits the exact document revision, advances one bounded turn, drains bytes and never autoplays", async () => {
@@ -117,12 +119,12 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const port = makePort();
       const view = mount(port);
       await waitFor(() => expect(view.container.querySelector('[data-media-state="ready"]')).not.toBeNull());
-      expect(port.submitMediaExport).toHaveBeenCalledWith(fixture.identity.instanceId, fixture.identity.outputPort, fixture.identity.parentDocumentId, BigInt(fixture.identity.revision));
+      expect(port.submitMediaExport).toHaveBeenCalledWith(fixture.identity.instanceId, fixture.identity.outputPort, fixture.identity.parentDocumentId, BigInt(fixture.identity.revision), fixture.identity.variant);
       expect(port.pollMediaExport).toHaveBeenCalledTimes(fixture.running.progress.length + 1);
       expect(port.takeMediaExportChunk).toHaveBeenCalledTimes(fixture.output.chunks.length);
       expect(createUrl).toHaveBeenCalledTimes(1);
       const media = view.container.querySelector("audio")!;
-      const sliders = view.getAllByRole("slider");
+      const sliders = [...view.container.querySelectorAll('input[type="range"], [role="slider"]')];
       expect(sliders).toHaveLength(controls.transport.sliders);
       for (const slider of sliders) expect(slider.closest("[data-media-controls][data-shared-border-frame]")).not.toBeNull();
       expect(media.autoplay).toBe(fixture.requirements.autoplay);

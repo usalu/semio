@@ -82,15 +82,34 @@ impl StoredReference {
         (Self::line(&references).as_deref() == Some(line)).then_some(references)
     }
 
+    /// ✅️ Checks canonical reference ordering without allocating a parsed list.
+    pub fn is_canonical_line(line: &str) -> bool {
+        if line.is_empty() || line.len() > ENVELOPE_REFERENCES_MAXIMUM_BYTES { return false; }
+        let mut previous = None;
+        for part in line.split(",") {
+            let Some(reference) = Self::parse_one(part) else { return false };
+            let key = reference.order();
+            if previous.is_some_and(|last| last >= key) { return false; }
+            previous = Some(key);
+        }
+        true
+    }
+
+    /// 🔎️ Parses one canonical reference token without allocating a line.
+    pub fn parse_canonical_token(text: &str) -> Option<Self> { Self::parse_one(text) }
+
+    /// 📏️ Returns the canonical ordering key of one parsed reference.
+    pub fn canonical_key(&self) -> ([u8; 32], u8, u64, u64) { self.order() }
+
     fn parse_one(text: &str) -> Option<Self> {
         let (hex, extent) = text.split_once(':')?;
         let root = parse_address_text(hex)?;
         if let Some(digits) = extent.strip_suffix('b') {
-            let byte_size = digits.parse::<u64>().ok().filter(|size| (1..=BYTE_FILE_MAXIMUM_BYTES).contains(size) && size.to_string() == digits)?;
+            let byte_size = digits.parse::<u64>().ok().filter(|size| (1..=BYTE_FILE_MAXIMUM_BYTES).contains(size) && digits.bytes().all(|byte| byte.is_ascii_digit()) && !digits.starts_with("0"))?;
             return Some(Self::Bytes(ByteReference { root, byte_size }));
         }
         let (width, height) = extent.split_once('x')?;
-        let side = |digits: &str| digits.parse::<u32>().ok().filter(|side| *side > 0 && side.to_string() == digits);
+        let side = |digits: &str| digits.parse::<u32>().ok().filter(|side| *side > 0 && digits.bytes().all(|byte| byte.is_ascii_digit()) && !digits.starts_with("0"));
         Some(Self::Image(ImageReference { root, width: side(width)?, height: side(height)? }))
     }
 }

@@ -1,7 +1,9 @@
+import {IfcWorkerLivenessError} from "./ifc-worker-liveness.ts";
 import {readColumnDepthLexeme} from "../../../../../🔎️details/✏️edit/column-depth-lexeme.ts";
 import {depthLengthSymbol,type DepthLengthUnit} from "../../../../../🔎️details/✏️edit/depth-length-unit.ts";
 import {inspectRoleWire} from "./ifc-wire-role.ts";
 import {inspectCapPanel} from "./ifc-cap-panel-source.ts";
+import {readIfcAuthoredCapWorld} from "../🚪️io/geometry/authored-cap-world.ts";
 import {ifcSourceIdentity,IFC_SOURCE_IDENTITY_MAX_UNITS} from "./source-identity.ts";
 import {createEarlierPropertyPanel,type EarlierPropertySwitch} from "./earlier-property-panel.ts";
 import { ifcCheckpoint, ifcNumber, ifcReal, parseIfc4x3Step, writeIfc4x3StepChunks, type IfcIoControl } from "../🚪️io/step.ts";
@@ -16,8 +18,10 @@ import type { IfcSnapshot, IfcValue } from "../🧬️schema/📸️snapshot/�
 import { checkIfcValueDomainSteps } from "../../../../../📚️catalog/⚖️domain/🟦️.ts";
 import { clipSectionTriangle, type SectionPlane } from "./section.ts";
 import { inspectGridAxisTags, prepareGridAxisTag, type GridAxisTag } from "./grid-axis-tags.ts";
+import {visibleVertexCandidates,type KeyboardVertex} from "./keyboard-vertices.ts";
+import {publishSelectedOwned} from "./selected-owned.ts";
 import { drawMeasurement, drawPreview, pickReferenceGrid, placeReferenceGridLabel, measureReferenceGrid, type ReferenceGridMeasureTarget, focusPreviewBounds, paintPreviewFaces, previewProjection, snapVisibleVertexSteps, type Camera, type MeshBounds, type Point, type PreviewFace, type ViewTexture } from "./render.ts";
-import { prepareTextures, type PreviewTextures } from "./texture.ts";
+import { prepareTextures, type PreviewTextures, type TexturePreviewSource } from "./texture.ts";
 import { PreviewPickIndex } from "./pick-index.ts";
 import { IfcZipError, ifcZipEnglish, ifcZipMemberName, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
@@ -154,8 +158,8 @@ const labels = {
     hideSelection: "Hide selection", showSelection: "Show selection", showHidden: "Show hidden objects",
     changingVisibility: "Updating visible objects", hiddenObjects: "hidden",
     emptyIsolation: "This selection has no visible geometry.",
-    measure: "Measure distance", measureCenter: "Use viewport center", measureClear: "Clear measurement", measureSnap: "Snap to visible vertices (solid, surface edges off)", measureSnapFallback: "No verified vertex; free measurement",
-    measureKeyboard: "Shift + arrow keys pan the view under the center marker. Enter uses the viewport center. Escape ends measurement.",
+    measure: "Measure distance", measureCenter: "Use viewport center", measureClear: "Clear measurement", measureSnap: "Snap to visible vertices (solid, surface edges off)", measureSnapFallback: "Last point: free surface point (no verified vertex)", measureVertexSnapped:"Last point: original mesh vertex", measureVertexPrevious:"Previous visible vertex", measureVertexNext:"Next visible vertex", measureVertexUse:"Use visible vertex", measureVertexReady:"Visible vertex", measureVertexHint:"Press Enter to use", measureVertexLoading:"Checking visible vertices", measureVertexLimited:"Too many vertices to check safely", measureVertexNone:"No verified visible vertex",
+    measureKeyboard: "With snap on, V selects the next visible vertex and Shift+V the previous one. Shift+arrow keys pan. Enter uses the selected vertex or viewport center. Escape ends measurement.",
     gridInspect:"Inspect grid axes", gridAxis:"Grid axis", gridTag:"Axis tag", gridApply:"Apply axis tag", gridUnset:"Unset axis tag", gridReset:"Reset tag draft", gridPrevious:"Previous grid axes", gridNext:"Next grid axes", gridConflict:"The axis changed. Reset the draft to edit it again.", gridRefresh:"Inspect the grid again after the model changes.", gridEmpty:"This grid has no supported axis tags.", gridShared:"This axis is shared and can only be inspected.", gridInvalid:"The axis tag is invalid or too long.", gridStale:"The grid axis changed. Inspect it again.",
     measureTarget:"Measurement target", measureSurface:"Surface", measureReferenceGrid:"Reference grid",
     measureGrid:"Choose two points on visible grid lines. Nearby endpoints snap into place.", measureGridMiss:"No visible grid line at this point.",
@@ -282,8 +286,8 @@ const labels = {
     hideSelection: "Auswahl ausblenden", showSelection: "Auswahl einblenden", showHidden: "Ausgeblendete Objekte anzeigen",
     changingVisibility: "Sichtbare Objekte werden aktualisiert", hiddenObjects: "ausgeblendet",
     emptyIsolation: "Diese Auswahl enthält keine sichtbare Geometrie.",
-    measure: "Abstand messen", measureCenter: "Ansichtsmitte verwenden", measureClear: "Messung löschen", measureSnap: "An sichtbare Eckpunkte fangen (gefüllt, Flächenkanten aus)", measureSnapFallback: "Kein sicherer Eckpunkt; freie Messung",
-    measureKeyboard: "Umschalt- und Pfeiltasten verschieben die Ansicht unter der Mittenmarkierung. Die Eingabetaste verwendet die Ansichtsmitte. Escape beendet die Messung.",
+    measure: "Abstand messen", measureCenter: "Ansichtsmitte verwenden", measureClear: "Messung löschen", measureSnap: "An sichtbare Eckpunkte fangen (gefüllt, Flächenkanten aus)", measureSnapFallback: "Letzter Punkt: freier Flächenpunkt (kein geprüfter Eckpunkt)", measureVertexSnapped:"Letzter Punkt: ursprünglicher Netzeckpunkt", measureVertexPrevious:"Vorheriger sichtbarer Eckpunkt", measureVertexNext:"Nächster sichtbarer Eckpunkt", measureVertexUse:"Sichtbaren Eckpunkt verwenden", measureVertexReady:"Sichtbarer Eckpunkt", measureVertexHint:"Eingabetaste zum Übernehmen", measureVertexLoading:"Sichtbare Eckpunkte werden geprüft", measureVertexLimited:"Zu viele Eckpunkte für eine sichere Prüfung", measureVertexNone:"Kein geprüfter sichtbarer Eckpunkt",
+    measureKeyboard: "Bei aktiviertem Fangen wählt V den nächsten sichtbaren Eckpunkt und Umschalt+V den vorherigen. Umschalt- und Pfeiltasten verschieben die Ansicht. Die Eingabetaste übernimmt den Eckpunkt oder die Ansichtsmitte. Escape beendet die Messung.",
     gridInspect:"Rasterachsen untersuchen", gridAxis:"Rasterachse", gridTag:"Achsenbezeichnung", gridApply:"Achsenbezeichnung übernehmen", gridUnset:"Achsenbezeichnung entfernen", gridReset:"Entwurf zurücksetzen", gridPrevious:"Vorherige Rasterachsen", gridNext:"Weitere Rasterachsen", gridConflict:"Die Achse hat sich geändert. Setzen Sie den Entwurf zurück.", gridRefresh:"Untersuchen Sie das Raster nach der Modelländerung erneut.", gridEmpty:"Dieses Raster hat keine unterstützten Achsenbezeichnungen.", gridShared:"Diese Achse wird gemeinsam genutzt und kann nur untersucht werden.", gridInvalid:"Die Achsenbezeichnung ist ungültig oder zu lang.", gridStale:"Die Rasterachse hat sich geändert. Untersuchen Sie sie erneut.",
     measureTarget:"Messziel", measureSurface:"Oberfläche", measureReferenceGrid:"Referenzraster",
     measureGrid:"Wählen Sie zwei Punkte auf sichtbaren Rasterlinien. Nahe Endpunkte rasten ein.", measureGridMiss:"An diesem Punkt ist keine Rasterlinie sichtbar.",
@@ -367,7 +371,7 @@ type OperationKind = "directrixPreview" | "opening" | "previewing" | "isolating"
 type OperationControl = IfcIoControl & { signal: AbortSignal };
 type TextField = "name" | "description" | "objectType" | "tag" | "longName";
 type TextSlot = { index: number; domain?: IfcTypeExpression; editable?: boolean; optional: boolean; value: string | undefined };
-type EntitySlot = { id: bigint; globalId?: string; typeName: string; fields: Map<TextField, TextSlot>; typeProduct: boolean; materialType?: boolean; materialOccurrence?: boolean };
+type EntitySlot = { id: bigint; globalId?: string; typeName: string; fields: Map<TextField, TextSlot>; typeProduct: boolean; materialType?: boolean; materialOccurrence?: boolean; columnDepthSimple?: boolean };
 type ModelSource =
   | ({ edition: "IFC4X3_ADD2" } & ({ snapshot: IfcSnapshot; history?: never } | { snapshot?: never; history: IfcEditHistory }))
   | { edition: EarlierIfcEdition; session: EditionSession; filename: string; metresPerUnit?: number; declaredSiLength?: Extract<DepthLengthUnit,{kind:"si"}>; history?: never };
@@ -578,12 +582,15 @@ const field = element<HTMLSelectElement>("field");
 const name = element<HTMLTextAreaElement>("name");
 const canvas = element<HTMLCanvasElement>("view");
 const status = element<HTMLParagraphElement>("status");
+const retryImport=document.createElement("button");retryImport.type="button";retryImport.id="ifc-import-retry";retryImport.hidden=true;status.after(retryImport);
+let retryImportRead:((control:OperationControl)=>Promise<OpenInput|undefined>)|undefined;
+retryImport.onclick=()=>{const read=retryImportRead;if(!read||!replacementAvailable(locale))return;requestReplacement(read,retryImport)};
 const documentFilename = element("document-filename");
 const pan = element<HTMLButtonElement>("pan");
 const fit = element<HTMLButtonElement>("fit");
 const focusSelection = element<HTMLButtonElement>("focus-selection");
 const wallDepthUnits = new WeakMap<Model,{product:string;unit:DepthLengthUnit}>();
-const columnDepthUnits = new WeakMap<Model,{product:string;revision:string;unit:DepthLengthUnit}>();
+const columnDepthUnits = new WeakMap<Model,{product:string;revision:string;unit:DepthLengthUnit;editScope:"depth"|"quantities"|"read-only"}>();
 function isEarlierWallDepth(edition: string | undefined, type: string | undefined): boolean {
   return (edition === "IFC2X3" || edition === "IFC4") && type === "IFCWALLSTANDARDCASE";
 }
@@ -609,6 +616,11 @@ function selectedBodyOutdated(owner:Model,id:string){
 function needsSelectedBody(owner:Model,id:string){
   return !owner.productMeshes.has(id)||selectedBodyOutdated(owner,id);
 }
+
+/** 👁️ Allows source preview publication while unrelated objects are hidden. */
+function canLoadSelectedBodyInView(owner: Model, id: string): boolean {
+  return !owner.isolation && !owner.typePreview && !owner.visibility?.hidden.has(id);
+}
 const viewDirection = element<HTMLSelectElement>("view-direction");
 const axisToggle = element<HTMLButtonElement>("reference-axes");
 const directrixToggle = element<HTMLButtonElement>("swept-directrix");
@@ -631,6 +643,7 @@ const measureSnap = element<HTMLButtonElement>("measure-snap");
 const measureClear = element<HTMLButtonElement>("measure-clear");
 const measureControls = element("measure-controls");
 const measureStatus = element("measure-status");
+const measureVertexPrevious=document.createElement("button"),measureVertexNext=document.createElement("button"),measureVertexUse=document.createElement("button");for(const button of [measureVertexPrevious,measureVertexNext,measureVertexUse])button.type="button";measureVertexPrevious.id="measure-vertex-previous";measureVertexNext.id="measure-vertex-next";measureVertexUse.id="measure-vertex-use";measureCenter.before(measureVertexPrevious,measureVertexNext,measureVertexUse);const measureVertexMarker=document.createElement("span");measureVertexMarker.id="measure-vertex-marker";measureVertexMarker.hidden=true;measureVertexMarker.setAttribute("aria-hidden","true");measureVertexMarker.style.cssText="position:absolute;pointer-events:none;z-index:2;width:16px;height:16px;border:3px solid #ffda92;border-radius:50%;box-shadow:0 0 0 2px #101923;transform:translate(-50%,-50%)";canvas.after(measureVertexMarker);
 const measureNotice = document.createElement("span");
 measureNotice.id = "measure-notice";
 measureNotice.hidden = true;
@@ -693,6 +706,22 @@ let propertySelectionModel:Model|undefined,propertySelectionProduct="",propertyS
 const earlierProperties=createEarlierPropertyPanel(document,session=>{
  if(!(session instanceof EditionSession))return undefined;
  return {
+  heldLabel:model?.source.edition==="IFC2X3"&&model.source.session===session?{
+   capture:(revision,tuple,control)=>{const current=model;if(!current||current.source.edition!=="IFC2X3"||current.source.session!==session)throw Error("ifc.label.stale");return session.holdPrivateLabelDraftV1(revision,tuple,control)},
+   recheck:(handle,control)=>{const current=model,revision=session.revision;if(!current||current.source.edition!=="IFC2X3"||current.source.session!==session||!revision)throw Error("ifc.label.stale");return session.recheckPrivateLabelDraftV1(handle,revision,control)},
+   discard:handle=>session.discardPrivateLabelDraftV1(handle,{signal:AbortSignal.timeout(5000)}),
+   apply:async(handle,revision,tuple,value,control)=>{
+    const current=model;if(!current||current.source.edition!=="IFC2X3"||current.source.session!==session)throw Error("ifc.label.stale");
+    const edit={kind:"setPrivateLabel" as const,...tuple,value};let entered=false,result:Extract<EditionChange,{kind:"property"}>|undefined,failure:unknown;
+    await operate("applying",async owned=>{
+     entered=true;const active=operation?.controller,cancel=()=>{if(operation?.controller===active)active?.abort(control.signal.reason)};
+     control.signal.addEventListener("abort",cancel,{once:true});if(control.signal.aborted)cancel();
+     try{const applied=await session.applyPrivateLabelDraftV1(handle,revision,value,owned);if(!("kind" in applied)||applied.kind!=="property")throw Error("ifc.label.stale");result=applied;if(!applied.unchanged)showEditionEdit(current,applied,edit)}
+     catch(error){failure=error;throw error}finally{control.signal.removeEventListener("abort",cancel)}
+    });
+    if(!entered)throw Error("ifc.label.busy");if(failure!==undefined)throw failure;if(!result)throw Error("ifc.label.stale");return result;
+   }
+  }:undefined,
   canEditReportedQuantity:model?.source.edition==="IFC2X3",
   canEditTypeLabel:model?.source.edition==="IFC4",
   checkPrivateTypeLabel:(revision,tuple,requestId,control)=>session.checkPrivateTypeLabel(revision,tuple,requestId,control),
@@ -1010,6 +1039,8 @@ let frameFailure: {owner:Model;view:Preview} | undefined;
 let measuring = false;
 let snapEnabled = false;
 let measured: Point[] = [];
+let measureLastKind:"vertex"|"fallback"|undefined;
+let keyboardSelection:{frame:RenderedFrame;vertices:KeyboardVertex[];index:number}|undefined,keyboardAnchor:{input:FrameInput;point:Point}|undefined,keyboardPending:{frame:RenderedFrame;generation:number}|undefined,keyboardIssue:"limited"|"none"|undefined;
 let pickGeneration = 0;
 let searchGeneration = 0;
 let searchPending = false;
@@ -1294,9 +1325,10 @@ function updateMeasurement(miss = false): void {
   const target = grids && (!surfaces || measureTarget.value === "grid") ? "grid" : "surface";
   if (measureTarget.value !== target) {
     measureTarget.value = target;
-    measured = [];
+    measured = [];measureLastKind=undefined;keyboardPending=undefined;keyboardIssue=undefined;clearKeyboardVertex();
     pickGeneration++;
   }
+  if(keyboardSelection&&!keyboardVertexValid())clearKeyboardVertex();
   measureTargetControl.hidden = !surfaces || !grids;
   measureTarget.disabled = !measuring || !!operation || measureTargetControl.hidden;
   const available = surfaces || grids;
@@ -1315,19 +1347,24 @@ function updateMeasurement(miss = false): void {
   measureCenter.disabled = !measuring || !!operation;
   measureSnap.disabled = !measuring || !!operation || grid || wireframe || surfaceEdges;
   measureSnap.setAttribute("aria-pressed",String(snapEnabled));
+  measureVertexPrevious.disabled=measureVertexNext.disabled=!inputSnapAvailable()||!surfaceMeasurementAvailable()||!!operation||grid||!!keyboardPending||!keyboardFrameReady();measureVertexUse.disabled=!keyboardVertexValid();
   measureClear.disabled = !measuring || !measured.length || !!operation;
   canvas.dataset.measure = String(measuring);
-  if (measuring !== canvas.hasAttribute("aria-keyshortcuts")) {
-    if (measuring) canvas.setAttribute("aria-keyshortcuts", "Enter Escape");
-    else canvas.removeAttribute("aria-keyshortcuts");
-    canvas.setAttribute("aria-describedby", measuring ? "note measure-status measure-keyboard" : "note measure-status");
+  const shortcuts = measuring ? (measureVertexNext.disabled ? "Enter Escape" : "Enter Escape V Shift+V") : null;
+  if (canvas.getAttribute("aria-keyshortcuts") !== shortcuts) {
+    if (shortcuts === null) canvas.removeAttribute("aria-keyshortcuts");
+    else canvas.setAttribute("aria-keyshortcuts", shortcuts);
   }
+  const measurementDescription = measuring ? "note measure-status measure-keyboard" : "note measure-status";
+  if (canvas.getAttribute("aria-describedby") !== measurementDescription) canvas.setAttribute("aria-describedby", measurementDescription);
   if (!locale || !measuring) { measureStatus.textContent = ""; return; }
   const text = labels[locale];
+  if(keyboardPending){measureStatus.textContent=text.measureVertexLoading;return;}if(keyboardIssue){measureStatus.textContent=keyboardIssue==="limited"?text.measureVertexLimited:text.measureVertexNone;return;}if(keyboardVertexValid()){const state=keyboardSelection!,vertex=state.vertices[state.index]!,scale=model?.source.edition==="IFC4X3_ADD2"?1:model?.source.metresPerUnit,format=new Intl.NumberFormat(locale,{maximumSignificantDigits:6,useGrouping:false}),coordinates=scale!==undefined&&Number.isFinite(scale)&&scale>0&&vertex.point.every(n=>Number.isFinite(n*scale)&&(n===0||n*scale!==0))?vertex.point.map((n,i)=>["X","Y","Z"][i]+" "+format.format(n*scale)+" m").join(", "):"";measureStatus.textContent=text.measureVertexReady+" "+(state.index+1)+" / "+state.vertices.length+(coordinates?" · "+coordinates:"")+" · "+text.measureVertexHint;return;}
   const first = measured[0], second = measured[1];
   if (!first || !second) {
     const next = first ? text.measureSecond : text.measureFirst;
     measureStatus.textContent = miss ? (grid?text.measureGridMiss:text.measureMiss) + " · " + next : next;
+    if(measureLastKind)measureStatus.textContent=(measureLastKind==="vertex"?text.measureVertexSnapped:text.measureSnapFallback)+" · "+measureStatus.textContent;
     return;
   }
   const scale = model?.source.edition === "IFC4X3_ADD2" ? 1 : model?.source.metresPerUnit;
@@ -1335,6 +1372,7 @@ function updateMeasurement(miss = false): void {
   measureStatus.textContent = distance !== undefined
     ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false }).format(distance) + " m"
     : text.measureRange;
+  if(measureLastKind)measureStatus.textContent=(measureLastKind==="vertex"?text.measureVertexSnapped:text.measureSnapFallback)+" · "+measureStatus.textContent;
 }
 
 function resetMeasurement(close = false): void {
@@ -1342,7 +1380,7 @@ function resetMeasurement(close = false): void {
     measuring = false;
     measureTarget.value = "surface";
   }
-  measured = [];
+  measured = [];measureLastKind=undefined;clearKeyboardVertex();keyboardIssue=undefined;keyboardPending=undefined;
   pickGeneration++;
   updateMeasurement();
 }
@@ -1370,12 +1408,18 @@ depthQuantityNote.textContent=locale==="de"?"Die Änderung aktualisiert auch die
 
 const columnSiScale=source?.edition==="IFC4"?source.declaredSiLength?.scale10:undefined;
 const reviewedColumn=model&&columnDepthVisible?columnDepthUnits.get(model):undefined;
-const inspectedColumnUnit=reviewedColumn&&reviewedColumn.product===committedEntity&&source?.edition==="IFC4"&&reviewedColumn.revision===source.session.revision?reviewedColumn.unit:undefined;
-const columnUnitReady=inspectedColumnUnit!==undefined||columnSiScale!==undefined;
-columnUnitNote.hidden=!(columnDepthVisible&&!columnUnitReady||wallDepthVisible&&!wallReady);
-columnUnitNote.textContent=locale==="de"?"Lesen Sie die Tiefe ab, um die Projekteinheit zu prüfen.":"Read depth to verify the project unit.";
-if(!depthQuantityNote.hidden)depthInput.setAttribute("aria-describedby",depthQuantityNote.id);
-else if(!columnUnitNote.hidden)depthInput.setAttribute("aria-describedby",columnUnitNote.id);
+const confirmedColumn=reviewedColumn&&reviewedColumn.product===committedEntity&&source?.edition==="IFC4"&&reviewedColumn.revision===source.session.revision?reviewedColumn:undefined;
+const inspectedColumnUnit=confirmedColumn?.unit;
+const columnUnitReady=confirmedColumn?confirmedColumn.editScope!=="read-only":columnSiScale!==undefined&&selected?.columnDepthSimple===true;
+const columnQuantities=confirmedColumn?.editScope==="quantities";
+const verifiedDepthScope = columnDepthVisible && columnUnitReady || wallDepthVisible && wallReady;
+const depthIsolation = verifiedDepthScope && !!model?.isolation;
+const depthVisibility = verifiedDepthScope && !!model?.visibility;
+columnUnitNote.hidden=!(depthIsolation||depthVisibility||columnDepthVisible&&!columnUnitReady||wallDepthVisible&&!wallReady);
+columnUnitNote.textContent=depthIsolation?(locale==="de"?"Heben Sie die Isolation auf, um die Extrusionstiefe zu bearbeiten.":"Clear isolation to edit extrusion depth."):depthVisibility?(locale==="de"?`Wählen Sie „${labels.de.showHidden}“, um die Extrusionstiefe zu bearbeiten.`:`Choose “${labels.en.showHidden}” to edit extrusion depth.`):confirmedColumn?.editScope==="read-only"?(locale==="de"?"Die Tiefe kann abgelesen werden. Zugehörige Mengen und Eigenschaften erlauben hier keine sichere Änderung.":"The depth can be read. Attached quantities and properties prevent a safe edit."):(locale==="de"?"Lesen Sie die Tiefe ab, um die Projekteinheit und Bearbeitbarkeit zu prüfen.":"Read depth to verify the project unit and edit scope.");
+if(columnQuantities){depthQuantityNote.hidden=false;depthQuantityNote.textContent=locale==="de"?"Die Änderung aktualisiert auch die Länge sowie das Brutto- und Nettovolumen.":"Applying depth also updates Length, GrossVolume, and NetVolume.";}
+const depthDescriptions = [depthQuantityNote, columnUnitNote].filter(note => !note.hidden).map(note => note.id).join(" ");
+if (depthDescriptions) depthInput.setAttribute("aria-describedby", depthDescriptions);
 else depthInput.removeAttribute("aria-describedby");
   const depthRevision=source&&source.edition!=="IFC4X3_ADD2"?source.session.revision:undefined;const inspectionKey=depthVisible?String(committedEntity)+":"+String(depthRevision)+":"+String(pickGeneration)+":"+String(editIdentity):"";if(inspectionKey!==depthInspectionKey||depthInspectionSource!==source||depthInspectionView!==model?.placed||operation&&operation.kind!=="inspecting"){depthInspectionKey=inspectionKey;depthInspectionSource=source;depthInspectionView=model?.placed;depthInspectionValue=undefined}updateDepthInspection();depthInspect.hidden=depthInspection.hidden=!depthVisible;depthInspect.disabled=locked||opening||!depthVisible||!committedEntity||entity.value!==committedEntity||!model?.placed?.meshes.some(m=>String(m.productId)===committedEntity);depthInspect.textContent=locale==="de"?"Tiefe ablesen":"Read depth";depthLabel.hidden=depthInput.hidden=depthApply.hidden=!depthVisible;const depthReady=!!model&&!!source&&(columnDepthVisible&&columnUnitReady||wallDepthVisible&&wallReady)&&!!depthRevision&&!!model.placed&&entity.value===committedEntity&&!!committedEntity&&!model.visibility&&!model.isolation&&!model.typePreview&&!needsSelectedBody(model,committedEntity);depthInput.disabled=locked||opening||!depthVisible;depthApply.disabled=depthInput.disabled||!depthReady||!depthDraftValue();const inspectedWallUnit=wallReady?reviewedWall?.unit:undefined,depthUnit=inspectedWallUnit?depthLengthSymbol(inspectedWallUnit):inspectedColumnUnit?depthLengthSymbol(inspectedColumnUnit):columnSiScale!==undefined?depthUnitSymbol(columnSiScale):(locale==="de"?"Projekteinheit":"project unit");depthLabel.textContent=locale==="de"?`Extrusionstiefe (${depthUnit})`:`Extrusion depth (${depthUnit})`;depthApply.textContent=locale==="de"?"Tiefe übernehmen":"Apply depth";
   sample.disabled = locked;
@@ -1428,14 +1472,14 @@ else depthInput.removeAttribute("aria-describedby");
   const reloadBody=!!model&&selectedBodyOutdated(model,committedEntity);
   selectedPreviewButton.textContent=locale==="de"?(reloadBody?"Ausgewählten Körper neu laden":"Ausgewählten Körper laden"):locale==="en"?(reloadBody?"Reload selected body":"Load selected body"):"";
   selectedPreviewButton.hidden=!model||model.source.edition==="IFC4X3_ADD2"||!model.placed.limited||!needsSelectedBody(model,committedEntity);
-  selectedPreviewButton.disabled=locked||opening||!model||model.source.edition==="IFC4X3_ADD2"||!model.source.session.canSelectedPreview||!committedEntity||!!model.visibility||!!model.isolation||!!model.typePreview;
+  selectedPreviewButton.disabled=locked||opening||!model||model.source.edition==="IFC4X3_ADD2"||!model.source.session.canSelectedPreview||!committedEntity||!canLoadSelectedBodyInView(model,committedEntity);
 
   focusSelection.disabled = locked || opening || !model || !selectionBounds(model, entity.value);
   updateSectionFocusLabel();
   const canIsolate = (!hidden && (model?.productMeshes.has(entity.value) || selected?.typeName === "IFCGRID" && !!model && activeAxis(model)?.gridBounds.has(entity.value))) || model?.spatial?.childrenById.has(entity.value);
   isolate.disabled = locked || opening || !model || !!model.typePreview || (!model.isolation && !canIsolate);
   isolate.setAttribute("aria-pressed", String(!!model?.isolation));
-  hideSelection.disabled = locked || opening || !model || !!model.typePreview || !!model.isolation || !(model.productMeshes.has(entity.value) || selected?.typeName === "IFCGRID");
+  hideSelection.disabled = locked || opening || !model || !!model.typePreview || !!model.isolation || !(hidden || model.productMeshes.has(entity.value) || selected?.typeName === "IFCGRID");
   hideSelection.setAttribute("aria-pressed", String(hidden));
   if (locale) hideSelection.textContent = labels[locale][hidden ? "showSelection" : "hideSelection"];
   showHidden.hidden = !model?.visibility || !!model.typePreview;
@@ -1649,6 +1693,7 @@ else depthInput.removeAttribute("aria-describedby");
       : property?.shared ? labels[locale].propertyShared : property?.kind === "unset" && property.unit !== undefined ? (locale === "de" ? "Wert mit expliziter Einheit nicht bearbeitbar" : "Value with an explicit unit cannot be edited") : property?.kind === "unset" ? (propertySetType.value ? (locale === "de" ? "Auswahl übernehmen oder zurücksetzen, um den Verlauf zu ändern" : "Apply or clear the choice to change history") : labels[locale].emptyField) : properties?.length === 0 ? labels[locale].propertyEmpty : "")
     : "";
   cancel.disabled = !operation;
+  retryImport.hidden=!retryImportRead;retryImport.disabled=!!operation;retryImport.textContent=locale==="de"?"Import erneut versuchen":"Retry import";
   const propertyProduct=selected?entity.value:"";
   if(propertySelectionModel!==model||propertySelectionProduct!==propertyProduct){
    propertySelectionModel=model;propertySelectionProduct=propertyProduct;propertySelectionToken={};
@@ -2146,6 +2191,7 @@ language.onchange = () => {
   element("measure-target-surface").textContent = text.measureSurface;
   element("measure-target-grid").textContent = text.measureReferenceGrid;
   measureSnap.textContent = text.measureSnap;
+  measureVertexPrevious.textContent=text.measureVertexPrevious;measureVertexNext.textContent=text.measureVertexNext;measureVertexUse.textContent=text.measureVertexUse;
   measureClear.textContent = text.measureClear;
   element("measure-keyboard").textContent = text.measureKeyboard;
   dropOverlay.textContent = text.dropFile;
@@ -2222,6 +2268,7 @@ language.onchange = () => {
 function frameInput():FrameInput|undefined {const owner=model;if(!owner)return;const view=owner.typePreview?.view??placedPreview(owner);if(!view)return;const box=canvas.getBoundingClientRect(),pixelRatio=Math.min(2,devicePixelRatio);return{directrix:directrixVisible(owner,view,directrixCache)?directrixCache:undefined,axis:activeAxis(owner),owner,view,typeId:owner.typePreview?.id,camera:{...camera},width:Math.max(1,Math.round(box.width*pixelRatio)),height:Math.max(1,Math.round(box.height*pixelRatio)),pixelRatio,section:activeSection(owner),wireframe,retainSourceVertices:measuring&&snapEnabled&&!surfaceEdges&&!wireframe};}
 function sameFrameInput(a:FrameInput|undefined,b:FrameInput|undefined):boolean {return !!a&&!!b&&a.directrix===b.directrix&&a.axis===b.axis&&a.owner===b.owner&&a.view===b.view&&a.typeId===b.typeId&&a.width===b.width&&a.height===b.height&&a.pixelRatio===b.pixelRatio&&a.camera.yaw===b.camera.yaw&&a.camera.pitch===b.camera.pitch&&a.camera.zoom===b.camera.zoom&&a.camera.panX===b.camera.panX&&a.camera.panY===b.camera.panY&&a.wireframe===b.wireframe&&a.retainSourceVertices===b.retainSourceVertices&&a.section?.axis===b.section?.axis&&a.section?.side===b.section?.side&&Object.is(a.section?.offset,b.section?.offset);}
 function scheduleDraw(): void {
+  if((keyboardSelection&&!sameFrameInput(keyboardSelection.frame.input,frameInput()))||(keyboardPending&&!sameFrameInput(keyboardPending.frame.input,frameInput()))){pickGeneration++;keyboardPending=undefined;keyboardIssue=undefined;clearKeyboardVertex();}
   downloadPreview.disabled = true;
   const direction=viewportDirection(camera);
   if(viewDirection.value!==direction)viewDirection.value=direction;
@@ -2260,6 +2307,7 @@ function resetSection(): void {
   setSectionRange();
 }
 function invalidatePreviewFrame(): void {
+  keyboardPending=undefined;keyboardIssue=undefined;clearKeyboardVertex();
   pickGeneration++; rendered = undefined;
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
@@ -2421,7 +2469,8 @@ function draw(): void {
     }
     if(input.directrix&&directrixVisible(current,view,input.directrix)){context.save();try{context.strokeStyle="#00d8e8";context.lineWidth=2*pixelRatio;context.setLineDash([]);context.beginPath();for(const line of input.directrix.lines){const a=projection.project(line[0]),b=projection.project(line[1]);if(![...a,...b].every(Number.isFinite))continue;context.moveTo(a[0],a[1]);context.lineTo(b[0],b[1]);}context.stroke();}finally{context.restore();}}
     if (measuring && view === (model?.typePreview?.view ?? placedPreview(model))) drawMeasurement(context, settings, projection.project, measured);
-    rendered = { input, view, faces, width, height, pixelRatio, camera: settings.camera, section, wireframe: settings.wireframe, projection, gridTargets, visibleAxisLines, pickIndex };
+    const hadKeyboard=!!keyboardSelection||!!keyboardPending;if(keyboardPending){keyboardPending=undefined;pickGeneration++;}if(keyboardSelection){keyboardAnchor={input:keyboardSelection.frame.input,point:keyboardSelection.vertices[keyboardSelection.index]!.point};clearKeyboardVertex(true);}
+    rendered = { input, view, faces, width, height, pixelRatio, camera: settings.camera, section, wireframe: settings.wireframe, projection, gridTargets, visibleAxisLines, pickIndex };if(hadKeyboard||measuring&&snapEnabled)updateMeasurement();
     frameFailure = undefined; updateFrameFailure();
   };
   if (!pickIndex) {
@@ -2509,6 +2558,7 @@ frameStop.onclick = () => {
 async function operate(kind: OperationKind, task: (control: OperationControl) => Promise<void>): Promise<void> {
   if (!locale || (operation && (kind !== "opening" || operation.kind !== "opening"))) return;
   operation?.controller.abort();
+  retryImportRead=undefined;retryImport.hidden=true;
   const controller = new AbortController();
   const { signal } = controller;
   const focusOrigin = document.activeElement;
@@ -2540,6 +2590,7 @@ async function operate(kind: OperationKind, task: (control: OperationControl) =>
       if (signal.aborted) setStatus("cancelled");
       else if (propertyMessage) setStatus("error", propertyMessage);
       else if (failure instanceof IfcUtf8Error) setStatus("encoding");
+      else if (failure instanceof IfcWorkerLivenessError) setStatus("error",locale==="de"?"Der IFC-Import reagiert nicht. Versuchen Sie es erneut.":"The IFC import stopped responding. Try again.");
       else if (failure instanceof IfcWorkerUnavailableError) setStatus("error", locale === "de" ? "Der IFC-Worker ist nicht verfügbar." : "The IFC worker is unavailable.");
       else if (failure instanceof IfcEditionResponseError) setStatus("error", locale === "de" ? "Der IFC-Worker hat ungültig geantwortet. Bitte erneut versuchen." : "The IFC worker returned an invalid response. Try again.");
       else if (failure instanceof IfcEditionDetectError) setStatus(failure.reason === "work-limit" ? "editionLimit" : failure.reason === "unsupported" ? "editionUnsupported" : failure.reason === "encoding" ? "encoding" : "editionMalformed");
@@ -2720,7 +2771,22 @@ async function productMeshes(meshes: IfcTriangleMesh[], control: IfcIoControl): 
   return products;
 }
 
-async function preparePlacedPreview(snapshot: IfcSnapshot, textured: boolean, control: OperationControl, maxWork?: number) {
+
+function texturePreviewSource(original:Blob,control:OperationControl,history?:IfcEditHistory,known?:string,changedRecords?:ReadonlySet<bigint>):TexturePreviewSource{
+ return {changedRecords,read:async()=>{
+  const limit=4*1024*1024;
+  if(original.size>limit)return;
+  const text=known??await readIfcUtf8(original.stream(),original.size,control);
+  if(!history?.canUndo)return text;
+  const plan=await planIfc4x3SourceHistory(history,control);
+  if(!plan)return;
+  const edits=await inspectIfc4x3Source(text,plan,control,validateSourceScalar);
+  const patched=edits&&await spliceIfc4x3SourceBlob(original,text,edits,control);
+  if(patched&&patched.size<=limit)return readIfcUtf8(patched.stream(),patched.size,control);
+ }};
+}
+
+async function preparePlacedPreview(snapshot: IfcSnapshot, textured: boolean, control: OperationControl, maxWork?: number, textureSource?: TexturePreviewSource) {
   const geometryControl = {
     ...control,
     progress: (event: Parameters<NonNullable<IfcIoControl["progress"]>>[0]) =>
@@ -2728,13 +2794,13 @@ async function preparePlacedPreview(snapshot: IfcSnapshot, textured: boolean, co
     ...(maxWork === undefined ? {} : { booleanEvaluation: { maxWork } }),
   };
   geometryControl.progress({phase:"prototype-geometry",completed:0,total:0});
-  return finishPlacedPreview(snapshot,await extractIfc4x3Triangles(snapshot,geometryControl),textured,control);
+  return finishPlacedPreview(snapshot,await extractIfc4x3Triangles(snapshot,geometryControl),textured,control,textureSource);
 }
 
-async function finishPlacedPreview(snapshot:IfcSnapshot,geometry:Awaited<ReturnType<typeof extractIfc4x3Triangles>>,textured:boolean,control:OperationControl) {
+async function finishPlacedPreview(snapshot:IfcSnapshot,geometry:Awaited<ReturnType<typeof extractIfc4x3Triangles>>,textured:boolean,control:OperationControl,textureSource?:TexturePreviewSource) {
   const meshes = geometry.artifact ?? [];
   const framing = await frameModel(meshes, control);
-  const texture = textured ? await prepareTextures(snapshot, meshes, control) : undefined;
+  const texture = textured ? await prepareTextures(snapshot, meshes, control,textureSource) : undefined;
   const products = await productMeshes(meshes, control);
   control.signal.throwIfAborted();
   const view: Preview = { meshes, ...framing, textures: texture?.textures, texture,
@@ -2776,16 +2842,21 @@ function changeVisibility(current: Model, requested: ReadonlySet<string>): void 
   const noteInteraction = (event: Event) => { if (event.isTrusted && event.target !== origin) moved = true; };
   if (origin) for (const type of ["pointerdown", "keydown", "focusin"]) document.addEventListener(type, noteInteraction, true);
   void operate("changingVisibility", async control => {
-    const visibility = await applyModelVisibility(current.placed, current.productMeshes, current.entities, requested, control);
+    const placed = current.placed;
+    const filtered = await applyModelVisibility(placed, current.productMeshes, current.entities, requested, control);
     control.signal.throwIfAborted();
-    current.visibility = visibility;
+    if (model !== current || current.source !== source || current.placed !== placed) return;
+    current.visibility = requested.size ? { hidden: requested, view: filtered?.view ?? placed } : undefined;
     resetMeasurement(!measurementAvailable());
     scheduleSectionDraw();
   }).finally(() => {
     if (!origin) return;
     for (const type of ["pointerdown", "keydown", "focusin"]) document.removeEventListener(type, noteInteraction, true);
-    if (moved || model !== current || current.source !== source || committedEntity !== selected || operation || document.activeElement !== document.body) return;
-    const target = origin.isConnected && !origin.disabled && !origin.hidden ? origin : !hideSelection.disabled ? hideSelection : canvas;
+    const active = document.activeElement;
+    if (moved || model !== current || current.source !== source || committedEntity !== selected || operation || (active !== document.body && active !== origin)) return;
+    const restoreOrigin = origin.isConnected && !origin.disabled && !origin.hidden;
+    const bodyAvailable = origin === hideSelection && !selectedPreviewButton.disabled && !selectedPreviewButton.hidden;
+    const target = restoreOrigin ? origin : bodyAvailable ? selectedPreviewButton : !hideSelection.disabled ? hideSelection : canvas;
     target.focus({preventScroll:true});
   });
 }
@@ -2812,7 +2883,7 @@ refineOpenings.onclick = () => {
     const snapshot = retainedHistory ? await retainedHistory.readSnapshot(editControl(control)) : retainedSnapshot;
     if (!snapshot) throw Error("The opening preview source is unavailable");
     const maxWork = Math.min(32_000_000, (current.openingWork ?? 4_000_000) * 2);
-    const { view, products } = await preparePlacedPreview(snapshot, current.hasTextureMaps, control, maxWork);
+    const { view, products } = await preparePlacedPreview(snapshot, current.hasTextureMaps, control, maxWork,texturePreviewSource(current.original,control,retainedHistory));
     const visibility = await applyModelVisibility(view, products, current.entities, current.visibility?.hidden, control);
     const isolated = previousIsolation
       ? await deriveIsolationPreview(current,visibility?.view??view,products,previousIsolation.id,control)
@@ -2896,12 +2967,19 @@ function requestReplacement(read: (control: OperationControl) => Promise<OpenInp
  if (operation?.kind === "opening") operation.controller.abort();
  if (!model) { void openSource(read); return; }
   if (!acceptedEdits && !hasPendingTextEdit() && !diagnosticDraftPending(model)) { void openSource(read); return; }
-  const draft=captureDiagnosticDraft(),documentText=documentName.value;
-  if(!draft||documentText.length>diagnosticDraftLimit){setStatus("draftReplacementLimit");return;}
-  pendingReplacement = { current: model, edit: editIdentity, textEpoch: textDraftEpoch, draftEpoch:diagnosticDraftEpoch,draft,documentText,selected:entity.value,view:model.typePreview?.view??placedPreview(model),generation:pickGeneration,language:locale,read,origin };
- replaceModel.returnValue = "";
- replaceModel.showModal();
- replaceKeep.focus();
+  const initialDraft=captureDiagnosticDraft(),documentText=documentName.value;
+  if(!initialDraft||documentText.length>diagnosticDraftLimit){setStatus("draftReplacementLimit");return;}
+  const current=model,edit=editIdentity,selected=entity.value,view=current.typePreview?.view??placedPreview(current),generation=pickGeneration,language=locale,opening=operation;
+  replaceModel.returnValue = "";
+  replaceModel.showModal();
+  replaceKeep.focus();
+  const draft=captureDiagnosticDraft();
+  if(!replaceModel.open||pendingReplacement||model!==current||editIdentity!==edit||entity.value!==selected||(current.typePreview?.view??placedPreview(current))!==view||pickGeneration!==generation||locale!==language||documentName.value!==documentText||!draft||!sameDiagnosticDraft(initialDraft,draft)||diagnosticDialog.open||draftChooser.open||recoveryPanel.isOpen()||(operation&&!(operation===opening&&operation.kind==="opening"&&operation.controller.signal.aborted))){
+   if(replaceModel.open)replaceModel.close();
+   if(origin.isConnected&&!("disabled" in origin&&origin.disabled))origin.focus();else canvas.focus();
+   return;
+  }
+  pendingReplacement={current,edit,textEpoch:textDraftEpoch,draftEpoch:diagnosticDraftEpoch,draft,documentText,selected,view,generation,language,read,origin};
 }
 
 function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" | "stationByProduct" | "stationByPoint" | "diskByProduct" | "diskByItem" | "placementByProduct" | "placementByPoint" | "propertiesByProduct" | "propertyById">, recoverySeed: readonly unknown[], draftCamera?: Camera): void {
@@ -2981,6 +3059,7 @@ function showOpenedDraft(input: OpenInput): void {
 
 async function openSource(read: (control: OperationControl) => Promise<OpenInput | undefined>): Promise<void> {
   await operate("opening", async control => {
+    try {
     const input = await read(control);
     if (!input) return;
     control.signal.throwIfAborted();
@@ -2991,6 +3070,7 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
     try { edition = await detectIfcEditionAsync(original, control); }
     catch (failure) {
       if (control.signal.aborted) throw failure;
+      if (failure instanceof IfcWorkerLivenessError)throw failure;
       if (failure instanceof IfcEditionDetectError && failure.reason === "encoding") throw new IfcUtf8Error();
       if (input.text === undefined) await readIfcUtf8(original.stream(), original.size, control);
       throw failure;
@@ -3012,7 +3092,7 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
           if (row.objectTypeEditable) fields.set("objectType", { index: -1, editable: true, optional: false, value: row.objectType });
           if (row.tagEditable) fields.set("tag", { index: -1, editable: true, optional: true, value: row.tag });
           if (row.longNameEditable) fields.set("longName", { index: -1, editable: true, optional: true, value: row.longName });
-          entities.set(key, { id: row.id, globalId: row.globalId, typeName: row.typeName, typeProduct: false, materialType: row.materialType === true, materialOccurrence: row.materialOccurrence === true, fields });
+          entities.set(key, { id: row.id, globalId: row.globalId, typeName: row.typeName, typeProduct: false, columnDepthSimple:row.columnDepthSimple===true, materialType: row.materialType === true, materialOccurrence: row.materialOccurrence === true, fields });
           entityOrder.push(key);
           retainGlobalId(entitiesByGlobalId, row.globalId, key);
         }
@@ -3038,6 +3118,7 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
         control.progress?.(projecting?{...event,phase:"prototype-geometry"}:event);
       },
     }).catch(error=>{
+      if(error instanceof IfcWorkerLivenessError)throw error;
       if(!(error instanceof IfcWorkerUnavailableError))throw error;
       control.signal.throwIfAborted();
       return undefined;
@@ -3052,9 +3133,10 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
     };
     const { entities, entityOrder, entitiesByGlobalId, hasTextureMaps, hasGrid, openingHosts, slabOpenings } = await prepareEntities(snapshot, previewControl);
     const prismStoreys = await preparePrismStoreys(snapshot, previewControl);
+    const textureSource=texturePreviewSource(original,previewControl,history,text);
     let {view:placed,products}=prepared
-      ? await finishPlacedPreview(snapshot,prepared.geometry,hasTextureMaps,previewControl)
-      : await preparePlacedPreview(snapshot,hasTextureMaps,previewControl);
+      ? await finishPlacedPreview(snapshot,prepared.geometry,hasTextureMaps,previewControl,textureSource)
+      : await preparePlacedPreview(snapshot,hasTextureMaps,previewControl,undefined,textureSource);
     if(draft&&history&&placed.findings.some(f=>f.code==="geometry.unsupported-product"&&f.message==="Error: boolean-degenerate-triangle")){
       let restoredText:string|undefined;
       if(!history.canUndo)restoredText=text;
@@ -3064,13 +3146,14 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
       }
       if(restoredText!==undefined&&restoredText.length<=IFC_SOURCE_IDENTITY_MAX_UNITS){const expectedIdentity=await ifcSourceIdentity(restoredText,control.signal);
         const candidate=await readIfc4x3WorkerPreview(restoredText,{...control,sourceIdentity:true}).catch(error=>{if(!(error instanceof IfcWorkerUnavailableError))throw error;control.signal.throwIfAborted();return undefined;});
-        if(candidate&&candidate.sourceIdentity===expectedIdentity&&await runIfcEditAsync(equalIfcValueSteps(snapshot,candidate.snapshot),editControl(control)))({view:placed,products}=await finishPlacedPreview(snapshot,candidate.geometry,hasTextureMaps,previewControl));
+        if(candidate&&candidate.sourceIdentity===expectedIdentity&&await runIfcEditAsync(equalIfcValueSteps(snapshot,candidate.snapshot),editControl(control)))({view:placed,products}=await finishPlacedPreview(snapshot,candidate.geometry,hasTextureMaps,previewControl,{read:async()=>restoredText}));
       }
     }
 
     const source: ModelSource = history ? { edition, history } : { edition, snapshot };
     publishOpen({ source, placed, entities, entityOrder, entitiesByGlobalId, hasTextureMaps, hasGrid, openingHosts, slabOpenings, fileName: snapshot.header.fileName, productMeshes: products, prismStoreys, original, filename, binding }, draft?.commands ?? [], draft?.camera);
     showOpenedDraft(input);
+    } catch(error) {if(error instanceof IfcWorkerLivenessError&&!control.signal.aborted&&operation?.controller.signal===control.signal)retryImportRead=read;throw error;}
   });
 }
 
@@ -3292,12 +3375,33 @@ selectedPreviewButton.onclick=()=>{
  if(restore)for(const type of events)document.addEventListener(type,note,true);
  void operate("previewing",async control=>{
  const owner=model,source=owner?.source,id=committedEntity,generation=pickGeneration,edit=editIdentity,view=owner?.placed;
- if(!owner||!source||source.edition==="IFC4X3_ADD2"||!view||!id||!needsSelectedBody(owner,id)||owner.visibility||owner.isolation||owner.typePreview)return;
+ if(!owner||!source||source.edition==="IFC4X3_ADD2"||!view||!id||!needsSelectedBody(owner,id)||!canLoadSelectedBodyInView(owner,id))return;
+ const visibility = owner.visibility;
  selectedPreviewStatus.textContent=locale==="de"?"Körper wird geladen …":"Loading body …";
- const fresh=()=>model===owner&&owner.source===source&&owner.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&!owner.visibility&&!owner.isolation&&!owner.typePreview;
+ const fresh=()=>model===owner&&owner.source===source&&owner.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&owner.visibility===visibility&&canLoadSelectedBodyInView(owner,id);
  try{const result=await source.session.selectedPreview(BigInt(id),crypto.randomUUID(),control);control.signal.throwIfAborted();if(!fresh())throw Error("ifc.selected.stale");if(!result.meshes.length||result.meshes.some(mesh=>String(mesh.productId)!==id))throw Error("ifc.selected.invalid");
-  const base=selectedPreviewBases.get(owner)?.base??view,meshes=[...base.meshes,...result.meshes],framing=await frameModel(meshes,control),products=await productMeshes(meshes,control);control.signal.throwIfAborted();if(!fresh())throw Error("ifc.selected.stale");
-  selectedPreviewBases.set(owner,{base,product:id,edit});owner.placed={...base,...framing,meshes,findings:[...base.findings,...result.findings]};owner.productMeshes=products;selectedPreviewStatus.textContent=locale==="de"?"Körper geladen.":"Body loaded.";modelStatus();scheduleDraw();
+  const base = selectedPreviewBases.get(owner)?.base ?? view;
+  const meshes = [...base.meshes, ...result.meshes];
+  const revision=source.session.revision;
+  const owned=visibility||owner.hasTextureMaps||!revision?'fallback':await publishSelectedOwned({base,meshes:result.meshes,product:id,current:()=>fresh()&&!control.signal.aborted&&!owner.hasTextureMaps&&source.session.revision===revision,checkpoint:completed=>ifcCheckpoint(control,"prototype-preview",completed,0),commit:(copies,framing,products)=>{selectedPreviewBases.set(owner,{base,product:id,edit});owner.placed={...base,...framing,meshes:copies,textures:undefined,texture:undefined,findings:[...base.findings,...result.findings]};owner.productMeshes=products;owner.visibility=undefined}});
+  control.signal.throwIfAborted();
+  if(owned==='stale'||!fresh()&&owned!=='published')throw Error("ifc.selected.stale");
+  if(owned==='fallback'){
+   const framing = await frameModel(meshes, control);
+   const products = await productMeshes(meshes, control);
+   const placed = { ...base, ...framing, meshes, findings: [...base.findings, ...result.findings] };
+   const filtered = visibility && await applyModelVisibility(placed, products, owner.entities, visibility.hidden, control);
+   const nextVisibility = visibility && { hidden: visibility.hidden, view: filtered?.view ?? placed };
+   control.signal.throwIfAborted();
+   if(!fresh())throw Error("ifc.selected.stale");
+   selectedPreviewBases.set(owner, { base, product: id, edit });
+   owner.placed = placed;
+   owner.productMeshes = products;
+   owner.visibility = nextVisibility;
+  }
+  selectedPreviewStatus.textContent = locale === "de" ? "Körper geladen." : "Body loaded.";
+  modelStatus();
+  scheduleDraw();
  }catch(error){selectedPreviewStatus.textContent=control.signal.aborted?(locale==="de"?"Laden abgebrochen.":"Loading cancelled."):(locale==="de"?"Körper konnte nicht geladen werden: ":"Could not load body: ")+(error instanceof IfcEditionResponseError?(locale==="de"?"Ungültige Antwort vom Vorschau-Worker. Bitte erneut versuchen.":"Invalid preview worker response. Try again."):error instanceof Error?error.message:String(error));}
  }).finally(()=>{
   if(restore)for(const type of events)document.removeEventListener(type,note,true);
@@ -3717,7 +3821,11 @@ function stageEdit(current: Model, control: OperationControl, focus: { product?:
     const voids = event.diff.entities?.added?.filter(row => row.entity.name === "IFCRELVOIDSELEMENT").map(row => row.entity) ?? [];
     const cutters = new Set(voids.flatMap(relation => relation.args[5]?.kind === "reference" ? [relation.args[5].value] : []));
     const openingWork = voids.length || focus.openingRelation !== undefined ? Math.max(current.openingWork ?? 0, 8_000_000) : current.openingWork;
-    const preview = needsPreview ? await preparePlacedPreview(source, structure?.hasTextureMaps ?? current.hasTextureMaps, control, openingWork) : undefined;
+    const textured = structure?.hasTextureMaps ?? current.hasTextureMaps;
+    const textureSource=needsPreview&&textured?texturePreviewSource(current.original,control,current.source.history,undefined,new Set([
+      ...(event.diff.entities?.modified??[]).map(row=>row.id),...changedEntities.map(row=>row.entity.id),
+    ])):undefined;
+    const preview = needsPreview ? await preparePlacedPreview(source, textured, control, openingWork,textureSource) : undefined;
     if (focus.columnSection) {
       const { product, item, kind } = focus.columnSection;
       const mesh = preview?.products.get(String(product));
@@ -4706,7 +4814,7 @@ typePreviewButton.onclick = () => {
     const meshes = geometry.artifact ?? [];
     const framing = await frameModel(meshes, control);
     if (!check()) return;
-    const texture = current.hasTextureMaps ? await prepareTextures(snapshot, meshes, control) : undefined;
+    const texture = current.hasTextureMaps ? await prepareTextures(snapshot, meshes, control,texturePreviewSource(current.original,control,source.history)) : undefined;
     if (!check()) return;
     const view = { meshes, ...framing, textures: texture?.textures, texture, findings: [...geometry.diagnostics, ...(texture?.findings ?? [])] };
     activateTypePreview(current, id, view);
@@ -4828,7 +4936,21 @@ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent |
 function showEditionEdit(current: Model, change: EditionChange, command: EditionEdit): void {
   const previousEdit=editIdentity;
   if(model===current&&selectedPreviewBases.has(current))selectedPreviewStatus.textContent="";
-  if(model===current&&!("kind" in change&&((change.kind==="material-name"||change.kind==="type-material"||change.kind==="material-replacement"||change.kind==="column-depth"||change.kind==="wall-depth")&&earlierProperties.hasDraft()||(change.kind==="type-property"&&command.kind==="setPrivateTypeLabel")||(change.kind==="property"&&command.kind==="setPrivateLabel")||(change.kind==="property-scalar"&&command.kind==="setPrivateScalar"))))earlierProperties.invalidate();
+  if(model===current){
+    const handled="kind" in change&&(
+      change.kind==="type-property"&&command.kind==="setPrivateTypeLabel"||
+      change.kind==="property"&&command.kind==="setPrivateLabel"||
+      change.kind==="property-scalar"&&command.kind==="setPrivateScalar"
+    );
+    if(!handled){
+      const retainDraft="kind" in change&&(
+        change.kind==="material-name"||change.kind==="type-material"||change.kind==="material-replacement"||
+        change.kind==="column-depth"||change.kind==="wall-depth"
+      )&&earlierProperties.hasDraft();
+      if(retainDraft)earlierProperties.markStale();
+      else earlierProperties.invalidate();
+    }
+  }
   if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }
   rememberAcceptedCommand(current, command);
   reauthorizeDiagnostic(current, previousEdit);
@@ -4914,7 +5036,7 @@ async function stageEditionDepth(current:Model,view:Preview,scene:import("../../
 function clearDepthDraft():void {if(depthInput.value!==""){depthInput.value="";diagnosticDraftEpoch++;refreshUnloadProtection();}}
 function depthDraftValue():string|undefined {const raw=depthInput.value.trim(),decimal=locale==="de"?raw.replace(",","."):raw,value=/^\d+$/.test(decimal)?decimal+".":decimal;return value.length<=128&&/^(?:\d+\.\d*|\d*\.\d+)(?:[Ee][+-]?\d+)?$/.test(value)&&Number.isFinite(Number(value))&&Number(value)>0?value:undefined;}
 depthInput.addEventListener("input",updateControls);depthInput.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing&&!depthApply.disabled){event.preventDefault();depthApply.click();}});
-depthInspect.onclick=()=>{const current=model,source=current?.source,id=committedEntity,view=current?.placed,generation=pickGeneration,edit=editIdentity,visibility=current?.visibility,isolation=current?.isolation,typeView=current?.typePreview,loaded=current&&selectedPreviewBases.get(current);if(!current||!source||source.edition==="IFC4X3_ADD2"||!id||!view||!source.session.revision)return;const revision=source.session.revision,requestId=crypto.randomUUID(),fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;depthInspectionValue={kind:"reading"};updateDepthInspection();void operate("inspecting",async control=>{try{const wall=isEarlierWallDepth(source.edition,current.entities.get(id)?.typeName);const result=await (wall?source.session.inspectWallDepthAtRevision(revision,BigInt(id),requestId,control):source.session.inspectColumnDepthAtRevision(revision,BigInt(id),requestId,control));if(!fresh()||source.session.revision!==result.revision)return;updateControls();const matches=view.meshes.filter(m=>String(m.productId)===id);if(matches.length!==1||matches[0]!.entityId!==result.representation)throw Error("ifc.depth.scene-owner");let unit:string;if(result.kind==="wall-depth-inspection"){wallDepthUnits.set(current,{product:id,unit:result.unit});unit=depthLengthSymbol(result.unit)}else{columnDepthUnits.set(current,{product:id,revision:result.revision,unit:result.unit});unit=depthLengthSymbol(result.unit)}updateControls();depthInspectionValue={kind:"value",text:result.value+" "+unit};updateDepthInspection()}catch(error){if(fresh()){updateControls();depthInspectionValue=control.signal.aborted?undefined:{kind:"unavailable"};updateDepthInspection()}if(control.signal.aborted)throw error}})};depthApply.onclick=()=>{if(depthApply.disabled||!depthDraftValue())return;const current=model,source=current?.source,view=current?.placed,id=committedEntity,generation=pickGeneration,edit=editIdentity,visibility=current?.visibility,isolation=current?.isolation,typeView=current?.typePreview,loaded=current&&selectedPreviewBases.get(current),value=depthDraftValue()!;if(!current||!source||source.edition==="IFC4X3_ADD2"||!view||!id||!source.session.revision)return;const revision=source.session.revision,fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;void operate("applying",async control=>{const product=BigInt(id);if(isEarlierWallDepth(source.edition,current.entities.get(id)?.typeName)){const command={kind:"setWallDepth",product,value:source.edition==="IFC4"&&value.startsWith(".")?"0"+value:value} as const;if(await source.session.setWallDepthStagedAtRevision(revision,command,(scene,representation)=>stageEditionDepth(current,view,scene,representation,command,control),fresh,control))clearDepthDraft();}else{const nativeValue=readColumnDepthLexeme(value);if(nativeValue===undefined)return;const command={kind:"setColumnDepth",product,value:nativeValue} as const;if(await source.session.setColumnDepthStagedAtRevision(revision,command,(scene,representation)=>stageEditionDepth(current,view,scene,representation,command,control),fresh,control))clearDepthDraft();}})};
+depthInspect.onclick=()=>{const current=model,source=current?.source,id=committedEntity,view=current?.placed,generation=pickGeneration,edit=editIdentity,visibility=current?.visibility,isolation=current?.isolation,typeView=current?.typePreview,loaded=current&&selectedPreviewBases.get(current);if(!current||!source||source.edition==="IFC4X3_ADD2"||!id||!view||!source.session.revision)return;const revision=source.session.revision,requestId=crypto.randomUUID(),fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;depthInspectionValue={kind:"reading"};updateDepthInspection();void operate("inspecting",async control=>{try{const wall=isEarlierWallDepth(source.edition,current.entities.get(id)?.typeName);const result=await (wall?source.session.inspectWallDepthAtRevision(revision,BigInt(id),requestId,control):source.session.inspectColumnDepthAtRevision(revision,BigInt(id),requestId,control));if(!fresh()||source.session.revision!==result.revision)return;updateControls();const matches=view.meshes.filter(m=>String(m.productId)===id);if(matches.length!==1||matches[0]!.entityId!==result.representation)throw Error("ifc.depth.scene-owner");let unit:string;if(result.kind==="wall-depth-inspection"){wallDepthUnits.set(current,{product:id,unit:result.unit});unit=depthLengthSymbol(result.unit)}else{columnDepthUnits.set(current,{product:id,revision:result.revision,unit:result.unit,editScope:result.editScope});unit=depthLengthSymbol(result.unit)}updateControls();depthInspectionValue={kind:"value",text:result.value+" "+unit};updateDepthInspection()}catch(error){if(fresh()){updateControls();depthInspectionValue=control.signal.aborted?undefined:{kind:"unavailable"};updateDepthInspection()}if(control.signal.aborted)throw error}})};depthApply.onclick=()=>{if(depthApply.disabled||!depthDraftValue())return;const current=model,source=current?.source,view=current?.placed,id=committedEntity,generation=pickGeneration,edit=editIdentity,visibility=current?.visibility,isolation=current?.isolation,typeView=current?.typePreview,loaded=current&&selectedPreviewBases.get(current),value=depthDraftValue()!;if(!current||!source||source.edition==="IFC4X3_ADD2"||!view||!id||!source.session.revision)return;const revision=source.session.revision,fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;void operate("applying",async control=>{const product=BigInt(id);if(isEarlierWallDepth(source.edition,current.entities.get(id)?.typeName)){const command={kind:"setWallDepth",product,value:source.edition==="IFC4"&&value.startsWith(".")?"0"+value:value} as const;if(await source.session.setWallDepthStagedAtRevision(revision,command,(scene,representation)=>stageEditionDepth(current,view,scene,representation,command,control),fresh,control))clearDepthDraft();}else{const nativeValue=readColumnDepthLexeme(value);if(nativeValue===undefined)return;const command={kind:"setColumnDepth",product,value:nativeValue} as const;if(await source.session.setColumnDepthStagedAtRevision(revision,command,(scene,representation)=>stageEditionDepth(current,view,scene,representation,command,control),fresh,control))clearDepthDraft();}})};
 function replayEdit(kind: "undoing" | "redoing"): void {
   const current = model;
   if (!current || selectedProperty()?.kind === "unset" && propertySetType.value !== "") return;
@@ -5075,7 +5197,16 @@ function* lastPaintedFirst(length: number): Generator<number> {
 
 function inputSnapAvailable():boolean{return measuring&&snapEnabled&&!surfaceEdges&&!wireframe;}
 
+
+function clearKeyboardVertex(keepAnchor=false):void{const restore=document.activeElement===measureVertexUse;keyboardSelection=undefined;measureVertexMarker.hidden=true;measureVertexUse.disabled=true;if(!keepAnchor)keyboardAnchor=undefined;if(restore)canvas.focus({preventScroll:true});}
+function keyboardFrameReady():boolean{const shown=rendered;return !!shown&&shown.width===canvas.width&&shown.height===canvas.height&&shown.view===(model?.typePreview?.view??placedPreview(model))&&sameFrameInput(shown.input,frameInput());}
+function keyboardVertexValid():boolean{const state=keyboardSelection;return !!state&&state.frame===rendered&&keyboardFrameReady()&&inputSnapAvailable()&&measureTarget.value!=='grid'&&!operation&&surfaceMeasurementAvailable();}
+function showKeyboardVertex():void{if(!keyboardVertexValid()){clearKeyboardVertex();updateMeasurement();return;}const vertex=keyboardSelection!.vertices[keyboardSelection!.index]!;measureVertexMarker.style.left=(canvas.offsetLeft+canvas.clientLeft+vertex.screen[0]*canvas.clientWidth/canvas.width)+'px';measureVertexMarker.style.top=(canvas.offsetTop+canvas.clientTop+vertex.screen[1]*canvas.clientHeight/canvas.height)+'px';measureVertexMarker.hidden=false;keyboardIssue=undefined;updateMeasurement();}
+function cycleKeyboardVertex(direction:1|-1):void{if(!inputSnapAvailable()||!surfaceMeasurementAvailable()||measureTarget.value==='grid'||operation||keyboardPending)return;if(keyboardVertexValid()){const state=keyboardSelection!;state.index=(state.index+direction+state.vertices.length)%state.vertices.length;showKeyboardVertex();return;}clearKeyboardVertex(true);const shown=rendered,generation=++pickGeneration;if(!shown||shown.width!==canvas.width||shown.height!==canvas.height||!sameFrameInput(shown.input,frameInput())){keyboardIssue='none';updateMeasurement();return;}const valid=()=>generation===pickGeneration&&keyboardPending?.generation===generation&&rendered===shown&&keyboardFrameReady()&&shown.view===(model?.typePreview?.view??placedPreview(model))&&sameFrameInput(shown.input,frameInput())&&inputSnapAvailable()&&measureTarget.value!=='grid'&&!operation;const steps=visibleVertexCandidates({...shown,surfaceEdges});keyboardPending={frame:shown,generation};keyboardIssue=undefined;updateMeasurement();let checked=0;const advance=()=>{if(!valid()){steps.return({kind:'unavailable',vertices:[]});if(keyboardPending?.generation===generation){keyboardPending=undefined;keyboardIssue=undefined;updateMeasurement();}return;}const until=performance.now()+6;let result=steps.next();while(!result.done){if(++checked%256===0&&performance.now()>=until){hostContinuations.schedule(advance,0,'ifc-keyboard-vertex');return;}result=steps.next();}keyboardPending=undefined;if(result.value.kind!=='ready'||!result.value.vertices.length){keyboardIssue=result.value.kind==='limited'?'limited':'none';clearKeyboardVertex();updateMeasurement();return;}const vertices=result.value.vertices,prior=keyboardAnchor&&sameFrameInput(keyboardAnchor.input,shown.input)?vertices.findIndex(v=>v.point.every((n,i)=>n===keyboardAnchor!.point[i])):-1,index=prior>=0?(prior+direction+vertices.length)%vertices.length:direction===1?0:vertices.length-1;keyboardSelection={frame:shown,vertices,index};showKeyboardVertex();};advance();}
+function useKeyboardVertex():void{if(!keyboardVertexValid())return;const state=keyboardSelection!,point=[...state.vertices[state.index]!.point] as Point;keyboardAnchor={input:state.frame.input,point};clearKeyboardVertex(true);keyboardIssue=undefined;measured=measured.length===1?[measured[0]!,point]:[point];measureLastKind='vertex';updateMeasurement();scheduleDraw();}
+
 function pickFace(clientX: number, clientY: number): void {
+  clearKeyboardVertex();keyboardPending=undefined;keyboardIssue=undefined;
   const generation = ++pickGeneration;
   const shown = rendered;
   const isMeasure = measuring;
@@ -5088,7 +5219,7 @@ function pickFace(clientX: number, clientY: number): void {
   if(isMeasure&&measureTarget.value==="grid"){
     const point=measureReferenceGrid(shown.gridTargets,x,y,6*shown.pixelRatio);
     if(!point){updateMeasurement(true);return;}
-    measured=measured.length===1?[measured[0]!,point]:[point];
+    measured=measured.length===1?[measured[0]!,point]:[point];measureLastKind=undefined;
     updateMeasurement();scheduleDraw();return;
   }
   const edge = (from: Point, to: Point, nextX: number, nextY: number) => (to[0] - from[0]) * (nextY - from[1]) - (to[1] - from[1]) * (nextX - from[0]);
@@ -5114,7 +5245,7 @@ function pickFace(clientX: number, clientY: number): void {
       if (isMeasure) {
         const point = shown.projection.unproject(x, y, (bc * a[2] + ca * b[2] + ab * c[2]) / area);
         if (!point.every(Number.isFinite)) { updateMeasurement(true); return; }
-        const finish=(chosen:Point,fallback=false)=>{if(!valid())return;measured=measured.length===1?[measured[0]!,chosen]:[chosen];updateMeasurement();if(fallback&&locale)measureStatus.textContent=labels[locale].measureSnapFallback+" · "+measureStatus.textContent;scheduleDraw();};
+        const finish=(chosen:Point,fallback=false)=>{if(!valid())return;measured=measured.length===1?[measured[0]!,chosen]:[chosen];measureLastKind=inputSnapAvailable()?(fallback?"fallback":"vertex"):undefined;updateMeasurement();scheduleDraw();};
         if(inputSnapAvailable()){
           const steps=snapVisibleVertexSteps({...shown,surfaceEdges},faceIndex,x,y);let checked=0;
           const advance=()=>{if(!valid()){steps.return(undefined);return;}const until=performance.now()+6;let result=steps.next();while(!result.done){if(++checked%256===0&&performance.now()>=until){hostContinuations.schedule(advance,0,"ifc-vertex-snap");return;}result=steps.next();}finish(result.value??point,result.value===undefined);};advance();
@@ -5362,22 +5493,21 @@ measure.onclick = () => {
   resetMeasurement();
   scheduleDraw();
 };
-measureSnap.onclick = () => {if(measureSnap.disabled)return;snapEnabled=!snapEnabled;pickGeneration++;updateMeasurement();scheduleDraw();};
+measureSnap.onclick = () => {if(measureSnap.disabled)return;snapEnabled=!snapEnabled;pickGeneration++;keyboardPending=undefined;keyboardIssue=undefined;clearKeyboardVertex();updateMeasurement();scheduleDraw();};
 measureClear.onclick = () => { resetMeasurement(); scheduleDraw(); };
 measureTarget.onchange = () => { if (!measureTarget.disabled) { resetMeasurement(); scheduleDraw(); } };
 measureCenter.onclick = () => {
   const box = canvas.getBoundingClientRect();
   pickFace(box.left + canvas.clientLeft + canvas.clientWidth / 2, box.top + canvas.clientTop + canvas.clientHeight / 2);
 };
+measureVertexPrevious.onclick=()=>cycleKeyboardVertex(-1);measureVertexNext.onclick=()=>cycleKeyboardVertex(1);measureVertexUse.onclick=useKeyboardVertex;
 canvas.addEventListener("keydown", event => {
-  if (!measuring || event.defaultPrevented || event.isComposing || event.repeat ||
-      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event.key === "Enter" && !measureCenter.disabled) {
-    measureCenter.click();
-  } else if (event.key === "Escape" && !measure.disabled) {
-    measure.click();
-    measure.focus({ preventScroll: true });
-  } else return;
+  if (!measuring || event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if(event.key.toLowerCase()==="v"&&!measureVertexNext.disabled){cycleKeyboardVertex(event.shiftKey?-1:1);}
+  else if(event.shiftKey)return;
+  else if (event.key === "Enter" && !measureCenter.disabled) {if(keyboardVertexValid())useKeyboardVertex();else measureCenter.click();}
+  else if (event.key === "Escape" && !measure.disabled) {measure.click();measure.focus({ preventScroll: true });}
+  else return;
   event.preventDefault();
 });
 const inspectorWidthPreference = "ifc-standalone-inspector-width";
@@ -5397,45 +5527,20 @@ inspectorWidth.oninput = resizeInspector;
 inspectorWidth.onchange = () => {
   try { localStorage.setItem(inspectorWidthPreference, inspectorWidth.value); } catch {}
 };
+
 const capPanel=element<HTMLDivElement>("advanced-cap-panel"),capButton=element<HTMLButtonElement>("advanced-cap-show"),capStop=element<HTMLButtonElement>("advanced-cap-stop"),capCanvas=element<HTMLCanvasElement>("advanced-cap-canvas"),capStatus=element<HTMLParagraphElement>("advanced-cap-status");
 let capController:AbortController|undefined;
-let capStamp:{owner:Model;source:ModelSource;edit:object;selected:string}|undefined;
-let capState:{kind:"idle"|"working"|"failed"|"cancelled"}|{kind:"done";faceId:bigint}={kind:"idle"};
-const capWords=()=>locale==="de"?{show:"Gepr\u00FCfte ebene Fl\u00E4che suchen",stop:"Fl\u00E4chenpr\u00FCfung abbrechen",working:"Urspr\u00FCngliche Fl\u00E4chenbegrenzung wird gepr\u00FCft",done:(id:bigint)=>"Fl\u00E4che #"+id+" in lokalen Koordinaten. Vollst\u00E4ndiger K\u00F6rper nicht darstellbar. Nicht f\u00FCr Messungen.",failed:"Keine eindeutig gepr\u00FCfte ebene Fl\u00E4che gefunden.",cancelled:"Fl\u00E4chenpr\u00FCfung abgebrochen."}:{show:"Find a verified planar face",stop:"Cancel face check",working:"Checking the original face boundary",done:(id:bigint)=>"Face #"+id+" in local coordinates. Whole-solid preview unavailable. Not for measurement.",failed:"No uniquely verified planar face was found.",cancelled:"Face check cancelled."};
-function localizeCapPanel():void{
- const words=capWords();capPanel.lang=locale??"";capButton.textContent=words.show;capStop.textContent=words.stop;
- capStatus.textContent=capState.kind==="idle"?"":capState.kind==="done"?words.done(capState.faceId):words[capState.kind];
- if(capState.kind==="done")capCanvas.setAttribute("aria-label",words.done(capState.faceId));else capCanvas.removeAttribute("aria-label");
-}
-function capEligible(owner:Model|undefined,selected:string):owner is Model{
- return !!(locale&&owner&&owner.source.edition==="IFC4X3_ADD2"&&!owner.source.history&&/^\d+$/u.test(selected)&&
-  owner.placed.findings.some(f=>f.code==="geometry.unsupported-item"&&f.message.includes("IFCADVANCEDBREP")&&f.entityIds.some(id=>String(id)===selected)));
-}
-function resetCapPanel():void{
- const owner=model,selected=entity.value,eligible=capEligible(owner,selected);
- if(eligible&&capStamp?.owner===owner&&capStamp.source===owner.source&&capStamp.edit===editIdentity&&capStamp.selected===selected){localizeCapPanel();return;}
- capController?.abort();capController=undefined;capStamp=eligible?{owner,source:owner.source,edit:editIdentity,selected}:undefined;
- capState={kind:"idle"};capCanvas.hidden=true;capPanel.hidden=!eligible;capStop.hidden=true;capButton.disabled=false;localizeCapPanel();
-}
-function refreshCapPanel():void{if(capStamp&&(!capEligible(model,entity.value)||model!==capStamp.owner||model.source!==capStamp.source||editIdentity!==capStamp.edit||entity.value!==capStamp.selected))resetCapPanel();}
-capStop.onclick=()=>{capController?.abort();capController=undefined;capStop.hidden=true;capButton.disabled=false;capState={kind:"cancelled"};localizeCapPanel();};
-capButton.onclick=()=>{
- const owner=model,source=owner?.source,selected=entity.value,edit=editIdentity;
- if(!capEligible(owner,selected)||!source||source.edition!=="IFC4X3_ADD2"||source.history)return;
- capController?.abort();const controller=new AbortController();capController=controller;capStamp={owner,source,edit,selected};
- capCanvas.hidden=true;capButton.disabled=true;capStop.hidden=false;capState={kind:"working"};localizeCapPanel();
- void inspectCapPanel(source.snapshot,owner.original,BigInt(selected),controller.signal).then(result=>{
-  if(controller.signal.aborted||capController!==controller||model!==owner||owner.source!==source||editIdentity!==edit||entity.value!==selected)return;
-  const context=capCanvas.getContext("2d");if(!context)throw Error("cap.canvas");
-  const a=(result.axis+1)%3,b=(result.axis+2)%3,xs=result.positions.map(p=>p[a]!),ys=result.positions.map(p=>p[b]!);
-  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),span=Math.max(maxX-minX,maxY-minY),scale=200/span,cx=minX/2+maxX/2,cy=minY/2+maxY/2;
-  if(!(span>0)||![span,scale,cx,cy].every(Number.isFinite))throw Error("cap.bounds");
-  context.clearRect(0,0,240,240);context.fillStyle="#78b3c9";context.strokeStyle="#183a48";context.lineWidth=2;context.beginPath();
-  result.positions.forEach((point,index)=>{const x=120+(point[a]!-cx)*scale,y=120-(point[b]!-cy)*scale;if(index===0)context.moveTo(x,y);else context.lineTo(x,y);});
-  context.closePath();context.fill();context.stroke();capCanvas.hidden=false;capState={kind:"done",faceId:result.faceId};localizeCapPanel();
- }).catch(()=>{if(!controller.signal.aborted&&capController===controller){capState={kind:"failed"};localizeCapPanel();}}).finally(()=>{if(capController===controller){capController=undefined;capStop.hidden=true;capButton.disabled=false;}});
+let capStamp:{owner:Model;source:ModelSource;edit:object;selected:string;snapshot:IfcSnapshot}|undefined;
+let capState:{kind:"idle"|"working"|"failed"|"cancelled"}|{kind:"done";faceId:bigint;space:"local"|"world"}={kind:"idle"};
+const capWords=()=>locale==="de"?{show:"Geprüfte Originalfläche zeigen",stop:"Flächenprüfung abbrechen",working:"Originalfläche und Lage werden geprüft …",done:(id:bigint,space:"local"|"world")=>"Originalfläche #"+id+(space==="world"?" in Weltkoordinaten.":" in lokalen Koordinaten; Lage und Stil ungeprüft.")+" Körper und übrige Begrenzungen ungeprüft; nicht zum Messen.",failed:"Keine geprüfte Originalfläche verfügbar.",cancelled:"Flächenprüfung abgebrochen."}:{show:"Show verified authored face",stop:"Cancel face check",working:"Checking the authored face and placement …",done:(id:bigint,space:"local"|"world")=>"Authored face #"+id+(space==="world"?" in world coordinates.":" in local coordinates; placement and style unvalidated.")+" Solid and remaining trims unvalidated; not for measurement.",failed:"No verified authored face is available.",cancelled:"Face check cancelled."};
+function localizeCapPanel():void{const words=capWords();capPanel.lang=locale??"";capButton.textContent=words.show;capStop.textContent=words.stop;capStatus.textContent=capState.kind==="idle"?"":capState.kind==="done"?words.done(capState.faceId,capState.space):words[capState.kind];if(capState.kind==="done")capCanvas.setAttribute("aria-label",words.done(capState.faceId,capState.space));else capCanvas.removeAttribute("aria-label");}
+function capEligible(owner:Model|undefined,selected:string):owner is Model{return !!(locale&&owner&&owner.source.edition==="IFC4X3_ADD2"&&!owner.source.history&&/^\d+$/u.test(selected)&&committedEntity===selected&&(!operation||operation.kind==="saving"||operation.kind==="savingPreview")&&owner.placed.findings.some(f=>f.code==="geometry.unsupported-item"&&f.message.includes("IFCADVANCEDBREP")&&f.entityIds.some(id=>String(id)===selected)));}
+function resetCapPanel():void{const owner=model,selected=entity.value,eligible=capEligible(owner,selected);if(eligible&&capStamp?.owner===owner&&capStamp.source===owner.source&&capStamp.edit===editIdentity&&capStamp.selected===selected&&owner.source.edition==="IFC4X3_ADD2"&&owner.source.snapshot===capStamp.snapshot){localizeCapPanel();return;}capController?.abort();capController=undefined;capStamp=eligible&&owner.source.edition==="IFC4X3_ADD2"&&!owner.source.history?{owner,source:owner.source,edit:editIdentity,selected,snapshot:owner.source.snapshot}:undefined;capState={kind:"idle"};capCanvas.hidden=true;capPanel.hidden=!eligible;capStop.hidden=true;capButton.disabled=false;localizeCapPanel();}
+function refreshCapPanel():void{if(!capStamp||!capEligible(model,entity.value)||model!==capStamp.owner||model.source!==capStamp.source||editIdentity!==capStamp.edit||entity.value!==capStamp.selected||model.source.edition!=="IFC4X3_ADD2"||model.source.snapshot!==capStamp.snapshot)resetCapPanel();}
+capStop.onclick=()=>{capController?.abort();capController=undefined;capStop.hidden=true;capButton.disabled=false;capCanvas.hidden=true;capState={kind:"cancelled"};localizeCapPanel();};
+capButton.onclick=()=>{const owner=model,source=owner?.source,selected=entity.value,edit=editIdentity;if(!capEligible(owner,selected)||!source||source.edition!=="IFC4X3_ADD2"||source.history)return;const snapshot=source.snapshot;capController?.abort();const controller=new AbortController();capController=controller;capStamp={owner,source,edit,selected,snapshot};const current=()=>{if(controller.signal.aborted||capController!==controller||!capEligible(model,entity.value)||model!==owner||owner.source!==source||source.snapshot!==snapshot||source.history||editIdentity!==edit||entity.value!==selected)throw Error("cap.stale");};capCanvas.hidden=true;capButton.disabled=true;capStop.hidden=false;capState={kind:"working"};localizeCapPanel();
+ void (async()=>{const local=await inspectCapPanel(snapshot,owner.original,BigInt(selected),controller.signal);current();let positions:readonly (readonly number[])[]=local.positions,axis=local.axis,space:"local"|"world"="local";try{if(owner.original.size>250000)throw Error("cap.world-limit");const text=await owner.original.text();current();const result=await readIfcAuthoredCapWorld(text,BigInt(selected),local.faceId,{signal:controller.signal,current,progress:()=>current()});current();const triangle=result.triangles[0]!,a=result.positions[triangle[0]!]!,b=result.positions[triangle[1]!]!,c=result.positions[triangle[2]!]!,u=a.map((x,i)=>b[i]!-x),v=a.map((x,i)=>c[i]!-x),normal=[u[1]!*v[2]!-u[2]!*v[1]!,u[2]!*v[0]!-u[0]!*v[2]!,u[0]!*v[1]!-u[1]!*v[0]!];const worldAxis=normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs)));if(worldAxis<0||!normal.every(Number.isFinite))throw Error("cap.projection");positions=result.positions;axis=worldAxis;space="world";}catch{current();}current();const context=capCanvas.getContext("2d");if(!context)throw Error("cap.canvas");const xAxis=(axis+1)%3,yAxis=(axis+2)%3,xs=positions.map(p=>p[xAxis]!),ys=positions.map(p=>p[yAxis]!),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),span=Math.max(maxX-minX,maxY-minY),scale=200/span,cx=minX/2+maxX/2,cy=minY/2+maxY/2;if(!(span>0)||![span,scale,cx,cy].every(Number.isFinite))throw Error("cap.bounds");current();context.clearRect(0,0,240,240);context.fillStyle="#78b3c9";context.strokeStyle="#183a48";context.lineWidth=2;context.beginPath();positions.forEach((point,index)=>{const x=120+(point[xAxis]!-cx)*scale,y=120-(point[yAxis]!-cy)*scale;if(index===0)context.moveTo(x,y);else context.lineTo(x,y);});context.closePath();context.fill();context.stroke();capCanvas.hidden=false;capState={kind:"done",faceId:local.faceId,space};localizeCapPanel();})().catch(()=>{if(!controller.signal.aborted&&capController===controller){capState={kind:"failed"};localizeCapPanel();}}).finally(()=>{if(capController===controller){capController=undefined;capStop.hidden=true;capButton.disabled=false;}});
 };
-
 window.addEventListener("resize", scheduleDraw);
 updateControls();
 

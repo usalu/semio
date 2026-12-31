@@ -9,7 +9,8 @@
         "rendering": "Rendering…",
         "failed": "Icon rendering failed",
         "ready": null
-      }
+      },
+      "approximation": "Cuts use an approximate preview mesh."
     },
     {
       "locale": "de",
@@ -18,7 +19,8 @@
         "rendering": "Wird gerendert…",
         "failed": "Symbol konnte nicht gerendert werden",
         "ready": null
-      }
+      },
+      "approximation": "Die Schnitte verwenden ein angenähertes Vorschaunetz."
     }
   ],
   "cases": [
@@ -65,8 +67,32 @@
       "assetMiss": false
     }
   ],
-  "malformed": [{ "background": 42 }, { "width": 0 }, { "resolution": "large" }],
-  "sharpen": { "viewport": [400, 300], "shot": [512, 256], "previewWidth": 350, "stops": ["cancelled", "failed"] },
+  "malformed": [
+    {
+      "background": 42
+    },
+    {
+      "width": 0
+    },
+    {
+      "resolution": "large"
+    }
+  ],
+  "sharpen": {
+    "viewport": [
+      400,
+      300
+    ],
+    "shot": [
+      512,
+      256
+    ],
+    "previewWidth": 350,
+    "stops": [
+      "cancelled",
+      "failed"
+    ]
+  },
   "replacement": {
     "shown": {
       "width": 256,

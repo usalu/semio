@@ -135,6 +135,9 @@ button {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
+[data-action="csv-download"][hidden] {
+  display: none;
+}
 .button:hover {
   background: #f6f8f4;
 }
@@ -785,3 +788,9 @@ details.group {
 .spectrum-chart{display:block;width:100%;height:auto}.spectrum-chart path{fill:none;stroke-width:2}.spectrum-chart .axis{stroke:#51675d;stroke-width:1}.spectrum-chart .left{stroke:#205945}.spectrum-chart .right{stroke:#743a69;stroke-dasharray:6 4}.spectrum-chart .marker{stroke:#202a25;stroke-width:1;stroke-dasharray:2 3}.spectrum-chart text{font-size:11px;fill:#344e42}.spectrum-table{max-height:20rem;overflow:auto;border:1px solid var(--edge)}.spectrum-table:focus-visible{outline:3px solid var(--focus);outline-offset:2px}.spectrum-table table{border-collapse:collapse;width:100%;font-size:12px}.spectrum-table th,.spectrum-table td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--edge);white-space:nowrap}.spectrum-table thead th{background:#f4f7f3}
 
 .air-toggle{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px;color:#35443b}.air-toggle input{accent-color:#255b4b}
+
+.geometry-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

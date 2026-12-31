@@ -1,0 +1,8 @@
+[
+  {"transition": "unchanged", "event": true, "queued": 1},
+  {"transition": "reopened", "event": false, "queued": 2},
+  {"transition": "gone", "event": false, "queued": 1},
+  {"transition": "kind", "event": false, "queued": 2},
+  {"transition": "app", "event": false, "queued": 2},
+  {"transition": "unmounted", "event": false, "queued": 1}
+]

@@ -1,4 +1,5 @@
-import { chromium, type Page } from "playwright";
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { type Page } from "playwright";
 import { unzipSync, strFromU8 } from "fflate";
 import { strict as assert } from "node:assert";
 import { mkdir, readFile } from "node:fs/promises";
@@ -12,7 +13,7 @@ const fixture = JSON.parse(await readFile(join(import.meta.dir, "multi-shot-fixt
 assert.equal(fixture.version, 1);
 const out = join(import.meta.dir, "🗑️generated", "multi-shot-acceptance");
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
+const browser = await launchBrowserV1({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: "en-US" });
 const errors: string[] = [];
 page.on("pageerror", error => errors.push(error.message));

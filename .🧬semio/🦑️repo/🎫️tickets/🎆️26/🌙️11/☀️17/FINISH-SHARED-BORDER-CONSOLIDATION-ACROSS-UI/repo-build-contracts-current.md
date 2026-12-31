@@ -10,4 +10,8 @@ A learned reservation with no phase ceiling previously returned NaN. It now appl
 
 The graph exchange retains the existing shared breaker marker when a confirmation encounters another live probe. The client, confirmation, and probe suites passed 21 tests with 599 assertions. A separate regression confirmed that a competing probe prevents a second request and leaves the original marker bytes intact. The exchange source passed its repository TypeScript check.
 
-Partial memo readers now skip a segment when they cannot hold its scope, and the fixture covers a portable blocked directory path. Eight tests passed and the selected TypeScript roots passed. The writer's bounded-retention case still fails when it tries to roll forward its own partial segments while preserving peer-held segments.
+Partial memo readers skip a segment when they cannot hold its scope. The writer rotates its own retained segments within the byte limit, preserves peer-held segments, and admits a new segment only when enough bytes can be reclaimed. It releases remembered fingerprints only when their backing segments leave retention, so a later write can restore an evicted owner. Competing partial writers publish closed staged files exclusively and retry a collided sequence without replacing the other writer's publication. The partial, bounded, and whole memo suites passed 28 tests and 51,040 assertions, including SQLite and Python comparisons. All three selected TypeScript roots passed.
+
+The remote cache records a persistent relief demand when its blob-bound check rejects a persistent upload. The transient upload path keeps its separate reservation policy. The focused cache compiler check passed, and the six pressure-relief tests passed.
+
+The remote install adapter retains the exact V1 flight port version when frozen. The source passed its selected TypeScript check, and the green-heal flight suite passed 20 tests and 306 assertions.

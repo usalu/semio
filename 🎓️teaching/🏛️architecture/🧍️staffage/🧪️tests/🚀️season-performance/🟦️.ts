@@ -6,11 +6,11 @@
  * @see ../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🔺️tessellation/🎯️deviation/🟦️.ts — tessellateWithin
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { meshTopology, projectedOutline } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🌓️outline/🟦️.ts";
-import { tessellateSolid, type Solid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { meshingWithin, polyhedronFault, tessellateSolid, type Solid } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { tessellateWithin } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🔺️tessellation/🎯️deviation/🟦️.ts";
 import type { Asset, VolumeSolid } from "../../🧬️schema/🟦️.ts";
 import type { Season } from "../../🧬️schema/🍂️season/🟦️.ts";
@@ -19,6 +19,9 @@ import { defaultDepictionOptions, depict, loadAxonometric } from "../../🔨️m
 import { evaluateDrawing } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { svgMarkup } from "../../🔨️modules/📤️export/🖼️svg/🟦️.ts";
 import { seasonedAsset } from "../../🔨️modules/🍂️season/🟦️.ts";
+import { MODEL_BUDGET } from "../../🔨️modules/🗂️catalog/💰️budget/🟦️.ts";
+import { qualityOf, sceneBudget } from "../../🔨️modules/🧊️volume/⏱️job/🟦️.ts";
+import { authoredAt, listOf, solidOf } from "../../🔨️modules/🧊️volume/🧊️solids/🟦️.ts";
 import { copyMesh } from "../../🔨️modules/🧊️volume/🥽️posed/🟦️.ts";
 import { poseSoup, qualityAt } from "../../🔨️modules/🎨️depiction/🧊️axonometric/🧱️mesh/🟦️.ts";
 import { axonometricCamera } from "../../🔨️modules/🎨️depiction/🔭️views/🟦️.ts";
@@ -36,6 +39,7 @@ type Vectors = {
   paperDeviation: { limitMm: number; referenceMm: number; fineSegments: number; turns: { axis: [number, number, number]; deg: number }[]; solids: (Record<string, unknown> & { id: string; triangles: number })[]; plants: { asset: string; stage: string; triangles: number }[] };
   axonometric: { plants: { asset: string; stage: string }[]; cpuSeconds: number; stopAfterSteps: number };
   cpuSeconds: { first: number; change: number };
+  modelBudget: { scaleDenominator: 50; triangles: number; plants: number };
 };
 
 const vectors = fixture<Vectors>("🚀️season-performance");
@@ -167,6 +171,34 @@ export default defineTestAdapter({
           return { name: `${id} ${stage}`, seconds, marks, steps };
         });
         return { raw: JSON.stringify(rows), projection: Object.fromEntries(rows.map((row) => [row.name, { withinBudget: true, progressRisesToTheEnd: true, stoppedAtStep: stopAfterSteps }])) };
+      },
+    },
+    "model-budget": {
+      subject: async () => {
+        const { triangles: ceiling, scaleDenominator } = vectors.modelBudget;
+        assert.equal(MODEL_BUDGET.triangles, ceiling);
+        const rows: string[] = [];
+        for (const id of readdirSync(join(STAFFAGE_ROOT, "🗂️catalog/🌳️vegetation")).filter((name) => existsSync(join(STAFFAGE_ROOT, "🗂️catalog/🌳️vegetation", name, "🍂️season/🔣️.json"))).sort()) {
+          const asset = read<{ asset: Asset }>(id).asset;
+          const season = read<{ season: Season }>(id, "🍂️season").season;
+          let fullest: { instances: number; stage: string; solids: readonly Solid[]; quality: ReturnType<typeof qualityOf> } | undefined;
+          for (const { stage } of season.stages) {
+            const made = seasonedAsset(asset, season, { stage, progress: 0.5, snow: 0, drought: 0, frost: 0 });
+            const body = listOf(authoredAt(made.volumes, scaleDenominator, id), "body");
+            const instances = body.reduce((sum, solid) => sum + (solid.repeat?.count ?? 1), 0);
+            if (fullest === undefined || instances > fullest.instances) fullest = { instances, stage, solids: body.map((solid) => solidOf(solid, "m")), quality: qualityOf(made, scaleDenominator) };
+          }
+          const refused = fullest!.solids.flatMap((solid) => {
+            const fault = solid.kind === "polyhedron" ? polyhedronFault(solid.vertices, solid.triangles) : null;
+            return fault === null || fault === "crossing" ? [] : [solid.id];
+          });
+          assert.deepEqual(refused, [], `${id} ${fullest!.stage}: the model kernel refuses ${refused.slice(0, 5).join(", ")}`);
+          const { triangles } = await meshingWithin(fullest!.solids, fullest!.quality, sceneBudget(scaleDenominator));
+          assert.ok(triangles <= ceiling, `${id} ${fullest!.stage}: ${triangles} triangles`);
+          rows.push(id);
+          (globalThis as { Bun?: { gc(force: boolean): void } }).Bun?.gc(true);
+        }
+        return { projection: Object.fromEntries(rows.map((id) => [id, { withinBudget: true }])) };
       },
     },
     "cost-season-change": {

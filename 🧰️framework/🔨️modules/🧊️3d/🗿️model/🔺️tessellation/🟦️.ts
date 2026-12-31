@@ -3,7 +3,7 @@
  * Per solid: raw geometry in the node frame, then `transform` (scale, rotation, translation), then the k-th repeat copy applies the step `translate(translation) * rotateAbout(origin, rotationAxis, rotationRad)` k times.
  * Rigid solids (no `weights`) become primitives of one mesh per node (mesh id = node id, merged per material) in node-local coordinates. Weighted solids are brought into model space with the rest world matrix of their node, blended uniformly
  * over at most four joints, and gathered in one skin (`skin`) on one mesh (`skinned`) carried by a new identity root node (`skinned`), with inverse bind matrices of the rest pose.
- * With scenes, a solid belongs to the scenes of its node; weighted solids are grouped by that scene set into one mesh and one identity root node per distinct set (`skinned`, or `skinned-<scene>-<scene>` when several sets exist) that joins each of its scenes; all groups share the one skin. With `option.scene` only that scene is tessellated ({@link selectScene}).
+ * With scenes, a solid belongs to the scenes of its node; weighted solids are grouped by that scene set into one mesh and one identity root node per distinct set (`skinned`, or `skinned-<scene>-<scene>` when several sets exist) that joins each of its scenes; all groups share the one skin. With `option.scene` only that scene is tessellated ({@link selectScene}). With `option.budget` the tessellated solids are held to a triangle budget ({@link meshingWithin}).
  * A solid with a `shell` also gives a second primitive in the shell material (marked `shell`, range id `<solid>-hull`): the same vertices pushed along their smoothed directions (watertight at creases), wound inward, on the same mesh or skin joints and weights (see `shellOf`).
  * Every primitive lists in `solids` which solid produced which contiguous index range (solid order, covering all indices).
  * @see ../🧬️schema/🟦️.ts */
@@ -14,6 +14,7 @@ import { CancelledError, Pace, silentOperation } from "../⏱️operation/🟦�
 import { validateModel } from "../✅️validation/🟦️.ts";
 import { type Geometry } from "./🧱️builder/🟦️.ts";
 import { restWorldMatrices, tessellateSolid } from "./🧱️solid/🟦️.ts";
+import { meshingWithin, type TriangleBudget } from "./💰️budget/🟦️.ts";
 
 /** 🩺️ Thrown by `tessellate` when `validateModel` reports errors. */
 export class ModelInvalidError extends Error {
@@ -129,7 +130,7 @@ const VALIDATION_SHARE = 0.05;
 const yieldToLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** 🏭️ Turns every solid into primitives (see module docs); the result carries no solids. Rejects with {@link CancelledError} when cancelled (checked between solids, inside validation and inside every solid's tessellation) and {@link ModelInvalidError} when the document has errors. */
-export async function tessellate(source: ModelDocument, quality: Quality, operation: Operation = silentOperation, option: SceneOption = {}): Promise<ModelDocument> {
+export async function tessellate(source: ModelDocument, quality: Quality, operation: Operation = silentOperation, option: SceneOption & { readonly budget?: TriangleBudget } = {}): Promise<ModelDocument> {
   const pace = new Pace(operation);
   const issues = validateModel(source, { report: (f) => operation.report(f * VALIDATION_SHARE), cancelled: () => operation.cancelled() });
   if (issues.some((i) => i.severity === "error")) throw new ModelInvalidError(issues);
@@ -141,6 +142,8 @@ export async function tessellate(source: ModelDocument, quality: Quality, operat
   const rigid = new Map<Slug, Map<Slug, Accumulator>>();
   const skinned = new Map<string, Map<Slug, Accumulator>>();
   const jointOrder: Slug[] = [];
+  const meshing = option.budget === undefined ? undefined : await meshingWithin(document.solids, quality, option.budget, { report: () => operation.report(VALIDATION_SHARE), cancelled: () => operation.cancelled() });
+  const meshOf = (solid: (typeof document.solids)[number], extra: ReturnType<typeof identity4>): Geometry => (meshing === undefined ? tessellateSolid(solid, quality, extra, operation) : meshing.mesh(solid, extra, operation));
   let clock = Date.now();
   for (let i = 0; i < document.solids.length; i++) {
     if (operation.cancelled()) throw new CancelledError();
@@ -169,7 +172,7 @@ export async function tessellate(source: ModelDocument, quality: Quality, operat
       skinned.set(key, perMaterial);
       const acc = perMaterial.get(solid.material) ?? { material: solid.material, positions: [], normals: [], joints: [], weights: [], indices: [], solids: [] };
       perMaterial.set(solid.material, acc);
-      const geometry = tessellateSolid(solid, quality, world.get(solid.node)!, operation);
+      const geometry = meshOf(solid, world.get(solid.node)!);
       append(acc, solid.id, geometry, pace, joints, weights);
       if (solid.shell !== undefined) {
         const hull = perMaterial.get(solid.shell.material) ?? { material: solid.shell.material, shell: true as const, positions: [], normals: [], joints: [], weights: [], indices: [], solids: [] };
@@ -181,7 +184,7 @@ export async function tessellate(source: ModelDocument, quality: Quality, operat
       rigid.set(solid.node, perNode);
       const acc = perNode.get(solid.material) ?? { material: solid.material, positions: [], normals: [], indices: [], solids: [] };
       perNode.set(solid.material, acc);
-      const geometry = tessellateSolid(solid, quality, identity4(), operation);
+      const geometry = meshOf(solid, identity4());
       append(acc, solid.id, geometry, pace);
       if (solid.shell !== undefined) {
         const hull = perNode.get(solid.shell.material) ?? { material: solid.shell.material, shell: true as const, positions: [], normals: [], indices: [], solids: [] };

@@ -1,4 +1,4 @@
-import { readTopology, type Coordinates, type SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
+import { readTopology, type Coordinates, type Frame, type SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 /** 🌐️ A certified complete sphere in its authored coordinates. */
 export interface CertifiedSphere {
@@ -8,11 +8,15 @@ export interface CertifiedSphere {
 
 /** 🔍️ Certifies only a complete canonical sphere with validated poles and seam. */
 export function recognizeSphere(input: SolidTopology): CertifiedSphere | undefined {
-  let topology: SolidTopology;
   try {
-    if (input.solids.length !== 1 || input.shells.length !== 1 || input.faces.length !== 1 || input.loops.length !== 1 || input.vertices.length !== 2 || input.edges.length !== 3 || input.curves3.length !== 3 || input.curves2.length !== 4 || input.surfaces.length !== 1) return;
-    topology = readTopology(input);
+    const sphere = certifyValidatedSphere(readTopology(input));
+    return sphere ? { center: [...sphere.frame.origin], radius: sphere.radius } : undefined;
   } catch { return; }
+}
+
+/** 🌐️ Retains the validated sphere frame for downstream linework. */
+export function certifyValidatedSphere(topology: SolidTopology): { readonly frame: Frame; readonly radius: number } | undefined {
+  if (topology.solids.length !== 1 || topology.shells.length !== 1 || topology.faces.length !== 1 || topology.loops.length !== 1 || topology.vertices.length !== 2 || topology.edges.length !== 3 || topology.curves3.length !== 3 || topology.curves2.length !== 4 || topology.surfaces.length !== 1) return;
   const solid = topology.solids[0]!, shell = topology.shells[solid.outer]!, face = topology.faces[shell.faces[0]!]!;
   if (solid.inners.length || shell.faces.length !== 1 || face.inners.length || face.flipped) return;
   const surface = topology.surfaces[face.surface]!;
@@ -28,5 +32,5 @@ export function recognizeSphere(input: SolidTopology): CertifiedSphere | undefin
   if (!seam) return;
   const curve = topology.curves3[seam.curve]!;
   if (curve.kind !== "circle" || Math.abs(curve.radius-radius) > error || !near(curve.frame.origin,frame.origin)) return;
-  return { center: [...frame.origin], radius };
+  return { frame, radius };
 }

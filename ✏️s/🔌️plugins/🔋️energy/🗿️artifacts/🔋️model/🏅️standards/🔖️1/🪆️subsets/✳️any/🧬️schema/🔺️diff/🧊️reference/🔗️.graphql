@@ -4,12 +4,18 @@ type EnergyModelDiff {
   model: EnergyModelPatch
   referencedModel: EnergyLinkSlotDelta
   weatherLink: EnergyLinkSlotDelta
+  portableWeather: EnergyPortableWeatherDelta
 }
 
 # 🔗️ A link slot delta; an absent field means the slot did not change at all.
 type EnergyLinkSlotDelta {
   kind: String!
   link: JSON
+}
+
+type EnergyPortableWeatherDelta {
+  kind: String!
+  capture: JSON
 }
 
 # 🎯️ A change of an optional field: `cleared`, or `assigned` with its value.
@@ -87,6 +93,23 @@ type EnergySurfaceRows {
   removed: [EnergyRowCut!]
   inserted: [EnergyRowPut!]
   modified: [EnergySurfacePatch!]
+}
+
+type EnergyDoorPatch {
+  id: Int!
+  name: String
+  surface_id: Int
+  construction_id: Int
+  area_m2: Float
+  height_m: Float
+  sill_height_m: Float
+  vertices_m: [[Float!]!]
+}
+
+type EnergyDoorRows {
+  removed: [EnergyRowCut!]
+  inserted: [EnergyRowPut!]
+  modified: [EnergyDoorPatch!]
 }
 
 type EnergyFenestrationPatch {
@@ -698,6 +721,7 @@ type EnergyModelPatch {
   zones: EnergyZoneRows
   spaces: EnergySpaceRows
   surfaces: EnergySurfaceRows
+  doors: EnergyDoorRows
   fenestrations: EnergyFenestrationRows
   materials: EnergyMaterialRows
   glazing_materials: EnergyGlazingMaterialRows
@@ -712,6 +736,7 @@ type EnergyModelPatch {
   ideal_loads: EnergyIdealLoadsSystemRows
   zone_equipment: EnergyZoneEquipmentRows
   air_loops: EnergyAirLoopRows
+  air_system_designs: [JSON!]
   plant_loops: EnergyPlantLoopRows
   outdoor_air_systems: EnergyOutdoorAirSystemRows
   infiltrations: EnergyInfiltrationRows

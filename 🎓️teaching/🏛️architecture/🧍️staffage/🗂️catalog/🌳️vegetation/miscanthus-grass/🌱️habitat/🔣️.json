@@ -571,7 +571,7 @@
         "reference": "t-online-herbststauden"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -581,10 +581,10 @@
       "site.soil",
       "site.elevationM",
       "site.notes",
-      "regions.naturalised-eastern-north-america",
-      "regions.cultivated-europe",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -626,6 +626,11 @@
         "id": "grin-misc",
         "citation": "GRIN-Global, Miscanthus sinensis, distributional range",
         "url": "https://apg.pir.sa.gov.au/gringlobal/taxon/taxonomydetail?id=24493"
+      },
+      {
+        "id": "ncsu-miscanthus-range",
+        "citation": "NC State Extension Gardener Plant Toolbox, Miscanthus sinensis. Read: invasive in North Carolina.",
+        "url": "https://plants.ces.ncsu.edu/plants/miscanthus-sinensis/"
       }
     ]
   }

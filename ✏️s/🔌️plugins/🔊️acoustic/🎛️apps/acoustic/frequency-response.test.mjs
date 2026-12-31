@@ -93,3 +93,26 @@ test("frequency response CSV preserves full precision and leaves unavailable lev
     assert.equal(Number(row.fft_resolution_hz), result.resolutionHz);
   }
 });
+
+test("the Acoustic room artifact advertises the same frequency response schema as Studio", () => {
+  const declaration = new URL("../../🔨️modules/🚪️room/🗿️room-artifact.rs", import.meta.url);
+  const source = readFileSync(declaration, "utf8");
+  const include = source.match(/const HEADPHONE_FREQUENCY_RESPONSE: &str = include_str!\("([^"]+)"\);/);
+  assert.ok(include, "native artifact includes the published result schema");
+  assert.match(source, /SchemaExport \{ id: "headphone-frequency-response", leaves: facet\("", "", HEADPHONE_FREQUENCY_RESPONSE\) \}/);
+  const native = readFileSync(new URL(include[1], declaration), "utf8");
+  assert.equal(native, readFileSync(new URL("./frequency-response.schema.json", import.meta.url), "utf8"));
+});
+
+test("frequency response export follows the shared CSV interchange fixture", async () => {
+  const { csvParse } = await import("d3-dsv");
+  const fixture = JSON.parse(readFileSync(new URL("./frequency-response-export.fixture.json", import.meta.url), "utf8"));
+  assert.ok(valid(fixture.result), JSON.stringify(valid.errors));
+  const output = frequencyResponseCsv(fixture.result);
+  assert.equal(output, fixture.csv);
+  const rows = csvParse(output);
+  assert.equal(rows[0].left_db_re_unity, "-3.125");
+  assert.equal(rows[0].right_db_re_unity, "");
+  assert.equal(rows[1].left_db_re_unity, "");
+  assert.equal(rows[1].right_db_re_unity, "0");
+});

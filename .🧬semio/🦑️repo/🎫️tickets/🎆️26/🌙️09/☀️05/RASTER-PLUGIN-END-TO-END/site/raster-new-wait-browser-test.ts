@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import type { Page } from "playwright";
+import replacementCase from "./raster-replacement.json" with { type: "json" };
+import { installRasterWriteRefusal } from "./raster-write-refusal-fixture.ts";
 import { currentRasterDocumentIdV1, waitForDocumentOpening, waitForNewRasterDocumentV1 } from "./raster-opening-gate.ts";
 
 /** 🆕️ Waits for File New to publish an empty composite and finish opening. */
@@ -69,4 +71,60 @@ try {
   assert.equal(await identity.jsonValue(), "current");
   await identity.dispose();
   console.log("File New read the document identity from the visible active Raster scroll surface");
+
+  const url = "https://raster-write-fixture.invalid/";
+  await page.route(url, route => route.fulfill({ contentType: "text/html", body: "<main>IndexedDB storage witness</main>" }));
+  await page.goto(url);
+  const targetDatabase = replacementCase.storageRefusal.database;
+  await page.evaluate(installRasterWriteRefusal, targetDatabase);
+  const receipt = await page.evaluate(async databaseName => {
+    const open = (name: string) => new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name, 1);
+      request.onupgradeneeded = () => { request.result.createObjectStore("test"); };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const completes = (transaction: IDBTransaction) => new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+    });
+    const target = await open(databaseName);
+    const unrelated = await open("fixture-asset-cache");
+    try {
+      await completes(target.transaction("test"));
+      const otherWrite = unrelated.transaction("test", "readwrite");
+      otherWrite.objectStore("test").put("asset", "key");
+      await completes(otherWrite);
+      let refusal: string | null = null;
+      try { target.transaction("test", "readwrite"); }
+      catch (error) { if (error instanceof DOMException) refusal = error.name; }
+      Reflect.get(window, "__rasterRestoreDocumentWrites")?.();
+      const restored = target.transaction("test", "readwrite");
+      restored.objectStore("test").put("document", "key");
+      await completes(restored);
+      const readback = await new Promise<unknown>((resolve, reject) => {
+        const request = target.transaction("test").objectStore("test").get("key");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      return { refusal, denied: document.documentElement.dataset.rasterDeniedWrites, readback };
+    } finally { target.close(); unrelated.close(); }
+  }, targetDatabase);
+  assert.deepEqual(receipt, { refusal: "QuotaExceededError", denied: "1", readback: "document" });
+  console.log("Only the document database write was refused and its original writer was restored");
+
+  await page.evaluate(() => {
+    const changes: string[] = [];
+    Reflect.set(window, "__rasterNetworkChanges", changes);
+    window.addEventListener("offline", () => changes.push("offline"));
+    window.addEventListener("online", () => changes.push("online"));
+  });
+  const network = page.context();
+  try {
+    await network.setOffline(true);
+    await (await page.waitForFunction(() => !navigator.onLine && Reflect.get(window, "__rasterNetworkChanges").includes("offline"))).dispose();
+  } finally { await network.setOffline(false); }
+  await (await page.waitForFunction(() => navigator.onLine && Reflect.get(window, "__rasterNetworkChanges").includes("online"))).dispose();
+  assert.deepEqual(await page.evaluate(() => Reflect.get(window, "__rasterNetworkChanges")), ["offline", "online"]);
+  console.log("Chromium delivered the real offline and online transitions to the editor page");
 } finally { await browser.close(); }

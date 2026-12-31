@@ -214,3 +214,25 @@ async fn outline_cursor_matches_language_neutral_vectors() {
         assert_eq!(transient.outline_offset(case["query"].as_str().unwrap()) as u64, case["expected"].as_u64().unwrap());
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn outline_and_surface_pointer_merge_in_both_orders() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("outline-pointer.json")).expect("pointer vectors");
+    for case in vectors["cases"].as_array().expect("cases") {
+        let before = BimWindowTransient::default();
+        let mut page = before.clone();
+        page.outline_offset = case["page"]["outlineOffset"].as_u64().unwrap();
+        page.outline_generation = 1;
+        let page = page.stamped(&before, false, false, 1);
+        let mut pointer = before.clone();
+        pointer.preview.surface = case["pointer"]["surface"].as_bool().unwrap();
+        let pointer = pointer.stamped(&before, false, false, 2);
+        let mut held = before;
+        for step in case["order"].as_array().unwrap() {
+            held = if step.as_str().unwrap() == "page" { page.clone().over(&held) } else { pointer.clone().over(&held) };
+        }
+        assert_eq!(held.outline_offset, case["expected"]["outlineOffset"].as_u64().unwrap());
+        assert_eq!(held.preview.surface, case["expected"]["surface"].as_bool().unwrap());
+        assert!(!held.shown(3).surface);
+    }
+}

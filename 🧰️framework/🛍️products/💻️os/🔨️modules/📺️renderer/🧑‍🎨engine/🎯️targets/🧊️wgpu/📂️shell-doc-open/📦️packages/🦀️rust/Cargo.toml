@@ -37,6 +37,7 @@ semio-renderer-wgpu-shell-docs = { path = "../../../📄️shell-docs/📦️pac
 semio-renderer-wgpu-shell-plugins = { path = "../../../🧲️shell-plugins/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-prefs = { path = "../../../🎛️shell-prefs/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-surfaces = { path = "../../../🫧️shell-surfaces/📦️packages/🦀️rust" }
+semio-renderer-wgpu-shell-task-manager = { path = "../../../🧵️shell-task-manager/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-sync = { path = "../../../🔃️shell-sync/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-vocab = { path = "../../../📖️shell-vocab/📦️packages/🦀️rust" }
 base64 = "0.22.1"

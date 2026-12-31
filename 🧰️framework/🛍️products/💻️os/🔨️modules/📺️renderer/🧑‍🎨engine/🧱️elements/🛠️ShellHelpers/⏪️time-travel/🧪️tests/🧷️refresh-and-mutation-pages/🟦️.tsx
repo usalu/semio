@@ -183,7 +183,7 @@ describe("🪟️ every mutation of a history row is reachable, and a refused Ed
       { id: "m-3", label: "Scale", actions: [edit] },
     ]), (action) => dispatched.push(action));
     const actions = (id: string) => [...view.container.querySelector<HTMLElement>(`[id$="/framework.history.mutation.${id}"]`)!.querySelectorAll<HTMLButtonElement>('[data-slot="action"]')];
-    expect(["m-0", "m-1", "m-2", "m-3"].map((id) => actions(id).map((button) => computeAccessibleName(button)))).toEqual([["Edit", "Withdraw"], ["Edit", "Restore"], ["Edit", "Withdraw"], ["Edit"]]);
+    expect(["m-0", "m-1", "m-2", "m-3"].map((id) => actions(id).map((button) => computeAccessibleName(button)))).toEqual([["Edit: Drag selection", "Withdraw: Drag selection"], ["Edit: Rotate", "Restore: Rotate"], ["Edit: Import", "Withdraw: Import"], ["Edit: Scale"]]);
     const refused = actions("m-2")[0]!;
     expect([refused.getAttribute("aria-disabled"), refused.disabled, refused.tabIndex >= 0, computeAccessibleDescription(refused)], "a mutation whose inputs cannot be edited keeps its Edit, refused and saying why").toEqual(["true", false, true, notEditable]);
     for (const id of ["m-0", "m-1", "m-2", "m-3"]) for (const button of actions(id)) fireEvent.click(button);
@@ -259,17 +259,16 @@ describe("🪟️ every mutation of a history row is reachable, and a refused Ed
   it("dispatches Edit while Begin is legal, and names the refusal and dispatches nothing while it is not, in English and German", () => {
     const dispatched: ActionDescriptor[] = [];
     const legal = mountHistoryBody(pagedHistoryBody(null, "Edit"), (action) => dispatched.push(action));
-    fireEvent.click([...legal.container.querySelectorAll<HTMLButtonElement>("button")].find((button) => computeAccessibleName(button) === "Edit")!);
+    fireEvent.click([...legal.container.querySelectorAll<HTMLButtonElement>("button")].find((button) => computeAccessibleName(button) === "Edit: Drag selection 1")!);
     expect(dispatched.map((action) => [action.action, action.args])).toEqual([["historyEditBegin", { mutationId: "m-0" }]]);
     legal.unmount();
     const illegal = (corpus.refusals as readonly { readonly code: string; readonly text: Readonly<Record<"en" | "de", string>> }[]).find((row) => row.code === "timeTravel.illegal")!;
     for (const [locale, edit] of [["en", "Edit"], ["de", "Bearbeiten"]] as const) {
-      const reason = `${edit}: ${illegal.text[locale]}`;
       const expected = rowActionCorpus.find((row) => row.id === `disabled-explained-${locale}`)!;
       expect([edit, expected.focusable, expected.actionable]).toEqual([expected.label, true, false]);
       const refused = mountHistoryBody(pagedHistoryBody(illegal.text[locale], edit), (action) => dispatched.push(action));
-      const edits = [...refused.container.querySelectorAll<HTMLButtonElement>("button")].filter((button) => `${computeAccessibleName(button)}: ${computeAccessibleDescription(button)}` === reason);
-      for (const button of edits) expect([computeAccessibleName(button), computeAccessibleDescription(button)]).toEqual([expected.label, illegal.text[locale]]);
+      const edits = [...refused.container.querySelectorAll<HTMLButtonElement>('[data-slot="action"]')];
+      for (const [index, button] of edits.entries()) expect([computeAccessibleName(button), computeAccessibleDescription(button)]).toEqual([`${expected.label}: Drag selection ${index + 1}`, illegal.text[locale]]);
       expect([edits.length, edits.every((button) => button.getAttribute("aria-disabled") === "true" && !button.disabled && button.tabIndex >= 0)], `${locale}: a refused Edit stays focusable and is exposed as unavailable (aria-disabled), its name saying why`).toEqual([8, true]);
       for (const button of edits) fireEvent.click(button);
       for (const row of refused.container.querySelectorAll<HTMLElement>('[role="treeitem"]')) fireEvent.click(row);

@@ -34,7 +34,35 @@ pub(crate) fn window_menu_descriptor(controller_id: &str, window_id: &str, actio
     ActionDescriptor { controller_id: controller_id.into(), action: verb.into(), args }
 }
 
+/// 🎯️ Records the program that declared a window entry in the palette or menu.
+pub fn window_focus_descriptor(session: &ActiveSession, window_kind_id: &str) -> ActionDescriptor {
+    let args = semio_renderer_wgpu_host_base::action_args_json!({
+        "pluginId": session.plugin_id,
+        "appId": session.app.id,
+        "instanceId": session.instance_id,
+        "windowKindId": window_kind_id,
+    });
+    ActionDescriptor { controller_id: SHELL_MENU_CONTROLLER_ID.into(), action: semio_framework::FOCUS_WINDOW_ACTION_ID.into(), args }
+}
+
 impl DocumentState {
+    /// 📌️ Resolves the recorded window entry before it can dispatch to a guest.
+    pub fn window_focus_activation(&self, descriptor: &ActionDescriptor, plugins: &PluginState) -> Option<(ActionDescriptor, (String, u32))> {
+        let args = descriptor.args.as_ref()?;
+        let plugin = args.get("pluginId")?.as_str()?;
+        let instance = args.get("instanceId")?.as_f64()?;
+        let app = args.get("appId")?.as_str()?;
+        let kind = args.get(semio_framework::FOCUS_WINDOW_ARG_KIND)?.as_str()?;
+        let owner = self.activation_owner(|live| live.plugin_id == plugin && f64::from(live.instance_id) == instance)?;
+        if owner.app.id != app || !(plugins.space_mode || self.is_primary_session(owner)) { return None; }
+        let action = ActionDescriptor {
+            controller_id: owner.app.controller_id.clone(),
+            action: semio_framework::FOCUS_WINDOW_ACTION_ID.into(),
+            args: semio_renderer_wgpu_host_base::action_args_json!({ "windowKindId": kind }),
+        };
+        Some((action, (owner.plugin_id.clone(), owner.instance_id)))
+    }
+
     /// 🍔️ The menus the focused session fills, left to right; none without a session.
     pub fn menu_bar_menus(&self, window: Option<(&str, &semio_framework::WindowKindDefinition)>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<ShellMenuBarMenu> {
         let mut entries: BTreeMap<String, ShellMenuBarEntry> = BTreeMap::new();
@@ -97,7 +125,7 @@ impl DocumentState {
             entries.push(entry("panels", format!("panel.{}", tab.id()), tab.label.resolve(terminology, locale).to_string(), Some(dispatch), None, None));
         }
         for kind in &session.app.window_kinds {
-            entries.push(entry("windows", format!("window.{}", kind.id), kind.label.resolve(terminology, locale).to_string(), None, Some(format!("window:{}", kind.id)), None));
+            entries.push(entry("windows", format!("window.{}", kind.id), kind.label.resolve(terminology, locale).to_string(), Some(window_focus_descriptor(session, &kind.id)), None, None));
         }
         let commands: Vec<ResolvedCommand> = self.resolved_commands(focused, chrome, plugins).into_iter().filter(|command| command.definition.in_palette).collect();
         let platform = command_host_platform();

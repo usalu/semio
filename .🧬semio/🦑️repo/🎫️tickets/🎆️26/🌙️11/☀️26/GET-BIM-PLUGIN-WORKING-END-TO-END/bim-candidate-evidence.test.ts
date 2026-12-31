@@ -4,14 +4,20 @@ import { join } from "node:path";
 import { bimEvidenceCheckpointPathsV1,runBimCandidateEvidenceV1 } from "./bim-candidate-evidence.ts";
 import vectors from "./bim-candidate-evidence.vectors.json";
 
-const root=join(import.meta.dirname,"🗑️generated"),buildPin="a".repeat(64),candidatePin="b".repeat(64),suitePin="c".repeat(64);
-const input={root,buildPin,candidatePin,suitePin,signal:new AbortController().signal};
+const root=join(import.meta.dirname,"🗑️generated"),buildPin="a".repeat(64),candidatePin="b".repeat(64),suitePin="c".repeat(64),baselinePin="d".repeat(64);
+const input={root,buildPin,candidatePin,suitePin,baselinePin,signal:new AbortController().signal};
 const names=["browser","speed","upgrade"] as const;
 type Phase=typeof names[number];
 const paths=bimEvidenceCheckpointPathsV1(input);
 const encode=(value:unknown)=>Buffer.from(JSON.stringify(value));
 const sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
 
+test("a Pages rebind keeps browser and speed proofs and reruns the baseline-bound upgrade",()=>{
+  const rebound=bimEvidenceCheckpointPathsV1({...input,baselinePin:"e".repeat(64)});
+  expect(rebound.browser).toBe(paths.browser);
+  expect(rebound.speed).toBe(paths.speed);
+  expect(rebound.upgrade).not.toBe(paths.upgrade);
+});
 for(const row of vectors)test("BIM release evidence "+row.name,async()=>{
   using database=new Database(":memory:");
   const oracle=database.query(`with stages(phase,i) as (values ('browser',0),('speed',1),('upgrade',2)),
@@ -33,7 +39,7 @@ for(const row of vectors)test("BIM release evidence "+row.name,async()=>{
   };
   for(const phase of names)if(row.retained.includes(phase)){
     const evidence=produce(phase);
-    recorded.set(paths[phase],encode({...evidence,phase,buildPin,candidatePin,suitePin}));
+    recorded.set(paths[phase],encode({...evidence,phase,buildPin,candidatePin,suitePin,...(phase==="upgrade"?{baselinePin:"changed" in row&&row.changed==="baseline"?"e".repeat(64):baselinePin}:{})}));
     if("changed" in row&&row.changed==="marker"&&phase==="browser")recorded.set(paths[phase],encode(null));
     if("changed" in row&&row.changed===phase)receipts.set(evidence.path,encode({phase:"changed"}));
   }

@@ -3,12 +3,12 @@ import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { applyProgramUtilitiesV1 } from "../../🎯️requested-utility/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { panelTabKindId, pendingWindowUiNode, windowLayoutWindowIdsV1, type BuiltNode, type UiDirtyScope, type WindowMeasure } from "@semio-tech/framework";
-import { focusedProgramKeyV1, programKeyedEntriesV1, withProgramEntriesV1, spawnedProgramViewStateV1, programInputsV1, spawnedGuestBodyKeyOfV1, treeWindowViewFieldsOfProgramV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { focusedProgramKeyV1, programKeyedEntriesV1, withProgramEntriesV1, spawnedProgramViewStateV1, programInputsV1, spawnedPanelBodyKeyV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { sessionProgramsV1 } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { flattenPanelTabLeaves } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { applyUiRefreshResponseToCache, buildUiRefreshRequest, mergeRecordPreservingIdentity } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { applyUiRefreshResponseToCache, buildUiRefreshRequest, mergeRecordPreservingIdentity, treeRefreshRequestsForOwnersV1, refreshTreeOwnersV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { type SpawnedAppEntry } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { liveInstanceWindowFaultV1 } from "../../🩺️fault/🟦️.ts";
@@ -72,7 +72,6 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
       const guestFocus = windowKinds.find(window => spawnedWindowInstanceIdV1(spawned.id, window.id) === activeWindowIdRef.current)?.id;
       const guestActiveWindowId = guestFocus ?? windowKinds[0]?.id;
       const panelTabLeaves = flattenPanelTabLeaves(app.panelTabs);
-      const panelBodyKeys = panelTabLeaves.flatMap((tab) => (tab.bodyKey ? [tab.bodyKey] : []));
       const fullViewState: ViewModel = {
         ...spawnedProgramViewStateV1(viewState, app, workspace.activeModeId),
         locale: uiLocale,
@@ -82,7 +81,6 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
         activeWindowKindId: windowKinds.find(instance => instance.id === guestActiveWindowId)?.windowKindId,
         windowInstances: windowKinds.map(({ id, windowKindId }) => ({ id, windowKindId })),
         ...programInputsV1({ ...spawned, spawnedId: spawned.id }, windowKinds, toolRegisters, activeUtilityByWindowIdRef.current, guestActiveWindowId),
-        ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), spawned.id, spawnedIdsRef.current, spawnedGuestBodyKeyOfV1(windowKinds, panelBodyKeys)),
       };
       const contributions = await publishContributions({ pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: fullViewState }, sessionProgramsV1(loadedPlugins, spawned.pluginId));
       if (contributions.status === "retired") return;
@@ -90,7 +88,8 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
       if (!seedIsCurrent()) return;
       const request = buildUiRefreshRequest({ kind: "full" }, windowKinds, panelTabLeaves, fullViewState, cache);
       if (request) {
-        const response = await plugin.refreshUi(spawned.instanceId, request);
+        const ownerRequests = treeRefreshRequestsForOwnersV1(request, owner => treeWindowSchedulerRef.current!.viewStateFields(owner), id => `window:${spawnedWindowInstanceIdV1(spawned.id, id)}`, body => `panel:${spawnedPanelBodyKeyV1(spawned.id, body)}`);
+        const response = await refreshTreeOwnersV1(ownerRequests, ownerRequest => plugin.refreshUi(spawned.instanceId, ownerRequest));
         if (!seedIsCurrent()) return;
         applyUiRefreshResponseToCache(cache, response);
       }

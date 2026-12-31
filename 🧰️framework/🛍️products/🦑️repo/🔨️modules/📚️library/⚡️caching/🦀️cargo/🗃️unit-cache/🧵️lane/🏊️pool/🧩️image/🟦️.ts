@@ -1,5 +1,5 @@
 import { refuseCachingV1 } from "../../../../../📖️texts/🟦️.ts";
-import{existsSync,readdirSync,renameSync}from"node:fs";
+import{existsSync,lstatSync,readdirSync,readFileSync,renameSync}from"node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{dirname,join,sep}from"node:path";
 import{NATIVE_IMAGE_SHARD_V1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
@@ -9,10 +9,12 @@ import{measureNativeImageCommitmentV1,nativeImageCommitmentDeclarableBytesV1}fro
 import{NATIVE_IMAGE_RELIEF_V1,NativeImageWritesRefusedErrorV1,nativeImageClampV1,nativeImageReliefTextV1,nativeImageRightSizeV1,nativeImageShrinkV1,probeNativeImageWritesV1,type NativeImageWritesIoV1,type NativeImageWritesRefusedFactsV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import{machineStateDirectoryV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{moveRelayoutTreeV1,REPOSITORY_RELAYOUT_ASIDE_V1,RepositoryRelayoutSpaceErrorV1,relayoutTreeBytesV1}from"../../../../../💾️storage/🔒️enforcement/📦️budget/🧩️images/🚚️move/🟦️.ts";
+import letGo from"./🎐️let-go/🔣️.json"with{type:"json"};
 import{claimHeldV1,sleepV1,tryClaimV1}from"../../../🔒️lock/🟦️.ts";
+import{retainRemovedLaneV1}from"../../📤️retention/🟦️.ts";
 import{LANE_PLACEMENT_POLICY_V1,laneAsideActionV1,laneBirthCapacityV1,lanePlacementTextV1,laneRelocationPickV1}from"../📍️placement/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../🔏️key/🟦️.ts";
-import{laneAffinityV1,laneHoldUntilMsV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
+import{laneAffinityV1,laneHoldUntilMsV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRestartHeldV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
 
 const layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🧩️ What a lane image needs from its world: the partition directory of the image, the shard rule, the platform, the free bytes of the host volume, the free bytes it must keep (`hostFreeFloorBytes`, the machine budget's floor), the largest lane measured so far (`measuredNeedBytes`, what an existing image is stretched to), the sizes of the lanes measured so far (`laneSizes`: a new image is sized from their high percentile instead of the declared need, so a host with less room than the declared need still births one), what an image holds and its host has free (`measure`), the most the declared capacities of the lane images may add up to (`budgetBytes`, the compiler store's share of the machine budget under its host share), what all images of all roots declare in all against the host-wide ceiling (`hostCommitment`, the commitment budget every birth and growth is admitted against), the lifecycle of one shard and the lock that serialises births. */
@@ -256,6 +258,79 @@ export async function retireIdleLaneImagesV1(root:string,ports:LaneImageReclaimP
 
 /** 🧹️ What retiring a leaked lane needs: no home image, no capacity rule of a birth. */
 export type LaneImageReclaimPortsV1=Pick<LaneImagePortsV1,"directory"|"rule"|"now"|"lifecycle"|"lock"|"holders">;
+
+/** 🎐️ From how many attached disk images of the machine on idle lanes go: well below the number at which the host refuses every new work.
+ * @see ./🎐️let-go/🔣️.json */
+export const LANE_IMAGES_GO_FROM_ATTACHED_V1:number=letGo.fromAttached;
+
+/** 🎐️ One lane as the choice of idle lane images sees it; `lastUseMs` is `null` when no use of it is known. */
+export type LaneImageIdleV1=Readonly<{id:string;lastUseMs:number|null;claimed:boolean;live:boolean;restartHold:boolean;reserved:boolean;held:boolean;attached:boolean}>;
+
+/** 🎐️ Chooses the idle lanes whose images go when `attached` images of the machine reach `from`: the longest unused first, equal use by id, as many as leave room for `needed` more below `from`; `missing` counts what no candidate could give. A claimed, live, held, reserved or restart-held lane, one without an attached image and one of unknown last use never goes. Pure and language-agnostic.
+ * @see ./🧪️tests/🎐️let-go/🐍️.py */
+export function laneImagesToLetGoV1(input:Readonly<{attached:number;needed:number;from:number;lanes:readonly LaneImageIdleV1[]}>):Readonly<{go:readonly string[];missing:number}>{
+ if(input.attached<input.from)return Object.freeze({go:Object.freeze([]),missing:0});
+ const surplus=input.attached+input.needed+1-input.from,go=input.lanes.filter(lane=>lane.attached&&lane.lastUseMs!==null&&!(lane.claimed||lane.live||lane.restartHold||lane.reserved||lane.held)).sort((a,b)=>a.lastUseMs!-b.lastUseMs!||(a.id<b.id?-1:a.id>b.id?1:0)).slice(0,surplus).map(lane=>lane.id);
+ return Object.freeze({go:Object.freeze(go),missing:surplus-go.length});
+}
+
+/** 🧾️ One lane image as a list for a person shows it: whether it is attached, lies there unattached or is only a record in the ledger, and the bytes its files take on the host. */
+export type LaneImageRowV1=Readonly<{id:string;state:"attached"|"not attached"|"record only";bytes:number}>;
+
+/** 📏️ The bytes the files below a directory take on the host and when the newest of them was written, measured now; what cannot be read counts as nothing. */
+function measuredTreeV1(directory:string):Readonly<{bytes:number;newestMs:number}>{
+ let bytes=0,newestMs=0;
+ try{for(const entry of readdirSync(directory,{withFileTypes:true})){const path=join(directory,entry.name);if(entry.isDirectory()){const below=measuredTreeV1(path);bytes+=below.bytes;newestMs=Math.max(newestMs,below.newestMs);}else if(entry.isFile()){const row=lstatSync(path);bytes+=(row.blocks??Math.ceil(row.size/512))*512;newestMs=Math.max(newestMs,Math.floor(row.mtimeMs));}}}catch{}
+ return{bytes,newestMs};
+}
+
+/** 🧾️ Lists every lane image the ledger of a partition records, with the state and the allocated bytes measured now. Reads only. */
+export function laneImageRowsV1(ports:LaneImageReclaimPortsV1|undefined,world:LaneImageWorldV1=REAL_WORLD):readonly LaneImageRowV1[]{
+ if(ports===undefined)return[];
+ return Object.freeze([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0).map(record=>{
+  const shard=nativeImageShardLayoutV1(ports.directory,record);
+  return Object.freeze({id:record.key,state:world.mounted(shard.mountPoint)?"attached" as const:existsSync(shard.image)?"not attached" as const:"record only" as const,bytes:measuredTreeV1(shard.directory).bytes});
+ }));
+}
+
+const numberedLane=new RegExp(letGo.numbered,"u");
+/** 🏷️ The lanes beside the numbered ones of a pool that carry a name somebody gave them, whatever its form: no automatic clean-up takes them. Each comes with its bytes, the later of its recorded use and its newest file, and who made it as far as its own record says. */
+export function namedLanesV1(root:string):readonly Readonly<{id:string;bytes:number;lastUseMs:number;agent?:string;workspace?:string}>[]{
+ const pool=UNIT_CACHE_POLICY_V1.pool;
+ return Object.freeze((existsSync(join(root,layout.lanes))?readdirSync(join(root,layout.lanes),{withFileTypes:true}):[]).filter(entry=>entry.isDirectory()&&!numberedLane.test(entry.name)&&!pool.reserved.includes(entry.name)&&!entry.name.startsWith(pool.product.prefix)).map(entry=>{
+  const directory=join(root,layout.lanes,entry.name),{bytes,newestMs}=measuredTreeV1(directory);let record:Partial<Record<"usedMs"|"agent"|"workspace",unknown>>={};
+  try{record=JSON.parse(readFileSync(join(directory,"lane.json"),"utf8"))??{};}catch{}
+  return Object.freeze({id:entry.name,bytes,lastUseMs:Math.max(newestMs,Number.isSafeInteger(record.usedMs)?record.usedMs as number:0),...typeof record.agent==="string"?{agent:record.agent.slice(0,80)}:{},...typeof record.workspace==="string"?{workspace:record.workspace.slice(0,40)}:{}});
+ }));
+}
+
+/** 🎐️ A lane that went, or would go: the bytes it holds and when it was last used. */
+export type LaneImageGoneV1=Readonly<{id:string;bytes:number;lastUseMs:number}>;
+
+/** 🎐️ Lets idle lanes go whole when many disk images are attached. Only lanes the pool numbered itself go; one with a name of its own belongs to somebody and counts as reserved. Each lane is judged again under its own claim, the claim every build takes: one that is live, held, on a restart hold or was used since the choice stays. Its receipts are published first (`retainRemovedLaneV1`), then its image is detached and removed; a lane whose receipts stay unsettled stays, and the next longest unused one is tried. With `dryRun` the choice is only named.
+ * @see ../../📤️retention/🟦️.ts */
+export async function letIdleLaneImagesGoV1(root:string,ports:LaneImageReclaimPortsV1|undefined,nowMs:number,room:Readonly<{attached:number;needed:number;from:number}>,world:LaneImageWorldV1=REAL_WORLD,dryRun:boolean=false):Promise<Readonly<{gone:readonly LaneImageGoneV1[];missing:number}>>{
+ if(ports===undefined||!ports.rule.enabled||room.attached<room.from||!world.mounted(nativeImageShardHomeLayoutV1(ports.directory).mountPoint))return Object.freeze({gone:Object.freeze([]),missing:0});
+ const locks=join(root,layout.locks),records=new Map([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0).map(record=>[record.key,record])),lanes:LaneImageIdleV1[]=[];
+ for(const[id,record]of records){
+  const shard=nativeImageShardLayoutV1(ports.directory,record),attached=world.mounted(shard.mountPoint);
+  lanes.push({id,lastUseMs:laneUsedMsV1(root,id)||null,claimed:claimHeldV1(locks,"lane-"+id),live:laneLiveV1(lanePathsV1(root,id),nowMs),restartHold:laneRestartHeldV1(root,id,nowMs),reserved:!numberedLane.test(id)||UNIT_CACHE_POLICY_V1.pool.reserved.includes(id),held:attached&&ports.holders!==undefined&&await ports.holders(shard)>0,attached});
+ }
+ const surplus=room.attached+room.needed+1-room.from,order=laneImagesToLetGoV1({...room,needed:room.needed+lanes.length,lanes}).go,used=new Map(lanes.map(lane=>[lane.id,lane.lastUseMs!])),gone:LaneImageGoneV1[]=[];
+ for(const id of order){
+  if(gone.length>=surplus)break;
+  const row=Object.freeze({id,bytes:readLaneSizeV1(root,id)?.bytes??measureLaneBytesV1(root,id),lastUseMs:used.get(id)!});
+  if(dryRun){gone.push(row);continue;}
+  const claim=tryClaimV1(locks,"lane-"+id);if(!claim)continue;
+  try{
+   const paths=lanePathsV1(root,id),record=records.get(id)!;
+   if(laneUsedMsV1(root,id)!==row.lastUseMs||laneLiveV1(paths,nowMs)||laneRestartHeldV1(root,id,nowMs)||ports.holders!==undefined&&await ports.holders(nativeImageShardLayoutV1(ports.directory,record))>0||retainRemovedLaneV1(paths).length>0)continue;
+   if(await retireNativeImageShardV1({directory:ports.directory,id:record.id,now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock}))gone.push(row);
+  }catch{}
+  finally{claim.release();}
+ }
+ return Object.freeze({gone:Object.freeze(gone),missing:surplus-gone.length});
+}
 
 /** 🔎️ The ports of the leaked lanes of a workspace's Rust partition, with or without its home image. `undefined` outside macOS, without a shard ledger or while shards are disabled. */
 export async function laneImageReclaimPortsV1(workspace:string,signal?:AbortSignal):Promise<LaneImageReclaimPortsV1|undefined>{

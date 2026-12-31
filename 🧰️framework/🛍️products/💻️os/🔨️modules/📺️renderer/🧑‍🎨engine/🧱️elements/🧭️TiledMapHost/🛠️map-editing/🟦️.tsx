@@ -12,18 +12,7 @@ import { parseMapLayerIds, parseMapLonLat, type MapClassLegend, type MapClassRow
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
 import { useMapScreenView } from "../🎥️screen-view/🟦️.ts";
 import { MapOverlayColumn, MapActionBar, type MapAction } from "../🎛️map-actions/🟦️.tsx";
-import { isCoarseMapPointer, MAP_CHIP_CONTRAST_CLASS, mapChipScrollV1, MAP_LINE_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
-
-type MapKey = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "preventDefault" | "stopPropagation">;
-
-/** 🎛️ What the canvas pointer and key handlers ask of the editing layer. */
-export type MapEditingControl = {
-  readonly tool: MapTool;
-  /** 🖱️ Whether a click or tap places a vertex instead of selecting. */
-  readonly captures: boolean;
-  readonly click: (point: MapScreenPoint, altKey: boolean, time: number, pointerType?: string) => void;
-  readonly key: (event: MapKey) => boolean;
-};
+import { isCoarseMapPointer, MAP_CHIP_CONTRAST_CLASS, mapChipScrollV1, MAP_LINE_CONTRAST_CLASS, type MapEditingControl, type MapKey } from "../🫵️map-input/🟦️.ts";
 
 type Drag = { owner: Element; pointerId: number; shape: MapOverlayShape; handle: MapVertexHandle; start: MapScreenPoint; moved: boolean; at: MapLonLat | null; snapped: MapSnapCandidate | null };
 

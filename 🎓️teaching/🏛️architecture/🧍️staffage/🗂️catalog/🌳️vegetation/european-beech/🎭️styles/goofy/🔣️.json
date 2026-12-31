@@ -128,80 +128,66 @@
        ]
       },
       {
-       "id": "sun-189",
-       "bone": "t3-3-b",
+       "id": "sun-638",
+       "bone": "t3-3",
        "role": "body",
-       "z": 48.9795,
+       "z": 50.4637,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-189"
+        "sun-638"
        ]
       },
       {
-       "id": "sun-716",
-       "bone": "leader",
+       "id": "sun-135",
+       "bone": "t6-3",
        "role": "body",
-       "z": 49.6697,
+       "z": 52.2386,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-716"
+        "sun-135"
        ]
       },
       {
-       "id": "sun-477",
+       "id": "sun-527",
        "bone": "t2-5",
        "role": "body",
-       "z": 48.7679,
+       "z": 48.4582,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-477"
+        "sun-527"
        ]
       },
       {
-       "id": "sun-561",
-       "bone": "t4-1",
+       "id": "sun-509",
+       "bone": "t4-4",
        "role": "body",
-       "z": 47.615,
+       "z": 54.4006,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-561"
-       ]
-      },
-      {
-       "id": "sun-435",
-       "bone": "t3-4-b",
-       "role": "body",
-       "z": 56.7214,
-       "filled": true,
-       "tone": 0.6,
-       "swatch": "grass",
-       "material": "beech-leaf-sun",
-       "kind": "body",
-       "of": [
-        "sun-435"
+        "sun-509"
        ]
       },
       {
        "id": "sun-062",
        "bone": "t1-4-b",
        "role": "body",
-       "z": 54.9419,
+       "z": 55.1908,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -212,108 +198,94 @@
        ]
       },
       {
-       "id": "sun-726",
-       "bone": "t5-2",
+       "id": "sun-109",
+       "bone": "t5-1",
        "role": "body",
-       "z": 51.3305,
+       "z": 44.2151,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-726"
+        "sun-109"
        ]
       },
       {
-       "id": "dim-775",
+       "id": "sun-549",
        "bone": "t1-2",
        "role": "body",
-       "z": 42.1993,
-       "filled": true,
-       "tone": 0.48,
-       "swatch": "grass",
-       "material": "beech-leaf-shade",
-       "kind": "body",
-       "of": [
-        "dim-775"
-       ]
-      },
-      {
-       "id": "sun-753",
-       "bone": "t2-5-b",
-       "role": "body",
-       "z": 55.1143,
+       "z": 43.089,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-753"
+        "sun-549"
        ]
       },
       {
-       "id": "sun-227",
-       "bone": "t3-2-b",
+       "id": "sun-106",
+       "bone": "t3-1",
        "role": "body",
-       "z": 42.5619,
+       "z": 46.7812,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-227"
+        "sun-106"
        ]
       },
       {
-       "id": "sun-708",
-       "bone": "t1-3-b",
+       "id": "sun-238",
+       "bone": "t4-3-b",
        "role": "body",
-       "z": 45.9231,
+       "z": 52.763,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-708"
+        "sun-238"
        ]
       },
       {
-       "id": "sun-385",
-       "bone": "t4-5-b",
+       "id": "sun-714",
+       "bone": "t3-4-b",
        "role": "body",
-       "z": 53.824,
+       "z": 58.005,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-385"
+        "sun-714"
        ]
       },
       {
-       "id": "sun-495",
+       "id": "sun-497",
        "bone": "t1-5-b",
        "role": "body",
-       "z": 55.806,
+       "z": 55.6199,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-495"
+        "sun-497"
        ]
       },
       {
        "id": "sun-264",
        "bone": "t2-5",
        "role": "body",
-       "z": 48.9489,
+       "z": 49.8014,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -324,59 +296,87 @@
        ]
       },
       {
-       "id": "sun-429",
-       "bone": "t5-1",
+       "id": "sun-193",
+       "bone": "t5-4",
        "role": "body",
-       "z": 44.9485,
+       "z": 48.4891,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-429"
+        "sun-193"
        ]
       },
       {
-       "id": "sun-586",
-       "bone": "t2-1-b",
+       "id": "sun-542",
+       "bone": "t1-3",
        "role": "body",
-       "z": 43.802,
+       "z": 45.9882,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-586"
+        "sun-542"
        ]
       },
       {
-       "id": "sun-131",
-       "bone": "t4-2",
+       "id": "sun-060",
+       "bone": "t3-2",
        "role": "body",
-       "z": 50.6661,
+       "z": 42.3735,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-131"
+        "sun-060"
        ]
       },
       {
-       "id": "sun-101",
-       "bone": "t2-4-b",
+       "id": "sun-137",
+       "bone": "s3",
        "role": "body",
-       "z": 56.5193,
+       "z": 50.8571,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-101"
+        "sun-137"
+       ]
+      },
+      {
+       "id": "sun-595",
+       "bone": "t2-5-b",
+       "role": "body",
+       "z": 53.4809,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-595"
+       ]
+      },
+      {
+       "id": "sun-482",
+       "bone": "t6-2",
+       "role": "body",
+       "z": 47.004,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-482"
        ]
       }
      ],
@@ -486,80 +486,66 @@
        ]
       },
       {
-       "id": "sun-189",
-       "bone": "t3-3-b",
+       "id": "sun-638",
+       "bone": "t3-3",
        "role": "body",
-       "z": 42.5465,
+       "z": 42.729,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-189"
+        "sun-638"
        ]
       },
       {
-       "id": "sun-716",
-       "bone": "leader",
+       "id": "sun-135",
+       "bone": "t6-3",
        "role": "body",
-       "z": 49.7527,
+       "z": 49.7834,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-716"
+        "sun-135"
        ]
       },
       {
-       "id": "sun-477",
+       "id": "sun-527",
        "bone": "t2-5",
        "role": "body",
-       "z": 58.7312,
+       "z": 58.4656,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-477"
+        "sun-527"
        ]
       },
       {
-       "id": "sun-561",
-       "bone": "t4-1",
+       "id": "sun-509",
+       "bone": "t4-4",
        "role": "body",
-       "z": 56.6512,
+       "z": 54.8018,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-561"
-       ]
-      },
-      {
-       "id": "sun-435",
-       "bone": "t3-4-b",
-       "role": "body",
-       "z": 48.1814,
-       "filled": true,
-       "tone": 0.6,
-       "swatch": "grass",
-       "material": "beech-leaf-sun",
-       "kind": "body",
-       "of": [
-        "sun-435"
+        "sun-509"
        ]
       },
       {
        "id": "sun-062",
        "bone": "t1-4-b",
        "role": "body",
-       "z": 46.0067,
+       "z": 44.9417,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -570,108 +556,94 @@
        ]
       },
       {
-       "id": "sun-726",
-       "bone": "t5-2",
+       "id": "sun-109",
+       "bone": "t5-1",
        "role": "body",
-       "z": 44.5912,
+       "z": 50.205,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-726"
+        "sun-109"
        ]
       },
       {
-       "id": "dim-775",
+       "id": "sun-549",
        "bone": "t1-2",
        "role": "body",
-       "z": 51.4972,
-       "filled": true,
-       "tone": 0.48,
-       "swatch": "grass",
-       "material": "beech-leaf-shade",
-       "kind": "body",
-       "of": [
-        "dim-775"
-       ]
-      },
-      {
-       "id": "sun-753",
-       "bone": "t2-5-b",
-       "role": "body",
-       "z": 55.8334,
+       "z": 52.8582,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-753"
+        "sun-549"
        ]
       },
       {
-       "id": "sun-227",
-       "bone": "t3-2-b",
+       "id": "sun-106",
+       "bone": "t3-1",
        "role": "body",
-       "z": 47.5333,
+       "z": 55.9682,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-227"
+        "sun-106"
        ]
       },
       {
-       "id": "sun-708",
-       "bone": "t1-3-b",
+       "id": "sun-238",
+       "bone": "t4-3-b",
        "role": "body",
-       "z": 43.1489,
+       "z": 44.6788,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-708"
+        "sun-238"
        ]
       },
       {
-       "id": "sun-385",
-       "bone": "t4-5-b",
+       "id": "sun-714",
+       "bone": "t3-4-b",
        "role": "body",
-       "z": 54.0511,
+       "z": 49.3792,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-385"
+        "sun-714"
        ]
       },
       {
-       "id": "sun-495",
+       "id": "sun-497",
        "bone": "t1-5-b",
        "role": "body",
-       "z": 54.1915,
+       "z": 53.4947,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-495"
+        "sun-497"
        ]
       },
       {
        "id": "sun-264",
        "bone": "t2-5",
        "role": "body",
-       "z": 51.1173,
+       "z": 50.7181,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -682,59 +654,87 @@
        ]
       },
       {
-       "id": "sun-429",
-       "bone": "t5-1",
+       "id": "sun-193",
+       "bone": "t5-4",
        "role": "body",
-       "z": 52.2477,
+       "z": 55.1514,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-429"
+        "sun-193"
        ]
       },
       {
-       "id": "sun-586",
-       "bone": "t2-1-b",
+       "id": "sun-542",
+       "bone": "t1-3",
        "role": "body",
-       "z": 54.3263,
+       "z": 44.1392,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-586"
+        "sun-542"
        ]
       },
       {
-       "id": "sun-131",
-       "bone": "t4-2",
+       "id": "sun-060",
+       "bone": "t3-2",
        "role": "body",
-       "z": 50.6033,
+       "z": 47.0963,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-131"
+        "sun-060"
        ]
       },
       {
-       "id": "sun-101",
-       "bone": "t2-4-b",
+       "id": "sun-137",
+       "bone": "s3",
        "role": "body",
-       "z": 46.8978,
+       "z": 50.2636,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-101"
+        "sun-137"
+       ]
+      },
+      {
+       "id": "sun-595",
+       "bone": "t2-5-b",
+       "role": "body",
+       "z": 57.5272,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-595"
+       ]
+      },
+      {
+       "id": "sun-482",
+       "bone": "t6-2",
+       "role": "body",
+       "z": 47.3432,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-482"
        ]
       }
      ],
@@ -844,80 +844,66 @@
        ]
       },
       {
-       "id": "sun-189",
-       "bone": "t3-3-b",
+       "id": "sun-638",
+       "bone": "t3-3",
        "role": "body",
-       "z": 62.6436,
+       "z": 62.8316,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-189"
+        "sun-638"
        ]
       },
       {
-       "id": "sun-716",
-       "bone": "leader",
+       "id": "sun-135",
+       "bone": "t6-3",
        "role": "body",
-       "z": 77.1116,
+       "z": 76.2964,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-716"
+        "sun-135"
        ]
       },
       {
-       "id": "sun-477",
+       "id": "sun-527",
        "bone": "t2-5",
        "role": "body",
-       "z": 56.0872,
+       "z": 55.5556,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-477"
+        "sun-527"
        ]
       },
       {
-       "id": "sun-561",
-       "bone": "t4-1",
+       "id": "sun-509",
+       "bone": "t4-4",
        "role": "body",
-       "z": 66.2946,
+       "z": 68.3904,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-561"
-       ]
-      },
-      {
-       "id": "sun-435",
-       "bone": "t3-4-b",
-       "role": "body",
-       "z": 66.1946,
-       "filled": true,
-       "tone": 0.6,
-       "swatch": "grass",
-       "material": "beech-leaf-sun",
-       "kind": "body",
-       "of": [
-        "sun-435"
+        "sun-509"
        ]
       },
       {
        "id": "sun-062",
        "bone": "t1-4-b",
        "role": "body",
-       "z": 55.1126,
+       "z": 56.7311,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -928,108 +914,94 @@
        ]
       },
       {
-       "id": "sun-726",
-       "bone": "t5-2",
+       "id": "sun-109",
+       "bone": "t5-1",
        "role": "body",
-       "z": 71.0173,
+       "z": 68.3467,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-726"
+        "sun-109"
        ]
       },
       {
-       "id": "dim-775",
+       "id": "sun-549",
        "bone": "t1-2",
        "role": "body",
-       "z": 55.4121,
-       "filled": true,
-       "tone": 0.48,
-       "swatch": "grass",
-       "material": "beech-leaf-shade",
-       "kind": "body",
-       "of": [
-        "dim-775"
-       ]
-      },
-      {
-       "id": "sun-753",
-       "bone": "t2-5-b",
-       "role": "body",
-       "z": 61.3422,
+       "z": 56.5063,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-753"
+        "sun-549"
        ]
       },
       {
-       "id": "sun-227",
-       "bone": "t3-2-b",
+       "id": "sun-106",
+       "bone": "t3-1",
        "role": "body",
-       "z": 64.4428,
+       "z": 62.8637,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-227"
+        "sun-106"
        ]
       },
       {
-       "id": "sun-708",
-       "bone": "t1-3-b",
+       "id": "sun-238",
+       "bone": "t4-3-b",
        "role": "body",
-       "z": 54.5698,
+       "z": 69.8152,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-708"
+        "sun-238"
        ]
       },
       {
-       "id": "sun-385",
-       "bone": "t4-5-b",
+       "id": "sun-714",
+       "bone": "t3-4-b",
        "role": "body",
-       "z": 71.2463,
+       "z": 62.6087,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-385"
+        "sun-714"
        ]
       },
       {
-       "id": "sun-495",
+       "id": "sun-497",
        "bone": "t1-5-b",
        "role": "body",
-       "z": 54.5374,
+       "z": 54.3401,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-495"
+        "sun-497"
        ]
       },
       {
        "id": "sun-264",
        "bone": "t2-5",
        "role": "body",
-       "z": 58.1243,
+       "z": 58.9675,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1040,59 +1012,87 @@
        ]
       },
       {
-       "id": "sun-429",
-       "bone": "t5-1",
+       "id": "sun-193",
+       "bone": "t5-4",
        "role": "body",
-       "z": 71.5912,
+       "z": 71.8025,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-429"
+        "sun-193"
        ]
       },
       {
-       "id": "sun-586",
-       "bone": "t2-1-b",
+       "id": "sun-542",
+       "bone": "t1-3",
        "role": "body",
-       "z": 61.0411,
+       "z": 55.0793,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-586"
+        "sun-542"
        ]
       },
       {
-       "id": "sun-131",
-       "bone": "t4-2",
+       "id": "sun-060",
+       "bone": "t3-2",
        "role": "body",
-       "z": 64.2356,
+       "z": 62.5601,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-131"
+        "sun-060"
        ]
       },
       {
-       "id": "sun-101",
-       "bone": "t2-4-b",
+       "id": "sun-137",
+       "bone": "s3",
        "role": "body",
-       "z": 60.9866,
+       "z": 64.4984,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-101"
+        "sun-137"
+       ]
+      },
+      {
+       "id": "sun-595",
+       "bone": "t2-5-b",
+       "role": "body",
+       "z": 60.4962,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-595"
+       ]
+      },
+      {
+       "id": "sun-482",
+       "bone": "t6-2",
+       "role": "body",
+       "z": 74.3211,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-482"
        ]
       }
      ]
@@ -1233,7 +1233,7 @@
        "id": "sun-132",
        "bone": "t2-5-b",
        "role": "body",
-       "z": 55.2766,
+       "z": 55.1482,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1247,7 +1247,7 @@
        "id": "sun-030",
        "bone": "t6-2",
        "role": "body",
-       "z": 50.6307,
+       "z": 48.465,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1261,7 +1261,7 @@
        "id": "sun-191",
        "bone": "t1-3-b",
        "role": "body",
-       "z": 45.8556,
+       "z": 47.3724,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1272,52 +1272,52 @@
        ]
       },
       {
-       "id": "sun-258",
-       "bone": "t3-2-b",
+       "id": "sun-198",
+       "bone": "t3-2",
        "role": "body",
-       "z": 43.931,
+       "z": 43.5769,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-258"
+        "sun-198"
        ]
       },
       {
-       "id": "sun-067",
-       "bone": "t4-4",
+       "id": "sun-029",
+       "bone": "t3-4-b",
        "role": "body",
-       "z": 53.2345,
+       "z": 54.6483,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-067"
+        "sun-029"
        ]
       },
       {
-       "id": "sun-003",
-       "bone": "t4-3-b",
+       "id": "sun-058",
+       "bone": "t4-5",
        "role": "body",
-       "z": 51.5576,
+       "z": 52.9088,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-003"
+        "sun-058"
        ]
       },
       {
        "id": "sun-008",
        "bone": "t1-2-b",
        "role": "body",
-       "z": 42.8811,
+       "z": 43.3804,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1331,7 +1331,7 @@
        "id": "sun-134",
        "bone": "t1-4",
        "role": "body",
-       "z": 56.366,
+       "z": 56.4184,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1342,38 +1342,52 @@
        ]
       },
       {
-       "id": "sun-101",
-       "bone": "t4-1",
+       "id": "sun-227",
+       "bone": "t2-3-b",
        "role": "body",
-       "z": 46.8571,
+       "z": 49.6973,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-101"
+        "sun-227"
        ]
       },
       {
-       "id": "sun-178",
-       "bone": "t3-3",
+       "id": "sun-242",
+       "bone": "t5-3",
        "role": "body",
-       "z": 50.9527,
+       "z": 52.937,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-178"
+        "sun-242"
+       ]
+      },
+      {
+       "id": "sun-141",
+       "bone": "t3-1-b",
+       "role": "body",
+       "z": 48.4526,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-141"
        ]
       },
       {
        "id": "sun-108",
        "bone": "t4-1-b",
        "role": "body",
-       "z": 45.3564,
+       "z": 45.6203,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1384,45 +1398,31 @@
        ]
       },
       {
-       "id": "sun-254",
+       "id": "sun-066",
        "bone": "t1-1",
        "role": "body",
-       "z": 48.4429,
+       "z": 50.1828,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-254"
+        "sun-066"
        ]
       },
       {
-       "id": "sun-133",
-       "bone": "t4-4",
+       "id": "sun-259",
+       "bone": "t4-2-b",
        "role": "body",
-       "z": 56.0071,
+       "z": 45.7931,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-133"
-       ]
-      },
-      {
-       "id": "sun-220",
-       "bone": "t1-5",
-       "role": "body",
-       "z": 54.293,
-       "filled": true,
-       "tone": 0.6,
-       "swatch": "grass",
-       "material": "beech-leaf-sun",
-       "kind": "body",
-       "of": [
-        "sun-220"
+        "sun-259"
        ]
       }
      ],
@@ -1535,7 +1535,7 @@
        "id": "sun-132",
        "bone": "t2-5-b",
        "role": "body",
-       "z": 54.4138,
+       "z": 53.2473,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1549,7 +1549,7 @@
        "id": "sun-030",
        "bone": "t6-2",
        "role": "body",
-       "z": 48.3628,
+       "z": 48.5093,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1563,7 +1563,7 @@
        "id": "sun-191",
        "bone": "t1-3-b",
        "role": "body",
-       "z": 44.2763,
+       "z": 43.5779,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1574,52 +1574,52 @@
        ]
       },
       {
-       "id": "sun-258",
-       "bone": "t3-2-b",
+       "id": "sun-198",
+       "bone": "t3-2",
        "role": "body",
-       "z": 46.9843,
+       "z": 49.8617,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-258"
+        "sun-198"
        ]
       },
       {
-       "id": "sun-067",
-       "bone": "t4-4",
+       "id": "sun-029",
+       "bone": "t3-4-b",
        "role": "body",
-       "z": 54.6046,
+       "z": 45.9521,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-067"
+        "sun-029"
        ]
       },
       {
-       "id": "sun-003",
-       "bone": "t4-3-b",
+       "id": "sun-058",
+       "bone": "t4-5",
        "role": "body",
-       "z": 44.827,
+       "z": 55.2112,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-003"
+        "sun-058"
        ]
       },
       {
        "id": "sun-008",
        "bone": "t1-2-b",
        "role": "body",
-       "z": 52.3198,
+       "z": 53.3002,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1633,7 +1633,7 @@
        "id": "sun-134",
        "bone": "t1-4",
        "role": "body",
-       "z": 46.5677,
+       "z": 48.6454,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1644,38 +1644,52 @@
        ]
       },
       {
-       "id": "sun-101",
-       "bone": "t4-1",
+       "id": "sun-227",
+       "bone": "t2-3-b",
        "role": "body",
-       "z": 56.2001,
+       "z": 43.4654,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-101"
+        "sun-227"
        ]
       },
       {
-       "id": "sun-178",
-       "bone": "t3-3",
+       "id": "sun-242",
+       "bone": "t5-3",
        "role": "body",
-       "z": 43.6611,
+       "z": 48.2551,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-178"
+        "sun-242"
+       ]
+      },
+      {
+       "id": "sun-141",
+       "bone": "t3-1-b",
+       "role": "body",
+       "z": 57.5085,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-141"
        ]
       },
       {
        "id": "sun-108",
        "bone": "t4-1-b",
        "role": "body",
-       "z": 53.1363,
+       "z": 54.4044,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1686,45 +1700,31 @@
        ]
       },
       {
-       "id": "sun-254",
+       "id": "sun-066",
        "bone": "t1-1",
        "role": "body",
-       "z": 58.0282,
+       "z": 57.5263,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-254"
+        "sun-066"
        ]
       },
       {
-       "id": "sun-133",
-       "bone": "t4-4",
+       "id": "sun-259",
+       "bone": "t4-2-b",
        "role": "body",
-       "z": 50.3914,
+       "z": 45.3297,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-133"
-       ]
-      },
-      {
-       "id": "sun-220",
-       "bone": "t1-5",
-       "role": "body",
-       "z": 53.3757,
-       "filled": true,
-       "tone": 0.6,
-       "swatch": "grass",
-       "material": "beech-leaf-sun",
-       "kind": "body",
-       "of": [
-        "sun-220"
+        "sun-259"
        ]
       }
      ],
@@ -1837,7 +1837,7 @@
        "id": "sun-132",
        "bone": "t2-5-b",
        "role": "body",
-       "z": 59.9005,
+       "z": 60.2197,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1851,7 +1851,7 @@
        "id": "sun-030",
        "bone": "t6-2",
        "role": "body",
-       "z": 76.3333,
+       "z": 76.1933,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1865,7 +1865,7 @@
        "id": "sun-191",
        "bone": "t1-3-b",
        "role": "body",
-       "z": 55.3454,
+       "z": 54.9543,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1876,52 +1876,52 @@
        ]
       },
       {
-       "id": "sun-258",
-       "bone": "t3-2-b",
+       "id": "sun-198",
+       "bone": "t3-2",
        "role": "body",
-       "z": 64.5061,
+       "z": 61.4261,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-258"
+        "sun-198"
        ]
       },
       {
-       "id": "sun-067",
-       "bone": "t4-4",
+       "id": "sun-029",
+       "bone": "t3-4-b",
        "role": "body",
-       "z": 70.6398,
+       "z": 66.0488,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-067"
+        "sun-029"
        ]
       },
       {
-       "id": "sun-003",
-       "bone": "t4-3-b",
+       "id": "sun-058",
+       "bone": "t4-5",
        "role": "body",
-       "z": 69.3038,
+       "z": 69.2338,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-003"
+        "sun-058"
        ]
       },
       {
        "id": "sun-008",
        "bone": "t1-2-b",
        "role": "body",
-       "z": 56.3384,
+       "z": 56.0872,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1935,7 +1935,7 @@
        "id": "sun-134",
        "bone": "t1-4",
        "role": "body",
-       "z": 55.8098,
+       "z": 55.356,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1946,38 +1946,52 @@
        ]
       },
       {
-       "id": "sun-101",
-       "bone": "t4-1",
+       "id": "sun-227",
+       "bone": "t2-3-b",
        "role": "body",
-       "z": 64.697,
+       "z": 60.7422,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-101"
+        "sun-227"
        ]
       },
       {
-       "id": "sun-178",
-       "bone": "t3-3",
+       "id": "sun-242",
+       "bone": "t5-3",
        "role": "body",
-       "z": 61.1342,
+       "z": 73.5797,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-178"
+        "sun-242"
+       ]
+      },
+      {
+       "id": "sun-141",
+       "bone": "t3-1-b",
+       "role": "body",
+       "z": 63.2475,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "grass",
+       "material": "beech-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-141"
        ]
       },
       {
        "id": "sun-108",
        "bone": "t4-1-b",
        "role": "body",
-       "z": 72.5794,
+       "z": 70.8058,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
@@ -1988,45 +2002,31 @@
        ]
       },
       {
-       "id": "sun-254",
+       "id": "sun-066",
        "bone": "t1-1",
        "role": "body",
-       "z": 56.3418,
+       "z": 55.0099,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-254"
+        "sun-066"
        ]
       },
       {
-       "id": "sun-133",
-       "bone": "t4-4",
+       "id": "sun-259",
+       "bone": "t4-2-b",
        "role": "body",
-       "z": 66.1034,
+       "z": 66.5901,
        "filled": true,
        "tone": 0.6,
        "swatch": "grass",
        "material": "beech-leaf-sun",
        "kind": "body",
        "of": [
-        "sun-133"
-       ]
-      },
-      {
-       "id": "sun-220",
-       "bone": "t1-5",
-       "role": "body",
-       "z": 54.1247,
-       "filled": true,
-       "tone": 0.6,
-       "swatch": "grass",
-       "material": "beech-leaf-sun",
-       "kind": "body",
-       "of": [
-        "sun-220"
+        "sun-259"
        ]
       }
      ]
@@ -8390,72 +8390,58 @@
       "swatch": "shade"
      },
      {
-      "id": "sun-189",
-      "bone": "t3-3-b",
+      "id": "sun-638",
+      "bone": "t3-3",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [3.8499,3.8102,2.5383],
+      "radii": [4.3372,3.0979,2.9603],
       "transform": {
-       "translation": [3.7329,3.5755,1.0921],
-       "rotation": [0.36453,0.57571,0.72995,-0.05334]
+       "translation": [7.7419,4.113,-0.4397],
+       "rotation": [0.65632,0.36163,0.43902,-0.49572]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-716",
-      "bone": "leader",
+      "id": "sun-135",
+      "bone": "t6-3",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.714,4.1399,2.4512],
+      "radii": [4.8019,3.3963,1.9353],
       "transform": {
-       "translation": [5.1101,0.2652,0.3003],
-       "rotation": [-0.13406,-0.67239,0.25306,0.68255]
+       "translation": [4.6869,-0.3606,-2.2666],
+       "rotation": [-0.03168,-0.418,-0.25332,0.87184]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-477",
+      "id": "sun-527",
       "bone": "t2-5",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.0247,3.5639,2.192],
+      "radii": [3.3803,3.0136,2.1838],
       "transform": {
-       "translation": [6.982,-5.1555,1.2317],
-       "rotation": [0.03864,0.72158,0.23614,-0.64967]
+       "translation": [6.4439,-5.4077,1.5414],
+       "rotation": [-0.1927,-0.61424,0.23245,0.72907]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-561",
-      "bone": "t4-1",
+      "id": "sun-509",
+      "bone": "t4-4",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.5989,3.1271,2.5866],
+      "radii": [4.3641,2.8457,2.3703],
       "transform": {
-       "translation": [7.5657,-3.0149,2.425],
-       "rotation": [0.33974,0.70161,-0.02711,-0.62577]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "sun-435",
-      "bone": "t3-4-b",
-      "material": "beech-leaf-sun",
-      "role": "body",
-      "tone": 0.6,
-      "kind": "ellipsoid",
-      "radii": [4.7027,2.6271,2.4206],
-      "transform": {
-       "translation": [3.2464,2.102,-4.1586],
-       "rotation": [-0.34214,0.06909,0.72494,-0.59382]
+       "translation": [4.6641,-6.3039,-4.3619],
+       "rotation": [0.15955,0.32465,0.72374,-0.58765]
       },
       "swatch": "grass"
      },
@@ -8466,108 +8452,94 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.1083,3.0904,2.5238],
+      "radii": [4.161,3.7902,2.9931],
       "transform": {
-       "translation": [1.1523,0.4072,-1.4932],
-       "rotation": [0.67255,0.31857,0.19855,-0.63779]
+       "translation": [2.4592,-1.0233,-1.7421],
+       "rotation": [0.89705,0.12235,0.30188,-0.29867]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-726",
-      "bone": "t5-2",
+      "id": "sun-109",
+      "bone": "t5-1",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.5678,3.5278,2.719],
+      "radii": [5.325,2.6857,2.1669],
       "transform": {
-       "translation": [6.8003,1.4162,-1.3265],
-       "rotation": [-0.02922,-0.62819,0.24154,0.73904]
+       "translation": [1.9272,0.3728,5.7909],
+       "rotation": [0.50005,-0.22213,-0.51696,0.6583]
       },
       "swatch": "grass"
      },
      {
-      "id": "dim-775",
+      "id": "sun-549",
       "bone": "t1-2",
-      "material": "beech-leaf-shade",
-      "role": "body",
-      "tone": 0.48,
-      "kind": "ellipsoid",
-      "radii": [3.8894,2.7732,2.7571],
-      "transform": {
-       "translation": [2.4231,-0.8393,7.7822],
-       "rotation": [-0.65744,0.71706,0.17874,-0.14713]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "sun-753",
-      "bone": "t2-5-b",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [5.2606,3.2812,2.5137],
+      "radii": [3.7982,3.0733,3.1725],
       "transform": {
-       "translation": [3.4268,1.7274,-3.6963],
-       "rotation": [0.35395,-0.44467,0.03756,0.82193]
+       "translation": [3.8401,-1.8599,6.8925],
+       "rotation": [0.10314,-0.18278,-0.21965,0.95274]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-227",
-      "bone": "t3-2-b",
+      "id": "sun-106",
+      "bone": "t3-1",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.2375,3.8771,2.6304],
+      "radii": [4.1921,2.9928,2.6189],
       "transform": {
-       "translation": [2.3764,2.2432,5.0663],
-       "rotation": [0.07361,0.12163,0.96851,-0.20438]
+       "translation": [7.4516,-2.6869,3.2396],
+       "rotation": [0.29148,-0.26599,0.83712,0.37883]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-708",
-      "bone": "t1-3-b",
+      "id": "sun-238",
+      "bone": "t4-3-b",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.1011,3.3349,2.9071],
+      "radii": [4.7474,3.1639,2.4696],
       "transform": {
-       "translation": [2.9974,0.7394,2.5379],
-       "rotation": [0.12244,0.74924,0.42644,-0.49172]
+       "translation": [5.2365,-2.2223,-2.5827],
+       "rotation": [-0.27588,-0.50822,0.04024,0.81485]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-385",
-      "bone": "t4-5-b",
+      "id": "sun-714",
+      "bone": "t3-4-b",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.7032,3.9444,2.1346],
+      "radii": [4.0867,3.4302,2.3015],
       "transform": {
-       "translation": [5.5009,2.7118,-2.1837],
-       "rotation": [0.22311,-0.36541,-0.37467,0.82239]
+       "translation": [-0.2843,0.7503,-5.4422],
+       "rotation": [-0.06568,0.05401,0.91569,-0.39279]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-495",
+      "id": "sun-497",
       "bone": "t1-5-b",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [3.8219,3.5617,2.5166],
+      "radii": [3.9919,3.5149,2.5106],
       "transform": {
-       "translation": [1.7339,-1.3083,-2.0576],
-       "rotation": [0.74746,0.21548,-0.21555,0.59026]
+       "translation": [1.0121,-1.3677,-1.8715],
+       "rotation": [0.7922,0.16001,-0.14925,0.56969]
       },
       "swatch": "grass"
      },
@@ -8578,66 +8550,94 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [3.9275,3.0036,2.4534],
+      "radii": [3.8199,2.9962,2.7191],
       "transform": {
-       "translation": [2.2735,1.1653,1.0507],
-       "rotation": [0.63698,-0.16565,-0.49385,0.56827]
+       "translation": [2.4835,2.0743,0.1982],
+       "rotation": [0.47205,-0.06673,-0.44311,0.75919]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-429",
-      "bone": "t5-1",
+      "id": "sun-193",
+      "bone": "t5-4",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.7651,3.5346,2.4799],
+      "radii": [3.2815,3.231,2.4432],
       "transform": {
-       "translation": [5.6493,-0.5464,5.0575],
-       "rotation": [0.82173,-0.41087,-0.3014,0.25517]
+       "translation": [7.0148,-0.9537,1.5109],
+       "rotation": [0.02039,0.73905,0.0445,-0.67188]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-586",
-      "bone": "t2-1-b",
+      "id": "sun-542",
+      "bone": "t1-3",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.1332,3.5028,2.2759],
+      "radii": [4.2587,3.6305,2.8997],
       "transform": {
-       "translation": [3.1602,2.0793,3.4083],
-       "rotation": [-0.12748,0.79915,-0.3032,-0.50317]
+       "translation": [6.0748,0.6856,3.9943],
+       "rotation": [0.02051,0.84103,0.04667,-0.53858]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-131",
-      "bone": "t4-2",
+      "id": "sun-060",
+      "bone": "t3-2",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [3.4714,3.381,2.8614],
+      "radii": [4.1707,2.935,2.5867],
       "transform": {
-       "translation": [2.1226,-1.3412,-0.6261],
-       "rotation": [-0.34728,-0.63202,0.17911,0.66923]
+       "translation": [4.8484,2.8028,7.6489],
+       "rotation": [0.12556,0.20043,0.72635,-0.64535]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-101",
-      "bone": "t2-4-b",
+      "id": "sun-137",
+      "bone": "s3",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [5.0879,2.8503,2.3585],
+      "radii": [3.3873,3.2313,2.4274],
       "transform": {
-       "translation": [3.318,2.2441,-2.8316],
-       "rotation": [-0.40519,-0.55701,0.20798,0.69449]
+       "translation": [2.4962,-0.2935,-0.8171],
+       "rotation": [0.18511,0.68695,-0.26727,-0.64992]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-595",
+      "bone": "t2-5-b",
+      "material": "beech-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [4.0836,3.1435,2.022],
+      "transform": {
+       "translation": [4.6536,0.2852,-2.0629],
+       "rotation": [0.1434,-0.55287,-0.00455,0.82082]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-482",
+      "bone": "t6-2",
+      "material": "beech-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [4.0853,3.23,2.4299],
+      "transform": {
+       "translation": [3.8165,0.9699,2.969],
+       "rotation": [-0.4947,0.77222,0.11254,-0.38247]
       },
       "swatch": "grass"
      }
@@ -13767,10 +13767,10 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.5745,3.9274,2.7191],
+      "radii": [5.2507,3.591,3.2804],
       "transform": {
-       "translation": [1.5558,0.9572,-3.8586],
-       "rotation": [0.43295,-0.4562,0.38666,0.67449]
+       "translation": [0.6077,1.7079,-3.7302],
+       "rotation": [0.61601,-0.2949,-0.00411,0.73045]
       },
       "swatch": "grass"
      },
@@ -13781,10 +13781,10 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [5.0854,4.0784,2.6689],
+      "radii": [5.2473,3.1228,2.4819],
       "transform": {
-       "translation": [5.1191,-0.8718,-0.6577],
-       "rotation": [-0.02971,-0.65184,0.16191,0.74027]
+       "translation": [4.9269,-0.9359,1.508],
+       "rotation": [0.67267,-0.56953,-0.39562,0.25813]
       },
       "swatch": "grass"
      },
@@ -13795,52 +13795,52 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.641,4.0264,2.9114],
+      "radii": [4.1101,3.8881,2.474],
       "transform": {
-       "translation": [1.9533,-0.1452,2.6054],
-       "rotation": [0.09876,0.65147,0.42368,-0.62155]
+       "translation": [2.6091,0.3139,1.0886],
+       "rotation": [-0.33099,-0.60568,-0.34038,0.63854]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-258",
-      "bone": "t3-2-b",
+      "id": "sun-198",
+      "bone": "t3-2",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.1516,4.2552,3.9875],
+      "radii": [4.3011,4.0348,2.3695],
       "transform": {
-       "translation": [2.4717,2.7876,3.6972],
-       "rotation": [-0.05528,-0.30567,-0.59828,0.73862]
+       "translation": [3.63,0.0735,6.4455],
+       "rotation": [0.68056,-0.24243,-0.588,0.36376]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-067",
-      "bone": "t4-4",
+      "id": "sun-029",
+      "bone": "t3-4-b",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.4067,3.2083,2.511],
+      "radii": [4.9516,3.6751,2.3923],
       "transform": {
-       "translation": [6.8834,-6.7202,-3.1958],
-       "rotation": [0.00489,0.45651,0.73598,-0.49992]
+       "translation": [3.0043,4.3229,-2.0855],
+       "rotation": [0.08506,-0.33136,0.47589,0.81025]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-003",
-      "bone": "t4-3-b",
+      "id": "sun-058",
+      "bone": "t4-5",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.5799,3.2129,2.7395],
+      "radii": [3.847,3.3383,3.2976],
       "transform": {
-       "translation": [4.8135,-1.8989,-1.3773],
-       "rotation": [-0.02097,-0.66589,0.25428,0.70106]
+       "translation": [8.5757,-0.6789,-2.8715],
+       "rotation": [0.77623,-0.36544,0.38199,0.34352]
       },
       "swatch": "grass"
      },
@@ -13851,10 +13851,10 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.127,3.6699,3.3245],
+      "radii": [5.1765,3.4969,2.9586],
       "transform": {
-       "translation": [2.3533,0.3557,2.8918],
-       "rotation": [0.88856,0.41941,0.15299,-0.10558]
+       "translation": [3.0723,-0.3565,2.3925],
+       "rotation": [0.36788,-0.03909,-0.09022,0.92466]
       },
       "swatch": "grass"
      },
@@ -13865,38 +13865,52 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.8681,3.2679,2.6562],
+      "radii": [5.9248,4.006,3.2578],
       "transform": {
-       "translation": [4.0679,-0.0936,-6.3825],
-       "rotation": [-0.46987,0.1005,0.79548,-0.36924]
+       "translation": [2.0407,-0.7364,-6.4349],
+       "rotation": [-0.16345,0.84975,0.50071,0.02249]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-101",
-      "bone": "t4-1",
+      "id": "sun-227",
+      "bone": "t2-3-b",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.6964,3.652,2.9047],
+      "radii": [4.0892,3.9219,2.7943],
       "transform": {
-       "translation": [5.9808,-3.5088,3.1829],
-       "rotation": [0.01714,0.76052,-0.09555,-0.64202]
+       "translation": [4.1814,-1.3838,1.3247],
+       "rotation": [0.39193,0.64556,0.5742,-0.31614]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-178",
-      "bone": "t3-3",
+      "id": "sun-242",
+      "bone": "t5-3",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.1369,3.7879,3.1654],
+      "radii": [4.5165,2.7739,2.5291],
       "transform": {
-       "translation": [5.8055,4.1064,-0.9287],
-       "rotation": [-0.51191,0.62837,0.58575,0.00242]
+       "translation": [6.9885,-0.0201,-2.935],
+       "rotation": [0.7033,-0.36725,-0.50168,0.34469]
+      },
+      "swatch": "grass"
+     },
+     {
+      "id": "sun-141",
+      "bone": "t3-1-b",
+      "material": "beech-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [3.8613,3.7379,3.1407],
+      "transform": {
+       "translation": [3.9987,-2.9975,1.3997],
+       "rotation": [-0.02151,-0.61218,0.09375,0.78485]
       },
       "swatch": "grass"
      },
@@ -13907,52 +13921,38 @@
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.7187,3.6198,2.3539],
+      "radii": [4.5524,3.8888,1.9569],
       "transform": {
-       "translation": [6.0085,5.0707,3.0415],
-       "rotation": [0.90988,-0.28337,-0.30268,-0.01426]
+       "translation": [5.7616,2.9044,2.7776],
+       "rotation": [0.90258,-0.18668,-0.37342,0.10516]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-254",
+      "id": "sun-066",
       "bone": "t1-1",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.1729,3.6277,2.6161],
+      "radii": [5.215,3.3296,2.2425],
       "transform": {
-       "translation": [8.617,0.2249,1.5376],
-       "rotation": [-0.113,0.78614,-0.04141,-0.60621]
+       "translation": [7.6787,-0.8454,-0.2023],
+       "rotation": [0.5425,-0.40751,0.36973,0.63477]
       },
       "swatch": "grass"
      },
      {
-      "id": "sun-133",
-      "bone": "t4-4",
+      "id": "sun-259",
+      "bone": "t4-2-b",
       "material": "beech-leaf-sun",
       "role": "body",
       "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [4.3217,3.072,2.0047],
+      "radii": [4.6747,3.9172,2.7081],
       "transform": {
-       "translation": [3.6503,-1.4403,-5.9684],
-       "rotation": [-0.19746,0.45747,0.63221,-0.59333]
-      },
-      "swatch": "grass"
-     },
-     {
-      "id": "sun-220",
-      "bone": "t1-5",
-      "material": "beech-leaf-sun",
-      "role": "body",
-      "tone": 0.6,
-      "kind": "ellipsoid",
-      "radii": [5.1521,3.4282,2.3994],
-      "transform": {
-       "translation": [2.8252,-1.7708,-4.3085],
-       "rotation": [-0.1495,0.61523,-0.57816,-0.51466]
+       "translation": [3.4204,2.2551,1.9692],
+       "rotation": [-0.12498,0.84888,0.05,-0.51116]
       },
       "swatch": "grass"
      }

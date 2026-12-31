@@ -1,0 +1,37 @@
+{
+  "owner": "vite:fixture",
+  "payload": {
+    "assets/z.js": "export default 'original';",
+    "assets/ä.txt": "München",
+    "index.html": "<html><body><main>Layout</main><script type=\"module\" src=\"/assets/z.js\"></script></body></html>\n"
+  },
+  "mutations": [
+    {
+      "kind": "same-size",
+      "name": "assets/z.js",
+      "value": "export default '0riginal';",
+      "accepted": false
+    },
+    {
+      "kind": "missing",
+      "name": "assets/z.js",
+      "accepted": false
+    },
+    {
+      "kind": "extra",
+      "name": "foreign.txt",
+      "accepted": false
+    },
+    {
+      "kind": "other-owner",
+      "name": "other",
+      "accepted": false
+    },
+    {
+      "kind": "unchanged",
+      "name": "assets/z.js",
+      "value": "export default 'original';",
+      "accepted": true
+    }
+  ]
+}

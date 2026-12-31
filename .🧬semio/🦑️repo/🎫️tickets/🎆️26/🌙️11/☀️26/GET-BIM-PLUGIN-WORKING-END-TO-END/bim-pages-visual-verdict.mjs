@@ -39,7 +39,8 @@ async function readEvidence(root, path, limit, signal) {
 /** 📍 Checks the archived suite and verifies that the authored acceptance inputs still match it. */
 export async function verifyPagesSuiteEvidenceV1(evidenceDir, suiteSha256, signal) {
   assert.ok(digest(suiteSha256), "Invalid browser acceptance suite digest");
-  const root = await realpath(resolve(evidenceDir));
+  const root = resolve(evidenceDir);
+  assert.equal(await realpath(root), root, "Evidence root contains a symlink");
   const bytes = await readEvidence(root, resolve(root, "pages-browser-suite.json"), 256 * 1024, signal);
   assert.equal(hash(bytes), suiteSha256, "Browser acceptance suite digest differs");
   const { browserSuiteIdentityV1 } = await import("./bim-browser-suite.mjs");
@@ -57,7 +58,8 @@ export async function verifyPagesPendingVisualV1({ evidenceDir, candidateSha256,
   pagesBrowserProofV1(proof);
   assert.equal(proof.candidateSha256, candidateSha256, "Candidate mismatch");
   await verifyPagesSuiteEvidenceV1(evidenceDir, proof.suiteSha256, signal);
-  const root = await realpath(resolve(evidenceDir));
+  const root = resolve(evidenceDir);
+  assert.equal(await realpath(root), root, "Evidence root contains a symlink");
   const manifestBytes = await readEvidence(root, resolve(root, "visual-review.json"), 4 * 1024 * 1024, signal);
   assert.equal(hash(manifestBytes), proof.visualManifestSha256, "Visual manifest mismatch");
   const manifest = JSON.parse(manifestBytes.toString("utf8"));
@@ -82,7 +84,7 @@ export async function verifyPagesPendingVisualV1({ evidenceDir, candidateSha256,
       assert.ok(typeof check.look === "string" && check.look.trim() && typeof check.screenshot === "string" && /^\d+-[a-z0-9-]+\.png$/u.test(check.screenshot), "Invalid gap visual reference");
       const key = check.group + "/" + check.check;
       assert.ok(!expectedVisual.has(key), "Duplicate gap visual reference");
-      expectedVisual.set(key, { look: check.look, screenshot: resolve(root, scenario.name, check.screenshot) });
+      expectedVisual.set(key, { look: check.look, screenshot: scenario.name + "/" + check.screenshot });
     }
   }
   assert.equal(expectedScenarios.size, 0, "Incomplete gap report inventory");
@@ -93,7 +95,7 @@ export async function verifyPagesPendingVisualV1({ evidenceDir, candidateSha256,
       && typeof row.group === "string" && /^[a-z0-9-]+$/u.test(row.group)
       && typeof row.check === "string" && /^[a-z0-9-]+$/u.test(row.check)
       && typeof row.look === "string" && row.look.trim()
-      && typeof row.screenshot === "string" && isAbsolute(row.screenshot) && digest(row.sha256), "Invalid visual inventory check");
+      && typeof row.screenshot === "string" && /^[a-z0-9-]+[/][0-9]+-[a-z0-9-]+[.]png$/u.test(row.screenshot) && digest(row.sha256), "Invalid visual inventory check");
     const key = row.group + "/" + row.check;
     assert.ok(!identities.has(key) && !paths.has(row.screenshot), "Duplicate visual inventory check");
     identities.add(key);
@@ -101,7 +103,7 @@ export async function verifyPagesPendingVisualV1({ evidenceDir, candidateSha256,
     const expected = expectedVisual.get(key);
     assert.ok(expected && expected.look === row.look && expected.screenshot === row.screenshot, "Visual inventory differs from gap reports");
     expectedVisual.delete(key);
-    const bytes = await readEvidence(root, row.screenshot, PNG_EVIDENCE_MAX_BYTES_V1, signal);
+    const bytes = await readEvidence(root, resolve(root, ...row.screenshot.split("/")), PNG_EVIDENCE_MAX_BYTES_V1, signal);
     assert.equal(hash(bytes), row.sha256, "Screenshot bytes mismatch");
     await validatePngEvidenceV1(bytes, signal);
   }

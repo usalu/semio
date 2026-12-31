@@ -1,6 +1,11 @@
 //! 🗜️ The four channel compressions: raw, PackBits, and zlib with and without horizontal prediction.
 
-use crate::PsdError;
+#[path = "../⚠️errors/🦀️.rs"]
+mod errors;
+pub use errors::*;
+#[path = "🧵️inflater/🦀️.rs"]
+mod inflater;
+pub use inflater::{PsdRetainedInflater,PsdRetainedInflaterRetirement};
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_framework_deflate::{checksum::adler32_update, deflate_controlled, DeflateEncodeControl, DeflateEncodeProgress, InflateOutcome, Inflater};
 
@@ -30,7 +35,7 @@ impl PsdCompression {
 }
 
 /// 📤️ Appends one PackBits run list that unpacks to exactly `row`.
-pub(crate) fn pack_bits(row: &[u8], out: &mut Vec<u8>) {
+pub fn pack_bits(row: &[u8], out: &mut Vec<u8>) {
     let mut at = 0;
     while at < row.len() {
         let mut run = 1;
@@ -58,20 +63,20 @@ enum PackBitsMode { #[default] Control, Literal(usize), RepeatValue(usize), Repe
 
 /// 🧭️ A cursor within one independently bounded PackBits row.
 #[derive(Default, semio_framework_value::RetireOwned)]
-pub(crate) struct PackBitsCursor { at: usize, start: usize, mode: PackBitsMode }
+pub struct PackBitsCursor { at: usize, start: usize, mode: PackBitsMode }
 
 impl PackBitsCursor {
-    pub(crate) fn at_output(start: usize) -> Self { Self { start, ..Self::default() } }
+    pub fn at_output(start: usize) -> Self { Self { start, ..Self::default() } }
 }
 
 /// 🪜️ Consumes at most the admitted control, literal and output bytes of one row.
-pub(crate) fn unpack_bits_chunk(packed: &[u8], expected: usize, out: &mut Vec<u8>, cursor: &mut PackBitsCursor, budget: usize) -> Result<(usize, bool), PsdError> {
+pub fn unpack_bits_chunk(packed: &[u8], expected: usize, out: &mut Vec<u8>, cursor: &mut PackBitsCursor, budget: usize) -> Result<(usize, bool), PsdError> {
     let mut observed = 0;
     unpack_bits_chunk_observed(packed, expected, out, cursor, budget, &mut observed)
 }
 
 /// 🧮️ Preserves the actual work consumed even when a row is malformed.
-pub(crate) fn unpack_bits_chunk_observed(packed: &[u8], expected: usize, out: &mut Vec<u8>, cursor: &mut PackBitsCursor, budget: usize, observed: &mut usize) -> Result<(usize, bool), PsdError> {
+pub fn unpack_bits_chunk_observed(packed: &[u8], expected: usize, out: &mut Vec<u8>, cursor: &mut PackBitsCursor, budget: usize, observed: &mut usize) -> Result<(usize, bool), PsdError> {
     *observed = 0;
     let fault = PsdError::Malformed("a PackBits row");
     let end = cursor.start.checked_add(expected).ok_or_else(|| fault.clone())?;
@@ -121,7 +126,7 @@ pub(crate) fn unpack_bits_chunk_observed(packed: &[u8], expected: usize, out: &m
 }
 
 /// ➖️ Replaces each sample of a row by its difference to the left neighbour.
-pub(crate) fn predict(row: &mut [u8], sample: usize) {
+pub fn predict(row: &mut [u8], sample: usize) {
     if sample == 2 {
         for at in (1..row.len() / 2).rev() {
             let left = u16::from_be_bytes([row[at * 2 - 2], row[at * 2 - 1]]);
@@ -136,7 +141,7 @@ pub(crate) fn predict(row: &mut [u8], sample: usize) {
 }
 
 /// 🪜️ Reverses at most the admitted sample bytes, retaining carry across split 16-bit samples.
-pub(crate) fn unpredict_chunk(bytes:&mut [u8],row_bytes:usize,sample:usize,cursor:&mut usize,carry:&mut u8,budget:usize)->usize {
+pub fn unpredict_chunk(bytes:&mut [u8],row_bytes:usize,sample:usize,cursor:&mut usize,carry:&mut u8,budget:usize)->usize {
     if row_bytes==0 || !matches!(sample,1|2) || row_bytes%sample!=0 || bytes.len()%row_bytes!=0 || *cursor>=bytes.len() { return 0; }
     let end=cursor.saturating_add(budget).min(bytes.len());
     let start=*cursor;
@@ -163,7 +168,7 @@ pub(crate) fn unpredict_chunk(bytes:&mut [u8],row_bytes:usize,sample:usize,curso
 }
 
 /// 🚰️ A zlib stream inflated in caller-sized turns into exactly `expected` bytes.
-pub(crate) struct ZlibTurns<'a> {
+pub struct ZlibTurns<'a> {
     stored: &'a [u8],
     at: usize,
     pending: Option<u8>,
@@ -172,7 +177,7 @@ pub(crate) struct ZlibTurns<'a> {
 }
 
 impl<'a> ZlibTurns<'a> {
-    pub(crate) fn new(stored: &'a [u8]) -> Result<Self, PsdError> {
+    pub fn new(stored: &'a [u8]) -> Result<Self, PsdError> {
         let fault = PsdError::Malformed("a zlib stream");
         let [method, flags, ..] = *stored else { return Err(fault) };
         if stored.len() < 6 || method & 0x0f != 8 || (u16::from(method) << 8 | u16::from(flags)) % 31 != 0 || flags & 0x20 != 0 {
@@ -182,7 +187,7 @@ impl<'a> ZlibTurns<'a> {
     }
 
     /// ▶️ Charges each inflater advance and returns the work spent and terminal state.
-    pub(crate) fn turn(&mut self, out: &mut Vec<u8>, expected: usize, budget: usize) -> Result<(usize, bool), PsdError> {
+    pub fn turn(&mut self, out: &mut Vec<u8>, expected: usize, budget: usize) -> Result<(usize, bool), PsdError> {
         let fault = PsdError::Malformed("a zlib stream");
         let start = out.len();
         let mut work = 0;
@@ -236,7 +241,7 @@ impl DeflateEncodeControl for Watch<'_> {
 }
 
 /// 🤐️ A zlib stream of `raw`, asking `keep_going` while it works.
-pub(crate) fn zlib(raw: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<Vec<u8>, PsdError> {
+pub fn zlib(raw: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<Vec<u8>, PsdError> {
     let mut watch = Watch { keep_going, cancelled: false };
     match deflate_controlled(raw, &mut watch) {
         Ok(deflated) => {

@@ -58,7 +58,14 @@ describe("node-graph edit rows", () => {
     const wgpu = readModuleTreeSource(resolve(engineRoot, "🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🦀️.rs"));
     expect(wgpu).not.toContain("setHostSnapshot");
     expect(wgpu).toContain("flow::dag::write_dag_graph_edit_rows(edits, &mut BoundedGraphEditRows(builder))?");
-    expect(wgpu).not.toContain('builder.string(Some("operation")');
+    const pointerWriter = readFileSync(resolve(engineRoot, "🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🕸️node-graph/🔗️screen-pointer-and-commit/🦀️.rs"), "utf8");
+    const annotation = readFileSync(resolve(engineRoot, "🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🕸️node-graph/🗒️annotation-gestures/🦀️.rs"), "utf8");
+    expect(pointerWriter).not.toContain('builder.string(Some("operation")');
+    expect(annotation).toContain("input.reserve_actions(1, semio_ui_action::ACTION_ITEM_BYTE_CAPACITY)");
+    expect(annotation).toContain('builder.begin_array(Some("operations"))');
+    expect(annotation).toContain('if gesture.frame { "moveFrame" } else { "move" }');
+    expect(annotation).toContain('builder.string(Some("operation"), "setNodeParam")');
+    expect(annotation).not.toContain("setHostSnapshot");
     const dag = ["🗃️model", "🕸️graph", "🧭️host"].map((node) => readModuleTreeSource(resolve(repoRoot, `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/${node}/🦀️.rs`))).join("\n");
     for (const operation of ["connect", "disconnect", "move", "setSlider", "insertPort"]) expect(dag).toContain(`sink.text("operation", "${operation}")?`);
   });

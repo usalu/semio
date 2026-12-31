@@ -1,15 +1,56 @@
 {
   "rustSource": "🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs",
-  "workerSource": "🎯️targets/🧊️wgpu/🎞️frame-worker/🟦️.ts",
+  "workerSource": "🎯️targets/🧊️wgpu/🎞️frame-worker/🧬️bindings-types/🟦️.ts",
   "originalSource": "🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/🟦️.ts",
   "widenedIntegerType": "u64",
   "javascriptCarrier": "bigint",
   "lowering": "BigInt",
   "exports": [
-    { "jsName": "enqueueBatch", "rustFn": "enqueue_batch", "widenedParameters": ["generation"], "declaration": { "source": "workerSource", "holder": "type BrowserRendererWorkerHandle" }, "call": { "source": "workerSource", "receiver": "runtime!", "loweredArguments": 1 } },
-    { "jsName": "tick", "rustFn": "tick", "widenedParameters": ["_sequence", "generation", "operation", "business_generation", "epoch", "fuel", "deadline_us"], "declaration": { "source": "originalSource", "holder": "interface OriginalBrowserFrameNative" }, "call": { "source": "workerSource", "receiver": "originalFrameSource!", "loweredArguments": 2 } }
+    {
+      "jsName": "enqueueBatch",
+      "rustFn": "enqueue_batch",
+      "widenedParameters": [
+        "generation"
+      ],
+      "declaration": {
+        "source": "workerSource",
+        "holder": "type BrowserRendererWorkerHandle"
+      },
+      "call": {
+        "source": "receiveSource",
+        "receiver": "runtime!",
+        "loweredArguments": 1
+      }
+    },
+    {
+      "jsName": "tick",
+      "rustFn": "tick",
+      "widenedParameters": [
+        "_sequence",
+        "generation",
+        "operation",
+        "business_generation",
+        "epoch",
+        "fuel",
+        "deadline_us"
+      ],
+      "declaration": {
+        "source": "originalSource",
+        "holder": "interface OriginalBrowserFrameNative"
+      },
+      "call": {
+        "source": "frameSource",
+        "receiver": "originalFrameSource!",
+        "loweredArguments": 2
+      }
+    }
   ],
-  "firstBatch": { "sequence": 1, "generation": 2 },
+  "firstBatch": {
+    "sequence": 1,
+    "generation": 2
+  },
   "faultCode": "frame-runtime-fault",
-  "numberLoweringFaultType": "TypeError"
+  "numberLoweringFaultType": "TypeError",
+  "receiveSource": "🎯️targets/🧊️wgpu/🎞️frame-worker/📨️receive/🟦️.ts",
+  "frameSource": "🎯️targets/🧊️wgpu/🎞️frame-worker/🎞️frame-and-introspection/🟦️.ts"
 }

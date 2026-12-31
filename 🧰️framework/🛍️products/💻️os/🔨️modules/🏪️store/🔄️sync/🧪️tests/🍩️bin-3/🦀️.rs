@@ -16,3 +16,9 @@ mod host_close_laws;
 
 #[path = "../../🖥️native/🧪️tests/🔬️folder-secure/🦀️.rs"]
 mod folder_secure_laws;
+
+#[path = "../../📬️artifact-mailbox/🧪️atomic.rs"]
+mod atomic_mailbox_laws;
+
+#[path = "🧪️catalog-bridge.rs"]
+mod catalog_bridge;

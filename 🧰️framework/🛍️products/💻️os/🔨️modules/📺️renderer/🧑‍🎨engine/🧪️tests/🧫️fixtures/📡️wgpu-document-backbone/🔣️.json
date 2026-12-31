@@ -14,7 +14,8 @@
             2,
             3,
             255
-          ]
+          ],
+          "origin": null
         }
       },
       "host": {
@@ -24,7 +25,8 @@
               "uri": "actor://doc-1"
             }
           },
-          "payload": "AQID/w=="
+          "payload": "AQID/w==",
+          "origin": null
         }
       }
     },
@@ -39,7 +41,8 @@
           },
           "payload": [
             9
-          ]
+          ],
+          "origin": null
         }
       },
       "host": null
@@ -74,7 +77,8 @@
                 "uri": "actor://doc-1"
               }
             },
-            "payload": "AQID/w=="
+            "payload": "AQID/w==",
+            "origin": null
           }
         }
       ],
@@ -96,7 +100,8 @@
             2,
             3,
             255
-          ]
+          ],
+          "origin": null
         }
       }
     }

@@ -20,10 +20,10 @@
         28
       ],
       "precipitationMm": [
-        350,
+        400,
         1200
       ],
-      "limitC": -1.5
+      "limitC": -3
     },
     "site": {
       "light": "full-sun",
@@ -33,12 +33,12 @@
         "de": "Tief durchwurzelbare, durchlässige, steinige oder lehmige Böden"
       },
       "ph": [
-        5.5,
+        4.5,
         8.5
       ],
       "elevationM": [
         0,
-        1500
+        2000
       ],
       "spacingM": 1,
       "notes": {
@@ -666,6 +666,16 @@
         "id": "irishtimes-maipo",
         "citation": "Irish Times, Chile's wine producers and water",
         "url": "https://www.irishtimes.com/life-style/travel/2023/01/21/how-chiles-wine-producers-are-trying-to-address-their-countrys-water-problem"
+      },
+      {
+        "id": "fao-ecocrop-2160",
+        "citation": "FAO Ecocrop data sheet: Vitis vinifera. Read: soil pH, yearly rain and highest altitude (absolute ranges), killing temperature of early growth.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=2160"
+      },
+      {
+        "id": "wp-wine-regions",
+        "citation": "Wikipedia, List of wine-producing regions. Read: wine growing countries.",
+        "url": "https://en.wikipedia.org/wiki/List_of_wine-producing_regions"
       }
     ],
     "observations": [
@@ -691,27 +701,15 @@
         "reference": "rp-darmstadt-2026"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.europe-wine-belt",
-      "regions.california-cultivated",
-      "regions.chile-argentina",
-      "regions.south-africa",
-      "regions.australia-south",
-      "regions.china-north",
-      "regions.new-zealand-cultivated",
-      "regions.south-east-australia-cultivated",
       "planting",
       "calendar",
       "climate.coldestMonthC"

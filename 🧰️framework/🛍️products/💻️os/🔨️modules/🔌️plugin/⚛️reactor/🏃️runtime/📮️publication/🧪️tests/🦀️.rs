@@ -181,7 +181,7 @@ fn native_page_batch_preserves_eight_original_loans_through_funded_receiving(){
         assert!(pages.terminal_is_empty());
         assert_eq!(effects.len(),8);
         for (index,effect) in effects.iter().enumerate(){
-            let Effect::SendMessage{target:MessageEndpoint::Shell{instance},payload}=effect else{panic!("actual receiving must produce typed shell delivery")};
+            let Effect::SendMessage{target:MessageEndpoint::Shell{instance},payload, .. }=effect else{panic!("actual receiving must produce typed shell delivery")};
             assert_eq!(instance.0,"7");
             let header=TypedOperationResultPage::RENDERER_PAGE_MAGIC.len();
             assert_eq!(&payload[..header],TypedOperationResultPage::RENDERER_PAGE_MAGIC);

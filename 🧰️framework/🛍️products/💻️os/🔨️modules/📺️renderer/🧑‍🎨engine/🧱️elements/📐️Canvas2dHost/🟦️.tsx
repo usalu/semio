@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../⚛️react-port/🟦️.ts";
 import { registerSurfacePointV1 } from "../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
 import { screenToWorldLogical } from "./📷️camera-math/🟦️.ts";
 import { focusDrawingSurfaceV1 } from "../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
@@ -14,6 +14,7 @@ import { isEditableEventTarget, surfaceKeepsFocusV1 } from "../⌨️editor-inpu
 import { CanvasPresenceOverlayV1 } from "../👕️canvas-presence/🟦️.tsx";
 import { CanvasNavigatorV1 } from "./🗺️navigator/🟦️.tsx";
 import { CanvasColourVisionV1 } from "./👁️colour-vision/🟦️.tsx";
+import { CanvasGalleryV1, canvasGalleryV1 } from "./🗂️gallery/🟦️.tsx";
 import { useSceneState } from "./🔶️scene/🟦️.tsx";
 import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
@@ -40,6 +41,14 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
   const outline = useMemo(() => selectionOutlineV1(scene?.selectionOutlineJson ?? undefined), [scene?.selectionOutlineJson]);
   const textEdit = useMemo(() => canvasTextEditV1(scene?.layersJson), [scene?.layersJson]);
   const onTextEditAction = useCallback((action: string, args?: { readonly value: string }) => void dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId }), [dispatch, windowInstanceId, node.surfaceId]);
+  const gallery = useMemo(() => scene ? canvasGalleryV1(readLayers()) : undefined, [scene?.layersJson, readLayers]);
+  const galleryFocused = useRef(false);
+  const hadGallery = useRef(false);
+  useLayoutEffect(() => {
+    if (hadGallery.current && !gallery && galleryFocused.current && document.activeElement === document.body) containerRef.current?.focus();
+    hadGallery.current = !!gallery;
+    if (!gallery) galleryFocused.current = false;
+  }, [gallery, containerRef]);
   const mounted = !!scene;
   const textAheadKept = useLabel("ui.host.textInputKept");
   const textAheadTooLong = useLabel("ui.host.textInputTooLong");
@@ -89,12 +98,14 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       tabIndex={0}
       role="group"
       aria-label={surfaceLabel}
-      onPointerDownCapture={(event) => { if (!isEditableEventTarget(event.target) && !(event.target as Element).closest("[data-canvas-outline]")) focusDrawingSurfaceV1(event.currentTarget); }}
+      onPointerDownCapture={(event) => { if (!gallery && !isEditableEventTarget(event.target) && !(event.target as Element).closest("[data-canvas-outline]")) focusDrawingSurfaceV1(event.currentTarget); }}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onContextMenu={onContextMenu}
+      onFocusCapture={() => { if (gallery) galleryFocused.current = true; }}
       onKeyDown={(event) => {
+        if (gallery) return;
         if (keyboardCursor.onKeyDown(event)) return;
         if (event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && sessionRef.current?.nudgeKeyDown(event.key, event.shiftKey)) {
           event.preventDefault();
@@ -105,12 +116,14 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       }}
       onKeyUp={(event) => sessionRef.current?.nudgeKeyUp(event.key)}
       onBlur={(event) => {
+        if (gallery && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) galleryFocused.current = false;
         if (event.target === event.currentTarget) sessionRef.current?.commitNudge();
         if (!surfaceKeepsFocusV1(event.currentTarget, event.relatedTarget) && sessionRef.current?.cancelGesture()) keyboardCursor.cancelHeld();
       }}
       onPointerMove={(event) => { showCursor(event); onPresencePointerMove(event); }}
       onPointerLeave={onPresencePointerLeave}
     >
+      {gallery ? <CanvasGalleryV1 gallery={gallery} run={(action, args) => void dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId })} /> : <>
       <CanvasColourVisionV1 layersJson={scene.layersJson} surfaceId={node.surfaceId}>
         <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={onCanvasResize} onContextLost={keyboardCursor.interruptHeld} onPointerStart={keyboardCursor.interruptHeld} onTouchTap={(x, y) => chartTouchTap.current?.(x, y)} onPhysicalContactChange={(held) => { physicalContact.current = held; }} />
       </CanvasColourVisionV1>
@@ -155,6 +168,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
           if (!open) setContextMenu(null);
         }}
       />
+      </>}
     </Surface>
   );
 }

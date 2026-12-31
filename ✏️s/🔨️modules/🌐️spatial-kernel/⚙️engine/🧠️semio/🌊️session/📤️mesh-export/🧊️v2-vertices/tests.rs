@@ -27,13 +27,13 @@ fn native_box_vertex_fragment_preserves_reached_records_and_rejects_revision_cha
     let curves=value["curves3"].as_array().unwrap(); assert_eq!(curves.len(),12);
     for (i,record) in curves.iter().enumerate() {
         let curve=job.reach.curve3(&kernel,handle.as_str(),i).unwrap();
-        let semio_framework_3d_brep_representation::curve::Curve3::Line {origin,dir}=curve else {panic!("box curve is not a line")};
+        let semio_framework_3d_brep_curve::Curve3::Line {origin,dir}=curve else {panic!("box curve is not a line")};
         assert_eq!(record["kind"],"line");
         for (axis,(origin,direction)) in [origin.x,origin.y,origin.z].into_iter().zip([dir.x,dir.y,dir.z]).enumerate() {assert_eq!(record["origin"][axis].as_f64().unwrap(),origin); assert_eq!(record["direction"][axis].as_f64().unwrap(),direction);}
     }
     let trims=value["curves2"].as_array().unwrap(); assert_eq!(trims.len(),job.reach.curve2_count(&kernel,handle.as_str()).unwrap());
     for (i,record) in trims.iter().enumerate() {
-        let semio_framework_3d_brep_representation::curve::Curve2::Line {origin,dir}=job.reach.curve2(&kernel,handle.as_str(),i).unwrap() else {panic!("box trim is not a line")};
+        let semio_framework_3d_brep_curve::Curve2::Line {origin,dir}=job.reach.curve2(&kernel,handle.as_str(),i).unwrap() else {panic!("box trim is not a line")};
         assert_eq!(record["kind"],"line");
         for (axis,(origin,direction)) in [origin.x,origin.y].into_iter().zip([dir.x,dir.y]).enumerate() {assert_eq!(record["origin"][axis].as_f64().unwrap(),origin); assert_eq!(record["direction"][axis].as_f64().unwrap(),direction);}
     }
@@ -87,7 +87,7 @@ fn native_box_vertex_fragment_preserves_reached_records_and_rejects_revision_cha
 
 #[test]
 fn native_cylinder_curve_fragment_preserves_circle_frames() {
-    use semio_framework_3d_brep_representation::curve::Curve3;
+    use semio_framework_3d_brep_curve::Curve3;
     let mut kernel=Brep::new(); let handle=kernel.cylinder_prim_sync(2.0,3.0).unwrap();
     let mut job=V2Vertices::plan(&kernel,handle.as_str()).unwrap(); let mut output=Vec::new();
     let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:1<<16,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:256};
@@ -109,7 +109,7 @@ fn native_cylinder_curve_fragment_preserves_circle_frames() {
     let trims=value["curves2"].as_array().unwrap(); assert_eq!(trims.len(),job.reach.curve2_count(&kernel,handle.as_str()).unwrap());
     let mut trim_circles=0;
     for (i,record) in trims.iter().enumerate() {
-        use semio_framework_3d_brep_representation::curve::Curve2;
+        use semio_framework_3d_brep_curve::Curve2;
         match job.reach.curve2(&kernel,handle.as_str(),i).unwrap() {
             Curve2::Line {origin,dir}=>{assert_eq!(record["kind"],"line"); for (axis,(a,b)) in [origin.x,origin.y].into_iter().zip([dir.x,dir.y]).enumerate() {assert_eq!(record["origin"][axis].as_f64().unwrap(),a); assert_eq!(record["direction"][axis].as_f64().unwrap(),b);}},
             Curve2::Circle {center,radius}=>{trim_circles+=1; assert_eq!(record["kind"],"circle"); assert_eq!(record["radius"].as_f64().unwrap(),*radius); for (axis,a) in [center.x,center.y].into_iter().enumerate() {assert_eq!(record["center"][axis].as_f64().unwrap(),a);}},
@@ -153,7 +153,7 @@ fn trim_stream_rejects_revision_change_before_emitting_the_next_byte() {
 
 #[test]
 fn native_analytic_surfaces_preserve_reached_frames_and_parameters() {
-    use semio_framework_3d_brep_representation::surface::Surface;
+    use semio_framework_3d_brep_surface::Surface;
     for primitive in 0..5 {
         let mut kernel=Brep::new();
         let handle=match primitive {0=>kernel.box_prim_sync(2.0,3.0,4.0),1=>kernel.cylinder_prim_sync(2.0,3.0),2=>kernel.cone_prim_sync(2.0,3.0),3=>kernel.sphere_prim_sync(2.0),_=>kernel.torus_prim_sync(3.0,1.0)}.unwrap();

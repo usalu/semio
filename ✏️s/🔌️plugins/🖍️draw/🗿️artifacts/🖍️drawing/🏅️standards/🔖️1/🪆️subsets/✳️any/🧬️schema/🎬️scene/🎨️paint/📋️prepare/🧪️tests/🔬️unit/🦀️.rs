@@ -73,6 +73,19 @@ fn reuse_chain(plans:Vec<DocumentScenePlan>,grant:usize)->Vec<usize>{let mut pla
 fn rectangles(layers:&[(&str,f64)])->DocumentScenePlan{let mut base=plan("rectangle");let template=base.nodes.remove(0);base.nodes=layers.iter().map(|(id,x)|{let mut node=template.clone();node.id=id.to_string();node.transform=[1.,0.,0.,1.,*x,0.];node}).collect();base}
 fn edited(mut source:DocumentScenePlan,id:&str)->DocumentScenePlan{for node in &mut source.nodes{if node.id==id{if let DocumentSceneContent::Path{segments,..}=&mut node.content{segments[1]=semio_s_artifact_draw_drawing_model::PathSegment::Line{to:[3.,0.]};}}}source}
 #[test]
+fn stroke_geometry_changes_invalidate_reused_paint(){
+ use semio_s_artifact_draw_drawing_model as model;
+ let mut base=rectangles(&[("a",0.)]);
+ let DocumentSceneContent::Path{stroke,..}=&mut base.nodes[0].content else{panic!("path required")};
+ *stroke=Some(model::StrokeStyle{color:[0.,0.,0.,1.],width:2.,cap:model::stroke::StrokeCap::Butt,join:model::stroke::StrokeJoin::Miter,dash:Some(vec![3.,2.].into()),paint:None,miter_limit:Some(4.),dash_offset:Some(0.),align:None,start_arrow:None,end_arrow:None});
+ for grant in [7,4096]{
+  let mut offset=base.clone();let DocumentSceneContent::Path{stroke:Some(stroke),..}=&mut offset.nodes[0].content else{unreachable!()};stroke.dash_offset=Some(1.);
+  assert_eq!(reuse_chain(vec![base.clone(),offset],grant),[0],"dash offset");
+  let mut miter=base.clone();let DocumentSceneContent::Path{stroke:Some(stroke),..}=&mut miter.nodes[0].content else{unreachable!()};stroke.miter_limit=Some(2.);
+  assert_eq!(reuse_chain(vec![base.clone(),miter],grant),[0],"miter limit");
+ }
+}
+#[test]
 fn reused_layer_geometry_equals_a_from_scratch_recompute(){
  for grant in [7,4096]{
   let base=||rectangles(&[("a",0.),("b",10.),("c",20.)]);

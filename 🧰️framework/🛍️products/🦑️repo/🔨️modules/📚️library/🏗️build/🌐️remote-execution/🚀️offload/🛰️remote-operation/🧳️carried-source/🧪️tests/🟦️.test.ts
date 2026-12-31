@@ -15,10 +15,11 @@ import{createRemoteOperationsV1}from"../../👷️worker/🟦️.ts";
 import{checkoutRunEnvironmentV1}from"../../../🔬️checkout-test/👷️worker/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{carriedCargoArgumentsV1,carriedManifestTextV1,carriedPacksV1,carriedRowsTextV1,readCarriedManifestV1,sortCarriedRowsV1,type CarriedRowV1}from"../🟦️.ts";
-import{keepCarriedSourceV1,renewCarriedSourceV1,sendCarriedSourceV1}from"../📤️send/🟦️.ts";
+import{carriedExcludedLinkV1,keepCarriedSourceV1,renewCarriedSourceV1,sendCarriedSourceV1}from"../📤️send/🟦️.ts";
 import{receiveCarriedSourceV1}from"../📥️receive/🟦️.ts";
 import vectors from"./🔣️.json"with{type:"json"};
 import cargoRequest from"../../../../../⌨️command/🦀️cargo/📥️request/🧬️schema/🔣️.json"with{type:"json"};
+import links from"./🔗️symlinks.json"with{type:"json"};
 
 const sha=(data:string|Uint8Array)=>createHash("sha256").update(data).digest("hex"),signal=new AbortController().signal;
 const rows=sortCarriedRowsV1(vectors.files.map(file=>({...file,sha256:sha(file.path)})));
@@ -40,11 +41,32 @@ test("rows, packs and command lines equal the independent oracle",()=>{
  expect(spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dir,"🐍️.py"),"--check"]).status).toBe(0);
  expect(sha(carriedRowsTextV1(rows))).toBe(vectors.digest);
  for(const row of vectors.packs)expect(carriedPacksV1(rows,row).map(pack=>[pack.files,pack.content])).toEqual(row.expected);
- for(const row of vectors.commands)expect(carriedCargoArgumentsV1(row.arguments as never,"/lane/t")).toEqual(row.expected);
+ for(const row of vectors.commands)expect(carriedCargoArgumentsV1(row.arguments as never,"/lane/t",vectors.runner)).toEqual(row.expected);
+});
+
+test("suites narrow a test alone and exclude --tests, and every carried test runs every test program",()=>{
+ const base={action:"test",configuration:"prototype",packages:"a",workspace:["."]},words=(extra:object)=>carriedCargoArgumentsV1({...base,...extra},"/lane/t",vectors.runner),table=remoteOperationTableV1(),resolved=(suites:string)=>resolveRemoteOperationV1(table,"cargo carried",{...base,suites}).ok;
+ for(const action of ["check","build"])expect(()=>words({action,suites:"one"})).toThrow(`--suites names integration test targets and needs --action=test, not ${action} / --suites nennt`);
+ expect(()=>words({suites:"one",tests:true})).toThrow("--suites and --tests exclude each other");
+ expect(words({})).toContain("--no-fail-fast");
+ expect(words({action:"check"})).not.toContain("--no-fail-fast");
+ expect([resolved("a,b-2,c_3"),resolved(Array(16).fill("a").join(","))]).toEqual([true,true]);
+ for(const suites of ["","a b","a,","--lib","a/b",Array(17).fill("a").join(",")])expect(resolved(suites)).toBe(false);
+});
+
+test("a filter of several names reaches the test program as words, and no limit cuts twelve long names",()=>{
+ const table=remoteOperationTableV1(),names=(count:number,length:number)=>Array.from({length:count},(_,index)=>`n${index}_`.padEnd(length,"x")),asked=(filter:string)=>({action:"test",configuration:"prototype",packages:"a",filter,workspace:["."]});
+ for(const list of [names(12,105),names(32,200)]){
+  const filter=list.join(",");
+  expect(resolveRemoteOperationV1(table,"cargo carried",asked(filter)).ok).toBe(true);
+  expect(remoteOperationProblemV1("Request",{version:1,kind:"operation",nonce:"3".repeat(32),operation:{id:"cargo carried",arguments:asked(filter)},target:{kind:"worker",name:"g1-m04"},cut:{},language:"en",budget:{seconds:600,memoryMegabytes:2048}})).toBeUndefined();
+  expect(carriedCargoArgumentsV1(asked(filter),"/lane/t",vectors.runner).slice(-list.length-1)).toEqual(["--",...list]);
+ }
+ for(const filter of [names(33,5).join(","),names(1,201)[0]!,"a,","a,,b","a b","-a"])expect(resolveRemoteOperationV1(table,"cargo carried",asked(filter)).ok).toBe(false);
 });
 
 test("a carried run never builds in a lane that another source left behind",()=>{
- for(const row of vectors.commands){const words=carriedCargoArgumentsV1(row.arguments as never,"/lane/t"),own=words.slice(0,words.indexOf("--"));expect(own.filter(word=>word===cargoRequest.definitions.Configuration.const.options.freshLane)).toHaveLength(1);expect(own).toContain("--store=shared");}
+ for(const row of vectors.commands){const words=carriedCargoArgumentsV1(row.arguments as never,"/lane/t",vectors.runner),own=words.slice(0,words.indexOf("--"));expect(own.filter(word=>word===cargoRequest.definitions.Configuration.const.options.freshLane)).toHaveLength(1);expect(own).toContain("--store=shared");}
 });
 
 test("a check with one compiler books less, on both sides alike; every other call keeps the declared memory",()=>{
@@ -191,4 +213,29 @@ test("a worker refuses the operation without a source, a source on another opera
  expect(await worker(seams).begin({...(ask(request,{})as object),operation:{id:"doctor",arguments:{}}}as never,signal)).toMatchObject({kind:"fail"});
  expect(await worker({...seams,withheld:()=>["cargo"]}).begin(ask(request,arguments_),signal)).toMatchObject({kind:"refuse"});
  const open=await receive(request);expect(await worker(seams).begin(ask(request,arguments_),signal)).toMatchObject({kind:"refuse",reason:"not-ready"});open.release();
+}));
+
+test("excluded symlink targets use lexical containment and match the Python oracle",()=>{
+ const oracle=spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dir,"🔗️symlinks.py")],{encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ const actual=links.map(row=>carriedExcludedLinkV1(join(tmpdir(),"carried-source-root"),row.link,row.target));
+ expect(actual).toEqual(links.map(row=>row.skip));expect(actual).toEqual(JSON.parse(oracle.stdout));
+});
+
+test("only declared advisory aliases and links into excluded source paths are skipped",()=>sandbox(async({root,source,send,receive})=>{
+ if(process.platform==="win32")return;
+ const canonical={"Cargo.toml":"ok","AGENTS.md":"canonical advice"};
+ const playwright = ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright";
+ put(source,{...canonical,".cache/build/out":"excluded",".venv/bin/placeholder":"excluded",[`${playwright}/chromium`]:"excluded"});mkdirSync(join(source,"pkg"));
+ symlinkSync(join(root,"local-python"),join(source,".venv/bin/python"));
+ symlinkSync("chromium",join(source,playwright,"current"));
+ symlinkSync("AGENTS.md",join(source,"CLAUDE.md"));
+ symlinkSync("../.cache/build",join(source,"pkg/dist"));
+ const lane=await receive(await send());expect(tree(lane.directory)).toEqual(canonical);lane.release();
+ rmSync(join(source,"pkg/dist"));symlinkSync(join(source,".cache/build"),join(source,"pkg/dist"));
+ const absolute=await receive(await send());expect(tree(absolute.directory)).toEqual(canonical);absolute.release();
+ rmSync(join(source,"pkg/dist"));symlinkSync(join(root,".cache"),join(source,"pkg/dist"));
+ await expect(send()).rejects.toThrow("pkg/dist");
+ rmSync(join(source,"pkg/dist"));symlinkSync("../Cargo.toml",join(source,"pkg/dist"));
+ await expect(send()).rejects.toThrow("pkg/dist");
 }));

@@ -2,11 +2,131 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["case", "text", "forwardOperations", "expectedBeyond"],
+  "required": [
+    "case",
+    "text",
+    "forwardOperations",
+    "expectedBeyond",
+    "bounds",
+    "memberCases",
+    "compressedCases",
+    "dictionaryCases"
+  ],
   "properties": {
-    "case": { "const": "operation-binary-contains-id-like-text" },
-    "text": { "type": "string", "minLength": 1 },
-    "forwardOperations": { "const": 1 },
-    "expectedBeyond": { "const": false }
+    "case": {
+      "const": "operation-binary-contains-id-like-text"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "forwardOperations": {
+      "const": 1
+    },
+    "expectedBeyond": {
+      "const": false
+    },
+    "bounds": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "forward",
+          "inverse",
+          "refused"
+        ],
+        "properties": {
+          "forward": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inverse": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refused": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "memberCases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lane",
+          "refused"
+        ],
+        "properties": {
+          "lane": {
+            "enum": [
+              "member pack text",
+              "member operation text",
+              "second member over limit",
+              "unrecognized member fallback"
+            ]
+          },
+          "refused": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "compressedCases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lane",
+          "refused"
+        ],
+        "properties": {
+          "lane": {
+            "enum": [
+              "readable stored-block edit",
+              "compressed oversized edit",
+              "compressed declared-size mismatch",
+              "compressed oversized member",
+              "compressed frame checksum mismatch"
+            ]
+          },
+          "refused": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "dictionaryCases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lane",
+          "refused"
+        ],
+        "properties": {
+          "lane": {
+            "enum": [
+              "dictionary text",
+              "truncated dictionary",
+              "wrong dictionary base",
+              "oversized edit after dictionary"
+            ]
+          },
+          "refused": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
   }
 }

@@ -536,31 +536,27 @@ fn row_control_kind(component: &ui_contract::Component) -> &'static str {
     }
 }
 
-/// 🔎️ The controls of the tree row authored as `row_key`, from the first window (in id order) whose document holds such a row; `None` while no window presents it. Backs the `focusRowControl` verb; the rule that picks the cell is [`semio_framework::plan_row_control_focus`].
-pub fn retained_row_controls(row_key: &str) -> Option<RetainedRowControls> {
+/// 🔎️ The controls of `row_key` in the exact retained window; `None` while that window does not present it. Backs the `focusRowControl` verb; the rule that picks the cell is [`semio_framework::plan_row_control_focus`].
+pub fn retained_row_controls(window_id: &str, row_key: &str) -> Option<RetainedRowControls> {
     UI_ENGINE.with(|cell| {
         let engine = cell.borrow();
-        let mut windows: Vec<&str> = engine.window_ids().collect();
-        windows.sort_unstable();
-        windows.into_iter().find_map(|window_id| {
-            let window_generation = engine.surface_generation(window_id)?;
-            let document = engine.tree(window_id)?.document()?;
-            let row = document.nodes.values().find(|record| record.key.as_str() == row_key && matches!(record.component, ui_contract::Component::TreeItem(_)))?;
-            let mut controls = Vec::new();
-            let mut pending = vec![(row.id, 0usize)];
-            while let Some((id, depth)) = pending.pop() {
-                let Some(record) = document.record(id) else { continue };
-                if depth > 0 && matches!(record.component, ui_contract::Component::TreeItem(_)) {
-                    continue;
-                }
-                if depth > 0 && !matches!(record.component, ui_contract::Component::Container(_)) {
-                    controls.push(RetainedRowControl { key: record.key.as_str().to_string(), node_id: record.id.0, kind: row_control_kind(&record.component).to_string(), disabled: record.disabled });
-                }
-                let children: Vec<_> = record.children.iter().map(|child| *child).collect();
-                pending.extend(children.into_iter().rev().map(|child| (child, depth + 1)));
+        let window_generation = engine.surface_generation(window_id)?;
+        let document = engine.tree(window_id)?.document()?;
+        let row = document.nodes.values().find(|record| record.key.as_str() == row_key && matches!(record.component, ui_contract::Component::TreeItem(_)))?;
+        let mut controls = Vec::new();
+        let mut pending = vec![(row.id, 0usize)];
+        while let Some((id, depth)) = pending.pop() {
+            let Some(record) = document.record(id) else { continue };
+            if depth > 0 && matches!(record.component, ui_contract::Component::TreeItem(_)) {
+                continue;
             }
-            Some(RetainedRowControls { window_id: window_id.to_string(), window_generation, controls })
-        })
+            if depth > 0 && !matches!(record.component, ui_contract::Component::Container(_)) {
+                controls.push(RetainedRowControl { key: record.key.as_str().to_string(), node_id: record.id.0, kind: row_control_kind(&record.component).to_string(), disabled: record.disabled });
+            }
+            let children: Vec<_> = record.children.iter().map(|child| *child).collect();
+            pending.extend(children.into_iter().rev().map(|child| (child, depth + 1)));
+        }
+        Some(RetainedRowControls { window_id: window_id.to_string(), window_generation, controls })
     })
 }
 

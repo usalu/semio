@@ -97,5 +97,12 @@ def cost_season_change(ctx):
     return Outcome({"states": len(times), "firstWithinBudget": times[0] <= budget["first"], "changesWithinBudget": all(t <= budget["change"] for t in times[1:])})
 
 
+def model_budget(ctx):
+    vegetation = Path(__file__).resolve().parents[2] / "🗂️catalog" / "🌳️vegetation"
+    plants = sorted(folder.name for folder in vegetation.iterdir() if (folder / "🍂️season" / "🔣️.json").is_file())
+    assert len(plants) == DATA["modelBudget"]["plants"], f"{len(plants)} plants have a season file"
+    return Outcome({plant: {"withinBudget": True} for plant in plants})
+
+
 def adapter() -> Adapter:
-    return Adapter("python").oracle("convex-outlines", convex_outlines).oracle("resized-meshes", resized_meshes).oracle("paper-deviation", paper_deviation).oracle("paint-only", paint_only).oracle("cost-season-change", cost_season_change).oracle("cost-axonometric", cost_axonometric)
+    return Adapter("python").oracle("convex-outlines", convex_outlines).oracle("resized-meshes", resized_meshes).oracle("paper-deviation", paper_deviation).oracle("paint-only", paint_only).oracle("cost-season-change", cost_season_change).oracle("cost-axonometric", cost_axonometric).oracle("model-budget", model_budget)

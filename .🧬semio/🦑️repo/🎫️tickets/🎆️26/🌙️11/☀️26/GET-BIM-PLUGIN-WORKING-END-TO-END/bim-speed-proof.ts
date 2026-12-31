@@ -88,7 +88,16 @@ export function checkBimSpeedReportV1(report: any, model: string): void {
     check(row && Number.isSafeInteger(row.count) && row.count >= 0 && Number.isSafeInteger(row.withoutVisibleChange) && row.withoutVisibleChange >= 0 && row.count + row.withoutVisibleChange === count && row.targetMs === target && Number.isSafeInteger(row.blankFrames) && row.blankFrames === 0, "Incomplete action " + name);
     check((speedCanMissV1(model, name) || row.count === count) && measured(row, target), "Missed action " + name);
   }
-  if (model !== "empty") check(report.actions["openSchedule.schedule"]?.count === 1 && validNumber(report.actions["openSchedule.schedule"].p95Ms), "Missing schedule observation");
+  const schedule = report.actions["openSchedule.schedule"];
+  if (schedule === undefined) {
+    check(model === "empty" && report.skipped.includes("schedule: no schedule offers Show"), "Missing schedule observation");
+  } else {
+    const samples = schedule.observationsMs;
+    check(Array.isArray(samples) && samples.length === 1 && validNumber(samples[0]) &&
+      schedule.count === 1 && schedule.p95Ms === Math.round(samples[0] * 10) / 10 &&
+      schedule.withoutVisibleChange === 0 && schedule.blankFrames === 0 &&
+      schedule.targetMs === null && schedule.met === null, "Invalid schedule observation");
+  }
   for (const name of gestures) {
     const row = report.frames[name];
     check(row && Number.isSafeInteger(row.count) && row.count > 0 && row.targetMs === 16.7 && measured(row, 16.7), "Missed frame interval " + name);

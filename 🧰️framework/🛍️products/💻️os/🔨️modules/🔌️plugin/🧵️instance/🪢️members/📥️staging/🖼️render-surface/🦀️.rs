@@ -94,7 +94,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let linked_target = A::render_window_transient_target(body_key, view_state);
         let linked_window_transient = if linked_target.is_some() { self.stores.window_transient_store.capture_for_render(view_state, linked_target)? } else { None };
         if let Some(json) = snapshot_override_json {
-            if A::uses_render_work(body_key){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render queries require an original canonical document source").into())}
+            if A::uses_render_work(body_key)&&!A::allows_direct_render_override(body_key){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render queries require an original canonical document source").into())}
             let snapshot: A::Snapshot = semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error|plugin_sdk_fault(error.to_string()))?;
             let history = std::sync::Arc::clone(&self.history.cache.as_ref().ok_or_else(|| plugin_sdk_fault("render cache unavailable after refresh"))?.3);
             let doc = ArtifactView::new(&snapshot, history.as_ref()).with_instance(self.tools.instance_operation_owner.clone()).with_linked_window_config(linked_window_config.as_ref().map(|authority| self.stores.window_config_store.preview_or(&authority.snapshot))).with_linked_window_transient(linked_window_transient.as_ref().map(|authority| &authority.snapshot));
@@ -162,7 +162,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                 leased,
             )
             .await
-            .with_committed_render_snapshot(std::sync::Arc::ptr_eq(source, snapshot))
+            .with_committed_render_snapshot(std::sync::Arc::ptr_eq(source, snapshot).then_some(child_composition.document_incarnation))
             .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref(), child_composition.child_content_generation))
             .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
             .with_instance(self.tools.instance_operation_owner.clone())

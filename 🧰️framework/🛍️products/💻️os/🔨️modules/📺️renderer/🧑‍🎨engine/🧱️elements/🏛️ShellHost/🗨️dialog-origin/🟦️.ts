@@ -104,17 +104,21 @@ export function shellEffectOwnerIsCurrentV1(
  * instance and mount) presented by the shell as it is NOW, so an answer outlives a re-render and a change of what the
  * primary session shows, and still dies with its requester. A requester that had no document when it asked takes the one
  * it has mounted since. */
-export function shellRequesterOwnerV1<Owner extends Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null; inputSeq: number | null }>>(requested: Owner, now: Owner): Owner {
-  return { ...requested, presentation: now.presentation, source: requested.source?.document === null ? now.source : requested.source, inputSeq: null };
+export function shellRequesterOwnerV1<Owner extends Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null; inputSeq: number | null }>>(
+  requested: Owner,
+  now: Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null }>,
+): Omit<Owner, "presentation" | "source" | "inputSeq"> & Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null; inputSeq: null }> {
+  return { ...requested, presentation: now.presentation, source: adoptFirstMount(requested.source, now.source), inputSeq: null };
 }
+
+const adoptFirstMount = (before: ShellDialogOriginV1 | null, after: ShellDialogOriginV1 | null): ShellDialogOriginV1 | null =>
+  before !== null && after !== null && before.document === null && shellDialogOriginIsCurrentV1(before, { ...after, document: null }) ? after : before;
 
 /** 🌱️ The owner of a program's own follow-up actions once its FIRST document is mounted: what a program asked for while it
  * had no document (its first check at start) is still its own when the document arrives. A program that had a document
  * keeps that one, so a replaced or detached document still ends the pass. */
 export function shellOwnerAfterFirstMountV1<Owner extends Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null }>>(owner: Owner, now: Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null }>): Owner {
-  const mounted = (before: ShellDialogOriginV1 | null, after: ShellDialogOriginV1 | null): ShellDialogOriginV1 | null =>
-    before !== null && after !== null && before.document === null && shellDialogOriginIsCurrentV1(before, { ...after, document: null }) ? after : before;
-  return { ...owner, presentation: mounted(owner.presentation, now.presentation), source: mounted(owner.source, now.source) };
+  return { ...owner, presentation: adoptFirstMount(owner.presentation, now.presentation), source: adoptFirstMount(owner.source, now.source) };
 }
 
 /** 🚪️ Creation is admitted before its await and before publication; an expired result is retired exactly once. */

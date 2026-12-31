@@ -7,7 +7,9 @@ use super::{
     PendingFileOpen, PickedImport, PluginState,
 };
 use super::staged_doc_open__theme_file_import_and_accessibility::native_pick_paths;
-use super::native_portable_catalog::{NativePortableCatalog, stage_native_catalog};
+use semio_framework_blob_folder::OwnedBlobSource;
+use semio_renderer_wgpu_shell_surfaces::{NativeCatalogDocument, NativePickedCatalog};
+use super::native_portable_catalog::{NativePortableCatalog, stage_native_catalog_owned_file, stage_native_catalog_path};
 
 const CATALOG_EXTENSION: &str = ".puzzle-catalog.zip";
 const CATALOG_LIMIT: u32 = 3 * 1024 * 1024;
@@ -62,50 +64,53 @@ fn catalog_file(
     Ok((OpenedFile { name, contents: catalog.manifest }, DslValue::Object(fields)))
 }
 
-/// 📤️ Selects native files off the shell thread and prepares their import dispatch.
 fn native_pick_is_current(witness: Option<&super::NativePickWitness>) -> bool {
     witness.is_none_or(super::NativePickWitness::is_live)
 }
 
 fn cancelled_native_import(request: PendingFileOpen) -> PickedImport {
     let PendingFileOpen { owner, controller_id, import_action, args, multiple, .. } = request;
-    PickedImport { owner, controller_id, import_action, opened: Vec::new(), args, multiple, refusal: None }
+    PickedImport { owner, controller_id, import_action, opened: Vec::new(), args, multiple, refusal: None, native_catalog: None }
 }
 
-pub async fn request_native_action_import(request: PendingFileOpen, schema: Option<String>, witness: Option<super::NativePickWitness>) -> PickedImport {
+/// 📤️ Selects native files off the shell thread and prepares their import dispatch.
+pub async fn request_native_action_import(
+    request: PendingFileOpen, schema: Option<String>, witness: Option<super::NativePickWitness>, destination: Option<NativeCatalogDocument>,
+) -> PickedImport {
     if !native_pick_is_current(witness.as_ref()) { return cancelled_native_import(request); }
     let (paths, extensions) = native_pick_paths(&request.accept, request.multiple).await;
-    if !native_pick_is_current(witness.as_ref()) { return cancelled_native_import(request); }
-    let cancelled = || !native_pick_is_current(witness.as_ref());
-    let mut result = read_native_action_import_guarded(paths, extensions.first().map(String::as_str), request, schema.as_deref(), &cancelled);
-    if cancelled() { result.opened.clear(); result.refusal = None; }
+    read_native_action_import(paths, extensions.first().map(String::as_str), request, schema.as_deref(), witness.as_ref(), destination)
+}
+
+/// 🛬️ Opens a picked or dropped path under its exact command contract and current witness.
+pub fn read_native_action_import(
+    paths: Vec<PathBuf>, extension: Option<&str>, request: PendingFileOpen, schema: Option<&str>,
+    witness: Option<&super::NativePickWitness>, destination: Option<NativeCatalogDocument>,
+) -> PickedImport {
+    if !native_pick_is_current(witness) { return cancelled_native_import(request); }
+    let cancelled = || !native_pick_is_current(witness);
+    let mut result = read_native_action_import_guarded(paths, extension, request, schema, destination, &cancelled);
+    if cancelled() { result.opened.clear(); result.refusal = None; result.native_catalog = None; }
     result
 }
 
-/// 🛬️ Opens a picked or dropped path under its exact command contract before dispatch.
-pub fn read_native_action_import(
-    paths: Vec<PathBuf>, extension: Option<&str>, request: PendingFileOpen, schema: Option<&str>,
-) -> PickedImport {
-    read_native_action_import_guarded(paths, extension, request, schema, &|| false)
-}
-
 fn read_native_action_import_guarded(
-    paths: Vec<PathBuf>, extension: Option<&str>, request: PendingFileOpen, schema: Option<&str>, cancelled: &dyn Fn() -> bool,
+    paths: Vec<PathBuf>, extension: Option<&str>, request: PendingFileOpen, schema: Option<&str>,
+    destination: Option<NativeCatalogDocument>, cancelled: &dyn Fn() -> bool,
 ) -> PickedImport {
     let PendingFileOpen { owner, controller_id, read_as, import_action, args, multiple, max_file_bytes, .. } = request;
     let mut args = if schema.is_some() { without_catalog_args(args) } else { args };
+    let mut native_catalog = None;
     let FileOpenAnswer { opened, refusal } = match schema.zip(catalog_name(&paths, multiple)) {
         Some((schema, name)) => {
             let maximum = max_file_bytes.map_or(CATALOG_LIMIT, |limit| limit.min(CATALOG_LIMIT));
-            let result = super::read_picked_file_guarded(&paths[0], Some(maximum), cancelled)
-                .and_then(|bytes| stage_native_catalog(&bytes, schema, cancelled, &mut |_, _| {}).map_err(|error| {
-                    super::debug_log(&format!("[TRACE] native catalog refused: {error}"));
-                    "import-failed"
-                }))
-                .and_then(|catalog| catalog_file(name.clone(), schema, catalog, args.clone()).map_err(|_| "import-failed"));
+            let result = stage_catalog(&paths[0], maximum, schema, destination, cancelled)
+                .and_then(|(catalog, custody)| catalog_file(name.clone(), schema, catalog, args.clone())
+                    .map(|(file, bindings)| (file, bindings, custody)).map_err(|_| "import-failed"));
             match result {
-                Ok((file, bindings)) => {
+                Ok((file, bindings, custody)) => {
                     args = Some(bindings);
+                    native_catalog = custody;
                     FileOpenAnswer { opened: vec![file], refusal: None }
                 }
                 Err(notice) => FileOpenAnswer {
@@ -116,7 +121,20 @@ fn read_native_action_import_guarded(
         }
         None => super::read_file_open_answer_guarded(paths, extension, read_as.as_deref(), max_file_bytes, cancelled),
     };
-    PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal }
+    PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal, native_catalog }
+}
+
+fn stage_catalog(
+    path: &std::path::Path, maximum: u32, schema: &str, destination: Option<NativeCatalogDocument>, cancelled: &dyn Fn() -> bool,
+) -> Result<(NativePortableCatalog, Option<NativePickedCatalog>), &'static str> {
+    let Some(destination) = destination else {
+        return stage_native_catalog_path(path, maximum, schema, cancelled, &mut |_, _| {}).map(|catalog| (catalog, None));
+    };
+    if cancelled() { return Err("import-cancelled"); }
+    let staging = OwnedBlobSource::picker_parent().ok_or("import-failed")?;
+    let mut file = semio_renderer_wgpu_native_archive::native_regular_file::open_regular_read(path).map_err(|_| "import-failed")?;
+    let picked = stage_native_catalog_owned_file(&mut file, &staging, maximum, schema, cancelled, &mut |_, _| {})?;
+    Ok((picked.catalog, Some(NativePickedCatalog { destination, attachments: picked.attachments })))
 }
 
 #[cfg(test)]
@@ -136,6 +154,51 @@ mod tests {
         let _ = schedule.allocate(&owner, true).unwrap();
         assert!(!native_pick_is_current(Some(&witness)));
         assert!(native_pick_is_current(None));
+    }
+
+    #[test]
+    fn guarded_catalog_checks_size_and_cancellation_before_payload_io() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️native-pick-witness.json")).unwrap();
+        let process = std::process::id();
+        let drop_fixture = &fixture["droppedCatalog"];
+        let suffix = drop_fixture["fileSuffix"].as_str().unwrap();
+        let name = format!("semio-catalog-picker-{process}{suffix}");
+        let path = std::env::temp_dir().join(&name);
+        let file = std::fs::OpenOptions::new().write(true).create_new(true).open(&path).unwrap();
+        struct Remove(std::path::PathBuf);
+        impl Drop for Remove {
+            fn drop(&mut self) { let _ = std::fs::remove_file(&self.0); }
+        }
+        let _cleanup = Remove(path.clone());
+        let maximum = u32::try_from(drop_fixture["maximumBytes"].as_u64().unwrap()).unwrap();
+        file.set_len(drop_fixture["payloadBytes"].as_u64().unwrap()).unwrap();
+        drop(file);
+        let request = || PendingFileOpen {
+            owner: (fixture["owner"].as_str().unwrap().into(), fixture["instance"].as_u64().unwrap() as u32),
+            controller_id: "puzzle".into(), accept: ".zip".into(), import_action: "importSnapshot".into(),
+            read_as: Some("dataUrl".into()), args: None, multiple: false, max_file_bytes: Some(maximum),
+            vector_picture_maximum_pixels: None, pick_guarded: true,
+        };
+        let refused = read_native_action_import_guarded(vec![path.clone()], None, request(), Some("manifest"), None, &|| false);
+        assert!(refused.opened.is_empty());
+        let size = refused.refusal.unwrap();
+        assert_eq!((size.notice, size.file.as_str(), size.maximum_bytes), ("import-size-limit", name.as_str(), Some(maximum)));
+        let cancelled = read_native_action_import_guarded(vec![path.clone()], None, request(), Some("manifest"), None, &|| true);
+        assert!(cancelled.opened.is_empty());
+        assert_eq!(cancelled.refusal.unwrap().notice, "import-cancelled");
+
+        let owner = request().owner;
+        let mut schedule = super::super::PickSchedule::default();
+        let sequence = schedule.allocate(&owner, true).unwrap();
+        assert!(schedule.admit(&owner, &sequence));
+        let current = schedule.capture_native_witness(&owner, &sequence).unwrap();
+        let live_drop = read_native_action_import(vec![path.clone()], None, request(), Some("manifest"), Some(&current), None);
+        assert_eq!(live_drop.refusal.unwrap().notice, "import-size-limit");
+
+        let _ = schedule.allocate(&owner, true).unwrap();
+        let stale_drop = read_native_action_import(vec![path], None, request(), Some("manifest"), Some(&current), None);
+        assert!(stale_drop.opened.is_empty());
+        assert!(stale_drop.refusal.is_none());
     }
 
     #[test]

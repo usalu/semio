@@ -1,8 +1,10 @@
 /** 🧯️ The deliberate cases of the day of the switch, each in a checkout of its own in a temporary folder (own `.git`, own machine origin and store, switch `asked` for that origin, three tiny crates and a TypeScript pair), driven through the real `repo land change` command, the real adapters and the real wish loop. Nothing is read from or written to the shared journal, no crate or path of the repository is named.
- * The worker is a stand-in that answers from the case (it runs without the fleet), except in `good` and `broken` without `--dry`: there the laid source goes to a real worker by `cargo carried`, with this checkout for the transport alone, since a foreign root has no scheduler, no credential and no worker records. `--stage=<name>` takes the texts from that stage, over live.
+ * The worker is a stand-in that answers from the case (it runs without the fleet), except in `good` and `broken` without `--dry`: there the laid source goes to a real worker by `cargo carried`, with this checkout for the transport alone, since a foreign root has no scheduler, no credential and no worker records. `--stage=<name>[,<name>]` takes the texts from those stages over live, the first that has a file giving it.
  * The gate's own texts run from a copy in a temporary folder (everything else is imported from live), where the carried run, the checkout gate and the gate's clocks are swapped. A publish that is given no worker runs with shortened clocks (wait 30 s instead of 10 minutes), every other with the real ones; `--full-clocks` keeps them all. Every retry of the wish loop is a process of its own, as in the role.
  *
- * usage: nice -n 10 bun switch-day-cases.ts [--dry] [--stage=<name>] [--case=<name>] [--full-clocks]   exit 0: every case as expected
+ * SEMIO_TRIAL_AVOID=g1-m03,g1-m07 names machines a real case must not use.
+ *
+ * usage: nice -n 10 bun switch-day-cases.ts [--dry] [--stage=<name>[,<name>]] [--case=<name>] [--full-clocks]   exit 0: every case as expected
  * @see ./day-of-the-switch.md */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -13,15 +15,16 @@ import { dirname, join, posix, resolve } from "node:path";
 const live = resolve(import.meta.dir, "../../../../../../.."), M = "🧰️framework/🛍️products/🦑️repo/🔨️modules", CG = `${M}/🤝️shared-worktree/🧩️change-group`, B = `${M}/📚️library/🏗️build`;
 const argument = (name: string): string | undefined => process.argv.find((word) => word.startsWith(`--${name}=`))?.slice(name.length + 3);
 const dry = process.argv.includes("--dry"), stage = argument("stage"), full = process.argv.includes("--full-clocks");
-const CASES = ["good", "broken", "unfit-lock-before", "lock-broken-by-set", "edited-after-publish", "forgotten", "no-worker", "replaced-meanwhile", "member-refused", "command-killed"] as const;
+const CASES = ["good", "broken", "unfit-lock-before", "lock-broken-by-set", "edited-after-publish", "forgotten", "no-worker", "replaced-meanwhile", "member-refused", "refused-and-replaced", "command-killed"] as const;
 type Case = (typeof CASES)[number];
+const AVOID = (process.env.SEMIO_TRIAL_AVOID ?? "").split(",").filter(name => /^g1-m\d\d$/u.test(name));
 const ORIGIN = "trial-m1", OTHER = "trial-m2", AUTHOR = "trial-author", SHORT = { deadlineMs: 30_000, retryMs: 1000, watchMs: 200 };
 
 const materialize = (): string => {
-  const texts = realpathSync(mkdtempSync(join(tmpdir(), "semio-trial-texts-"))), staged = stage ? join(homedir(), ".local/share/semio", stage, "tree") : undefined;
-  if (staged && !existsSync(staged)) throw Error("no such stage: " + stage);
-  const sourceOf = (path: string): string | undefined => [staged && join(staged, path), join(live, path)].find((found): found is string => Boolean(found) && existsSync(found!));
-  const own = (path: string): boolean => path.startsWith(CG + "/") || Boolean(staged) && existsSync(join(staged!, path));
+  const texts = realpathSync(mkdtempSync(join(tmpdir(), "semio-trial-texts-"))), staged = (stage?.split(",") ?? []).map((name) => join(homedir(), ".local/share/semio", name, "tree"));
+  if (staged.some((folder) => !existsSync(folder))) throw Error("no such stage: " + stage);
+  const sourceOf = (path: string): string | undefined => [...staged.map((folder) => join(folder, path)), join(live, path)].find((found) => existsSync(found));
+  const own = (path: string): boolean => path.startsWith(CG + "/") || staged.some((folder) => existsSync(join(folder, path)));
   const client = `${B}/🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts`, offload = "trial-checkout-gate.ts";
   const swap: Record<string, [string, string][]> = {
     [`${CG}/🚦️gate/🚚️carried/🟦️.ts`]: [["export async function gateCargoRunV1(", "export const gateCargoRunV1=(ask)=>globalThis.__trialCargo(ask,realCargoRunV1);\nasync function realCargoRunV1("]],
@@ -87,7 +90,7 @@ const standIn = async (texts: string, worker: Worker, asked: unknown[], clocks: 
     if (worker === "hang") return new Promise(() => {});
     if (worker === "real") {
       const transport = await import(join(live, B, "🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts")), { SEMIO_FLEET_ORIGIN: _, ...environment } = process.env;
-      return real({ ...ask, root: live, environment: { ...environment, SEMIO_WORKSPACE_ROOT: live, SEMIO_FLEET_RUN_FALLBACK: "off" }, avoid: [...ask.avoid, "g1-server"], onOutput: (text: string) => process.stderr.write(text) }, transport.runRemoteOperationV1);
+      return real({ ...ask, root: live, environment: { ...environment, SEMIO_WORKSPACE_ROOT: live, SEMIO_FLEET_RUN_FALLBACK: "off" }, avoid: [...ask.avoid, "g1-server", ...AVOID], onOutput: (text: string) => process.stderr.write(text) }, transport.runRemoteOperationV1);
     }
     const artifacts = ask.packages.map((name: string) => `{"reason":"compiler-artifact","package_id":"path+file:///t#${name}@0.1.0"}`).join("\n");
     return worker === "pass" ? { kind: "ran", worker: "trial-worker", exitCode: 0, log: artifacts + "\n", seconds: 1 }
@@ -187,7 +190,7 @@ const inner = async (name: Case, texts: string): Promise<void> => {
     await use("pass"); outcome = await run(["publish"]);
     const recorded = groups.groupContentV1(root, group).get("alpha/src/lib.rs") === mine, kept = existsSync(join(root, ".cache/f/groups", group, "content", mine));
     const released = await run(["release"]), survives = [join(root, ".cache/f/groups", group, "content", mine), join(root, ".cache/f/groups/kept", group, "alpha/src/lib.rs")].some((path) => existsSync(path) && createHash("sha256").update(readFileSync(path)).digest("hex") === mine);
-    ok = outcome.code === 1 && /alpha\/src\/lib\.rs/.test(said()) && kept && survives;
+    ok = outcome.code === 1 && /alpha\/src\/lib\.rs/.test(said()) && kept && recorded && survives && released.lines.some((line) => line.startsWith("alpha/src/lib.rs: ") && line.includes(".cache/f/groups/kept/"));
     seen = `exit ${outcome.code}: ${said()}; own text saved ${kept}, still recorded as own ${recorded}; release exit ${released.code}; own text still there after it ${survives}`;
   } else if (name === "member-refused") {
     expected = "one member refused by the sync: the whole set stays";
@@ -195,7 +198,22 @@ const inner = async (name: Case, texts: string): Promise<void> => {
     const sha = createHash("sha256").update(readFileSync(join(root, "alpha/src/extra.rs"))).digest("hex");
     write(store, "v1/origins/trial-server/courier-verdicts.json", JSON.stringify({ rows: [{ path: "alpha/src/extra.rs", sha256: sha, verdict: "refused" }] }));
     outcome = await run(["publish"]);
-    ok = open().length === 1; seen = `exit ${outcome.code}: ${said()}; ${open().length} held`;
+    ok = outcome.code !== 0 && /alpha\/src\/extra\.rs/.test(said()) && /refused/.test(said()) && open().length === 1; seen = `exit ${outcome.code}: ${said()}; ${open().length} held`;
+  } else if (name === "refused-and-replaced") {
+    expected = "one member refused and another replaced: held; the release by hand keeps the own text byte for byte and names where";
+    await newFile(good);
+    const mine = readFileSync(join(root, "alpha/src/lib.rs")), group = own().group;
+    write(store, "v1/origins/trial-server/courier-verdicts.json", JSON.stringify({ rows: [{ path: "alpha/src/extra.rs", sha256: createHash("sha256").update(readFileSync(join(root, "alpha/src/extra.rs"))).digest("hex"), verdict: "refused" }] }));
+    const first = await run(["publish"]), heldFirst = open().length;
+    const theirs = ALPHA + "pub fn theirs() {}\n", sha = createHash("sha256").update(theirs).digest("hex");
+    write(store, `v1/blobs/${sha.slice(0, 2)}/${sha}`, theirs);
+    write(store, `v1/origins/${OTHER}/segments/000000000001.jsonl`, JSON.stringify({ version: 1, hlc: `${Date.now()}-000000-${OTHER}`, operation: "put", path: "alpha/src/lib.rs", sha256: sha, bytes: theirs.length, executable: false, base: createHash("sha256").update(ALPHA).digest("hex") }) + "\n");
+    write(root, "alpha/src/lib.rs", theirs);
+    await run(["publish"]);
+    outcome = await run(["release"]);
+    const place = `.cache/f/groups/kept/${group}/alpha/src/lib.rs`, same = existsSync(join(root, place)) && Buffer.compare(readFileSync(join(root, place)), mine) === 0;
+    ok = first.code !== 0 && heldFirst === 1 && same && outcome.lines.some((line) => line.startsWith("alpha/src/lib.rs: ") && line.includes(place));
+    seen = `first publish exit ${first.code}, ${heldFirst} held; release exit ${outcome.code}: ${said()}; own text byte for byte ${same}`;
   } else {
     expected = "publish killed while the worker works: the loop takes the wish over and the set leaves";
     await newFile(good);

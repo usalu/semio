@@ -7,6 +7,7 @@ const loan = { operationId: "0000000000000001", generation: "0000000000000002", 
 
 for (const law of cases) test(law.name, async () => {
   const calls: string[] = [];
+  let publishedReply = false;
   const file = new File(["Mesh with original BRep"], "original.glb", { type: "model/gltf-binary" });
   const signal = new AbortController().signal;
   const exchange = createSignedOriginalMediaExchange({ loan } as never, {
@@ -14,14 +15,22 @@ for (const law of cases) test(law.name, async () => {
     active: () => true,
     async dispatch(input) {
       const phase = input.frame.phase;
+      expect(input.frame).not.toHaveProperty("preview");
       calls.push(phase);
       return {
-        originalMediaReceipt: { phase: phase === "complete" ? law.phase ?? phase : phase, result: phase === "complete" ? law.receipt : "accepted" },
+        originalMediaReceipt: {
+          operationId: phase === "complete" ? law.replyOperation ?? loan.operationId : loan.operationId,
+          phase: phase === "complete" ? law.phase ?? phase : phase,
+          pageIndex: input.frame.phase === "page" ? law.replyPage ?? input.frame.index : undefined,
+          result: phase === "complete" ? law.receipt : "accepted",
+        },
         commit: phase === "complete" && law.commit ? { revision: 1 } : null,
       } as never;
     },
     async publish(result) {
-      return result.originalMediaReceipt?.phase === "complete" && law.publication === "unavailable" ? "unavailable" : "applied";
+      const receipt = result.originalMediaReceipt;
+      if (calls.at(-1) === "complete" || (law.replyPage !== undefined && receipt?.pageIndex === law.replyPage)) publishedReply = true;
+      return receipt?.phase === "complete" && law.publication === "unavailable" ? "unavailable" : "applied";
     },
   });
   const result = await pickOriginalMedia(
@@ -34,7 +43,14 @@ for (const law of cases) test(law.name, async () => {
     },
   ).then(() => true, () => false);
   expect(result).toBe(law.success);
-  expect(calls.indexOf("track holder")).toBeLessThan(calls.indexOf("complete"));
+  if (law.replyPage === undefined) {
+    expect(calls.indexOf("track holder")).toBeGreaterThan(-1);
+    expect(calls.indexOf("track holder")).toBeLessThan(calls.indexOf("complete"));
+  } else {
+    expect(calls).not.toContain("complete");
+    expect(calls).not.toContain("track holder");
+  }
+  if (law.publishesReply !== undefined) expect(publishedReply).toBe(law.publishesReply);
   expect(calls.filter(call => call === "release holder").length).toBe(law.release ? 1 : 0);
   if (law.release) expect(calls.indexOf("release holder")).toBeGreaterThan(calls.indexOf("complete"));
 });

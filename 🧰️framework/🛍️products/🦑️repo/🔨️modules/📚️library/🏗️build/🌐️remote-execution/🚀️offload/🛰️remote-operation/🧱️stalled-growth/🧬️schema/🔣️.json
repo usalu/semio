@@ -1,0 +1,13 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "🧱️ A lent job whose memory grant cannot grow",
+ "description": "EN: A compile unit that is predicted to need more than its job has booked asks the machine for more. When the program that books the growth has ended with a fault and the same unit reports for the `waits`th time that it still waits, the job is ended with these texts instead of standing until its time is over. DE: Eine Compiler-Einheit, die voraussichtlich mehr braucht, als ihr Auftrag gebucht hat, bittet die Maschine um mehr. Endete das Programm, das den Zuwachs bucht, mit einem Fehler, und meldet dieselbe Einheit zum `waits`ten Mal, dass sie noch wartet, dann endet der Auftrag mit diesen Texten, statt zu stehen, bis seine Zeit um ist.",
+ "policy": {
+  "waits": 2,
+  "longestLine": 4096
+ },
+ "messages": {
+  "en": "unit {unit} needs about {predicted} MB, the job booked {grant} MB and its booking cannot grow on this machine: send it again with --memory={wanted} or more",
+  "de": "Einheit {unit} braucht etwa {predicted} MB, der Auftrag hat {grant} MB gebucht, und seine Buchung kann auf dieser Maschine nicht wachsen: erneut senden mit --memory={wanted} oder mehr"
+ }
+}

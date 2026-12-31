@@ -189,7 +189,7 @@ function createHost(slot: PresentedMediaSlot, port: MediaTransportPort, apply?: 
     cancel.textContent = props.labels.cancel;
     cancel.addEventListener("click", () => { cancelled = true; cancel.disabled = true; status("cancelled", props.labels.cancelled); });
     controls.append(cell(progress), cell(cancel));
-    void collectMediaTransportBytes({ instanceId: slot.appInstanceId, parentDocumentId: slot.parentDocumentId, revision: BigInt(props.resource.revision), generation: BigInt(props.resource.generation), mediaType: props.mediaType, port, cancelled: () => cancelled || !active, progress: (value) => {
+    void collectMediaTransportBytes({ instanceId: slot.appInstanceId, parentDocumentId: slot.parentDocumentId, revision: BigInt(props.resource.revision), generation: BigInt(props.resource.generation), variant: props.resource.variant, mediaType: props.mediaType, port, cancelled: () => cancelled || !active, progress: (value) => {
       if (!active || cancelled) return;
       progress.dataset.appliedProgress = String(value.applied_progress);
       detail.textContent = value.detail || props.labels.loading;

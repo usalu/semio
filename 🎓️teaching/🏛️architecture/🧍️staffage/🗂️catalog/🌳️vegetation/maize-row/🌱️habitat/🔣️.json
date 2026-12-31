@@ -20,8 +20,8 @@
         36.0
       ],
       "precipitationMm": [
-        500,
-        2500
+        400,
+        1800
       ],
       "limitC": -2
     },
@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        3300
+        4000
       ],
       "spacingM": 0.2,
       "notes": {
@@ -583,20 +583,19 @@
         "reference": "pladias"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -633,6 +632,11 @@
         "id": "wipo-cusco",
         "citation": "WIPO, Reviving a community and saving a culture (Cusco giant white maize)",
         "url": "https://www.wipo.int/web/ip-advantage/w/stories/reviving-a-community-and-saving-a-culture"
+      },
+      {
+        "id": "fao-ecocrop-2175",
+        "citation": "FAO Ecocrop data sheet: Zea mays. Read: yearly rain and highest altitude (absolute ranges).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=2175"
       }
     ]
   }

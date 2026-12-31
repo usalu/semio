@@ -14,20 +14,17 @@ use semio_s_artifact_stdio_exchange_graph::{GraphFormat, Language};
 /// §2.4). The old `.example("label-core", …)`/`.workflow("trinity-rewriting", …)` calls are DROPPED,
 /// not ported — same SDK gap `jack`'s `create_trinity_jack_app` doc comment records.
 ///
-/// 🕸️ `nodeGraphEdit` is the node-graph host's gesture verb: every canvas edit carries the edited
-/// graph's `surfaceId` and an `operations` list, neither of which a rail, palette or context-menu press
-/// can supply (it was refused `missing operationsJson`), so it stays out of all three. `patchNodes`'
-/// `nodeIds` is optional: left empty, the verb patches the selected nodes.
+/// 🎲️ The Rewriting editor and its shared board input bindings.
 pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
     let editor = Editor::builder(TRINITY_REWRITING_DIALECT).document(["semio", "trinity", "rewriting"])
             .artifact_kind(crate::standards::v1::subsets::any::schema::model::artifact_kind())
             .icon_id("trinity-rewriting")
             .mode_def(edit::definition())
             .default_mode_id(edit::TRINITY_REWRITING_MODE_EDIT)
-            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, LocalizedLabel::native("Before", "Vorher"), TRINITY_REWRITING_PLAY_BODY_BEFORE, SemanticSurfaceKind::NodeGraph, "git-branch")
-            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_AFTER, LocalizedLabel::native("After", "Nachher"), TRINITY_REWRITING_PLAY_BODY_AFTER, SemanticSurfaceKind::NodeGraph, "arrow-right")
-            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_LHS, LocalizedLabel::native("Rule: find", "Regel: suchen"), TRINITY_REWRITING_PLAY_BODY_LHS, SemanticSurfaceKind::NodeGraph, "trinity-lhs")
-            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_RHS, LocalizedLabel::native("Rule: replace", "Regel: ersetzen"), TRINITY_REWRITING_PLAY_BODY_RHS, SemanticSurfaceKind::NodeGraph, "trinity-rhs")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, LocalizedLabel::native("Before", "Vorher"), TRINITY_REWRITING_PLAY_BODY_BEFORE, SemanticSurfaceKind::Board2d, "git-branch")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_AFTER, LocalizedLabel::native("After", "Nachher"), TRINITY_REWRITING_PLAY_BODY_AFTER, SemanticSurfaceKind::Board2d, "arrow-right")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_LHS, LocalizedLabel::native("Rule: find", "Regel: suchen"), TRINITY_REWRITING_PLAY_BODY_LHS, SemanticSurfaceKind::Board2d, "trinity-lhs")
+            .window_kind(TRINITY_REWRITING_PLAY_WINDOW_RHS, LocalizedLabel::native("Rule: replace", "Regel: ersetzen"), TRINITY_REWRITING_PLAY_BODY_RHS, SemanticSurfaceKind::Board2d, "trinity-rhs")
             .window_kind(TRINITY_REWRITING_PLAY_WINDOW_JACK, LocalizedLabel::native("Rule text", "Regeltext"), TRINITY_REWRITING_PLAY_BODY_JACK, SemanticSurfaceKind::TextEditor, "document-jack")
             .window_kind(TRINITY_REWRITING_PLAY_WINDOW_EXPRESSION, LocalizedLabel::native("Expression", "Ausdruck"), TRINITY_REWRITING_PLAY_BODY_EXPRESSION, SemanticSurfaceKind::TextEditor, "pencil")
             .window_kind(
@@ -62,8 +59,9 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .mutation_command("setActiveExample", Message::Examples.label(), "document")
             .action_destructive("setActiveExample")
             .mutation_command("patchNodes", LocalizedLabel::native("Patch Nodes", "Knoten aktualisieren"), "document")
-            .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("nodeGraphEdit", LocalizedLabel::native("Edit Graph", "Graph bearbeiten"), ActionKind::Mutation).with_category("transform") })
-            .action_with(semio_plugin::ActionDefinition::bounded_catalog("nodeGraphViewport", LocalizedLabel::native("Set Graph Viewport", "Graph-Ansicht festlegen"), ActionKind::View).with_category("view"))
+            .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("addNode", LocalizedLabel::native("Place Node", "Knoten platzieren"), ActionKind::Mutation).with_category("create") })
+            .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("applyBoardEvents", LocalizedLabel::native("Edit Graph", "Graph bearbeiten"), ActionKind::Mutation).with_category("transform") })
+            .action_with(semio_plugin::ActionDefinition::bounded_catalog("setCamera", LocalizedLabel::native("Set Graph Viewport", "Graph-Ansicht festlegen"), ActionKind::View).with_category("view"))
             .mutation_command("reorganize", LocalizedLabel::native("Reorganize", "Neu anordnen"), "document")
             .action_destructive("reorganize")
             .action_with(semio_plugin::ActionDefinition::new("setLodMode", LocalizedLabel::native("Set LOD Mode", "LOD-Modus festlegen"), ActionKind::View, "layers").with_category("mode"))
@@ -73,7 +71,7 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .command(CommandDefinition::bounded_catalog("importGraph", LocalizedLabel::native("Import Graph File", "Graphdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
             .action_destructive("importGraph");
     let editor = VERBS.iter().fold(editor, |editor, verb| editor.action_with(semio_plugin::ActionDefinition::bounded_catalog(verb.id, verb.message.label(), if verb.mutation { ActionKind::Mutation } else { ActionKind::View }).with_category(verb.category).with_in_palette(!INTERNAL.contains(&verb.id))));
-    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_CHILD_EDIT_TOOL_IDS).chain(REWRITING_IMPORT_TOOL_IDS).chain(&["nodeGraphViewport", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
+    let editor = REWRITING_DOCUMENT_TOOL_IDS.iter().chain(REWRITING_CHILD_EDIT_TOOL_IDS).chain(REWRITING_IMPORT_TOOL_IDS).chain(&["setCamera", "setLodMode"]).fold(editor, |editor, id| editor.action_interactive_job(*id, semio_plugin::InteractiveJobClassification::Migrated));
     let editor = VERBS.iter().filter_map(|verb| verb.key.map(|key| (key, verb.id))).fold(editor, |editor, (key, id)| editor.keybinding(key, id));
     let editor = SHORTCUTS.iter().fold(editor, |editor, (key, action, name, value)| editor.keybinding_with_args(*key, *action, semio_framework_value::DslValue::object([((*name).to_owned(), semio_framework_value::DslValue::String((*value).to_owned()))])));
     editor
@@ -83,10 +81,10 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_AFTER, vec![InteractionRef::new(GRAPH_DOMAIN)])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_LHS, vec![InteractionRef::new(RULE_DOMAIN)])
             .window_kind_interactions(TRINITY_REWRITING_PLAY_WINDOW_RHS, vec![InteractionRef::new(RULE_DOMAIN)])
-            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_LHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "nodeGraphEdit", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
-            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_RHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "nodeGraphEdit", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
-            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, ["selectMatch", "ruleFromSelection", "addWorkingNode", "nodeGraphEdit", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
-            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_AFTER, ["scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "nodeGraphViewport", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_LHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "applyBoardEvents", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_RHS, ["addRuleNode", "addConnectedNode", "connectSelected", "setRole", "deleteRuleElements", "changeKind", "renameVariable", "toggleDirected", "toggleEnsure", "addPort", "applyBoardEvents", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_BEFORE, ["selectMatch", "ruleFromSelection", "addWorkingNode", "applyBoardEvents", "addNode", "setCamera", "setLodMode"].map(Into::into).into())
+            .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_AFTER, ["scrubStep", "cancelPreview", "restartPreview", "applyRewrite", "applyBoardEvents", "setCamera", "setLodMode"].map(Into::into).into())
             .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_EXPRESSION, ["textEdit", "textSelect", "submit", "revertExpression"].map(Into::into).into())
             .window_kind_action_refs(TRINITY_REWRITING_PLAY_WINDOW_PARAMETERS, ["setStrategy", "setCondition", "editExpression", "setParameter", "addParameter", "removeParameter"].map(Into::into).into())
             .command_args("setActiveExample", vec![
@@ -148,8 +146,9 @@ pub fn create_rewriting_app() -> semio_plugin::AppDefinition {
             .action_describe("resetRule", LocalizedLabel::native("Resets the rewriting rule to the blank default rule.", "Setzt die Umschreiberegel auf die leere Standardregel zurück."))
             .action_describe("reorganize", LocalizedLabel::native("Drops every manual node position of the rule graph so it is laid out automatically again.", "Verwirft alle manuellen Knotenpositionen des Regelgraphen, sodass er wieder automatisch angeordnet wird."))
             .action_describe("addWorkingNode", LocalizedLabel::native("Adds one node to the rule's example graph at x, y, named with the first free id unless a name is given.", "Fügt dem Beispielgraphen der Regel einen Knoten an x, y hinzu, benannt mit der ersten freien Id, sofern kein Name angegeben ist."))
-            .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
-            .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
+            .action_audience("addNode", semio_plugin::CapabilityAudience::Input)
+            .action_audience("applyBoardEvents", semio_plugin::CapabilityAudience::Input)
+            .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
             .build_definition()
 }
 

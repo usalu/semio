@@ -4,5 +4,6 @@
     { "name": "an attachment that refuses", "owner": 19, "first": "drawing-c", "second": "drawing-d", "commit": false }
   ],
   "recovery": { "key": "recovery-drawing", "other": "other-drawing", "epoch": 37, "previous": 14, "successor": 15 },
-  "reopen": { "key": "reopened-drawing", "owner": 7, "firstEpoch": 5, "secondEpoch": 6 }
+  "reopen": { "key": "reopened-drawing", "owner": 7, "firstEpoch": 5, "secondEpoch": 6 },
+  "provisional": { "key": "provisional-drawing", "epoch": 12, "attached": 7, "cancelled": 8, "successor": 9 }
 }

@@ -847,7 +847,7 @@ export class RemoteCacheStoreV1{
    await this.awaitRelief();
    if(input.transient!==true&&declared!==undefined&&this.lastBound!==null&&declared>this.lastBound){
     if(this.lastBound>0)return "too-large";
-    this.relieve(declared,input.transient===true);
+    this.relieve(declared,false);
     return "capacity";
    }
    let result;

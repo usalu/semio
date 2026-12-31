@@ -20,10 +20,10 @@
         36.0
       ],
       "precipitationMm": [
-        350,
-        1500
+        300,
+        1600
       ],
-      "limitC": -3
+      "limitC": 0
     },
     "site": {
       "light": "full-sun",
@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        2500
+        2600
       ],
       "spacingM": 0.4,
       "notes": {
@@ -573,22 +573,15 @@
         "reference": "pfaf-helianthus-annuus"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
-      "climate.limitC",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.cultivated-north-america",
-      "regions.cultivated-europe",
-      "regions.cultivated-pampas",
-      "regions.cultivated-asia",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -628,6 +621,16 @@
         "id": "fao-iraq",
         "citation": "FAO country pasture profile: Iraq",
         "url": "https://www.fao.org/4/Y9870E/y9870e07.htm"
+      },
+      {
+        "id": "fao-ecocrop-1191",
+        "citation": "FAO Ecocrop data sheet: Helianthus annuus. Read: yearly rain, highest altitude, killing temperature of early growth.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1191"
+      },
+      {
+        "id": "wp-sunflower-production",
+        "citation": "Wikipedia, Sunflower seed. Read: producers in Europe, Argentina and China.",
+        "url": "https://en.wikipedia.org/wiki/Sunflower_seed"
       }
     ]
   }

@@ -1,0 +1,3 @@
+# GIS publication: JSON paid-window source
+
+Live inspection found no paid-window Cargo manifest or reference in current framework Cargo manifests, but the live `semio-framework-pack-json` root directly mounts `paid-window/🧭️token/🦀️.rs`, `paid-window/🔢️number/🦀️.rs`, and `paid-window/🧳️receiver/🦀️.rs`. Token and number exist; receiver is absent. GIS terrain inferences directly depend on `semio-framework-pack-json`. Consequently excluding an unrelated missing workspace member alone cannot produce an exact live GIS build: it still needs the missing module or an authoritative coordinated source change. No build or source mutation was performed.

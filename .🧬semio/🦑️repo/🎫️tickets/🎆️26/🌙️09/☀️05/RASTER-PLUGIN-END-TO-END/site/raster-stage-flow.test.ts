@@ -10,6 +10,7 @@ for (const scenario of fixture.cases) test("staging " + scenario.args.join(" "),
   await completeRasterStage(options.proofOnly, {
     clipboard: async () => { events.push("clipboard"); },
     release: async () => { events.push("release"); },
+    browser: async (engine) => { events.push(engine); },
     evidence: async () => { events.push("evidence"); },
     publish: async () => { events.push("publish"); },
   });
@@ -25,6 +26,7 @@ for (const fixtureCase of fixture.failures) test(`a failed ${fixtureCase.gate} g
   await expect(completeRasterStage(false, {
     clipboard: () => gate("clipboard"),
     release: () => gate("release"),
+    browser: gate,
     evidence: () => gate("evidence"),
     publish: () => gate("publish"),
   })).rejects.toThrow(`failed ${fixtureCase.gate}`);

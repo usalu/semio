@@ -1,0 +1,92 @@
+{
+ "tree": {
+  "Cargo.toml": "[workspace]\nmembers=[\"base\"]\n",
+  "base/Cargo.toml": "[package]\nname=\"base\"\n",
+  "base/src/lib.rs": "pub fn base(){}\n",
+  "w/Cargo.toml": "[workspace]\nmembers=[\"a/p\",\"b\"]\n[workspace.dependencies]\nren={path=\"a/p\",package=\"alpha\"}\n",
+  "w/a/p/Cargo.toml": "[package]\nname=\"alpha\"\n[lib]\npath=\"../lib.rs\"\n[dependencies]\nbase={path=\"../../../base\"}\nmaybe={version=\"1\",optional=true}\nextra={path=\"../../../extra\",optional=true}\n",
+  "w/a/lib.rs": "#[path = \"part.rs\"]\nmod part;\nconst T:&str=include_str!(\"data/table.bin\");\n",
+  "w/a/part.rs": "pub fn part(){}\n",
+  "w/a/table.json": "{}\n",
+  "w/a/data/table.bin": "x\n",
+  "w/a/notes.md": "not an input\n",
+  "w/b/Cargo.toml": "[package]\nname=\"beta\"\n[dependencies]\nren={workspace=true}\n",
+  "w/b/src/lib.rs": "pub fn beta(){}\n",
+  "w/c/Cargo.toml": "[package]\nname=\"outsider\"\n",
+  "extra/Cargo.toml": "[package]\nname=\"extra\"\n"
+ },
+ "neighbourhood": [
+  {
+   "id": "a file above its package folder, a dependent that renames",
+   "paths": [
+    "w/a/part.rs"
+   ],
+   "owner": "alpha",
+   "directory": "w/a/p",
+   "dependents": [
+    "beta"
+   ]
+  },
+  {
+   "id": "a manifest names its own crate",
+   "paths": [
+    "base/Cargo.toml"
+   ],
+   "owner": "base",
+   "directory": "base",
+   "dependents": [
+    "alpha"
+   ]
+  },
+  {
+   "id": "a crate nothing depends on",
+   "paths": [
+    "w/b/src/lib.rs"
+   ],
+   "owner": "beta",
+   "directory": "w/b",
+   "dependents": []
+  }
+ ],
+ "locks": [
+  {
+   "id": "fits",
+   "lock": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\ndependencies = [\n \"base\",\n]\n\n[[package]]\nname = \"base\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"beta\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n",
+   "gaps": []
+  },
+  {
+   "id": "a declared dependency is missing",
+   "lock": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"base\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"beta\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n",
+   "gaps": [
+    {
+     "manifest": "w/a/p/Cargo.toml",
+     "lock": "w/Cargo.lock",
+     "crate": "alpha",
+     "dependency": "base"
+    }
+   ]
+  },
+  {
+   "id": "a crate is missing",
+   "lock": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\ndependencies = [\n \"base\",\n]\n\n[[package]]\nname = \"beta\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n",
+   "gaps": [
+    {
+     "manifest": "base/Cargo.toml",
+     "lock": "w/Cargo.lock",
+     "crate": "base"
+    }
+   ]
+  },
+  {
+   "id": "no lock",
+   "lock": null,
+   "gaps": [
+    {
+     "manifest": "w/Cargo.toml",
+     "lock": "w/Cargo.lock",
+     "crate": ""
+    }
+   ]
+  }
+ ]
+}

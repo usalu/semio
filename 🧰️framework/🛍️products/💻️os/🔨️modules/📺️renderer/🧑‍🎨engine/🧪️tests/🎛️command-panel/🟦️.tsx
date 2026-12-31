@@ -2,7 +2,6 @@
 
 import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import Ajv2020 from "ajv/dist/2020";
 import { actionSemanticsForKind } from "@semio-tech/framework";
 import { createMemoryStoragePort } from "@semio-tech/framework";
 import { createShellScope, ShellScopeProvider, Tree } from "@semio-tech/ui-react";
@@ -56,10 +55,10 @@ for (const locale of fixture.locales as ("en" | "de")[]) {
     expect(expanded.sections[0].actions?.map(action => action.id?.split("-").at(-1))).toEqual(fixture.formActions);
     expect(expanded.sections[0].actions?.[0].disabled).toBe(true);
     mounted.rerender(panel(expanded));
-    expect(mounted.container.querySelector(`[id="${expanded.sections[0].items?.[0]?.id}.disclosureLabel"]`)?.textContent).toBe(entry.definition.args[0].label);
+    const field = mounted.getByRole("textbox", { name: entry.definition.args[0].label });
     const header = () => mounted.container.querySelector(`[id="${expanded.sections[0].id}"]`)!;
     expect(header().getAttribute("aria-expanded")).toBe(String(fixture.formDefaultOpen));
-    const arg = () => mounted.container.querySelector(`[id="${expanded.sections[0].items?.[0]?.id}.input"]`)!;
+    const arg = () => mounted.container.querySelector(`[id="${field.id}"]`)!;
     expect(arg().closest('[data-slot="collapsible-content"]')?.hasAttribute("hidden")).toBe(!fixture.formDefaultOpen);
     fireEvent.click(header());
     expect(arg().closest('[data-slot="collapsible-content"]')?.hasAttribute("hidden")).toBe(fixture.formDefaultOpen);

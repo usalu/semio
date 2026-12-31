@@ -68,6 +68,22 @@ pub struct PluginDocumentTarget {
 }
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BackboneEffectOrigin {
+    #[value(with = "decimal_generation")]
+    pub operation: u64,
+    #[value(with = "decimal_generation")]
+    pub admission_generation: u64,
+    pub disposition: BackboneEffectDisposition,
+}
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
+pub enum BackboneEffectDisposition { Message, Drained }
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Effect {
     OpenWindow {
@@ -203,6 +219,7 @@ pub enum Effect {
         target: MessageEndpoint,
         #[value(with = "octets")]
         payload: Vec<u8>,
+        origin: Option<BackboneEffectOrigin>,
     },
     PublishEvent {
         topic: String,
@@ -385,6 +402,11 @@ pub struct PickerCustodyIdentity { pub activation_generation:u64, pub action_seq
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase")]
+pub struct OriginalMediaWirePreview { pub extent: u32, pub offset: u32, pub bytes: Vec<u8> }
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
 pub struct OriginalMediaWireAck {
     pub loan: OriginalMediaWireLoan,
     pub owner: u64,
@@ -395,6 +417,7 @@ pub struct OriginalMediaWireAck {
     pub page_index: Option<u32>,
     pub commit: Option<OriginalMediaWireCommit>,
     pub custody: Option<PickerCustodyIdentity>,
+    pub preview: Option<OriginalMediaWirePreview>,
     pub result: OriginalMediaWireResult,
 }
 }

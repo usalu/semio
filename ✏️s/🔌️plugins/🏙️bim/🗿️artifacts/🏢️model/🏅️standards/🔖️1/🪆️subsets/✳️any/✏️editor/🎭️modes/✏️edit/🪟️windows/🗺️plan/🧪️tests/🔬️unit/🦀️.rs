@@ -173,3 +173,18 @@ async fn an_area_picks_the_smallest_element_first_a_hole_is_outside_and_a_wall_e
     assert!(index.areas((7.0, 7.0)).is_empty(), "a hole of the slab is outside it");
     assert_eq!(index.at((4.0, 0.0), 0.1).0.as_deref(), Some("w-south"), "a line or edge within reach is picked before any area");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn plan_outline_publishes_visible_pick_targets_and_selection() {
+    let (snapshot, inference) = demo();
+    let labels = &BimLabels::NATIVE_EN;
+    let scene = |config: &BimPlanWindowConfig| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&render(&snapshot, &inference, config, &["w-south".into()], &[], "select", 1, labels, semio_plugin::Locale::En).expect("plan")).expect("scene");
+    let shown = scene(&ground()).selection_outline_json.expect("outline");
+    let shown: serde_json::Value = serde_json::from_str(&shown).expect("outline JSON");
+    let row = shown["rows"].as_array().expect("rows").iter().find(|row| row["id"] == "w-south").expect("wall row");
+    assert_eq!(row["selected"], true);
+    assert_eq!(row["granularity"], "wall");
+    let hidden = scene(&BimPlanWindowConfig { hidden_elements: vec!["w-south".into()], ..ground() }).selection_outline_json.expect("other rows");
+    let hidden: serde_json::Value = serde_json::from_str(&hidden).expect("outline JSON");
+    assert!(!hidden["rows"].as_array().unwrap().iter().any(|row| row["id"] == "w-south"));
+}

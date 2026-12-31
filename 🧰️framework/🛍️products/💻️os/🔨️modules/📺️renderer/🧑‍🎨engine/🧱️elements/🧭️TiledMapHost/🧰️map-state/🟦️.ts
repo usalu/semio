@@ -12,7 +12,7 @@ import { isKeptMapCameraV1, mapToolForUtility, parseMapEditing } from "../📐�
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { EMPTY_MAP_OVERLAY_INDEX, getTiledMapCameraLimits, type MapCamera, type MapHoveredFeature, type MapLayerIds, parseMapHoveredFeature, parseMapLayerIds, parseMapOverlayIndex } from "../📐️map-parsing/🟦️.ts";
 import { EMPTY_MAP_TILE_STATUS, MapRenderer } from "../🖼️map-renderer/🟦️.ts";
-import type { MapEditingControl } from "../🛠️map-editing/🟦️.tsx";
+import type { MapEditingControl } from "../🫵️map-input/🟦️.ts";
 
 // #region TiledMapHost
 /** 🧰️ Holds the refs, state, labels, parsed lanes and helper callbacks of the map window. */

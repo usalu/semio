@@ -565,7 +565,7 @@
         "reference": "pfaf-phragmites-australis"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -576,11 +576,6 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.native-eurasia",
-      "regions.native-north-america",
-      "regions.native-africa",
-      "regions.native-australia",
-      "regions.native-south-america",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -625,6 +620,11 @@
         "id": "uae-redlist-reed",
         "citation": "UAE National Red List, Phragmites australis",
         "url": "https://nationalredlist.org/node/52216"
+      },
+      {
+        "id": "wp-phragmites",
+        "citation": "Wikipedia, Phragmites australis. Read: cosmopolitan distribution.",
+        "url": "https://en.wikipedia.org/wiki/Phragmites_australis"
       }
     ]
   }

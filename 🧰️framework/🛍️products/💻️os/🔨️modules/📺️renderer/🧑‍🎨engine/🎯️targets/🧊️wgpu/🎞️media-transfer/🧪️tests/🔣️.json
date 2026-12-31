@@ -16,5 +16,56 @@
       "extent": 0
     }
   ],
-  "error": "natural-source.invalid-prepare"
+  "error": "natural-source.invalid-prepare",
+  "cancelPendingPrepare": {
+    "instance": 1,
+    "sequence": 7,
+    "extent": 1,
+    "events": [
+      "prepare",
+      "wake",
+      "cancel"
+    ],
+    "protected": [
+      true,
+      true,
+      true
+    ]
+  },
+  "prepareRetry": {
+    "events": [
+      "prepare",
+      "prepare"
+    ],
+    "error": "natural-source.refused"
+  },
+  "settlement": [
+    {
+      "stage": "prepare",
+      "events": [
+        "prepare"
+      ],
+      "errorPrefix": "natural-source.unconfirmed-retirement"
+    },
+    {
+      "stage": "cancel",
+      "events": [
+        "prepare",
+        "begin",
+        "cancel"
+      ],
+      "errorPrefix": "natural-source.unconfirmed-retirement"
+    },
+    {
+      "stage": "complete",
+      "events": [
+        "prepare",
+        "begin",
+        "page",
+        "complete",
+        "cancel"
+      ],
+      "errorPrefix": null
+    }
+  ]
 }

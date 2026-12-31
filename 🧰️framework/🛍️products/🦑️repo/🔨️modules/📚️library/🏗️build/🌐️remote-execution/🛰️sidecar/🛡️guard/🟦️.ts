@@ -16,7 +16,8 @@ export async function changeGuardV1(context:RemoteExecutionSidecarContextV1):Pro
  try{
   const say=(notice:Readonly<{line:Readonly<{en:string;de:string}>}>):void=>context.write(`change guard: ${notice.line.en} / Änderungswächter: ${notice.line.de}`);
   const{guardModeV1}=await import("../../../../../🤝️shared-worktree/🧩️change-group/🛡️guard/🎚️switch/🟦️.ts");
-  if(guardModeV1(context.root)==="off"){(await import("../../../../../🤝️shared-worktree/🧩️change-group/🛡️guard/🟦️.ts")).guardOffV1(context.root,say);return;}
+  const mode=guardModeV1(context.root);
+  if(mode==="off"||mode==="asked"){const guard=await import("../../../../../🤝️shared-worktree/🧩️change-group/🛡️guard/🟦️.ts");guard.guardOffV1(context.root,say);if(mode==="asked")await(await import("../../../../../🤝️shared-worktree/🧩️change-group/✍️change/📮️request/🟦️.ts")).runChangeWishesV1(context.root,context.signal,line=>context.write(`change sets: ${line} / Änderungssätze: ${line}`));return;}
   const [{runGuardV1},{guardPortsV1},{typescriptFactsV1}]=await Promise.all([import("../../../../../🤝️shared-worktree/🧩️change-group/🛡️guard/🟦️.ts"),import("../../../../../🤝️shared-worktree/🧩️change-group/🔌️adapters/🟦️.ts"),import("../../../../../🤝️shared-worktree/🧩️missing-half/🔌️adapters/🟦️.ts")]);
   if(process.platform==="linux"){context.write("change guard: not available on Linux yet (recursive watching) / Änderungswächter: unter Linux noch nicht verfügbar (rekursives Beobachten)");return;}
   const{journal,tools}=guardPortsV1(context.root);

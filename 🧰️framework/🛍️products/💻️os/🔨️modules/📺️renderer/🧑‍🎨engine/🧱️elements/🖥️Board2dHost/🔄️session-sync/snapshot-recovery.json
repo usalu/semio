@@ -1,0 +1,14 @@
+[
+  {
+    "snapshot": "valid",
+    "accepted": true
+  },
+  {
+    "snapshot": "invalid",
+    "accepted": false
+  },
+  {
+    "snapshot": "corrected",
+    "accepted": true
+  }
+]

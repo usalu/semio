@@ -1,0 +1,192 @@
+{
+  "windows": [
+    {
+      "id": "primary",
+      "plugin": "docs",
+      "instance": 3,
+      "body": "properties",
+      "primary": true
+    },
+    {
+      "id": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "body": "properties",
+      "primary": false
+    },
+    {
+      "id": "hosted-unique",
+      "plugin": "model",
+      "instance": 3,
+      "body": "parts",
+      "primary": false
+    },
+    {
+      "id": "collision",
+      "plugin": "docs",
+      "instance": 3,
+      "body": "properties",
+      "primary": true
+    },
+    {
+      "id": "collision",
+      "plugin": "model",
+      "instance": 3,
+      "body": "parts",
+      "primary": false
+    }
+  ],
+  "calls": [
+    {
+      "window": "primary",
+      "plugin": "docs",
+      "instance": 3,
+      "page": 2,
+      "accepted": true
+    },
+    {
+      "window": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "page": 4,
+      "accepted": true
+    },
+    {
+      "window": "primary",
+      "plugin": "model",
+      "instance": 3,
+      "page": 5,
+      "accepted": false
+    },
+    {
+      "window": "hosted",
+      "plugin": "docs",
+      "instance": 3,
+      "page": 6,
+      "accepted": false
+    },
+    {
+      "window": "hosted-unique",
+      "plugin": "model",
+      "instance": 2,
+      "page": 7,
+      "accepted": false
+    },
+    {
+      "window": "hosted-unique",
+      "plugin": "model",
+      "instance": 3,
+      "page": 1,
+      "accepted": true
+    },
+    {
+      "window": "collision",
+      "plugin": "docs",
+      "instance": 3,
+      "page": 3,
+      "accepted": false
+    },
+    {
+      "window": "gone",
+      "plugin": "model",
+      "instance": 3,
+      "page": 1,
+      "accepted": false
+    },
+    {
+      "window": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "page": 0,
+      "accepted": true
+    }
+  ],
+  "refresh": [
+    {
+      "body": "properties",
+      "window": true
+    },
+    {
+      "body": "parts",
+      "window": true
+    },
+    {
+      "body": "workspace-history",
+      "window": false
+    }
+  ],
+  "resources": [
+    {
+      "window": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "resourceWindow": "hosted",
+      "generation": 17,
+      "page": 1,
+      "accepted": true
+    },
+    {
+      "window": "hosted",
+      "plugin": "docs",
+      "instance": 3,
+      "resourceWindow": "hosted",
+      "generation": 17,
+      "page": 1,
+      "accepted": false
+    },
+    {
+      "window": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "resourceWindow": "hosted",
+      "generation": 16,
+      "page": 1,
+      "accepted": false
+    },
+    {
+      "window": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "resourceWindow": "primary",
+      "generation": 17,
+      "page": 1,
+      "accepted": false
+    },
+    {
+      "window": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "resourceWindow": "hosted",
+      "generation": 17,
+      "page": 2,
+      "accepted": false
+    },
+    {
+      "window": "primary",
+      "plugin": "docs",
+      "instance": 3,
+      "resourceWindow": "primary",
+      "generation": 17,
+      "page": 1,
+      "accepted": true
+    },
+    {
+      "window": "collision",
+      "plugin": "docs",
+      "instance": 3,
+      "resourceWindow": "collision",
+      "generation": 17,
+      "page": 1,
+      "accepted": false
+    },
+    {
+      "window": "hosted",
+      "plugin": "model",
+      "instance": 3,
+      "resourceWindow": "hosted",
+      "generation": 17,
+      "page": 0,
+      "accepted": true
+    }
+  ]
+}

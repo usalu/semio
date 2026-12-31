@@ -1,4 +1,4 @@
-/** 🧭 Checks the release and Firefox smoke command-line modes. */
+/** 🧭 Checks the release and alternate browser smoke command-line modes. */
 import { expect, test } from "bun:test";
 import cases from "./raster-browser-cli.json" with { type: "json" };
 import { parseRasterBrowserArgs } from "./raster-browser-cli.ts";

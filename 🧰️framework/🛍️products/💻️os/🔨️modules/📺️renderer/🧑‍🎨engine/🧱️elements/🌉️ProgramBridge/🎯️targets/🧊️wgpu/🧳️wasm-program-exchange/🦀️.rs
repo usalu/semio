@@ -613,7 +613,7 @@ use semio_framework_value::ToValue;
             .iter()
             .enumerate()
             .filter_map(|(index, effect)| match effect {
-                Effect::SendMessage { target: MessageEndpoint::Shell { instance: target }, payload } if target.0 == instance.to_string() => Some((index, payload)),
+                Effect::SendMessage { target: MessageEndpoint::Shell { instance: target }, payload, origin: None } if target.0 == instance.to_string() => Some((index, payload)),
                 _ => None,
             })
             .collect::<Vec<_>>();

@@ -78,6 +78,34 @@
           "s2"
         ]
       }
+    },
+    {
+      "id": "move-frame",
+      "row": {
+        "operation": "moveFrame",
+        "gestureId": "annotation-1",
+        "nodeId": "frame",
+        "dx": 12.5,
+        "dy": -3
+      }
+    },
+    {
+      "id": "resize-node-width",
+      "row": {
+        "operation": "setNodeParam",
+        "nodeId": "frame",
+        "key": "width",
+        "value": 300
+      }
+    },
+    {
+      "id": "resize-node-height",
+      "row": {
+        "operation": "setNodeParam",
+        "nodeId": "frame",
+        "key": "height",
+        "value": 180
+      }
     }
   ],
   "refused": [

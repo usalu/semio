@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {csvParse} from "d3-dsv";
 import {simulate} from "./engine.mjs";
+import { exportAnalysis } from "./analysis-export.mjs";
 
 test("renders a localized workspace and applies a room edit", async () => {
   const handlers = {};
@@ -11,12 +12,18 @@ test("renders a localized workspace and applies a room edit", async () => {
   globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
   const viewSaved = new Map();
   globalThis.sessionStorage = { getItem: (key) => viewSaved.get(key) ?? null, setItem: (key, value) => viewSaved.set(key, value) };
-  let coverageRequest;
+  let coverageRequest, analysisJob;
   globalThis.Worker = class {
+    constructor(url) { this.analysis = url.pathname.endsWith("/analysis-export.worker.js"); }
     postMessage(data) {
-      coverageRequest = data;
+      if (!this.analysis) { coverageRequest = data; return; }
+      analysisJob = exportAnalysis(data.scene, (done, total) => {
+        if (!this.terminated) this.onmessage({ data: { type: "progress", id: data.id, done, total } });
+      }).then(csv => {
+        if (!this.terminated) this.onmessage({ data: { type: "done", id: data.id, csv } });
+      });
     }
-    terminate() {}
+    terminate() { this.terminated = true; }
   };
   let focusedProfile = false;
   let exported;
@@ -53,16 +60,17 @@ test("renders a localized workspace and applies a room edit", async () => {
   const {createProject,encodeProject}=await import('./project.mjs');
   const currentProject=createProject(), oldProject=structuredClone(currentProject);oldProject.scene.room.width=15;
   const eventFor=file=>({target:{matches:()=>false,dataset:{file:'project'},files:[file]}});
+  const roomBytes=project=>new TextEncoder().encode(JSON.stringify(encodeProject(project))).buffer;
   let resolveOld;
-  const oldFile={size:1,text:()=>new Promise(resolve=>{resolveOld=resolve})};
-  const newestFile={size:1,text:async()=>JSON.stringify(encodeProject(currentProject))};
+  const oldFile={size:1,arrayBuffer:()=>new Promise(resolve=>{resolveOld=resolve})};
+  const newestFile={size:1,arrayBuffer:async()=>roomBytes(currentProject)};
   const oldRead=handlers.change(eventFor(oldFile));
   await handlers.change(eventFor(newestFile));
-  resolveOld(JSON.stringify(encodeProject(oldProject)));
+  resolveOld(roomBytes(oldProject));
   await oldRead;
   assert.match(root.innerHTML,/240\.0/);
   let rejectOld;
-  const failedFile={size:1,text:()=>new Promise((resolve,reject)=>{rejectOld=reject})};
+  const failedFile={size:1,arrayBuffer:()=>new Promise((resolve,reject)=>{rejectOld=reject})};
   const failingRead=handlers.change(eventFor(failedFile));
   await handlers.change(eventFor(newestFile));
   rejectOld(new Error('late failure'));
@@ -116,6 +124,7 @@ test("renders a localized workspace and applies a room edit", async () => {
   assert.match(root.innerHTML, /Relative energy:/);
   assert.match(root.innerHTML, /stroke-width="4"/);
   await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "csv" } } : null) } });
+  await analysisJob;
   assert.match(await exported.text(), /direct arrival \(ms\)/);
   const expectedPair=simulate(currentProject.scene).pairs[0];
   const analytics=csvParse(await exported.text());
@@ -158,8 +167,9 @@ test("renders a localized workspace and applies a room edit", async () => {
   unsafe.scene.sources=['=SUM(1,2)','+cmd','-source','@name','ordinary'].map(id=>({...structuredClone(unsafe.scene.sources[0]),id}));
   unsafe.scene.receivers=[{...structuredClone(unsafe.scene.receivers[0]),id:'  =listener',position:{x:9,y:4,z:1.5}},{...structuredClone(unsafe.scene.receivers[0]),id:'listener'}];
   Object.values(unsafe.scene.room.boundaries).forEach(b=>b.fill(.01));
-  await handlers.change(eventFor({size:1,text:async()=>JSON.stringify(encodeProject(unsafe))}));
+  await handlers.change(eventFor({size:1,arrayBuffer:async()=>roomBytes(unsafe)}));
   await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'csv'}}:null}});
+  await analysisJob;
   const safeRows=csvParse(await exported.text());
   for(const id of ['=SUM(1,2)','+cmd','-source','@name'])assert.ok(safeRows.some(row=>row.source==="'" + id));
   assert.ok(safeRows.some(row=>row.source==='ordinary'));
@@ -172,8 +182,9 @@ test("renders a localized workspace and applies a room edit", async () => {
   assert.equal(actual['C50 (dB)'],String(expected.clarity50));
   const fullyAbsorbing=structuredClone(currentProject);
   Object.values(fullyAbsorbing.scene.room.boundaries).forEach(b=>b.fill(1));
-  await handlers.change(eventFor({size:1,text:async()=>JSON.stringify(encodeProject(fullyAbsorbing))}));
+  await handlers.change(eventFor({size:1,arrayBuffer:async()=>roomBytes(fullyAbsorbing)}));
   await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'csv'}}:null}});
+  await analysisJob;
   const absorptionRows=csvParse(await exported.text());
   assert.equal(absorptionRows[1]["Eyring RT60 (s)"],"0");
   assert.ok(Number(absorptionRows[1]["Sabine RT60 (s)"])>0);

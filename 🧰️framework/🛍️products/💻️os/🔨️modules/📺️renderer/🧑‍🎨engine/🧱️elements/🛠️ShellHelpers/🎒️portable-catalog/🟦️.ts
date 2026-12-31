@@ -1,8 +1,10 @@
+import { Blake3Hasher } from "@semio-tech/framework-hash";
 import { readStoredZipRanges } from "../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
-import { hasGlbRangeFraming } from "../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
+import { createGlbStreamFraming } from "../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
 
 import { parseByteFileUrl } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
-import { readBlobBytesBoundedV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import type { ByteFileContentClaimV1 } from "../🗂️byte-file-import/🟦️.ts";
+import { FileOpenSizeRefusalV1, readBlobBytesBoundedV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 
 export const PORTABLE_CATALOG_NAME = /\.puzzle-catalog\.zip$/iu;
 const maximumCatalogBytes = 3 * 1024 * 1024;
@@ -22,7 +24,7 @@ type CatalogControl = Readonly<{
   progress: (completed: number, total: number) => void;
 }>;
 type Staging = CatalogControl & Readonly<{
-  keep: (file: Blob, control: CatalogControl) => Promise<string>;
+  keepVerified: (file: Blob, claim: ByteFileContentClaimV1, control: CatalogControl) => Promise<string>;
 }>;
 
 function attachedOrdinals(value: unknown, schema: string): number[] {
@@ -51,31 +53,59 @@ function attachedOrdinals(value: unknown, schema: string): number[] {
 
 /** 📥️ Validates the stored ZIP and stages exactly its GLBs before issuing any guest invocation. */
 export async function pickPortableCatalogV1(file: File, schema: string, staging: Staging) {
-  const { signal, progress, keep } = staging;
+  const { signal, progress, keepVerified } = staging;
   signal.throwIfAborted();
-  if (!PORTABLE_CATALOG_NAME.test(file.name) || file.size > maximumCatalogBytes) throw invalid();
+  if (!PORTABLE_CATALOG_NAME.test(file.name)) throw invalid();
+  if (file.size > maximumCatalogBytes) throw new FileOpenSizeRefusalV1(file.name, file.size, maximumCatalogBytes);
   const read = (from: number, to: number) => readBlobBytesBoundedV1(file.slice(from, to), {
     signal, maximumBytes: to - from, chunkBytes: 64 * 1024, progress: () => {},
   });
+  let contents = "";
+  let ordinals: number[] = [];
+  const claims: ByteFileContentClaimV1[] = [];
   const [manifest, ...attachments] = await readStoredZipRanges(file.size, maximumRepresentations + 1, read, {
     signal, progress: verified => progress(verified, file.size * 2),
+    inspect: ({ name, length }, index, directory) => {
+      if (index === 0) {
+        if (name !== "catalog.json" || length > maximumManifestBytes || directory.length < 2) throw invalid();
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        return {
+          append(part) {
+            bytes.set(part, offset);
+            offset += part.length;
+          },
+          verified() {
+            contents = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+            ordinals = attachedOrdinals(JSON.parse(contents), schema);
+            if (ordinals.length + 1 !== directory.length || ordinals.some((ordinal, position) => directory[position + 1]?.name !== "meshes/" + ordinal + ".glb")) {
+              throw new PortableCatalogBindingRefusal();
+            }
+          },
+        };
+      }
+      const hash = new Blake3Hasher(), frame = createGlbStreamFraming(length);
+      return {
+        append(part) {
+          hash.update(part);
+          frame.append(part);
+        },
+        verified() {
+          if (!frame.valid()) throw invalid();
+          const contentBlake3 = Array.from(hash.digest(), byte => byte.toString(16).padStart(2, "0")).join("");
+          claims.push({ byteSize: length, contentBlake3 });
+        },
+      };
+    },
   });
-  if (manifest?.name !== "catalog.json" || manifest.length > maximumManifestBytes || attachments.length === 0) throw invalid();
-  const contents = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await read(manifest.start, manifest.start + manifest.length));
-  const ordinals = attachedOrdinals(JSON.parse(contents), schema);
-  if (ordinals.length !== attachments.length) throw new PortableCatalogBindingRefusal();
-  let total = 0;
-  for (const [index, { name, start, length }] of attachments.entries()) {
-    if (name !== "meshes/" + ordinals[index] + ".glb") throw new PortableCatalogBindingRefusal();
-    if (!(await hasGlbRangeFraming(length, (from, to) => read(start + from, start + to)))) throw invalid();
-    total += length;
-  }
+  if (manifest === undefined) throw invalid();
+  const total = attachments.reduce((sum, member) => sum + member.length, 0);
   const assets: Record<string, string> = {};
   let offset = file.size;
   progress(offset, file.size + total);
   for (const [index, { start, length }] of attachments.entries()) {
     signal.throwIfAborted();
-    const url = await keep(file.slice(start, start + length), {
+    const url = await keepVerified(file.slice(start, start + length), claims[index]!, {
       signal,
       progress: completed => progress(offset + completed, file.size + total),
     });

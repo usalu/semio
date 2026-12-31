@@ -20,10 +20,10 @@
         34.0
       ],
       "precipitationMm": [
-        400,
-        1500
+        300,
+        2700
       ],
-      "limitC": -2.0
+      "limitC": -1
     },
     "site": {
       "light": "full-sun",
@@ -33,14 +33,14 @@
         "de": "Durchlässiger, auch steiniger oder kalkhaltiger Boden; fetter, nasser Boden bringt Blätter statt Früchte."
       },
       "ph": [
-        6.0,
-        7.5
+        4.3,
+        8.6
       ],
       "elevationM": [
         0,
-        1500
+        1200
       ],
-      "spacingM": 6.0,
+      "spacingM": 6,
       "notes": {
         "en": "In cool regions against a warm south wall; frosted wood sprouts again from the base.",
         "de": "In kühlen Lagen an eine warme Südwand; erfrorenes Holz treibt von unten neu aus."
@@ -544,21 +544,18 @@
         "reference": "pfaf-ficus"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.california",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -568,7 +565,7 @@
       },
       {
         "id": "ncsu-ficus",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Ficus carica. Hardiness: USDA zones 7a to 10b.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Ficus carica. Hardiness: USDA zones 7a to 10b. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/ficus-carica/"
       },
       {
@@ -590,6 +587,11 @@
         "id": "wp-fig",
         "citation": "Wikipedia, Common fig",
         "url": "https://en.wikipedia.org/wiki/Common_fig"
+      },
+      {
+        "id": "fao-ecocrop-1071",
+        "citation": "FAO Ecocrop data sheet: Ficus carica. Read: soil pH (absolute range), highest altitude, yearly rain (absolute range). Also read: killing temperature in early growth.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1071"
       }
     ]
   }

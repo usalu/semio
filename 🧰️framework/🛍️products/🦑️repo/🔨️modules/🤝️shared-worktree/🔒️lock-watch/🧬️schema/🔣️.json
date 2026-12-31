@@ -1,0 +1,391 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Lock watch: policy, state, inventory, log rows and progress",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "intervalSeconds",
+    "confirmSeconds",
+    "quietSeconds",
+    "minimumFreeGiB",
+    "cargoSeconds",
+    "linesPerRow",
+    "stageId",
+    "fullSeconds",
+    "recycleMiB",
+    "priority",
+    "indexUrl",
+    "indexSeconds",
+    "fetchSeconds"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "intervalSeconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "confirmSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "quietSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "minimumFreeGiB": {
+     "type": "number",
+     "minimum": 0
+    },
+    "cargoSeconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "linesPerRow": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "stageId": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "fullSeconds": {
+     "type": "integer",
+     "minimum": 60
+    },
+    "recycleMiB": {
+     "type": "integer",
+     "minimum": 64
+    },
+    "priority": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 19
+    },
+    "indexUrl": {
+     "const": "https://index.crates.io"
+    },
+    "indexSeconds": {
+     "type": "integer",
+     "minimum": 3600
+    },
+    "fetchSeconds": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "Workspace": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "lines"
+   ],
+   "properties": {
+    "lines": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "said": {
+     "type": "string"
+    },
+    "judged": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "inputs",
+      "verdict",
+      "base",
+      "sum"
+     ],
+     "properties": {
+      "inputs": {
+       "type": "string",
+       "pattern": "^[a-f0-9]{64}$"
+      },
+      "verdict": {
+       "enum": [
+        "accepted",
+        "refused",
+        "outside",
+        "unchanged"
+       ]
+      },
+      "base": {
+       "type": "string",
+       "pattern": "^[a-f0-9]{64}$"
+      },
+      "sum": {
+       "type": "string",
+       "pattern": "^[a-f0-9]{64}$"
+      },
+      "detail": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "State": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "workspaces",
+    "unread",
+    "pending",
+    "unproposed",
+    "asked"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "workspaces": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/definitions/Workspace"
+     }
+    },
+    "unread": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "diskLow": {
+     "type": "boolean"
+    },
+    "pending": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "unproposed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "asked": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "offline": {
+     "type": "boolean"
+    }
+   }
+  },
+  "Problem": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "subject"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "outside-change"
+     ]
+    },
+    "subject": {
+     "type": "string"
+    }
+   }
+  },
+  "Row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "misfit",
+      "fits",
+      "unread",
+      "unjudged",
+      "refused",
+      "left-out",
+      "no-proposal",
+      "proposed",
+      "disk",
+      "stage",
+      "index",
+      "offline"
+     ]
+    },
+    "workspace": {
+     "type": "string"
+    },
+    "lines": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "manifest": {
+     "type": "string"
+    },
+    "machine": {
+     "type": "string"
+    },
+    "atMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "detail": {
+     "type": "string"
+    },
+    "problems": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Problem"
+     }
+    },
+    "freeGiB": {
+     "type": "number",
+     "minimum": 0
+    },
+    "minimumGiB": {
+     "type": "number",
+     "minimum": 0
+    },
+    "action": {
+     "enum": [
+      "written",
+      "removed"
+     ]
+    },
+    "locks": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "directory": {
+     "type": "string"
+    },
+    "wallMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "names": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "Progress": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "phase",
+    "done",
+    "total",
+    "atMs",
+    "pid"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "phase": {
+     "enum": [
+      "reading",
+      "confirming",
+      "correcting",
+      "done"
+     ]
+    },
+    "done": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "atMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "Inventory": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "fullMs",
+    "paths",
+    "stamps",
+    "reach"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "fullMs": {
+     "type": "number",
+     "minimum": 0
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "stamps": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3
+       }
+      ]
+     }
+    },
+    "reach": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  }
+ }
+}

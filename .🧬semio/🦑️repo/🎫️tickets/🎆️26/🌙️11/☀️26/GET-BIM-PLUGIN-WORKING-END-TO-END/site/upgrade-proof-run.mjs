@@ -1,7 +1,7 @@
 /** 🚦 Runs both old cohorts and publishes an upgrade proof only after every check passes. */
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, linkSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { captureBrowserSuiteV1 } from "../bim-browser-suite.mjs";
@@ -43,6 +43,14 @@ function run(suite, sourceRoot, args, env, signal) {
  });
 }
 
+/** 🗂️ Creates a short unique root with separate paths for the two historical cohorts. */
+export function createUpgradeRunV1(work) {
+ if (!isAbsolute(work)) throw Error("Absolute upgrade work root required");
+ mkdirSync(work, { recursive: true });
+ const root = mkdtempSync(join(work, "u-"));
+ return { root, committed: join(root, "c"), current: join(root, "n") };
+}
+
 /** 🧪 Executes the pinned real upgrade route for both cohorts and atomically publishes its local record. */
 export async function runUpgradeProofV1({ committed, current, candidate, work, output, baselinePath, baselineSha256, candidateSha256, suite, sourceRoot, signal }) {
  signal?.throwIfAborted();
@@ -55,14 +63,14 @@ export async function runUpgradeProofV1({ committed, current, candidate, work, o
  if (!suite || !/^[a-f0-9]{64}$/u.test(suite.digest ?? "") || typeof suite.verify !== "function" || !isAbsolute(sourceRoot ?? "")) throw Error("Verified upgrade suite and source root required");
  await suite.verify();
  const expected = { candidateSha256, releaseSha256, baselineSha256, suiteSha256: suite.digest, cohorts: [] };
- const records = []; mkdirSync(work, { recursive: true });
+ const records = [];
  if (existsSync(output)) throw Error("Proof output already exists");
- const runId = randomUUID(), root = join(work, runId); mkdirSync(root);
+ const runId = randomUUID(), paths = createUpgradeRunV1(work);
  for (const [cohort, old] of [["committed", committed], ["current", current]]) {
   const expectedCohort = await cohortPin(baseline, cohort, old, signal);
   const checkoutPin = checkoutPins.find(pin => pin.cohort === cohort);
   if (JSON.stringify(expectedCohort) !== JSON.stringify(checkoutPin)) throw Error("Old cohort differs from reviewed checkout");
-  const result = join(root, cohort + ".json"), runWork = join(root, cohort);
+  const runWork = paths[cohort], result = runWork + ".json";
   await suite.verify();
   await run(suite, sourceRoot, [resolve(old), resolve(candidate), resolve(runWork), "en,de"], { SEMIO_UPGRADE_STRICT: "1", SEMIO_UPGRADE_COHORT_RESULT: resolve(result), SEMIO_OLD_BASELINE: resolve(baselinePath), SEMIO_OLD_BASELINE_SHA256: baselineSha256, SEMIO_OLD_COHORT: cohort, SEMIO_CANDIDATE_RECEIPT_SHA256: candidateSha256 }, signal);
   signal?.throwIfAborted();

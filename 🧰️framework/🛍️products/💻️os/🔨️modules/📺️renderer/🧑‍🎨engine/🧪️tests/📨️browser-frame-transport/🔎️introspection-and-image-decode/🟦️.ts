@@ -143,7 +143,7 @@ describe("browser frame worker transport", () => {
     const root = dirname(fileURLToPath(import.meta.url));
     const workerSource = readFrameWorkerSource(root);
     const frameTurn = workerSource.slice(workerSource.indexOf("function runFrameTurn"), workerSource.indexOf("function runAssetDecodeTurn"));
-    expect(frameTurn).toContain('if (assetCancellationStep === "idle") scheduleAssetPump()');
+    expect(frameTurn).toContain('if (assetCancellationStep === "idle") scheduleAssetPump(fault)');
     expect(frameTurn).toContain('assetCancellationStep === "returned" && !assetPumping');
     expect(frameTurn).not.toMatch(/assetCancellationStep === "waiting"[\s\S]*scheduleAssetPump/);
     const schedule = workerSource.slice(workerSource.indexOf("function scheduleAssetPump"), workerSource.indexOf("async function pumpAsset"));

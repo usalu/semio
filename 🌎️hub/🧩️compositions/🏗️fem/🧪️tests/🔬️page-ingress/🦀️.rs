@@ -433,7 +433,7 @@ fn pages_of(effects: &[Effect]) -> Vec<PublishedPage> {
     effects
         .iter()
         .filter_map(|effect| {
-            let Effect::SendMessage { target: MessageEndpoint::Shell { .. }, payload } = effect else { return None };
+            let Effect::SendMessage { target: MessageEndpoint::Shell { .. }, payload  , .. } = effect else { return None };
             let body = payload.strip_prefix(PAGE_MAGIC)?;
             let (token, rest) = body.split_at(25);
             let lane = rest[0];

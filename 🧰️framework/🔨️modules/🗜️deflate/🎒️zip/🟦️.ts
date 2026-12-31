@@ -119,21 +119,26 @@ const invalidStoredZip = () => new Error("stored-zip.invalid");
 function* storedZipDirectory(bytes: number, maximumEntries: number): Generator<ByteRange, StoredZipMember[], Uint8Array> {
   const last = bytes - 22;
   if (!Number.isSafeInteger(bytes) || last < 0 || bytes > 0xffffffff) throw invalidStoredZip();
+  const admitsEnd = (ending: ReturnType<typeof unpack>, at: number, offset: number) => {
+    if (ending.u32(at) !== 0x06054b50 || ending.u16(at + 20) !== bytes - offset - 22 ||
+        ending.u16(at + 4) !== 0 || ending.u16(at + 6) !== 0) return false;
+    const count = ending.u16(at + 10);
+    return count <= maximumEntries && ending.u16(at + 8) === count &&
+      ending.u32(at + 16) + ending.u32(at + 12) === offset;
+  };
   let ending = unpack(yield { from: last, to: bytes });
   let end = last, at = 0;
-  if (ending.u32(0) !== 0x06054b50 || ending.u16(20) !== 0) {
+  if (!admitsEnd(ending, 0, last)) {
     const first = Math.max(0, last - 65_535);
     ending = unpack(yield { from: first, to: bytes });
     at = last - first;
-    while (at >= 0 && (ending.u32(at) !== 0x06054b50 || ending.u16(at + 20) !== last - first - at)) at--;
+    while (at >= 0 && !admitsEnd(ending, at, first + at)) at--;
     if (at < 0) throw invalidStoredZip();
     end = first + at;
   }
-  if (ending.u16(at + 4) !== 0 || ending.u16(at + 6) !== 0) throw invalidStoredZip();
   const count = ending.u16(at + 10);
   let directory = ending.u32(at + 16);
   const boundary = directory;
-  if (count > maximumEntries || ending.u16(at + 8) !== count || directory + ending.u32(at + 12) !== end) throw invalidStoredZip();
 
   const entries: StoredZipMember[] = [];
   const names = new Set<string>();
@@ -194,7 +199,10 @@ export async function readStoredZipRanges(
   control: {
     signal: AbortSignal;
     progress?: (bytes: number) => void;
-    inspect?: (member: StoredZipMember) => (part: Uint8Array) => void;
+    inspect?: (member: StoredZipMember, index: number, directory: readonly StoredZipMember[]) => {
+      append: (part: Uint8Array) => void;
+      verified: () => void;
+    };
   },
 ): Promise<StoredZipMember[]> {
   const range = async (from: number, to: number) => {
@@ -209,18 +217,21 @@ export async function readStoredZipRanges(
   while (!step.done) step = directory.next(await range(step.value.from, step.value.to));
 
   let verified = 0;
-  for (const member of step.value) {
+  for (const [index, member] of step.value.entries()) {
     const { start, length, crc } = member;
-    const inspect = control.inspect?.(member);
+    control.signal.throwIfAborted();
+    const inspect = control.inspect?.(member, index, step.value);
     let checksum = 0;
     for (let from = start; from < start + length; from += 65_536) {
       const part = await range(from, Math.min(from + 65_536, start + length));
       checksum = crc32(part, checksum);
-      inspect?.(part);
+      inspect?.append(part);
       verified += part.length;
       control.progress?.(verified);
     }
     if (checksum !== crc) throw invalidStoredZip();
+    control.signal.throwIfAborted();
+    inspect?.verified();
   }
   control.signal.throwIfAborted();
   return step.value;

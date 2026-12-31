@@ -33,8 +33,8 @@
         "de": "Tiefgründiger Lehm; verträgt verdichtete, versiegelte und trockene Stadtböden"
       },
       "ph": [
-        5.5,
-        8.0
+        5,
+        8
       ],
       "elevationM": [
         0,
@@ -677,7 +677,7 @@
         "reference": "uconn-platanus"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -689,15 +689,13 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.europe-origin",
       "regions.mediterranean-east",
-      "regions.eastern-north-america",
-      "regions.western-north-america",
       "regions.east-asia",
       "regions.south-eastern-australia",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -729,6 +727,16 @@
         "id": "wp-plane",
         "citation": "Wikipedia, Platanus × hispanica",
         "url": "https://en.wikipedia.org/wiki/Platanus_%C3%97_hispanica"
+      },
+      {
+        "id": "cornell-184",
+        "citation": "Cornell University, Woody Plants Database: Platanus × acerifolia.",
+        "url": "https://woodyplants.cals.cornell.edu/plant/184"
+      },
+      {
+        "id": "fva2-platane",
+        "citation": "FVA Baden-Württemberg (2021). Artensteckbriefe 2.0: Platane.",
+        "url": "https://www.waldwissen.net/assets/FVA/Waldwirtschaft/Artensteckbriefe_2.0/Platane.pdf"
       }
     ]
   }

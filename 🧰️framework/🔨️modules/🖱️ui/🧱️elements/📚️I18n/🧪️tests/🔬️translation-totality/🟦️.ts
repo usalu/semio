@@ -1,5 +1,6 @@
 /** 🌐️ Explicit locale vectors validate the canonical labels through the owned resolver and i18next. */
 import { expect, test } from "vitest";
+import i18next from "i18next";
 
 import { getValueByPointer } from "fast-json-patch";
 import { createShellI18nInstance, disposeShellI18nInstance, resolveUiLabel, uiChromeTranslationBundles } from "@semio-tech/ui-react/i18n";
@@ -45,6 +46,17 @@ test("canonical labels are total for both explicit shell locales", () => {
       }
     } finally {
       disposeShellI18nInstance(instance);
+    }
+  }
+});
+
+test("shell labels agree with i18next", async () => {
+  for (const vector of fixture.cases.filter((entry) => ["ui.host.fileCancelling", "ui.tree.tabsAll"].includes(entry.key))) {
+    if (vector.locale !== "en" && vector.locale !== "de") throw new Error("Unsupported fixture locale");
+    const oracle = i18next.createInstance();
+    await oracle.init({ lng: vector.locale, fallbackLng: false, resources: { [vector.locale]: uiChromeTranslationBundles[vector.locale] } });
+    for (const tier of ["normal", "beginner"] as const) {
+      expect(oracle.t(`${vector.key}.label.${tier}`, vector.options)).toBe(vector[tier]);
     }
   }
 });

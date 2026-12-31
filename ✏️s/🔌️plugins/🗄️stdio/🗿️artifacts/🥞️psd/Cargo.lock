@@ -829,6 +829,34 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-deflate",
  "semio-framework-value",
+ "semio-s-artifact-stdio-psd-compression",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-psd-compression"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-psd-document-pixels"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-value",
+ "semio-s-artifact-stdio-psd",
+ "semio-s-artifact-stdio-psd-document-plan",
+ "semio-s-artifact-stdio-psd-compression",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-psd-document-plan"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-s-artifact-stdio-psd",
 ]
 
 [[package]]

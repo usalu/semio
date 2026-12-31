@@ -57,7 +57,7 @@ export function validateScene(scene) {
     for (const [i, item] of items.entries()) {
       const label = kind + "[" + i + "]";
       if (!object(item, fields, label)) continue;
-      if (typeof item.id !== "string" || !item.id.length || [...item.id].length > 128 || ids.has(item.id)) errors.push(label + ".id must be unique and non-empty");
+      if (typeof item.id !== "string" || !item.id.length || /[\uD800-\uDFFF]/u.test(item.id) || [...item.id].length > 128 || ids.has(item.id)) errors.push(label + ".id must be unique and contain 1–128 Unicode scalar values");
       ids.add(item.id);
       number(item.heading, label + ".heading", -180, true, 180);
       if (kind === "sources") {

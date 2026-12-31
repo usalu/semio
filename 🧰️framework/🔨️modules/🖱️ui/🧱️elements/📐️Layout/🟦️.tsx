@@ -6,6 +6,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { createChromeMeasurementV1 } from "../../🔨️modules/🛟️chrome-safe-area/measurement.ts";
 import * as React from "react";
 import { revealScrollFocus, useScrollFocus } from "../📜️Scrollable/focus.ts";
 import { panelTabFirstDraggableElementId } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
@@ -72,7 +73,7 @@ const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, 
   reactHostPort.useLayoutEffect(() => {
     const sheet = sheetRef.current;
     const opener = sheet?.ownerDocument.activeElement;
-    if (!sheet || !(opener instanceof HTMLElement) || sheet.contains(opener)) return;
+    if (!sheet || !(opener instanceof HTMLElement) || opener.closest('[data-slot="layout"]') !== sheet.closest('[data-slot="layout"]') || sheet.contains(opener)) return;
     return () => {
       if (opener.isConnected && sheet.contains(sheet.ownerDocument.activeElement)) opener.focus({ preventScroll: true });
     };
@@ -197,12 +198,15 @@ function useBandClearance(rootRef: React.RefObject<HTMLDivElement | null>, enabl
     };
     publish();
     if (shellRootRef && !shellRootRef.current) queueMicrotask(() => { if (mounted) publish(); });
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publish) : undefined;
+    const ownerWindow = root.ownerDocument.defaultView ?? window;
+    const measurement = createChromeMeasurementV1(ownerWindow, publish);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measurement.schedule) : undefined;
     for (const band of [...bands("start"), ...bands("end"), ...root.querySelectorAll<HTMLElement>(':scope > [data-slot="layout-subfooter"]')]) observer?.observe(band);
-    window.addEventListener("resize", publish);
+    ownerWindow.addEventListener("resize", measurement.schedule);
     return () => {
       observer?.disconnect();
-      window.removeEventListener("resize", publish);
+      ownerWindow.removeEventListener("resize", measurement.schedule);
+      measurement.close();
       mounted = false;
       retract();
       root.style.removeProperty("--layout-clearance-top");

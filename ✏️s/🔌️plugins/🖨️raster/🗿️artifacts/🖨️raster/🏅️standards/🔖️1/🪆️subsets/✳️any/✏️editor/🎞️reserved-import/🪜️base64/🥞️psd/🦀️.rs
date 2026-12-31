@@ -1,4 +1,4 @@
-//! 🥞️ Retained RGB8 PSD composite ingress.
+//! 🥞️ Retained RGB PSD and PSB composite ingress.
 use super::*;
 use semio_s_artifact_stdio_psd::{PsdError, PsdHeader, PsdLimits, PsdOwnedAdmission, PsdRawImage, PsdRawOwnedJob, PsdRleOwnedJob, PsdZipOwnedJob};
 

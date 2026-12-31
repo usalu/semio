@@ -118,8 +118,9 @@ export function usePanelSheetKeyboardV1({ body, sheetRef, mounted, onClose }: { 
     const sheet = sheetRef.current;
     if (!mounted || !sheet) return;
     const active = sheet.ownerDocument.activeElement;
-    const opener = active instanceof HTMLElement && active !== sheet.ownerDocument.body && !sheet.contains(active) ? active : null;
-    if (keyboardLast) ((content && firstControl(content)) || firstControl(sheet))?.focus();
+    const layout = sheet.closest('[data-slot="layout"]');
+    const opener = active instanceof HTMLElement && layout !== null && active.closest('[data-slot="layout"]') === layout && !sheet.contains(active) ? active : null;
+    if (keyboardLast && opener) ((content && firstControl(content)) || firstControl(sheet))?.focus();
     return registerEscapeSurfaceV1(ESCAPE_RANK_FOCUSED_V1, (event) => {
       const target = event.target;
       if (!(target instanceof Element) || !(sheet.contains(target) || target === opener) || panelEscapeYieldsV1(target, sheet) || !close.current) return false;

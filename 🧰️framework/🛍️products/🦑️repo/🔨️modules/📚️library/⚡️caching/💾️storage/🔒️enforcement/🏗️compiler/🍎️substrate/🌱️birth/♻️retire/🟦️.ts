@@ -8,6 +8,7 @@ import {repositoryPartitionBaseDirectoryV1} from "../../../../📦️budget/🟦
 import {resetInactiveRepositoryCacheNamespaceV1} from "../../../../📦️budget/📥️opening/♻️reset/🟦️.ts";
 import {repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1} from "../../📍️layout/⚓️active.ts";
 import {compilerStoreInUseV1} from "./🔒️usage.ts";
+import {compilerChildContentKindV1} from "./🔄️rebirth/🟦️.ts";
 
 /** 🧾️ The case mode a published original compiler partition declares, `retiring` while a durable terminal record of its retirement is still to be completed (the partition was quarantined and every open of it refuses until the continuation finishes), `orphaned` when it holds entries but no anchor of any backend and no record (a native build wrote into the bare directory), or `absent` otherwise (a mounted image keeps no directory anchor, so only a case-folding directory partition is retired through the reset). */
 export type OriginalCompilerCaseV1="fold-safe"|"sensitive"|"absent"|"retiring"|"orphaned";
@@ -25,8 +26,17 @@ export function anchorlessStoreV1(directory:string):boolean{
  return names.length>0&&!names.some(name=>name==="fixed.dir"||name==="fixed.dmg"||name==="image.json"||name==="storage-events.jsonl");
 }
 
-/** ⚖️ Decides the fate of the original compiler partition: a case-folding one is retired only once a case-sensitive mounted lane replaces it, so the host never has less than one usable compiler. */
-export function selectOriginalCompilerRetirementV1(original:OriginalCompilerCaseV1,lane:boolean):"retire"|"quarantine"|"keep"{return original==="retiring"||original==="fold-safe"&&lane?"retire":original==="orphaned"&&lane?"quarantine":"keep";}
+/** ⚖️ Decides the fate of the original compiler partition: a case-folding one is retired only once a case-sensitive mounted lane replaces it, so the host never has less than one usable compiler; one without an anchor is the plain store `repo cargo` builds in and stays, in use at this moment or not. */
+export function selectOriginalCompilerRetirementV1(original:OriginalCompilerCaseV1,lane:boolean):"retire"|"keep"{return original==="retiring"||original==="fold-safe"&&lane?"retire":"keep";}
+
+/** 🧾️ The names the plain store of `repo cargo` holds at its top beside those of the compiler child: its records of builds, times and profiles. */
+const PLAIN_STORE_RECORDS_V1:readonly string[]=Object.freeze(["build-telemetry","timing","profile-guard.json"]);
+/** 🔎️ The names in a compiler store set aside that no rule declares rebuildable: everything beside its `m` folder, and below `m` every name that is neither content of the compiler child nor a record of the plain store. An empty answer is the condition for its removal.
+ * @see ./🔄️rebirth/🟦️.ts */
+export function undeclaredSetAsideNamesV1(directory:string,list:(directory:string)=>readonly string[]=path=>readdirSync(path)):readonly string[]{
+ const top=list(directory);
+ return[...top.filter(name=>name!=="m"),...top.includes("m")?list(join(directory,"m")).filter(name=>!PLAIN_STORE_RECORDS_V1.includes(name)&&compilerChildContentKindV1(name)==="unknown").map(name=>"m/"+name):[]].sort();
+}
 
 /** ♻️ Retires the case-folding original compiler partition (a recomputable cache) through the whole-cache reset owner after its case-sensitive mounted lane exists; a busy or uncertain partition is kept and reported as not retired.
  * @see ../../../../📦️budget/📥️opening/♻️reset/🟦️.ts */
@@ -65,22 +75,25 @@ export async function quarantineOrphanedCompilerStoreV1(directory:string,control
  return removeQuarantinedCompilerStoreV1(quarantine,control,ports);
 }
 
-/** 🧹️ Quarantines and removes the anchor-less original compiler store, and every `-stranded-<ms>` quarantine beside it, once the case-sensitive lane replaces it; a store in use or a failing removal is kept, reported bilingually and never fails the setup, a cancellation propagates. Returns whether nothing is left. */
-export async function retireOrphanedOriginalCompilerV1(workspace:string,control:ResourceLeaseControl,ports:Readonly<{observe:(directory:string)=>OriginalCompilerCaseV1;lane:(workspace:string)=>boolean;quarantine:(directory:string,control:ResourceLeaseControl)=>Promise<boolean>;stranded:(directory:string)=>readonly string[];remove:(quarantine:string,control:ResourceLeaseControl)=>Promise<boolean>}>=Object.freeze({observe:observeOriginalCompilerCaseV1,lane:(root:string)=>repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(root)),quarantine:(directory:string,phase:ResourceLeaseControl)=>quarantineOrphanedCompilerStoreV1(directory,phase),stranded:strandedCompilerStoresV1,remove:(path:string,phase:ResourceLeaseControl)=>removeQuarantinedCompilerStoreV1(path,phase)})):Promise<boolean>{
+/** 🧹️ Removes what earlier setups and failed births left beside the original compiler partition, once the case-sensitive lane exists: the `.orphaned` store when it holds only names declared rebuildable, and every `-stranded-<ms>` quarantine. The partition itself is never moved. A store in use, one with an undeclared name or a failing removal is kept, reported bilingually and never fails the setup, a cancellation propagates. Returns whether nothing is left.
+ * @see ./🧪️tests/🟦️.test.ts */
+export async function retireOrphanedOriginalCompilerV1(workspace:string,control:ResourceLeaseControl,ports:Readonly<{lane:(workspace:string)=>boolean;setAside:(directory:string)=>string|undefined;undeclared:(quarantine:string)=>readonly string[];stranded:(directory:string)=>readonly string[];remove:(quarantine:string,control:ResourceLeaseControl)=>Promise<boolean>}>=Object.freeze({lane:(root:string)=>repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(root)),setAside:(directory:string)=>lstatSync(directory+".orphaned",{throwIfNoEntry:false})?.isDirectory()===true?directory+".orphaned":undefined,undeclared:(quarantine:string)=>undeclaredSetAsideNamesV1(quarantine),stranded:strandedCompilerStoresV1,remove:(path:string,phase:ResourceLeaseControl)=>removeQuarantinedCompilerStoreV1(path,phase)})):Promise<boolean>{
  checkResourceLeaseControl(control);
  const directory=repositoryPartitionBaseDirectoryV1(workspace,"rust");
  if(!ports.lane(workspace))return false;
- const jobs:(()=>Promise<boolean>)[]=[];
- if(selectOriginalCompilerRetirementV1(lstatSync(directory+".orphaned",{throwIfNoEntry:false})!==undefined?"orphaned":ports.observe(directory),true)==="quarantine")jobs.push(()=>ports.quarantine(directory,control));
- for(const path of ports.stranded(directory))jobs.push(()=>ports.remove(path,control));
+ const aside=ports.setAside(directory),paths=[...aside===undefined?[]:[aside],...ports.stranded(directory)];
  let left=false;
- for(const job of jobs){
+ for(const path of paths){
   let removed=false;
-  try{removed=await job();}catch(error){checkResourceLeaseControl(control);console.error("An anchor-less compiler store is kept, its removal failed: "+(error instanceof Error?error.message:String(error))+" / Ein ankerloser Compiler-Speicher bleibt erhalten, sein Entfernen ist fehlgeschlagen.");}
+  try{
+   const names=path===aside?ports.undeclared(path):[];
+   if(names.length>0){left=true;console.error(`A compiler store set aside is kept, it holds undeclared names: ${path}: ${names.slice(0,8).join(", ")} / Ein beiseitegelegter Compiler-Speicher bleibt erhalten, er enthält nicht deklarierte Namen.`);continue;}
+   removed=await ports.remove(path,control);
+  }catch(error){checkResourceLeaseControl(control);console.error("A compiler store set aside is kept, its removal failed: "+(error instanceof Error?error.message:String(error))+" / Ein beiseitegelegter Compiler-Speicher bleibt erhalten, sein Entfernen ist fehlgeschlagen.");}
   checkResourceLeaseControl(control);
-  if(!removed){left=true;console.error("An anchor-less compiler store is in use or kept; the next setup removes it / Ein ankerloser Compiler-Speicher ist in Benutzung oder bleibt erhalten; das nächste Setup entfernt ihn.");}
+  if(!removed){left=true;console.error("A compiler store set aside is in use or kept; the next setup looks again / Ein beiseitegelegter Compiler-Speicher ist in Benutzung oder bleibt erhalten; das nächste Setup sieht wieder nach.");}
  }
- return jobs.length>0&&!left;
+ return paths.length>0&&!left;
 }
 
 /** 🏚️ The `<partition>-stranded-<ms>` quarantines that failed births of the original compiler partition left beside it. */

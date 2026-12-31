@@ -12,7 +12,7 @@
     },
     "climate": {
       "hardinessC": -40,
-      "chillDays": 60,
+      "chillDays": 10,
       "coldestMonthC": 14,
       "warmthK": 1400,
       "warmestMonthC": [
@@ -21,7 +21,7 @@
       ],
       "precipitationMm": [
         500,
-        1500
+        3200
       ],
       "limitC": -2
     },
@@ -33,14 +33,14 @@
         "de": "Tiefgründiger, humoser, durchlässiger Lehm"
       },
       "ph": [
-        5.5,
-        7.5
+        4.5,
+        8.0
       ],
       "elevationM": [
         0,
-        1500
+        1800
       ],
-      "spacingM": 10,
+      "spacingM": 9,
       "notes": {
         "en": "Meadow orchard standard; needs a second variety nearby for pollination and suffers in waterlogged soil or late-frost hollows.",
         "de": "Streuobst-Hochstamm; braucht eine zweite Sorte in der Nähe zur Bestäubung und leidet bei Staunässe oder in Spätfrostsenken."
@@ -662,13 +662,18 @@
     "steady": "full-leaf",
     "references": [
       {
+        "id": "uf-low-chill-apple",
+        "citation": "Andersen P. C., Shahid M. A., Folta K. (2022): Low-chill apple cultivars for north Florida and north central Florida, UF/IFAS HS764, table 1: 'Dorsett Golden' needs 250 chill hours, 'Anna' and 'TropicSweet' 300; chillDays is the lowest of these in days of 24 h.",
+        "url": "https://ask.ifas.ufl.edu/publication/MG368/pdf"
+      },
+      {
         "id": "dwd-journal",
         "citation": "Deutscher Wetterdienst (2021): Phänologie-Journal Nr. 57, December 2021.",
         "url": "https://dwdbib.dwd.de/retrosammlung/download/pdf/712970"
       },
       {
         "id": "ncsu-malus-domestica",
-        "citation": "North Carolina State University Extension, Plant Toolbox: Malus domestica. Hardiness: USDA zones 4a to 9b (-34.4 °C); the file's -40 °C is an estimate from orchards in interior Alaska and Manitoba. Fruit ripens in late summer and autumn.",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Malus domestica. Hardiness: USDA zones 4a to 9b (-34.4 °C); the file's -40 °C is an estimate from orchards in interior Alaska and Manitoba. Fruit ripens in late summer and autumn. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/malus-domestica/"
       },
       {
@@ -685,6 +690,11 @@
         "id": "uaf-fruit",
         "citation": "University of Alaska Fairbanks, Cooperative Extension, Growing tree fruits in Alaska",
         "url": "https://www.uaf.edu/ces/publications/database/gardening/growing-tree-fruits.php"
+      },
+      {
+        "id": "fao-ecocrop-1407",
+        "citation": "FAO Ecocrop data sheet: Malus domestica. Read: soil pH (absolute range), highest altitude, yearly rain (absolute range). Also read: killing temperature in early growth.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1407"
       }
     ],
     "observations": [
@@ -710,20 +720,14 @@
         "reference": "ncsu-malus-domestica"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.hardinessC",
-      "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
-      "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.origin-europe",
       "regions.east-north-america-cultivated",

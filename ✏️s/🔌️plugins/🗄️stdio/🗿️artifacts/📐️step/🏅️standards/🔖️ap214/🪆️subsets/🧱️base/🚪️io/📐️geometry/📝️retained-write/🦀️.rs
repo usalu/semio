@@ -13,31 +13,7 @@ use cylinder::CylinderExchange;
 mod splines;
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetainedCloneStep, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::retained_clone_grant_admits};
 
-const PREFIX: &str = concat!(
-    "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('semio planar solid'),'2;1');\n",
-    "FILE_NAME('solid.step','2024-01-01T00:00:00',(''),(''),'semio','semio','');\n",
-    "FILE_SCHEMA(('CONFIG_CONTROL_DESIGN'));\nENDSEC;\nDATA;\n",
-    "#1 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );\n",
-    "#2 = ( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) );\n",
-    "#3 = ( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() );\n",
-    "#4 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),#1,'distance_accuracy_value','');\n",
-    "#5 = ( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#4)) GLOBAL_UNIT_ASSIGNED_CONTEXT((#1,#2,#3)) REPRESENTATION_CONTEXT('Context3D','3D Context') );\n",
-    "#6 = APPLICATION_CONTEXT('configuration controlled 3D design of mechanical parts and assemblies');\n",
-    "#7 = MECHANICAL_CONTEXT('',#6,'mechanical');\n",
-    "#8 = APPLICATION_PROTOCOL_DEFINITION('international standard','config_control_design',1994,#6);\n",
-    "#9 = PRODUCT('semio_solid','semio_solid','',(#7));\n",
-    "#10 = PRODUCT_DEFINITION_FORMATION_WITH_SPECIFIED_SOURCE('','',#9,.NOT_KNOWN.);\n",
-    "#11 = PRODUCT_DEFINITION_CONTEXT('part definition',#6,'design');\n",
-    "#12 = PRODUCT_DEFINITION('design','',#10,#11);\n",
-    "#13 = PRODUCT_DEFINITION_SHAPE('','',#12);\n",
-    "#14 = SHAPE_DEFINITION_REPRESENTATION(#13,#15);\n",
-    "#15 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#16,#20),#5);\n",
-    "#16 = AXIS2_PLACEMENT_3D('',#17,#18,$);\n",
-    "#17 = CARTESIAN_POINT('',(0.,0.,0.));\n",
-    "#18 = DIRECTION('',(0.,0.,1.));\n",
-    "#21 = ( GEOMETRIC_REPRESENTATION_CONTEXT(2) PARAMETRIC_REPRESENTATION_CONTEXT() REPRESENTATION_CONTEXT('2D','') );\n",
-    "#20 = MANIFOLD_SOLID_BREP('',#19);\n#19 = CLOSED_SHELL('',(",
-);
+const PREFIX: &str = include_str!("header.step");
 const SUFFIX: &str = "ENDSEC;\nEND-ISO-10303-21;\n";
 const CHUNK: usize = 64;
 const MAX_FACES: usize = 256;

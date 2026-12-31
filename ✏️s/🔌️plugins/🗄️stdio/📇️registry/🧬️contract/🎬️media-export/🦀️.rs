@@ -25,6 +25,7 @@ pub enum IncrementalMediaAdvance {
 pub trait IncrementalMediaExportSpec: Send + Sync + 'static {
     type Snapshot: Send + Sync + 'static;
     type Cursor: RetireOwned + Send + 'static;
+    const MEDIA_TYPE: MediaType = PLAYBACK_MEDIA_TYPE;
     const DOCUMENT_SCHEMA: &'static str;
     const MEDIA_SCHEMA: &'static str;
     const MIME_TYPE: &'static str;
@@ -35,6 +36,13 @@ pub trait IncrementalMediaExportSpec: Send + Sync + 'static {
     const ARTIFACT_NAME: &'static str;
     const COMPONENT_KIND: &'static str;
     fn cursor(snapshot: &Self::Snapshot) -> Self::Cursor;
+    /// 🔢️ Admits a snapshot-bound variant while constructing the retained cursor.
+    fn cursor_for_variant(snapshot: &Self::Snapshot, variant: u32) -> Result<Self::Cursor, ValueError> {
+        if variant != 0 {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "This media export only supports variant zero"));
+        }
+        Ok(Self::cursor(snapshot))
+    }
     fn advance(cursor: &mut Self::Cursor, snapshot: &Self::Snapshot, maximum_bytes: usize) -> Result<IncrementalMediaAdvance, Fault>;
 }
 
@@ -94,7 +102,7 @@ impl<S: IncrementalMediaExportSpec> IncrementalMediaExportJob<S> {
         let original:&mut dyn std::any::Any=&mut **body.as_mut().unwrap();let original=original.downcast_mut::<Self>().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio media admission received another concrete body"))?;
         if original.snapshot.is_some(){if request.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio media producer cannot overwrite its admitted source").into())}return Ok(true)}
         if original.page.is_none(){let bytes=ArtifactOutputChunks::CHUNK_BYTES;return construction.built(cx,&mut original.page,OriginalConstructionDemand{items:1,copy_bytes:size_of::<Vec<u8>>(),capacity_bytes:bytes,release_bytes:0,depth:1},||{let mut page=Vec::new();page.try_reserve_exact(bytes).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"Stdio media page allocation refused"))?;let capacity=page.capacity();Ok((page,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),retained_capacity_bytes:capacity,..Default::default()}))}).map(|_|false)}
-        if original.cursor.is_none(){let bytes=size_of::<S::Cursor>();let input=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio cursor lost its retained snapshot source"))?;let snapshot=&input.snapshot;return construction.built(cx,&mut original.cursor,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},||Ok((S::cursor(snapshot),RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))).map(|_|false)}
+        if original.cursor.is_none(){let bytes=size_of::<S::Cursor>();let input=request.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio cursor lost its retained snapshot source"))?;let snapshot=&input.snapshot;return construction.built(cx,&mut original.cursor,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},||Ok((S::cursor_for_variant(snapshot,input.variant)?,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))).map(|_|false)}
         let bytes=size_of::<ArtifactMediaExportJobRequest<A>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(false)}let input=request.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Stdio producer lost its original receiving request"))?;
         original.snapshot=Some(input.snapshot);original.snapshot_close=Some(input.snapshot_close);original.chunks=Some(input.output_chunks);original.credit=Some(input.output_credit);original.completion=Some(input.completion);*original.request_metadata=Some((input.tool_id,input.parent_document_id,input.port));
         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(false)
@@ -132,7 +140,7 @@ impl<S: IncrementalMediaExportSpec> IncrementalMediaExportJob<S> {
                 let chunks = self.chunks.take().ok_or_else(|| Fault::from("media.export.chunks-missing"))?;
                 chunks.seal()?;
                 self.credit.as_ref().ok_or_else(|| Fault::from("media.export.credit-missing"))?.credit(S::MEDIA_SCHEMA.len())?;
-                let result = ArtifactMediaExportResult::structured(PLAYBACK_MEDIA_TYPE, S::MEDIA_SCHEMA, S::MIME_TYPE, chunks)?;
+                let result = ArtifactMediaExportResult::structured(S::MEDIA_TYPE, S::MEDIA_SCHEMA, S::MIME_TYPE, chunks)?;
                 *self.pending_result=Some(Ok(result));
                 Ok(false)
             }

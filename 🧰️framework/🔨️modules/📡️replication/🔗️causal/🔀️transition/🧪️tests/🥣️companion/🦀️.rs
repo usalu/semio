@@ -24,3 +24,6 @@ mod retirement;
 mod unit;
 #[path = "🔬️supersede-fold/🦀️.rs"]
 mod supersede_fold;
+
+#[path = "../../🔁️fold/🏗️birth/🎟️original/🧪️tests/🚫️rejection/🦀️.rs"]
+mod original_rejection_laws;

@@ -43,7 +43,7 @@ test("curated approvals bind the exact pending review and save idempotently",asy
   await expect(createBimCandidateVisualReviewV1({...request,reviewPath:work+"/../"+basename(work)+"/review.json"})).rejects.toThrow();
   const wrongMarker=Buffer.from(text({...marker,browser:{...marker.browser,pin:"0".repeat(64)}}));await writeFile(reviewPath,wrongMarker);
   await expect(createBimCandidateVisualReviewV1({...request,reviewPin:sha(wrongMarker)})).rejects.toThrow();await writeFile(reviewPath,markerBytes);
-  const screenshot=checks[0].screenshot,originalImage=await readFile(screenshot);
+  const screenshot=join(evidence,checks[0].screenshot),originalImage=await readFile(screenshot);
   for(const mode of ["tamper","cancel","replace"]){
    const alternate=Buffer.from(text({...approvals,reviewer:"Alternate "+mode}));await writeFile(approvalsPath,alternate);
    const approvalPin=sha(alternate),key=sha(Buffer.from(JSON.stringify([request.reviewPin,approvalPin]))).slice(0,24),path=join(root,"bim-visual-verdict-"+key+".json");
@@ -71,7 +71,7 @@ test("curated approvals bind the exact pending review and save idempotently",asy
   await expect(createBimCandidateVisualReviewV1({...request,approvalsPin:sha(extra)})).rejects.toThrow();
   await writeFile(approvalsPath,approvalsBytes);
   const cancelled=new AbortController();cancelled.abort();await expect(createBimCandidateVisualReviewV1({...request,signal:cancelled.signal})).rejects.toThrow();
-  await writeFile(checks[0].screenshot,"changed");
+  await writeFile(join(evidence,checks[0].screenshot),"changed");
   await expect(createBimCandidateVisualReviewV1(request)).rejects.toThrow();
  }finally{if(output)await rm(output,{force:true});await rm(candidate,{recursive:true,force:true});await rm(work,{recursive:true,force:true});}
 },50_000);

@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-pixels-image = { path = "../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-plugin = { workspace = true }

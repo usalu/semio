@@ -11,3 +11,5 @@ The room and point controls occupy separate windows to stay inside the 103-node 
 Native numeric commit normally supplies a number. The controls opt into the framework numberText convention, and the field parser also accepts finite numeric inputs. Select events supply strings.
 
 The max-size test reached Cargo but stopped before compilation: the shared workspace is missing the Trinity rewriting viewer manifest. Run 20261230T162949491Z-55669-bcy4ue; blocker g1-m21-775. The test and native linking remain unverified.
+
+The Sources and Listeners windows include add and per-point remove actions. Add selects an unused ID and an interior position distinct from the opposite kind; add is disabled at eight points or when no candidate exists. Remove is disabled for the last point. Journal validation remains authoritative if the room changes before dispatch. The existing 8+8 render test also covers the node budget with these controls. The Trinity manifest is now present. Native linking remains pending local memory admission or a ready remote checkout.

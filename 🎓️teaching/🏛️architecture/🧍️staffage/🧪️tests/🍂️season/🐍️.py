@@ -746,15 +746,32 @@ def sight(fixture):
     return out
 
 
+def laced(fixture):
+    rows = []
+    for case in fixture["laced"]["cases"]:
+        core = LinearRing(case["core"])
+        lace = unary_union([Polygon(ring) for ring in case["lace"]]) if case["lace"] else Polygon()
+        share = core.intersection(lace).length / core.length
+        rows.append([rounded(round(share, 3)), bool(share >= fixture["laced"]["share"])])
+    return rows
+
+
+def split(fixture):
+    given = fixture["split"]
+    body = read(ROOT / "🗂️catalog/🌳️vegetation" / given["asset"] / "🔣️.json")["asset"]["volumes"]["50"]["body"]
+    material = {solid["id"]: solid["material"] for solid in body}
+    return sorted([name, sorted(i for i in given["of"] if material.get(i) == name)] for name in {material[i] for i in given["of"] if i in material})
+
+
 def compute(fixture):
-    return {"standing": standing(fixture), "outliving": outliving(fixture), "stems": stems(fixture), "pens": pens(fixture), "dyes": dyes(fixture), "standins": standins(fixture), "blades": blades(fixture), "outlived": outlived(fixture), "mixed": mixed(fixture), "underlayer": underlayer(fixture), "width": width(fixture), "heirs": heirs(fixture), "kin": kin(fixture), "plane": plane(fixture), "kept": kept_shapes(fixture), "worn": worn(fixture), "weathered": weathered(fixture), "ranks": ranks(fixture), "organs": organs(fixture), "resize": resize(fixture), "blend": blend(fixture), "schema": schema(fixture), "stages": stages(fixture), "seasoned": seasoned(fixture), "colour": colour(fixture), "exact": exact(fixture), "girth": girth(fixture), "axis": axis(fixture), "strokes": strokes(fixture), "pose": pose(fixture), "courses": courses(fixture), "hang": hang(fixture), "layers": layers(fixture), "limbs": limbs(fixture), "carrier": carrier(fixture), "styles": styles(fixture), "words": words(fixture), "sight": sight(fixture)}
+    return {"standing": standing(fixture), "outliving": outliving(fixture), "stems": stems(fixture), "pens": pens(fixture), "dyes": dyes(fixture), "standins": standins(fixture), "blades": blades(fixture), "outlived": outlived(fixture), "mixed": mixed(fixture), "underlayer": underlayer(fixture), "width": width(fixture), "heirs": heirs(fixture), "kin": kin(fixture), "plane": plane(fixture), "kept": kept_shapes(fixture), "worn": worn(fixture), "weathered": weathered(fixture), "ranks": ranks(fixture), "organs": organs(fixture), "resize": resize(fixture), "blend": blend(fixture), "schema": schema(fixture), "stages": stages(fixture), "seasoned": seasoned(fixture), "colour": colour(fixture), "exact": exact(fixture), "girth": girth(fixture), "axis": axis(fixture), "strokes": strokes(fixture), "pose": pose(fixture), "courses": courses(fixture), "hang": hang(fixture), "layers": layers(fixture), "limbs": limbs(fixture), "carrier": carrier(fixture), "styles": styles(fixture), "words": words(fixture), "sight": sight(fixture), "laced": laced(fixture), "split": split(fixture)}
 
 
 def adapter():
     from semio_repo_test import Adapter, Outcome
 
     fixture = read(FIXTURE)
-    scenarios = {"standing": standing, "outliving": outliving, "stems": stems, "pens": pens, "dyes": dyes, "standins": standins, "blades": blades, "outlived": outlived, "mixed": mixed, "underlayer": underlayer, "width": width, "heirs": heirs, "kin": kin, "plane": plane, "kept": kept_shapes, "worn": worn, "weathered": weathered, "ranks": ranks, "organs": organs, "resize": resize, "blend": blend, "schema": schema, "stages": stages, "seasoned": seasoned, "colour": colour, "exact": exact, "girth": girth, "axis": axis, "strokes": strokes, "pose": pose, "courses": courses, "hang": hang, "layers": layers, "limbs": limbs, "carrier": carrier, "styles": styles, "words": words, "sight": sight}
+    scenarios = {"standing": standing, "outliving": outliving, "stems": stems, "pens": pens, "dyes": dyes, "standins": standins, "blades": blades, "outlived": outlived, "mixed": mixed, "underlayer": underlayer, "width": width, "heirs": heirs, "kin": kin, "plane": plane, "kept": kept_shapes, "worn": worn, "weathered": weathered, "ranks": ranks, "organs": organs, "resize": resize, "blend": blend, "schema": schema, "stages": stages, "seasoned": seasoned, "colour": colour, "exact": exact, "girth": girth, "axis": axis, "strokes": strokes, "pose": pose, "courses": courses, "hang": hang, "layers": layers, "limbs": limbs, "carrier": carrier, "styles": styles, "words": words, "sight": sight, "laced": laced, "split": split}
     built = Adapter("python")
     for name, run in scenarios.items():
         built = built.oracle(name, lambda ctx, run=run: Outcome(run(fixture)))

@@ -105,6 +105,66 @@
         "surface": "8:window:sheet",
         "instance": 7
       }
+    },
+    {
+      "name": "schedule catalog mutation is not a displayed schedule",
+      "event": 1,
+      "kind": "schedule",
+      "frame": 34,
+      "deadline": 45,
+      "expected": null,
+      "ports": 0,
+      "disconnects": 1,
+      "result": false
+    },
+    {
+      "name": "populated World commit cannot use a stale draw",
+      "event": 1,
+      "kind": "commit",
+      "frame": 34,
+      "deadline": 45,
+      "expected": null,
+      "ports": 2,
+      "disconnects": 0,
+      "mark": {
+        "surface": "7:window:sheet",
+        "instance": 7
+      },
+      "world": true,
+      "current": false
+    },
+    {
+      "name": "populated World commit has a current draw",
+      "event": 1,
+      "kind": "commit",
+      "frame": 34,
+      "deadline": 45,
+      "expected": 33,
+      "ports": 2,
+      "disconnects": 0,
+      "mark": {
+        "surface": "7:window:sheet",
+        "instance": 7
+      },
+      "world": true,
+      "current": true
+    },
+    {
+      "name": "World commit can clear the final geometry",
+      "event": 1,
+      "kind": "commit",
+      "frame": 34,
+      "deadline": 45,
+      "expected": 33,
+      "ports": 2,
+      "disconnects": 0,
+      "mark": {
+        "surface": "7:window:sheet",
+        "instance": 7
+      },
+      "world": true,
+      "current": false,
+      "empty": true
     }
   ]
 }

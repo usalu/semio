@@ -108,6 +108,9 @@ fn closing_with_a_bounded_grant_withdraws_only_the_original_blob() {
 
     assert!(caller.turn(GRANT, |cx| cancelled.close(&other_host, cx)).is_err());
     assert!(other_caller.turn(GRANT, |cx| cancelled.close(&host, cx)).is_err());
+    assert!(other_caller.turn(GRANT, |cx| cancelled.settle(cx)).is_err());
+    let foreign_host = Host::new(RequestRegistry::new().for_instance(8));
+    assert!(caller.turn(GRANT, |cx| cancelled.close(&foreign_host, cx)).is_err());
     let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..GRANT };
     assert!(!caller.turn(denied, |cx| cancelled.close(&host, cx)).unwrap());
     assert!(cancelled.waiting());

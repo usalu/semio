@@ -21,7 +21,7 @@ function install(onTransfer: () => void = () => {}) {
  vi.stubGlobal("OffscreenCanvas", class {
   width:number;height:number;data:Uint8Array;matrix=[1,0,0,1,0,0];close=vi.fn();
   constructor(width:number,height:number){this.width=width;this.height=height;this.data=new Uint8Array(width*height*4);canvases.push(this)}
-  getContext(){return {setTransform:(...v:number[])=>{this.matrix=v},drawImage:(image:any)=>{const [a,b,c,d,e,f]=this.matrix;for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++){const dx=Math.floor(a!*(x+.5)+c!*(y+.5)+e!),dy=Math.floor(b!*(x+.5)+d!*(y+.5)+f!);this.data.set(image.data.subarray((y*image.width+x)*4,(y*image.width+x+1)*4),(dy*this.width+dx)*4)}}}}
+  getContext(){return {save:()=>{},restore:()=>{this.matrix=[1,0,0,1,0,0]},transform:(...v:number[])=>{this.matrix=v},drawImage:(image:any)=>{const [a,b,c,d,e,f]=this.matrix;for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++){const dx=Math.floor(a!*(x+.5)+c!*(y+.5)+e!),dy=Math.floor(b!*(x+.5)+d!*(y+.5)+f!);this.data.set(image.data.subarray((y*image.width+x)*4,(y*image.width+x+1)*4),(dy*this.width+dx)*4)}}}}
   transferToImageBitmap(){const close=vi.fn();closes.push(close);const image={width:this.width,height:this.height,data:this.data.slice(),close};onTransfer();return image}
  });
  return {closes,decoded,canvases};
@@ -54,7 +54,7 @@ test("retirement after orientation closes both bitmaps and clears the canvas",as
 
 test.each([[2048,1024,1024],[1024,2048,512]])("bounds WebP %i by %i during browser decode",async(width,height,expectedWidth)=>{
  const source=await sharp({create:{width,height,channels:4,background:"#d0643280"}}).withMetadata({orientation:6}).webp({lossless:true}).toBuffer();
- const bitmap={width:expectedWidth,height:Math.round(expectedWidth*height/width),close:vi.fn()},oriented={close:vi.fn()},canvas=vi.fn(function(this:any,w:number,h:number){this.width=w;this.height=h;this.getContext=()=>({setTransform:vi.fn(),drawImage:vi.fn()});this.transferToImageBitmap=()=>oriented;});
+ const bitmap={width:expectedWidth,height:Math.round(expectedWidth*height/width),close:vi.fn()},oriented={close:vi.fn()},canvas=vi.fn(function(this:any,w:number,h:number){this.width=w;this.height=h;this.getContext=()=>({save:vi.fn(),restore:vi.fn(),transform:vi.fn(),drawImage:vi.fn()});this.transferToImageBitmap=()=>oriented;});
  vi.stubGlobal("Blob",Blob);vi.stubGlobal("createImageBitmap",vi.fn(async()=>bitmap));vi.stubGlobal("OffscreenCanvas",canvas);
  const result=await decodePendingPictureV1(new File([source],"large.webp",{type:"image/webp"}),()=>true);
  expect(createImageBitmap).toHaveBeenCalledWith(expect.anything(),{resizeWidth:expectedWidth,resizeQuality:"medium",imageOrientation:"none"});expect(canvas).toHaveBeenCalledWith(bitmap.height,bitmap.width);expect(Math.max(bitmap.width,bitmap.height)).toBeLessThanOrEqual(1024);expect([result?.width,result?.height]).toEqual([height,width]);expect(bitmap.close).toHaveBeenCalledOnce();result!.image.close();expect(oriented.close).toHaveBeenCalledOnce();

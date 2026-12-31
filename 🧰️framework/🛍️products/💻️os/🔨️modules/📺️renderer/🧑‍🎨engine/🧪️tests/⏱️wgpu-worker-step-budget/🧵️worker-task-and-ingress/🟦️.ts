@@ -124,7 +124,7 @@ export function registerWorkerTaskAndIngressTests(): void {
       expect(browserCallbacks).toEqual([]);
       const host = readFileSync(join(ENGINE_ROOT, "🎯️targets/🧊️wgpu/🪟️winit-app/🎞️frame-generation-and-os-host/🦀️.rs"), "utf8").replace(/\s+/gu, "");
       expect(host).toContain("component_close:crate::os_host::component_surface_close_occupied()");
-      expect(host).toContain("if!crate::os_host::component_surface_close_pending(){letinputs=");
+      expect(host).toContain("if!crate::os_host::component_surface_close_pending(){ifself.presenter.detached_world_gpu_return_pending(){returnOk(());}letinputs=");
     } finally {
       oracle.close();
     }

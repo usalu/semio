@@ -20,7 +20,7 @@
         27
       ],
       "precipitationMm": [
-        400,
+        500,
         2000
       ],
       "limitC": -6
@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        2500
+        2600
       ],
       "spacingM": 12,
       "notes": {
@@ -498,7 +498,7 @@
         "reference": "pfaf"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -507,13 +507,13 @@
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.europe",
       "regions.north-america-west",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -538,7 +538,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Cedrus atlantica. Hardiness: USDA zones 6a to 9b.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Cedrus atlantica. Hardiness: USDA zones 6a to 9b. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/cedrus-atlantica/"
       },
       {
@@ -560,6 +560,11 @@
         "id": "wp-cedrus",
         "citation": "Wikipedia: Cedrus atlantica",
         "url": "https://en.wikipedia.org/wiki/Cedrus_atlantica"
+      },
+      {
+        "id": "euforgen-cedrus",
+        "citation": "EUFORGEN: Cedrus atlantica. Read: native elevation 1300-2600 m, yearly rain 500-2000 mm.",
+        "url": "https://www.euforgen.org/species/cedrus-atlantica/"
       }
     ]
   }

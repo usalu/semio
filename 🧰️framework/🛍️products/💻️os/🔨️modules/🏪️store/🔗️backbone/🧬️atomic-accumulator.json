@@ -1,0 +1,92 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "source",
+      "document",
+      "actor",
+      "complete",
+      "rows",
+      "valid"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "source": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "document": {
+        "type": "string"
+      },
+      "actor": {
+        "type": "string"
+      },
+      "complete": {
+        "type": "boolean"
+      },
+      "rows": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "source",
+            "id",
+            "document",
+            "actor",
+            "transaction",
+            "tool",
+            "references"
+          ],
+          "properties": {
+            "source": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "id": {
+              "type": "string"
+            },
+            "document": {
+              "type": "string"
+            },
+            "actor": {
+              "type": "string"
+            },
+            "transaction": {
+              "type": "string"
+            },
+            "tool": {
+              "type": "string"
+            },
+            "references": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "schema": {
+              "enum": [
+                "expected",
+                "foreign",
+                "transition"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "valid": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  }
+}

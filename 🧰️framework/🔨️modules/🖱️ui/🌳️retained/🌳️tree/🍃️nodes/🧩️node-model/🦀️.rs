@@ -371,6 +371,26 @@ impl Node {
         self.component_generation
     }
 
+    /// 📐️ The permitted horizontal and vertical axes of this mounted scroll container.
+    pub fn content_scroll_axes(&self) -> (bool, bool) {
+        use ui_contract::{LayoutSpec, ScrollAxes};
+        if !self.flags.contains(NodeFlags::SCROLLABLE) { return (false, false); }
+        match self.layout_spec.as_ref() {
+            Some(LayoutSpec::Scroll(scroll)) => (
+                matches!(scroll.axes, ScrollAxes::Horizontal | ScrollAxes::Both),
+                matches!(scroll.axes, ScrollAxes::Vertical | ScrollAxes::Both),
+            ),
+            _ => (true, true),
+        }
+    }
+
+    /// 🎚️ The offset used by mounted content, including during a change of authored axes.
+    pub fn content_scroll_offset(&self) -> (f32, f32) {
+        let (horizontal, vertical) = self.content_scroll_axes();
+        let (x, y) = self.state.scroll_offset;
+        (if horizontal { x } else { 0.0 }, if vertical { y } else { 0.0 })
+    }
+
     pub fn interaction_identity_matches(&self, other: &Self) -> bool {
         self.key == other.key
             && self.component_generation == other.component_generation

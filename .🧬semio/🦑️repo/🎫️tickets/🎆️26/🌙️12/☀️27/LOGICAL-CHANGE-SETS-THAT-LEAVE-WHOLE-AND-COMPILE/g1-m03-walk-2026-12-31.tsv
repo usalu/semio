@@ -1,0 +1,564 @@
+Cargo.lock	c63051b98be61b053153b06f4c46b7b19cf4cecadcd155dd2921daf16232e10e		on live
+Cargo.toml	f707127f4927f03683be529fe0f7eaf1cb32464d24e9347367431a0d513de1f1		on live
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧪️tests/📮️dispatch/registered-rust-schema.json	7f84a3af92a7a70531b24ee1ec2a21087f973ce951bcfead536f17f65df049fd		secured
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧪️tests/📮️dispatch/registered-rust.json	9fd0650c9d936eb9ec1e13700f4f6cff398980f3e584b8e83b48a5c8ecc1d713		secured
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧪️tests/📮️dispatch/registered-rust.test.ts	1c7270821642dadcb5dbdc591f9dca9228306f7a96cfdb6ae553694a23c2b0ae		secured
+🧰️framework/🛍️products/💻️os/🔨️modules/🖱️ui/🎯️targets/⚛️react			not on the machine or not readable
+.claude/launch.json	5ab6c27b1671a7d49f5a4596c6efc717d15c76fe76faf250f882f6a1480288fe		secured
+bun.lock	bd2b8bb592511fc4f56f04f780663d1015f38f42d7fc3e38da92f82ac84ed4b4		on live
+package.json	fa03970eec38c977140b991a906ff107668925ff7ffd86156aecfedaa08240e4		on live
+📋️build-owners.json			not on the machine or not readable
+🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts	e6cb8f9c4f1fa1fe89329a5de02e8e032a9264c23022daec472ba6818ec3bce8	28729	in a journal
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/audit-blind-4.md	76781f7e1eca2a45f1fa7568322165d88220dd16ce97684a571df074580f20a9	27899	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/audit-blind-5.md	2951971bc56b01bd6fe9d79c6beb4332ac4c713ea8064d8458f2b960ac6b5840	27305	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/engine-findings.md	ba3f5bd519a07c074d6f950cb4809c2bfb294420c55063cc3625165bdf1d80af	29377	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10a.md	3df722a303ce477de98fb9b9d87a123011fa363bb1a5dacd9f491cb2d0e28d8f	5380	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10b.md	6539ff43036a2bd8d8467beab4d49e6c3b90b46d8885676efcb38b76cabf847d	8017	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10c.md	aa32b47ff165cb5a7339be11e1eeece420f757a3212094f822cc868b5d6f4a61	6945	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10d.md	0dd26f53d5587261c2bdfe92f2d0564869ca70bd03c5696285d2ed890de545b3	5271	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10f.md	14d37a5ef719238ef6043877881c6747c991c79a9f8eca1cb723c184f03f9209	6700	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10g.md	a0662cf0cf977c93916d852e360c7bdd81f8f93dd786c50c67f60e5924b62377	7732	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10h.md	d5669af97c6b9e86ec115256a9eb51dd06079549fb31384db7439048195cb321	6143	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finish-r10i.md	47bb5883b35fba7be3823f910d5d85d571efbd16162052c018ba3d9968c96773	8810	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/finisher-brief-r10.md	521ade1805f4e11afe25773b275d72346dc95d15cde4af886473bb8033e3a219	1794	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/modelling-open.md	a6627f0e28fc0a4d04886158881472b33031ed513493b50f1c5876ffed5378d8	2126	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/proof.sh	4524b24f61490c7178026b02091ed1dd456f6a9c4be0c96c16299f3e75624fe3	706	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/report-build-r10.md	75b576db9cc8ccd3d28931f3ce544b830612e9eb838ba1d4521ad98ae5195c38	4633	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/report-engine-r10.md	e8dd0440ff3592028dae1145e33d9b7ba2c5bda6eeefdbb59088d78072ec4601	9911	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/report-model-r10.md	d65ef238a74d33993a5b7d68553335a628ea90507ca648769f4afb1e667b9a11	12069	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/report-tests-r10.md	d96fd3f25d4403b4f8dcf6ad8afdede259de6ec1505811466e0f83981eba5cb6	4728	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/report-truth-r10.md	e914d5674f2135d99fa4d0d1ae8453494a2ab80b36919621d71d8e04d6fe2de7	5521	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/research-brief-r10.md	fe495bf1855c4e79708daed5fcd8a6d029e5dcaf66698337782db41a65d5ed27	2093	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/research-e1.md	e4aed2e1cc6f186c913ed863aaf36ed55b9306b239fa38fce94c9ccf8b2d8c76	14329	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/research-e2.md	74971de07cce24f9ace2876bba6e8b9d11ebbdabf926eb3a8e75ead11e949689	8351	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/research-e3.md	3d82a55986483828f4bb5453b02a64ec0e0fc3f0a5e2f6d8e56c42abcb81ac56	7964	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🔮️oracles/🔣️.json	8a8ec37e1daaec224ce05cd5542278e0873fea0c46a9fbf282512e95b7ff2629	225596	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx	fd6d3185efd3778d66a9f8d29a5ed1c1f212ea92d56bd7172cedb432fdb6ed16	49533	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/london-plane-pollarded.ts	6195d4c63e7d180991b387ac172e1bc7bd88d99e45b89f797350c94f34936db5	22038	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/multi-stem-birch.ts	0e08923cee10b93410fabf02b5740089904a73f7c31410487b490c179c208420	26821	on live
+🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript/🟦️.ts	75d4a5fd87e298149e4eca62bb3e27d79ad1db7b778bfbfd8bb95cdb678b934d	13306	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🌸️phenology/🟦️.ts	b7417b935875f4269d1f5a5bb578bf819c9e60cbef4f2536407ad4d48dbac1f5	15520	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🍂️season/🟦️.ts	08ce03fb1e1fec428ca638ea6e364f70f4920a3ce62f9a8ccf8367221c72ec7a	28383	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🟦️.ts	5f127620819029a2ff19ce35982cf283abe3f080e534e239b6970d41eb37fbc5	44034	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🟦️.ts	80cb4893641c15a336e3bdf67194a8ec669ec3d635bb33428d090072d7f25e88	115616	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧮️evaluation/🟦️.ts	5e281ab7585b8818c6d1d2a2c962f1746fcd1299eec9179bbfae8799b96022f3	98610	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌍️climate/🔣️.json	ca3a1ce12b4d62e20381ca1edb10c8e960d4ff02748548d0ea50521d2189b990	301117	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/✅️asset-validation/🐍️.py	a6da438530e10c99cee80547eaba67d673846735df76b599d2dad755258b4bfa	6504	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/✅️asset-validation/🟦️.ts	d1f467299b181c025f7dc842088dca4a1dacceecb817b71c6a14dc90a960fe40	7417	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/✅️asset-validation/🥒️.feature	f97a2f38d1cbaf9cf3e23819e44a1760d26fa34c3806691d76a5ffe328a0c30d	3595	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌦️daily-climate/🐍️.py	184a48460aed58aad40073c5f5b0c1e47debbf4b71c5d7f5509ab7f07b97a685	8369	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌦️daily-climate/🟦️.ts	61567cee257a60ff3833ce5255cab0866b6b13a5f529abdec29125e0a51b8085	11207	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌦️daily-climate/🥒️.feature	683299210bb4d09cfdc1d57691f0fcc48d5dac7a86d81ee24804ff832638b601	3609	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌱️habitat-places/🐍️.py	7764505b9880196af71dbba304ea2bfc0f3520bd6ed9ce8a434f721c8a0c9bec	4903	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌸️phenology/🐍️.py	d27613462ea6d154efb674da1cc75daefd91e93d4e9a7b4fda8211c1b78a5e09	13784	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌸️phenology/🟦️.ts	0238da40cb6c5ad83a082217754c3432e23360732483ed76cb0a4dccc442b061	11331	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌸️phenology/🥒️.feature	ae9732382c8345b4d4ffc5c4165a7c12f376637b9ce7bbb3234e823589a2a8bc	2955	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🍂️season/🐍️.py	01569419233428cafb193a762e8a6359697cfedbb6fa66eb6054b1dc491e6ffc	36652	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🍂️season/🟦️.ts	005a4d0301455dcf136d3bfe3442d43cb4758665431429fe1e4d5aeb78a5f8dc	32115	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🍂️season/🥒️.feature	1a8ec5a7ac4eee4ed450d76bbbe14f2085ade76b11d774e4604c7ccda4dcd629	13316	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎨️material-paint/🐍️.py	0dfb0230b0d0817f25e086187fa7949b9a5c57a37f00810962af598ac8813f1f	5557	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎨️material-paint/🟦️.ts	adbd4e56c023a55259b8c45500e39915e52bb04e34277bb48270bd2103a4d83a	8865	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎨️material-paint/🥒️.feature	77e10997dffc143a2ed00830a6b444ecae8c747ae8a45c9aca0f8d2cfee13252	2732	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/👥️house-staffage/🟦️.ts	88de5364d6f8260f3f6678225a2298d0006cd315c2e1d6caaea0843eafdd20df	7514	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🚀️season-performance/🐍️.py	66135cd55eab5ecc5b5431826b32c125578e890cb47a6188c31f8513a158cf9b	4944	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🚀️season-performance/🟦️.ts	791920be0faaccbd018d8e6d062148e934df58724f904989715a0ad62e285275	16367	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🚀️season-performance/🥒️.feature	e440f8fa09e75c6292d4f0bfd6ab5d9882096ae80a44ba3d29b0ccd0ae1991a5	3616	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🦶️foot-plant/🟦️.ts	be67b04948032629a62978bfa983658b47a6eae636c3e857e22cedb805def22e	6371	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️body-shape/🐍️.py	8f53e9ce599b2296b383c41ee3b528d17911f02f2b9ae392bde39a2b057e7692	8576	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️body-shape/🟦️.ts	b1f49ce2e976b6291bd98a88993d2c8f12f3acad579ce17037f963fb28283891	17755	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️body-shape/🥒️.feature	e9aa3c305847aa0523ee7f978ee5568f277f93e42efc760b7633c473e3cdd0eb	6196	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧰️support/🧊️.ts	9f902345ffc639a42d632850d40582058c9604196b5abc215c919bc1d30d543b	9363	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/✅️asset-validation/🔣️.json	5ce9a95e782b19e897527a5e8a1ed1b1dd98ae07f544912b151ad9cfaa5643c3	48915	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🌸️phenology/🔣️.json	1096315951fb1660ab7ddb440facbfa28f20afef5aab1120599981e3b42341d4	17694	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🍂️season/🔣️.json	24abba0c9029807a3f77e1d7f25e2e7abeefe355c7a4212668ba2422cb1ec80e	79737	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🎨️material-paint/🔣️.json	5938b1f60c688901fc4584f0573a6c1b49dc178db2462e918087e6a6db1ad375	3154	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🚀️season-budget/🔣️.json	bd4a35ff778d69b712a9fae53ef051db7094682581d500f91282b4bbb6bdb9f4	363	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🚀️season-performance/🔣️.json	ad29906e67dbc0d2db12ae0a46344daa593082a8ba3b3ae43a9870cd0f946067	6289	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🧊️body-shape/🔣️.json	6c5c138423c86e4f46352759dc8416abd5403cefcc88a1e77ee1a651dde0a7f5	9720	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🌱️habitat/🔣️.json	8229930de2d63d733187caef9ffd048a771221227756b219b14e79752ec695bf	16129	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🌱️habitat/🟦️.ts	e308c2d8c7a2445b4f868132fba331e00e26f4f01ab5ef9cf3734ddd6569d11d	6481	on live
+🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🚧️bare-mount/🟦️.ts	7b155919f3d02fd93caa696a665655d0c72d2091b13761f65325ccd1e199591c	10910	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/apple-tree.stalked.json	83552d30c2f06a7459e80189ac8dc87d718cbde37e940346bf48e9892224c315	11702	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/cherry-laurel.stalked.json	973b7d6b65b1d50e13201a494ffb78d6c2bc1cdcca1581bd78d5f7f6142d099e	15736	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/english-oak.stalked.json	e48b2724236dfd98725cc2181cd2b4bd0907c2c75d83b5e1c4ab05f6006b4930	8081	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/fig-tree.stalked.json	99b5152e7cb29f199606ed6060874b91a98ab05555b171f3a2a64401402804fc	6866	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/ginkgo.stalked.json	a1de99e9f0c3377f4eb46ddfc71c47d7cafbaf137ba4d1ba2fd3f524f771cfc8	28840	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/honey-locust.stalked.json	7debfb0d9bc52319640745d0c79c62c504a2e3cb9d885f25b547f365a21a74a5	27930	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/japanese-cherry.stalked.json	05a717976cb9c1b6557f76b214d9a52951dd4c3d747f2e6551f0b1fb3b589bed	14771	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10d/rowan.stalked.json	b3cdf7fb6ae16422d8199675f04346e44ca1cf51769405b8908fac78b7b16131	17643	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10h/english-yew.sprays.json	20f706b3a8b6d491db7e79e2e4912dbcd74a6030de86de293521855fb617c9ca	173248	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10i/european-larch.boughs.json	1a75a38f83000f4577d8c688996810faec661e25c1bd22556ea111db6589b817	46787	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10i/european-larch.tufted.json	7c8ec74bde9cc3d8277c7aa8a4c984bb9791f3cb344073761148b62f20c30684	10741	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10i/lombardy-poplar.tufted.json	d0a35da6392271890aa324d69c9ba197deef2e2a5a0283b1699b298e0ff4ae6a	13744	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10i/rhododendron.tips.json	ad0d9be006a4daa112fc0f9688953807de08ffe9c905607db2bc3fceafc3aa69	20136	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10i/rhododendron.tufted.json	ce001ae0e264c318208b49a5bd44db0a28c604ad08d97750c06ee7d39b48b6dc	25104	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r10i/weeping-willow.tufted.json	f5cdb1c26e37d8ab286ac229327c91f250e199338e2cf08998e1ede6ac4f3a93	8809	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/apple-tree.before.json.gz	79a7f3c1e6627e785a92671f6865f5f0c23895320ca5ad90a21dbd72e0d763c0	450633	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/apple-tree.wood.json	0b59f38e60aa26a0bcca082b45b80ef5eeb8fe619e574a298ce1e78e92abb284	173951	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/black-locust.wood.json	1ba82c3425f7fb4fa5be023ecc678cb836a0b6b62f036173c7412f08fecc0bf1	446467	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/cherry-laurel.before.json.gz	33dc363c277ca1269dc8e7e15152031a230352e3f11407d29fe6ea50e5220182	684072	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/cherry-laurel.wood.json	ea1613ca487a0ce9e9d2d615578eb828236de7d74a7a80d7edf4a00087dcb377	148265	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/crab-apple.wood.json	706df61125d7b01192a7124c6340530bda496e2b5d7df2f5e27e951575c3b620	279518	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/english-oak.before.json.gz		2122673	not on the machine or not readable
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/english-oak.wood.json	f3874ac8549e50c3cae07c0aa158d912bad69f894049d93f7d4d2b9b57fdb402	192104	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/english-yew.before.json.gz	309d26aa071945ad512422bbad445e8a924cbe2e1d92c602a04f075d9868950e	946860	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/english-yew.wood.json	c7171a5aa2b252eb437653c1619c8b9bc4913295d84fcfd9a0a8881331c9494e	177118	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/european-beech.wood.json	6d16f39b7fdb68cb7034e611702a802602d187ed1326f3c9a7cda2b347785638	893664	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/european-larch.before.json.gz	a2fe32caac066f5e1c8b1c930573e286022658e05d9f30f70caf0445fc26c960	964193	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/european-larch.wood.json	52165f8d0bb0b3708aa5b5db999933f91899fabfbd240c3643974c49262171eb	127351	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/fig-tree.before.json.gz	9e5c6ef3d48ee950d49387314865ea9b9c7e074945287624ace632a22b3f797c	602786	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/fig-tree.wood.json	4dc179a64b39ad24b2ba7858c5928c1debfb74901cfb910b0be4f4bbb001b178	121640	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/ginkgo.before.json.gz	cecb94aa4ce9a50e6166d2c2719d6ff297caa4aab16e477cb43eeca1ce4516e3	528964	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/ginkgo.wood.json	94f6a1e2973dd337dfb6eaa22c5a2f7a7328795aaf65d43df7555b92d712efc2	307024	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/honey-locust.before.json.gz	a603bbefaa10baa7d0aa8f16cc4cee39d24148f5e99a06060e7fe63d868b36a6	448135	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/honey-locust.wood.json	7d43ec600a0bedddb2945b158c072845d847e41438daa0175de5759a0b4584ed	370283	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/horse-chestnut.wood.json	5d5bd5c474ac9c2461efb6544d3f7811da8838662a513964ec039d780c284ada	412078	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/japanese-cherry.before.json.gz	cafbd04cef803aefe3bd3526ac76feee09fc08f050032f4b6ff63bf2f429df16	470737	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/japanese-cherry.wood.json	662c229a7e7d346ec1108baa6058ee8576aa7191c9c0ce6d0830e31a4bdd5cd3	200602	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/japanese-maple.wood.json	40d1ad57856b0b6878a3d30a7832d942e6dcbec80409b5e038c68e855901e2cd	539546	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/lombardy-poplar.before.json.gz		2559526	not on the machine or not readable
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/lombardy-poplar.wood.json	7cd34beb8757e1ba425aaada7d71ea04cada97b70f5595d4c4d03c58748c0eed	217698	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/london-plane-pollarded.wood.json	bffee9f012eed66e0e116d96c7d6bdd0c83bec236719e63f8e7af07d783df660	53373	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/norway-maple.wood.json	5763d65e01dcbf70df31009249e5faa7b8044f5fa4382f0521dc4595ffb64983	634316	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/privet-hedge.wood.json	ce5f32e6a771a533278a630f28a7e4012d47bc9e1a80cca4515f6f646a0277ac	303454	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/red-oak.wood.json	1c4bc17d1a6bc864c7681fb8c2fffa3ef183410192ab18f0b5c68bef45c138b3	458801	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/rhododendron.before.json.gz	0df0f9692d6752581d7cc1379e1dfb8f2adcd1bf0f89bf2bbdeda4c285000197	741911	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/rhododendron.wood.json	f18ee3698f2b4db5e3c2605e07a3c8eed59b3fe3912d8f6d47156d3eee741bc6	204253	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/rowan.before.json.gz	e78b110b4d8a776f0583e3aee5764635f23311cc54dcf9e5b34f1c77e67b9a97	507869	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/rowan.wood.json	5061f5465112dc22c2bd4fffd829842d9876fcc66165e3c95908a4b34f9adf9e	208160	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/shrub-rose.wood.json	a99db50b8fc8784de3471b2ba644e6d6c56c52ee236a1e0bbfda4a810e5c8aca	150417	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/sweetgum.wood.json	f0c34ce4e4ae881cd50debf654d49bbeace97fc97fe69c51d9a588f28a8a9e6d	324961	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/weeping-willow.before.json.gz		1807721	not on the machine or not readable
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/drafts/r8/weeping-willow.wood.json	5245934b8a0282695f096be80f2defa33230aed0ee564b21945acc8e380fc408	224023	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/audit/score.py	b879c7a3aabc1a96b06dea6d1041e22d400ccc6555005c8c0159b62ec4c8a6d5	1218	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/e3/apply.py	6bb11a0caa8bcffbf4cd591a894241335b1d5c9f750736ed3340d3f02d006b6b	9568	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/e3/places.mjs	2d429f1ff285de19388445e1a95486c2a9bdcfeda9ec9a5ba08ea5800d908cfd	1686	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/e3/probe.mjs	a958ab0844206c6f78b179feedb3a59f1a528d1a5766ca19bfa378d65fd25902	1251	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m01/european-beech.ts	67dd7bc43cf9806a1bf3daa2df2816a5b8a2add23e1ffd62667a9da1fa0f0209	25520	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m01/red-oak.ts	f91fc0d16f22b8bf7ecc2f7b9cb39c2ce1c836388ede8f1104419fad5a050fb5	27150	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m02/japanese-maple.ts	2e934ad41d21c622db634cd2ffbb36008ca57bc9b6ac4146d121b3c15815b15b	21379	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m02/maple.ts	fae59a91352fa58d1344c57493846154f737e4e3055efd003dcd16c8d2a06fd5	15782	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m02/norway-maple.ts	138492af3db497522aef08f4aee705c1af24a4552bfa18cef6ffc38dbc589afa	22037	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m02/sycamore-maple.ts	e09a4fabf10078e7107d19ef0caab32d5a4395fad793112ee58d94deda3a98fa	24130	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m03/horse-chestnut.ts	3d2178a7626e3b6611c8db87f0bd60fb38af9e7354ce28c3333bb90b91b001c5	30292	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m06/black-locust.ts	ba6b868d0b3d2ddd650c7a4dd946b80147c0dd650c4665fbb9e25022dbb78301	38372	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m06/honey-locust.ts	66351413ed1511c0d5f2f54a42ca4ca4b99c0e7468659e5bec4adba84db1f1f8	33202	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m08/shrub-rose.ts	975b14d9882deb795247edf1d3e0d4aab4a6fe5c723e4b878e87a89163ca5669	30851	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m16/miscanthus-grass.ts	c4b1da02e0451d919778e4f1b0a18d351af9955a47e65f53b8adde95ba71a105	19038	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-glb/anatomy.py	7fe66bf7d0adcc2e25ccaaf769f93bd290ed5089a868a5ff41c7dfde80c89da3	2838	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-glb/glb-size.ts	7cf981e53b69839bf2acb411c7d9726e283f5d1b802e9a98091ce19cd1e66624	3425	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-glb/run.sh	b594a67e32f6feecb44aa9b7e4a2b227925ecde4d90959c57a9b3bc0b25abb82	481	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-glb/shapes.ts	c8a6824f845f80d6b91e84155e2e6cf96f3dffa80aedc2af93e5f68909edd421	4203	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/after.ts	b27961416032c8916db2fbc2345bdec6eca64e0180718f93d08942b494e18607	2386	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/bent-twig.py	55c2f9fb382a59908df3bfe60deaa6f256f75a7ed1dbb0d1c7aef38400bda4a0	2691	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/faults.ts	cebe61b2ce6bb97bd9d3e15b14ca07a46cb75713fe5dedf1403326a50bac9593	1800	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/measure.ts	d064eb8ff507079b43555fea4fbeb141d708709a20487e48ded51d82c4e9cb10	2672	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/proofs.sh	13f6fa0176aa4723b5f5698892d52162f87b37068f860e4a5be2f53f4830f3a9	601	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/redrawn.ts	928826f1137842dc5cac16097fd7b789e82c4546b29ac180f4baf36ef1208f87	2543	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/render.ts	a6bb398b3628530ca41deecb80d34d0b4b94c3260fbde8e276084b7db2ed7dcc	6517	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/stages.json	d281a104d276a91ab77ea124f791e8e6a112beac95bcec722e28c42a45c47699	2143	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/subject.ts	812e6f6a6c832a2e9f5a2024ea39eeec70f8d803b1371765b2f708a6d5a8fe89	827	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/suites.sh	5746178e7aeb3de0a13c33f61d46f5bda3756549163531a6def25400fa00dc2b	507	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/tone.ts	fe2ec74854d26f1ae572097f8b330e7a5fa6000d7f64186461bcdd342676caba	2100	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/why.ts	d5d3d8b74d4d2cf81937aca4ac6422856741b9b231f324139839ee68ef010852	1669	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/model-r10/within.ts	2108fa3f2b8609c5f00acfca1f085f4318fd981bdc5e7df8646be8ff370c4c0f	2072	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/q1/lavender-bush.ts	239ae4e33e408dbd8058c2f9e436d26fd72137bdb3a810a563b4d3b3bc925f1c	35379	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/q1/rosemary-bush.ts	ab4a982e509d26f2cc62b36a7a758eb8cb0ca7a2de4217908337fb6703a9e9a9	38024	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r1/restyle.ts	2c85b63cae452915a2e700cbf80fe7b4d620562fe803a30caf332a6e2602c135	7400	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10-speed/profile.mjs	81abad1b793cf09c091fd240ba331befd020ab65943476ad42f3cf8ee0e9b343	6492	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10a/crop.mjs	133593cb30b42354913994729342837cefabb4a8d04d7f9c518f09b8fca8cdba	327	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10a/feet.py	6f467c54dd4e8f2b8025763efc5afa945f7ee669d487d908a03742352f7ac559	1005	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10a/which.py	77ba38dee5a4d71a42e5046d6b84e639e91d2e2ec17907a5d12b0c983b6cc5df	1094	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10b/birch-probe.ts	1586aa643919e7aa804d1d617d67febb3259a5724c89d7e2bcd627eae78a54a4	4398	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10b/crop.mjs	3b2cd73d82150ad0ab1339fbf8781c430dc1308b17b94b79ddc328ac6de1a03e	858	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10b/schema-why.mjs	650c2b4bfa03345c82303e427e486ec46f37090d325164fa7a0ce8229c9b4555	1208	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10c/queue.sh	d980ab03f75753c209de8ec59dc2b5b823e5668db58e800bc75b9d6ea5530e69	547	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/apple-asset.ts	f25cb89198411d6d503744408b5ad12ab5c58ec1996731eda8a0a334b8079491	4735	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/apple-tree.ts	bd9322710fea316d4e0ec640fe550eeb17141fe4a51e6a361dd55f0cdd5c82b5	42231	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/cherry-laurel.ts	01a8345c9f566e74590637a5e5da8507c235b8156e07f3908d1f3c85d6727ada	29777	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/common-reed.ts	0d6494fa7376f6694dc7b6c8ee84e4ab3afaae4fe59a80cdb80b2f5a7a4ff326	45937	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/fig-asset.ts	58d0be11a443f17988bfc5be6d7d308d7e1adc3a99af1b0b3456c87ecf584e8c	4236	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/fig-limbs.ts	65bdba6aa7ebfff4048ff65addfc314ec003f1fb5fe00de67b612d9b7aafb7e0	681	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/fig-tree.ts	1bb35ce0778a4d903f75ff181deec0abfa06bac3d0909c5713fc4242cfe52944	29691	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/info.py	d8695492fd9791617a3b9007d4584631836edb74d7ac4e9b9556924cb2436c2c	882	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/laurel-asset.ts	f9461f747f893e44d70e0539e68edca02b4426eceab9de42ca3f92dac1f189ef	4503	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/stalks.ts	febe2d26c16d2ec79b3e11f37718d1b1334edf1a5d42aa9c40b371bb9bb8e443	1727	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10d/wood.ts	b1bdb97d6f57b8134c61c937314cb1a43eb74c3b1be9492ad872ef2be6e1a7c0	691	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10e/detach.ts	ec1a04cdb2a73c6a83bfdf9f17e0172383c71436a647e4f728b174602b21ffb2	908	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10e/probe.sh	34f41fdc055c79b43503f28854b5554472b5ad046c0e72342514a8f89627a862	383	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10e/run.ts	d0418fe4db601b80431040076ed0a3e7dc56dd99c8aab32665d0029b3097f6e8	824	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10e/shapes.ts	9abd2c58817a7529269a25d46c7a5866547e72b65846c197516b95a9aafd5d86	1414	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/compare.sh	20f05374eaa958cf1f50d0efd8f92c5027d85b7601807948c4f94b40df04b7bb	1221	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/frame.ts	50aa8d169ba74a744b0afe34acbe3e5aa58c54265123d7fc7270700c8db87b9c	5839	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/ink.ts	7e863149d150b9b03defb808586040fcea74fb878421372aea9f6f99778b5103	2091	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/measure.sh	dd78d4b151b6776844a81f3883ed92406cb4a1dc6ae7a1bfda0332a5a9bc4d67	376	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/measure.ts	857ed7079506ece80af0b9fe3e8a1619c7ef4d1ef60b383d3c77d34dcde613b3	4213	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/render.ts	459e34606f737c4cecf24292c0a03edfb6394e196827b56032675696a6bae614	2991	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/sides.ts	25ea602705e843c6b9da4b3703ba622243c8239ddde456f5986275ac64c6a538	1712	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/subject.ts	e57ce903a3cc9a02056c5fcb4265b5a78b95876db48dc477cf94ad6a866e4246	763	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/three.mjs	e478ea60364ebaeed305b38f2974581847ecb571d458aa705a84fd1de35e059a	815	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/twigs.ts	02cf0c979cc2a1749d0f08cea4a05e41b5d3714c992263edd9110a071b140f6d	1718	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10f/where.ts	3f980bea91d718cb8d46804e93c991cc2356746bae311337c3fa751b69970866	1329	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/calm.ts	71d263069abe4400ce838aa68ff88534061f5a65bcbbe26af3be3f89ec934d84	3493	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/crown.ts	ff658c5411ba5e242b0e520e46ff3194ca3cb50c0fe554c226f9b64b455020ad	2548	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/fan.ts	088c272b6a7dc2ce582fbe99803537fb4df1e59209d7365b9c428cfda67c3a6e	381	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/fit.ts	b958b2928c0ac8a06bf9296ad3ef19cc6aa203fd8b21438394b7bf662c7845c6	2078	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/ginkgo-asset.ts	113809f14bca3c22a3e8fcdd42c6255fe903ba8a02701e65e8b000c8b677dcf7	6360	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/ginkgo-wood.ts	4efb2b06e63092c9b072f38dce58e3fcb32e0a3a7d49484dd44a884cbcc22bb6	690	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/ginkgo.ts	752e813732d2ab1f9b9591704aa988e2b797d3dfecba8f34205fb101df850cda	24060	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/held.ts	e74b1f5016c01d12cb9533b71f51d9999dd6cf88847b59c08c676af50b2a0ac7	2438	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/honey-asset.ts	509d1131ea5a94904bcb926729e5ac594bf7223a0f5a26c849a333fd62b91936	9762	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/honey-locust.ts	c102d1f34445f3841e54cdca3b4328f80b856f8e13ade6dd9f455d6af29d1564	28328	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/honey-wood.ts	ed5038ca49ad257b35500dc11b6910c2bf0834efd724ecfb86942a09a186ce0e	2241	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/queue.sh	bcc719e42482c928e23a0ee277522a41608f628e6055fda863ef867d26f12f65	423	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/rings.ts	6173f5df64a3fff5db447b30b851afae3130b967f6562f4d9507be314ad79bff	1025	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/small-leaved-lime.ts	b6c9cbd3079c531e4024a0302f295cca97fefb6fb043dd5ed6f76ee816781dea	34715	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/sunflower.ts	7406fc7701dd63c5774e92494694169d1d562223df6f7272b1d1d4a9aac15a56	54087	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10g/try.sh	f37fc01fe2e4c66b3a32cdcde092d6c67c924da9cf16822b82ed90f09a54ab45	855	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/cherry-asset.ts	e1a565a81ee9c2870bf805f03f8b162be498bdd36cda4cd23b10864b2ec71917	8638	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/crop.mjs	13f0c7aed03a2d6455657c3dc0cbe895e50569b99920d0d2c497037a9c503bc8	378	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/english-oak.ts	f02f644f405e07fd29c261b7e43dd129dcad1a24d5fb106c2715fb8dbe7ffa33	31638	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/english-yew.ts	3571d19b27d75c3ae417e36326a2558d08fe6732569d27d214763598bf7d6679	23188	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/japanese-cherry.ts	4a295398947b305338f303ea8fb2385475335d8a91e5787f6266f251ba6f8375	47004	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/needles.ts	91f80789668514c5f882c4d4af35bfae150342415b5b01ed5112c26a935777af	2863	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/oak-asset.ts	31f6dd638db948bb04923bfba1fcc83359618f2d6abcca6899251510ade16df1	3950	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/oak-frame.ts	a997221185c88c0043fdee17414a7aba53d392a3ef829b2d2bb4707dbc56e078	2181	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/organs.ts	275fb44edef3a89ecaf5e5dde0309f0c08cd51f86f0a621352400929eb3a8630	7236	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/rowan-asset.ts	3837c0e0af8eb43d8f4d0c222e670fea8574d33accaf32451e904daf9da75734	4706	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/rowan.ts	baecedccbd5fa4d641ce6ffdb2757aa192bc4f76a2d2b362cb85bc2cff15f4c9	34931	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/tall.ts	9b23fe1e57e057c53bed1967b72d67f662a8ea2f6572a03b8f0565400db0bc99	1311	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/toothed.ts	0a666b7416495bb6a87941d8b07b45a268ea3f359f2a2a6ec63bfb567491ab4a	2688	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10h/yew-asset.ts	10d0bdf14efb1e4d0f08d4312eba5cd77e9a51acf3970db258c863d28431950d	6050	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/european-larch.ts	ad2577e4649ef04db335ac6ec8f54ff056a4ae3ef12e8b7ad79370f6fdf5adb6	48469	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/info.ts	fe2c62245d838a85bf3dea2e902e7914284a35f64f33f1b1fda2de3d1aeddaad	856	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/larch-asset.ts	a64c39fb852e7ddce8829d763d136a9e90a1ae211f6d2ab5cc988fcd6ec5a494	9520	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/leaves.ts	a123cde9fedbd76af777949270385019376c8b56f10f04c3f92fc61d0725804e	3896	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/lib.ts	cea6235e40f2bbefa78cfe4e1000c61ee2f39f74312cc13f647f2c4ca46963e2	8635	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/lombardy-poplar.ts	52770ab0fcb6da94c933e9a8aa222804a00581c5dd2246225b3630cb3683d720	21941	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/peak.py	bf3a1c33a6f2721ad87f9cd81620ec9d95cd11f2f6e574dd79242178eeef137c	1565	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/poplar-asset.ts	401758bf953535929a59659fc1a593b3ceab4fbd3b4a5581815c4b4ea013a8e1	3387	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/rhodo-asset.ts	4a3b29e5827e6c40b5842095896afc8ec2e61daafb3bca026d6d50fdc6f864e8	5617	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/rhododendron.ts	ab889698b4210846ed52d0bf2b9cd82b435edb7e68085600c882ebdc49c1dba4	34630	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/truss.ts	284d42b46184474fd6168bb1c413640a9a2c030b0ae52b1439fb4ffc80fdbfe4	4469	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/try.sh	e40a95c86a11cde629c7322f873e864434066a52f1fd8b38e226ede40b99043a	846	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/weeping-willow.ts	97c1585d397c435084eab5daddaeab196cdfda2bf040cedf4329a9e04b7d5394	31105	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10i/willow-asset.ts	ffab8271336354398245227b38b1fb3bf5d53324d68ad71fa02a876ef7b07456	13816	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10z/look.mjs	5e172627a74b69afe5029f0537bf625cfc0eb07ded1de718098311a755ac6239	5365	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r10z/verdicts.sh	8fb54cb9b5714c6a4d94db0d9dac4528d99869b84543c44764c2d776989a1376	775	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r4/leaf.ts	3c5fc139d5a1b60309fec105d3a99ad0098502194d2edfb9404366159424135e	7532	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r7/hands.ts	6ac359ebe1516867e4a880a3c7634d83fe49537fc20af00d229447c4a96c86bf	4470	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r7/sweep.sh	20bd18007fda03b9de47bf4d375376e1723757f9f9d60a0f5eaad929746ac177	1779	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r8/boxwood-asset.ts	bc032a52022ff439fc9bc2786d0a4eef611ba9333bcad943236d5451ba6a67e2	7479	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r8/crab-asset.ts	540386df6d427b4f6ecee424b95c63f6cca244d7ba26f9016a3a38ca7b3d22c8	3172	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r8/crown.ts	9e08b2239fc7044c9c800453d270141203cf6ccdfbdd7179a87f6c569ac62bb2	6096	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r8/go.sh	e01db3712910c34a09d627ca8f5552e4e791bc9873a0ff505d0843b4f182240d	937	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r8/sweetgum-asset.ts	ee0adb368d7907ddd7d519249a1a12fe36aa2790bb27a663abaf7f58e4acbe4f	4335	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9a/european-beech-asset.ts	5e1edf7b2e866bbaa8b853a2ea50d7a30c3fb8d8c8329a7176e68ce1cb674596	3953	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9a/japanese-maple-asset.ts	0912f22b161950da2053bb7af80cae97ebe7d7d669b4fb217dd17e0bf9aecb28	3623	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9a/layered.ts	59d06cb9abad663cd205976fa1d52d6ec56c03230edfc5c4dfd7c859263c7917	13243	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9b/chestnut-asset.ts	60c914527117610e02a70f35428f52f27692074a532f5ee161669f158c67a6d9	4853	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9b/chestnut.ts	fbda5c203eec6953aa4adf4d8b979056a2f02593ca7f23c778d70dc53e0cfdfb	3255	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9b/grass.ts	323b90cc4fec55dceb9e39f0913938a7198c22ec51ecdb5c316e948a1fd36bbf	7199	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9b/locust-asset.ts	f052906bea6a5e3fcf94fc2c692f7f3dcafa0a551d35d5130565ea264a440ab9	5043	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9b/rose-asset.ts	d2ec9f0f8fe3e6c95498d04b66fe20ba44c98fe96e03a8c8c223f88b43eff121	4430	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/r9b/rose.ts	15fce792a8a79fb66a7a2cde14e6f59613ad2481ce4def18e8e8495ecf3d9405	3361	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/render/pass.sh	6c964c9f9d45546a59ab54c0fa0f0ea697e492a1a414e53e07648d3d09e817fb	1400	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/render/proof.ts	fe3b3d98c0749a8db4de08418a2e40dc4b3cb3bce03b3c47a20bb3c477bdcaac	11878	on live
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/research-e1/apply.py	b59577db828b7fcebd31e92d39c2f28387225eb0dc4dffb9975c6e3115ba33bb	7878	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/research-e1/places.mjs	805de3b0db967c11d9f70f82c4c54f055687d43011dbbc208ea5a9c28697c3bf	1769	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/research-e2/verdicts.ts	58deef17e9c3f5c94da30a11c84c04f6584fbfcac714d86ff3e9e511a1b6da44	1811	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/truth-r10/apply.py	5847bf5054228df8d9c3f3194fedd3aadf371b39d6abb2b8a42be18f61f03cf3	4341	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/truth-r10/compare.py	e028cc5a675daed4047470c5f8df20877df2f0a5392361851053133233d34577	5569	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/truth-r10/fetch.py	c7ad659da0c94aec195a877d52dbc57e59d0d3740611f876b2160d40f7372a1e	1316	secured
+.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/truth-r10/provenance.py	9af3aebf8f0079f107df7df26d32ae5c3f3a06a02aaa38c2f1e64dd23b54cb4d	2296	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🌸️phenology/🌍️suitability/🟦️.ts	e9975935ce05ec93f6b00410b0e02b294d45f88189f7c021831b64afda90a296	11567	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🍂️season/✏️drawing/🟦️.ts	5e63f8a21f5dd0ecdfd49925a140a8957e35a7c6549a6d91632007d9cddfb2ab	35414	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🖌️paint/🟦️.ts	b1d048e06448c133b81b14e02323cb816db0897cf30eca96744035e19a127def	7200	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🧩️shapes/🟦️.ts	f5d692f1cc3f2ffb44cc634fdbfe7354456ecd3876ed8b69539b1d1290d5f6ee	28290	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎬️fbx/🟦️.ts	dff5b7f0360e8df40927ee987c838f1e728221ecef4bddf958939d6bd64ecc6f	5975	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/📑️sheet/🟦️.ts	dc5ef7c1e706fab7082becd5ff78e167262631778be6ed00b626775478f9e819	40869	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🟦️.ts	cc62b85a6c7204543ccf84a9337e68e9ab628b97d994cdd63e094d2625d7e241	9116	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/💰️budget/🟦️.ts	1c9921198490260f62ec1aba4c1259aae635ff1e22a532e79fea0d59c6752289	5087	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🧊️volume/🟦️.ts	fb45f85b3179288601f19d812b6d3a5a37784390486454e600cf871a821fae26	41905	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/⏱️job/🟦️.ts	1c37818144eca7f11f33ff7a0e50a781550b15b765a289394bf7b804b3950eb0	6375	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🔣️.json		1607553	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🔣️.json		1306692	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🔣️.json		3007768	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🔣️.json		4776278	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🔣️.json		6213119	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🔣️.json		5529747	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🔣️.json		3657878	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🔣️.json		1202406	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🔣️.json		2331819	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🔣️.json		3426472	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🔣️.json		5188327	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🔣️.json		2881678	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🔣️.json		1871000	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🔣️.json		3728827	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🔣️.json		3578477	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🔣️.json		4446052	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🔣️.json		2387494	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🔣️.json		4553021	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🔣️.json		3435269	not on the machine or not readable
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🌐️sphere-cut/multi-axis-cut.ts	5ffae01c655ee8c0dc8da5b719355802782ea3f2eb2fc435dbd374a37ceb1585	15874	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🌐️sphere-cut/multi-cut-cavities.ts	34f919a241457c3e43a30a20494180e252ac3912d5a943821e3cef85af987c7f	3972	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🌐️sphere-cut/opposed-cut.test.ts	e58d2dfeaa11ab99a6c9c707afd4f8369036e33af7e25227942c2bf4f0015f05	10922	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🌐️sphere-cut/opposed-cut.ts	592a6bb908d6c494f8f17f952afa8d5d2de061e064d3f69e0c760fca75a1cf95	10462	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🌐️sphere-cut/transverse-belt.test.ts	5910b27ecf165915e047a5fed3659f0602c2d4578027e49a97a2b368f6cd1497	6732	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🌐️sphere-cut/transverse-overlap.ts	502e0c4cf6593c08d3d96af174eae8f2cca5037c19cd712a00a0c8eb5994d00d	21311	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/box-bore.ts	7a604d5cda90870dcbd0707c0ee30850d6c3698dc6d948c4fb20cf4f7c342645	11947	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🟦️.ts	ded8878cd30c709a5abe2fd788e794f31396cafa0f18cfe368f9d6d8b273b109	41600	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧪️tests/placed.test.ts	2863a6bca90f5ce35e1f212473298cfce11efcb99fb33bbc7a57c19d18087973	15229	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🎛️viewer/🟦️.tsx	5c59d47ae5a24daef74ba4fa0220659351247692066bc9db0d3ae60e05b94e6c	36814	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔭️viewpoints/🟦️.ts	b55e1271bdf48cf8a70973020b3ce471b7af4e9a16456e79c05cad09d1eb36b6	14305	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🖼️previews/🟦️.tsx	fe45653fcd296d5781a70e585974a29a0de5af87abb6de9e5c663a50a7bcf636	14045	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗃️browse/🟦️.tsx	8720bf72f23344d5dc85e934fe52a8ffbd9ba988083839bfd23722ca78e51d15	35911	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧍️figure/🟦️.tsx	e1fe5bda7a77711414ea5da4b22368db3cdf33945b372fa2d1f70ca5d74c30ac	25473	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🟦️.ts	ad7436b60e687cc6a4539f763970c7231e2b6afa34756e8b4de30d92d971912a	17147	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🍂️season-pages/🟦️.tsx	dd3d0d33bcfa79d638508cb7246b1f010b7e3aa74db9a0171ce6c8f3d64d8985	16143	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🍂️season-pages/🥒️.feature	e7179e7b24b72a85f9ceb0010b477797249e70f3876ab0e423af283f7999d410	777	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎨️detail-drawing/🟦️.tsx	1b71eb90c916cfb68ceb9a78949bdfebb2fc48e030af7ae49f5066420ac86eb1	5683	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎨️detail-drawing/🥒️.feature	5a37fefcc30cfe9d9cac623bb74b43071836cb4c426148667fc322f40aab3687	1186	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🟦️.tsx	e39b05632d64379051a046cb1d822f7d150fe2f81ec4043b2006d2ff5927d3ea	15213	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️season-budget/🟦️.tsx	7c01cc251549dfc968d8dbad12351defd64ef86a6ff4483afa66ba26575fb8b6	3545	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️season-budget/🥒️.feature	a750b613a0beaaee5c2cf3ef5425df3c09aa7a5d142a3e9547119452ecf1d293	752	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🧩️scenes/🟦️.ts	1954b14cf7cd7e2311414e6a26897aef7ad555391c2accf46621e2c9119440ed	4969	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/agave/🌱️habitat/🔣️.json	5f53e16e8c456bb630c7c27780178c2845419d1fd6d139b7de6c4c38b68cac20	11140	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🌱️habitat/🔣️.json	90dafa8a6bdf0732619885e7ba328300a080e266199d41a0b64fcf730ef46e86	18110	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🍂️season/🔣️.json		1559695	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/atlas-cedar/🌱️habitat/🔣️.json	abfc886ce71ae22323a67a08a4a35aefccf0c9b6ba647e1972b9954935b1ab92	13198	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/bamboo-clump/🌱️habitat/🔣️.json	a83fea94d4515d6615ba88dfbf415ea89b8e286257b0f7c7e809f1b48ab8bd40	11693	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/banana-plant/🌱️habitat/🔣️.json	2ed448e1bec525d250c0fec3e789ea7db1fecbaa65121429378f7d90f86939d4	10280	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/black-alder/🌱️habitat/🔣️.json	3b36c61dbf2dfe4601dc0d194b29c7cc7769302f177d57a0c7703afccf5926dd	14338	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/black-locust/🌱️habitat/🔣️.json	f4b2b9ada64ad85cb80ecd89e6e13c62a5c66e17ce7238c76f9ddfd4b285c38d	18461	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/black-locust/🍂️season/🔣️.json		4472177	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🌱️habitat/🔣️.json	bc626c5fc9579ec65c7dfd7be9ec1d8bf59c504f2f36124358c4d4e8d7056519	13879	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🍂️season/🔣️.json	1c87ef7c39655803d8352b0d0c246880b2ff177a83a60895aa366d7c0eb71d0a	199947	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🌱️habitat/🔣️.json	124d399e1352fb346e31d0f56f75780a8967602ceb71b7ffd3bb354099988729	13339	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🍂️season/🔣️.json		2401103	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-ash/🌱️habitat/🔣️.json	56608f719b018ee263ff786aee562f60372a56fb1d4c32f7e29a023247bb9662	21641	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-lilac/🌱️habitat/🔣️.json	3e8b3d233664566d9a5e980f4007efa3e3cb4047ed27657cc3f25004e6dba481	15109	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-reed/🌱️habitat/🔣️.json	9e8a656c489419ffea2a67e614465bb1e88466b3028e61e2bd57a5c2941742bc	14940	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-reed/🍂️season/🔣️.json		2317457	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🌱️habitat/🔣️.json	2ed4d2a9caf3c01f8110cece48895b0ccf65c8f5d1a948116256cd8606958d4d	15291	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🍂️season/🔣️.json		2141045	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/date-palm/🌱️habitat/🔣️.json	8e0e251b1bd6d589907cb7ab4dd46e8e04c29d4fdf3013db54ae26b2ec96b24f	12228	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/dawn-redwood/🌱️habitat/🔣️.json	6bbbf9bf04c0cbc6af85dfd4b8d7fb3e73bab5dead989d43b6b52f02e8a4340d	12544	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🌱️habitat/🔣️.json	4157687ee07773c458d6e6f7b0f3850fb89b916b7277d3eab3ed12338d2216a6	22322	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🍂️season/🔣️.json		2175183	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🌱️habitat/🔣️.json	c0a0b2611ba6c36cee5596b6eeeca4105aae1223522883efaafd7603db4537dd	15037	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🍂️season/🔣️.json		1858668	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🌱️habitat/🔣️.json	7a23d4044400e4d2d1dde7409cd9c97ead360829fc386045ac5b062a663c4323	22275	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🍂️season/🔣️.json		3406504	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🌱️habitat/🔣️.json	78a3b8d658cc8a2c5e84ec464cf6fb7cdc77e9c4e578fc44c171be0bdaf153cd	19870	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🍂️season/🔣️.json		3938735	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fiddle-leaf-fig/🌱️habitat/🔣️.json	b0c082be220c0d9711646ad8645a8fa2c6f1107f378f0a4d088b6e30900d29e2	8189	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/field-maple/🌱️habitat/🔣️.json	039330255b476ea271ed7fda959975cbb307fd3d1d5abb0e9212dba7eeb3d290	20516	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🌱️habitat/🔣️.json	35472ab51fd2130ad178302eaf3eef720fe5d34c1f202285162d4f51698e0d92	13874	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🍂️season/🔣️.json	e4301635948f43c845444c6cd54a17ca0d7df1b5f07ecd2baef76daddb6b908e	904683	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🌱️habitat/🔣️.json	d4b165363d798e4c39a3deb25dcde064af79e649f8c3c6066d308c77d950d909	15208	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🍂️season/🔣️.json	b537ad09d8078e39d18a67a38ca6ada4385aa7b71991b1344ffba75911320f77	1039308	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/grapevine-row/🌱️habitat/🔣️.json	3311546f3fc1f7aa8ffa8c9681d67b72f386a971b8715994b19a146981be5115	16392	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hawthorn/🌱️habitat/🔣️.json	c2c2ff92e3505f225876f12964e0f3b30fbbc21d39a39c1cd4c84db5b6ccb1b2	14143	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🌱️habitat/🔣️.json	7603b674262dfcd6164a3caaeaa1f620c18e30a3542ff40e1f62e375b7be6d71	18245	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🍂️season/🔣️.json		1579758	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hornbeam-hedge/🌱️habitat/🔣️.json	8cb2682af14b73292fb0aac1b9e67216168606efc3fc89b34584355be1a62b89	14034	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🌱️habitat/🔣️.json	d006403ad43cc2beeb835e2bbe59fab118f6539052a7a2b7218fd7a8ba1552b5	18495	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🍂️season/🔣️.json		4344049	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hosta-clump/🌱️habitat/🔣️.json	610cfbdfaef9596c7325973d99c016df1e0e5ecda9443fa97771e5124fe1d505	12131	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hydrangea/🌱️habitat/🔣️.json	bb02f2294ee10d1c812732c1904c3fa6813e6a62ef5246bd2f78dec0b144bbe3	16366	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/italian-cypress/🌱️habitat/🔣️.json	147e603322bd29524d3634b28bcfdbda0d6af53b72066e73d6d0860a0cbd0d4b	14934	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ivy-on-trellis/🌱️habitat/🔣️.json	39ad615c9ea3b212e3c000470690dae80f15a9fee5dfa55a67abd4da6ecc4e59	12338	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🌱️habitat/🔣️.json	e5d437c752c3e34310477d4dcaf512d763188e9bd48e67a21633de0fd0e5b5c2	20009	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🍂️season/🔣️.json		3231682	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-maple/🌱️habitat/🔣️.json	9fea0e2aa404d2f6f199980e9a565aa2c824d2dec70533370530818b51576f3c	17644	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-maple/🍂️season/🔣️.json		1823322	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🌱️habitat/🔣️.json	d203479efd82b0aa6e8321d404f1b941640fe59c3d1b0596ee80d567bb948189	10494	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🍂️season/🔣️.json	d10baa0f7e6bf021702cda1d0657bcedbc1a07043f5081700af229d5ff6d9884	154603	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🌱️habitat/🔣️.json	7860a1969d3b144ae2993944a41e93fb881f5968005f4a859f7afe83f2f7f1ae	16316	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🍂️season/🔣️.json		1650784	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/london-plane-pollarded/🌱️habitat/🔣️.json	84f09a537d05ded790863c92cfd648bc440d963ce418e3809e533f36323e8c45	16281	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/london-plane-pollarded/🍂️season/🔣️.json		1371435	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/maize-row/🌱️habitat/🔣️.json	7fcd38f0ff4fd264ae28e7536dedc4c3dd8923a7721e9b7fa9320aaa8eccf0fb	15286	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/miscanthus-grass/🌱️habitat/🔣️.json	e5ec9afe8889ece07f2759211fe33d8494deeb3dc3299e525cad5fb50f350433	14709	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/miscanthus-grass/🍂️season/🔣️.json	b99ce1eb325c48c6d04d015d05f56f1ee50da9f8f3e4f289fea2f923ada65e4a	550170	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/multi-stem-birch/🌱️habitat/🔣️.json	0a8fee886415f1887e53ee3464043e48acb504a60eb23c4bd47b19f084b8ec2a	16917	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/multi-stem-birch/🍂️season/🔣️.json		2360020	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/norway-maple/🌱️habitat/🔣️.json	4de259568710ae50fb7304f84dc1a4f09ef72cdb2926e50452cbe4717d08f976	19987	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/norway-maple/🍂️season/🔣️.json		3359651	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/norway-spruce/🌱️habitat/🔣️.json	751c5df11ce50f4b67c12fc4b126b7a561879009339a8346f06edd9f925de62c	17774	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/olive-tree/🌱️habitat/🔣️.json	e9cedc488425eae803defe2b8a18f9d4813ce808a564f3e4ac1059ca5212bebc	18409	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/pampas-grass/🌱️habitat/🔣️.json	2e7238f176ba968b040d3f0031671d800f47697fb2a18100d3d9a0c87fc5af8e	12834	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/pampas-grass/🍂️season/🔣️.json	8e3b717d0ffa65b55e821f25941ac43b58ad621a3ecb65a36acd22177c4956d7	1023057	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/potted-monstera/🌱️habitat/🔣️.json	53c90673952ce2f6d8122cafa6cd181039b69fae7c4d3329e63e8d6216222718	9151	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/prickly-pear/🌱️habitat/🔣️.json	7620b5701191fb3d234dbebf4d2844137c719c1607a8c889c2e56ebe548d5d21	12329	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🌱️habitat/🔣️.json	c4c23c636e876f957cc9e1869386c619f26206b4d171348f06e4c803f39728ab	14451	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🍂️season/🔣️.json	82a2fd30338ec7262170becc79148b4ba7ddfd2ed44018d5b6c90f550cef2fa1	876698	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/red-oak/🌱️habitat/🔣️.json	5b78c7cc016d15dcd118f2ddab91cce95cd9d09392b0e287c6d314cab6e13c9c	16426	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/red-oak/🍂️season/🔣️.json		2823823	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🌱️habitat/🔣️.json	bfeeda4095086b18869483bb2eb841b8a1215d3baabf6e2cc69644be1624b7a0	17286	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🍂️season/🔣️.json		1570498	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🌱️habitat/🔣️.json	6a805f82d805414fe4f496296693ca25b76796a978617649e0fee10b9eee5353	11702	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🍂️season/🔣️.json	caa0412e8c14227ef02e248c42bef69aa5ca669b789760b00a6364f32cef7cb9	178343	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🌱️habitat/🔣️.json	0a3a9cd8b9bb8f4ebce45aafbcd24ca893d2069a6f4b4f124614d4627d2e9d9a	17210	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🍂️season/🔣️.json		2153167	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/saguaro-cactus/🌱️habitat/🔣️.json	d136e8b563c352a52432f5f0fba3e5863ac98d8f741583679fed2c390f5de58b	8805	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/saucer-magnolia/🌱️habitat/🔣️.json	97ab7423ac2a05c2517b14e0d13104de76ff4b797b6b78a6ee572d4b95c770fb	14975	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/scots-pine/🌱️habitat/🔣️.json	66506022076ce13ba61c70554a98330aea27653283aa2e21acce605d56a72077	17894	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🌱️habitat/🔣️.json	0ae7e1b97aedcedf2f88f45a1aaa9c7be791c17e86ce0bc85c12ad54530e3147	15004	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🍂️season/🔣️.json	c0630f6736a25cba50e0ca9ecdedf7d56cc07d53512f3ad7a57698ee60978b10	698190	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/small-leaved-lime/🌱️habitat/🔣️.json	4467b8a3a9147a1a1f3fff575818a068a5db6d41b9e61cf3e31f27459511d3ed	22582	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/small-leaved-lime/🍂️season/🔣️.json		2001606	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/snake-plant/🌱️habitat/🔣️.json	363bc41fbdaa029c9a15e81a4a564743092f72c2871290bac6ed573f7d065ee6	10323	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/stone-pine/🌱️habitat/🔣️.json	01452e6789dbf52078344c427a8eb9a6b04ced6f7ae21541b6e23f8e24db504a	14518	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sunflower/🌱️habitat/🔣️.json	f14d880a56a73b8617ffa585e2d8c08c59fd019702a5b64f9fc9d77d93387b3d	15906	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sunflower/🍂️season/🔣️.json		1714981	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🌱️habitat/🔣️.json	17f1e32111192f11583e645f38e5431267a5ef68071982fa83308be79907b637	17145	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🍂️season/🔣️.json		1431401	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sycamore-maple/🌱️habitat/🔣️.json	0f2f32fdb2f8742b730ae1baac59a14d71ed9fe94974d5cb997747f8c36e71e2	20554	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sycamore-maple/🍂️season/🔣️.json		2917301	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/tree-fern/🌱️habitat/🔣️.json	e409d7b1276ffa7148e3c7bbeda11d3eb61c023a356535470d1c4f2b1bceee84	10740	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/tulip-tree/🌱️habitat/🔣️.json	224b94dddc069e84144783ac56c7a94da1a02e810b0028a7ddaf5f46d6f6a320	16935	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🌱️habitat/🔣️.json	56fbc453a08932d34e07ac5bc76938402d0b73f2aa9bc41e8b37c70e4ea4b054	14652	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🍂️season/🔣️.json		1381359	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/windmill-palm/🌱️habitat/🔣️.json	84ff020ec62c52ab265441e3c131f997ccf194cdf0e9be9393c44926abaa810f	11932	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/wisteria-pergola/🌱️habitat/🔣️.json	24ffc4b97e5eb12c72e984e94a76b159de8f278e90c967a276c6ea9590511971	14857	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/yucca/🌱️habitat/🔣️.json	2ef985a6aa3595d00b0a36cf647c6d9bccb20ff9139846dedf3401ee2fc1a09d	8960	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🔪️solid-cut/🧩️placed/🧪️tests/🟦️.test.ts	bc4c364c1013a91db6de42253a376b2f9eb627cf4dc68c7badd57ca041c65a84	24047	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🌐️sphere/cavities.ts	f9596c3671f6635fba289f0aa08a8da3aadaa1b8c692f5e86faad3740928e1b7	11421	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🌐️sphere/🟦️.ts	2f58fc893db49bbe38ab5c77cc706899192c3b1524adfc26aefcb830ec48450d	3278	in a journal
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/📐️analytic/🟦️.ts	24b48e67d85e109056ff3db249782b6e0b791c5358e809de54871b9700c9b5d1	5972	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/📐️conic/🟦️.ts	0ae42ced9600711c9997c01bac6529d0762a5f8425a9cfbb2125ad060b5720d2	11661	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🔷️polyhedron/🟦️.test.ts	0af1cc09a98f98e1f11ab03978d7d3dc93cf5871caa425984a9edb1215754928	5951	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🔺️cone/🟦️.test.ts	05c58ff317917e41c58ad5d5b92ec958b51c61e768a7a1c41de1ff1c8f43c736	2909	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🪈️cylinder/bore-section.test.ts	b3d03e4bb14f4631253f0ff21f4f8ef5463e68ce43f3acadc0f84b1076851b07	4239	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌍️conditions/🍂️engine/🟦️.ts	ab350b45eec99f73ae9c5e27d529a236907ed7f78ba16ccae603337e5bafb199	13146	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌍️conditions/🎛️panel/🟦️.tsx	16bdcb6b6ae8f0f507970668d95ecd0b7845f1ae8a0609d466377349e260efc7	15004	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌍️conditions/📅️year/🟦️.tsx	c8d62e14ddcf2f77633c6e69aaad6f7a944e7474ae6d5e513f985993ffb780bb	10706	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌍️conditions/🗺️map/🟦️.tsx	eaad81bccfa96c607c03c305c106b3c8ad18d8e551d944dd6e9f5d2551ee2b7d	22313	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌍️conditions/🧬️origin/🟦️.ts	91b190603c363c0c426cb2c9bb6a76c88ebd35f75a5c80b504b4052ba70db48d	3707	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌍️conditions/🪝️season/🟦️.ts	c1df717d969731399845479dac92c78b62e99154a2e937451cbf5278d87e531f	15349	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🎛️viewer.ts	5013bf1f59c8ad3ebdc09ff43735dcd379cd377fbd3a2579c8a8245e4eb96ca2	10816	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🎛️viewer.ts	2fea9ec93a5e3fb6e5ff9fbb72304f8742a1988e2bb21230f4072a9968fc0d94	11696	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🎛️viewer/🎨️drawing/🟦️.ts	e592519a74f42202e82a67d7636c59add8852d44b5009e21dfeb4e54d9ad0b67	6634	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🎛️viewer/🗺️stage/🟦️.tsx	cab3eae4b66fc08c94814d68d7d33c53dfa3fadfe9573828588a66adcb80666a	11824	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts	700d7c4e877a44d404b367073131f8ca6f3423e9fbfa772bd7aa0a348e512dd0	7889	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧍️figure/🪝️staged/🟦️.ts	d7efc5271911d0fa050322494eda9926f881fdd4b1d4d65e215574f470c12815	7318	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🏁️detail/worker.ts	1effaf10ebe0c5a8c7733e419d445497c194e82518b556c8fac1404cf568af0e	259	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🏁️detail/🟦️.ts	f6634c93e3bec65131285743d7b4b4b8fcff2d6eb92cf19ce12711c4f000f57d	11217	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🏁️drawing/worker.ts	a90d700d2b818a69f7dcf242749ab758cc09f0de9b206f6f5502d2ffd6f55160	441	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🏁️drawing/🟦️.ts	01e81262f9ebe987b6ad28b64782fcbe4bed340d99c6ec7cd50afe504f8dbb51	6519	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🎭️styles/aquarell/🔣️.json	aeaefa0576f5245c83ef87444bc803abbeabce9a59382ec5ebef93fc6266aece	952562	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🎭️styles/futuristic/🔣️.json	c429f80b943d9e7ab47420bdf492032b68a9e819979f8034d6f9643bf0989330	695961	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🎭️styles/goofy/🔣️.json	af6ea73ccfb5e85edb7e331865a1ced0a38c1a129b9cd24f5379891f908f950d	492476	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🎭️styles/manga/🔣️.json	e5860e70567872f4de64765f055a41c3c58a1bf8e38749c95883167df95b9461	991017	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/apple-tree/🎭️styles/retro/🔣️.json	07488310ef6f3fe0b2045b762658fc19e4cb9cff109eea2201c3b8625d07cba4	525277	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🎭️styles/aquarell/🔣️.json	471715c15708d6b8ee2babb7cd4367c2b5f7365ac3c257f6022456dea91900cd	243850	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🎭️styles/futuristic/🔣️.json	949251035326c6d5edd20ced4f2a8bb51166c0195474a32ee42ae397c204bf0a	516899	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🎭️styles/goofy/🔣️.json	03e0cb9ef9b184fc71da77c35ac0645d1fec0f75792b3850bf50c207c1b912bb	241225	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🎭️styles/manga/🔣️.json	1affddbdcfa3184d448aaef7285a65938f47c63cbf0143b2d28dfd8bce9ea8ce	515530	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/boxwood-ball/🎭️styles/retro/🔣️.json	dd59f9daebb017f04b961591b1da32ab2fbd2bf15b8a0cd507577093a8ec04a8	520578	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🎭️styles/aquarell/🔣️.json	1ee432acd6f030dbee19542f28d9d982030fa89a19e015a8d1d1b12fe93fcd60	445307	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🎭️styles/futuristic/🔣️.json	d2815e51a812925ec8bc96dd57bff16b8ccba6e4528a36779b21acd4ec944e36	252116	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🎭️styles/goofy/🔣️.json	f94785a01568fb167f6d3f31a6fd98c3930b9d78563e4bd226a5b25a8c8a5fd2	99308	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🎭️styles/manga/🔣️.json	4bc1e7f921d2acd984d1b012e4a9ae17ae7266d5ed81cfcd98576330443d1c19	469998	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/cherry-laurel/🎭️styles/retro/🔣️.json	cdaccd6969e9ff9a11cfca74f8b37cc13e7b5ab14f2c1a01fe1619c6eb8eca2c	125347	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🎭️styles/aquarell/🔣️.json		2051147	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🎭️styles/futuristic/🔣️.json		1784939	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🎭️styles/goofy/🔣️.json		1559314	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🎭️styles/manga/🔣️.json		2109625	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/crab-apple/🎭️styles/retro/🔣️.json		1602160	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🎭️styles/aquarell/🔣️.json		1580304	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🎭️styles/futuristic/🔣️.json		1411214	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🎭️styles/goofy/🔣️.json		1238951	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🎭️styles/manga/🔣️.json		2014040	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-oak/🎭️styles/retro/🔣️.json		1273184	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🎭️styles/aquarell/🔣️.json	7c89cf74b894ca1b5aa6ba0a64f8523fd5f78b2642f3bbb8f5abcfac47dee902	568569	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🎭️styles/futuristic/🔣️.json	31c92f4f0dd16d632e886cde9d7ce7a537161821a261f2a8f73a852dc77a84d7	368427	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🎭️styles/goofy/🔣️.json	505136445159fed368ab4b1c8ab2516faeeb055f9817c56f83da3d669654729f	200432	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🎭️styles/manga/🔣️.json	3ba55209065bb20c8af046cd36fcc28c898a113057aa153dbd97583e2264cc97	944222	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/english-yew/🎭️styles/retro/🔣️.json	5fdae616f572f80f3ef0c9854d697e829d3fe813088fe73ceb6d1ec5c4a3c305	231022	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🎭️styles/aquarell/🔣️.json	7785666a304c76c977124a2fbc31532841b41bdae5c8af029f3fd17146e86995	827822	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🎭️styles/futuristic/🔣️.json	991dc7fef6ce2a4613e3fb49a173ea56dc345101cd3332ced44b2bd09a856b4a	601556	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🎭️styles/goofy/🔣️.json	e8da80179640823a6a94f5b356d49a6fea3f36f2f2dfe5953925b9633768d8a2	429130	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🎭️styles/manga/🔣️.json		1833932	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-beech/🎭️styles/retro/🔣️.json	52499683be4613bccbc71521dee40323d8bf47dbf48adfd75d633c4532a60767	460339	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🎭️styles/aquarell/🔣️.json	817109d64f695020349ebd0d97b5b0387fde81f9d9cf77e527a819b53a8898bb	647811	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🎭️styles/futuristic/🔣️.json	8865860221b183d4e2e721d07230b02b0e423d65a8a14e6f42e4999f6b6a51e7	422908	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🎭️styles/goofy/🔣️.json	d71a9c5a509ae5cc04b470670b360e659f7230c9225f0641b0e0666c601dfdd7	245543	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🎭️styles/manga/🔣️.json	c3d03893653e52e76837399dddfb59e498071d5ac4824c45b0a8b749ebe76d51	1011657	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/european-larch/🎭️styles/retro/🔣️.json	f086ded186c8ab70fb502d09ed95002c3965a84b513106006fdde0b334f80c16	276958	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🎭️styles/aquarell/🔣️.json	fc95e9d566e36151734cddabdf7c93cabdc0c971d99c522046baac4e30d3f1ea	541707	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🎭️styles/futuristic/🔣️.json	f61c5c89b4e29d07c955ddd9d335b999bdc67c500b32b0680f5366d10c227345	314658	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🎭️styles/goofy/🔣️.json	69b767035a8b5bd3129d9d7bbcfc0d16ff19103d9f0a483993c49c0a657d5747	140447	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🎭️styles/manga/🔣️.json	7862bfb8471cc660b69a0a40a29249f9529087f883c1ee94632133705ec4fc87	631666	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/fig-tree/🎭️styles/retro/🔣️.json	2b5b8ee6927138892537ac820d845bdd606b3b52fb255cbe90110515b3df6f3f	171058	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🎭️styles/aquarell/🔣️.json	452b0383764bd507e57a86248d7b44178e29ec462128bed9a11e00608bacb2a3	520279	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🎭️styles/futuristic/🔣️.json	b807dcbf698db80b0d9f1332caf5ffc5ae08ccb2b876f9f730dc3c55e7f14c54	291438	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🎭️styles/goofy/🔣️.json	ca1a95a8d19fac3c35f74b6f86c5b9f5ae1f2a20eec94bd34a032a474522e385	116909	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🎭️styles/manga/🔣️.json	2b7df9d1c98ab701d8ccdf01cd6dbe83e75e43c0a9d3e9664edfa1dc38586acf	614358	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/ginkgo/🎭️styles/retro/🔣️.json	049e7aba5ea228d5c67ffe616f3ed3d9b22d239856a265df5f4de1e928452b7f	147436	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🎭️styles/aquarell/🔣️.json	756975e24ec5b43134f512b9e8e319cbd585546c7b229ba71385fb1964416e90	556807	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🎭️styles/futuristic/🔣️.json	166d7ed55794132c14317847ab53a0e8724c66b5bacf79ba354c756d6547d9aa	330885	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🎭️styles/goofy/🔣️.json	e85bf40ab80522f5f26637c56ad68a8f3a14fd8e79a31653a6418da4213e9cc7	154836	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🎭️styles/manga/🔣️.json		1084498	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🎭️styles/retro/🔣️.json	e563669089a8c87678f63710940d8472fd73c9bfad69e018ea5ed83bcba8cabd	185902	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🎭️styles/aquarell/🔣️.json	d8eb25347825e7862a9366c57a93b391ab9a5a1395d235a4dbc0bbe2edd3728d	728801	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🎭️styles/futuristic/🔣️.json	1d6c654bce54f2c3533504a3bf8bf75dd17fe8066d20f51d74131d20feda9c48	506991	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🎭️styles/goofy/🔣️.json	c42c4cc5c2fd8d9b1682ea062ca2a802b18b67efe287b571d77ed9c0fd38e513	330021	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🎭️styles/manga/🔣️.json		1619217	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/horse-chestnut/🎭️styles/retro/🔣️.json	628974e45bd4de8dd1dc426b41defd8e0985fd7b3c490772f698c3c5fa319422	360561	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🎭️styles/aquarell/🔣️.json		1409934	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🎭️styles/futuristic/🔣️.json		1147531	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🎭️styles/goofy/🔣️.json	202a7f84f3367be4c64fc6310dbc4747bb72d26df98eeaaf1ca1b6f33313df81	916761	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🎭️styles/manga/🔣️.json		1452433	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/japanese-cherry/🎭️styles/retro/🔣️.json	3ff618245282ab19c16a9f648de035ef6796c9f768d49042969076fcb7e0d558	964125	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🎭️styles/aquarell/🔣️.json	32b5393c9eb5e4592abffa538ff52a498afa314a012e40dc9c5d9d30b29cf0ef	385042	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🎭️styles/futuristic/🔣️.json	bce96cfa8d87deaa8196e8a60fd365f55c8d7733471fa275665a048a94f64661	611166	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🎭️styles/goofy/🔣️.json	9baeefc44e1457d20021ee9172f31ba76d88ce4e7f045220aec1c02a1b34a26a	379906	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🎭️styles/manga/🔣️.json	62e65991ff63d236773f5b042d7d54ee1cc364cd617eec657e2b4e648d89606d	611489	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lavender-bush/🎭️styles/retro/🔣️.json	b58adf9165d2963629b514a5e0ece63def7f460ebc63adfcd72b8af09acc1484	617691	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🎭️styles/aquarell/🔣️.json		1351238	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🎭️styles/futuristic/🔣️.json		1105106	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🎭️styles/goofy/🔣️.json	0c615173822cee418f06e3ddb72dfb99c01c4ce721624a9e9d38bad84bbd9771	902390	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🎭️styles/manga/🔣️.json		1471364	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/lombardy-poplar/🎭️styles/retro/🔣️.json	5222ba8b05276419389a76ffe55d8eb6cf642025c5b76a3f62db5da18fa6d856	937827	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🎭️styles/aquarell/🔣️.json		1211023	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🎭️styles/futuristic/🔣️.json		1197000	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🎭️styles/goofy/🔣️.json		1189832	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🎭️styles/manga/🔣️.json		1196823	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/privet-hedge/🎭️styles/retro/🔣️.json		1198695	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🎭️styles/aquarell/🔣️.json		2800339	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🎭️styles/futuristic/🔣️.json		2631697	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🎭️styles/goofy/🔣️.json		2482961	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🎭️styles/manga/🔣️.json		2820632	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rhododendron/🎭️styles/retro/🔣️.json		2532211	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🎭️styles/aquarell/🔣️.json	aa77fb7f2ee2a30d78ea7e482aef6d0b785b5934ffd7dd0f785b481d4eeb6d7b	774876	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🎭️styles/futuristic/🔣️.json		1419107	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🎭️styles/goofy/🔣️.json	abcadc2c62f35df314e724665e5d939c4ea0309f7e38329e70e2f5a1a2d892e1	762235	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🎭️styles/manga/🔣️.json		1422570	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rosemary-bush/🎭️styles/retro/🔣️.json		1432946	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🎭️styles/aquarell/🔣️.json	fe7ec6038ab10a1a68d97970167e4c1dccf45c0e14279ee48bde187e0c304087	939488	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🎭️styles/futuristic/🔣️.json	e91bba542a638a13c12c6a7c636d22de650bd91e679dc981e76d3ada5d1e6afb	678363	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🎭️styles/goofy/🔣️.json	60440bf51aa1172c16fd6d4f2a98ac40f584e9a283f64afd44f18e04b5ec542b	473562	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🎭️styles/manga/🔣️.json	84270aee971868fa5ebd7b7f9e89cfccd962b4d203b839fd02af23ed11aceca5	1015049	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🎭️styles/retro/🔣️.json	f66764987ec3cd62ee6ebadad05aa5ea387ef02c75e2358c99433154985b9a6d	509845	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🎭️styles/aquarell/🔣️.json	f55102a51a97493da9101a22885fcf6adf4bf6822e1a4eff540e65318bafbf45	796027	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🎭️styles/futuristic/🔣️.json	b805f6ee9c27114484a5d7918487864bfb01a78c14552e73800563a30f521528	571096	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🎭️styles/goofy/🔣️.json	d2209a07f532424d043db11c238f857d8229efeede56827f32175b8d4799e207	398757	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🎭️styles/manga/🔣️.json	43f7907ea026cf5b125e534bca663c5bf4cf330cde7a07202e393a06baf0282d	819108	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🎭️styles/retro/🔣️.json	a6a011dfd09626c4d79cc113fa7bc559042a939cd1f9b1bcfcf6293f926fb99f	434381	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🎭️styles/aquarell/🔣️.json	2f4f0c3d76ac4dffc31a57d06adac108037d89a62c44fe47ea4c7f337ae50aa1	712329	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🎭️styles/futuristic/🔣️.json	de82f6025d7c8dffdfaacb18b5c98e2af3774a068cf9a9ed1156a2c285b22593	486611	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🎭️styles/goofy/🔣️.json	705dc739281f431e57edc641bd9f9567832dc250cf46d84852c84285b804f4ab	313237	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🎭️styles/manga/🔣️.json	a7e988f5f831a24d162c9616d5699c4d28627689c713433e39695c3f3c68114b	1019349	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/sweetgum/🎭️styles/retro/🔣️.json	17cfd4aaba3e7c7dab96c714cf228aa9eb3fd1766471b8e0043594bc43534b7b	343589	secured
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🎭️styles/aquarell/🔣️.json	18ece20852416851985394c2c5d7feff9ce47aef0d3e641a22d6620fc41da61b	653894	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🎭️styles/futuristic/🔣️.json	a57f96485023e0234350b657e5882a9d5f3f92a76984cf888bb838b6ea016107	429280	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🎭️styles/goofy/🔣️.json	070e4029d4a83561a4ed7789d3ae42b981855239cb2f09addfaa34b601b2c964	255395	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🎭️styles/manga/🔣️.json		1406384	not on the machine or not readable
+🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/weeping-willow/🎭️styles/retro/🔣️.json	819a8316ce12eefcc90eea8a5868a1ccc80602209b8da1feb0a9fce16121efae	286100	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🌐️sphere/🧪️tests/🔵️certification.test.ts	025c8e1b04d69bb086ad714023d92614bc22442bd6cd7c9e236013b28c08c5af	6853	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🌐️sphere/🧪️tests/🟦️.test.ts	18b7d4fec2ec40577dc30942313ff77b09b28c2a651a9d9f362d2238959b176d	3793	on live
+🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🪈️cylinder/🧪️tests/🟦️.test.ts	4e1d2231b36d5f23da441054efc1fe48edd19470ac466afcc45c0a1c86c98199	10766	on live
+🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🏁️detail/🧰️bench/🟦️.ts	155285e18ffe7b52a61ab22babfe78179c5b4f15047efee79fd00be6197fecfc	10354	secured

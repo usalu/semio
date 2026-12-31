@@ -1,5 +1,5 @@
 import {spawnSync} from "node:child_process";
-import {setPriority} from "node:os";
+import {getPriority,setPriority} from "node:os";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🏷️ The class names of the scheduling classes declared in `./🧬️schema/🔣️.json`. */
@@ -21,20 +21,20 @@ export function isCompileProgramV1(command:string|undefined):boolean{
  return compileProgramsV1.has(name);
 }
 
-/** 🔌️ The operating system calls of {@link lowerBuildChildV1}, replaceable by tests: the platform, the pid, setting the nice value and running a helper (`taskpolicy`, `ionice`; its exit status, `null` when it is missing). */
-export type BuildPriorityPortsV1=Readonly<{platform:string;pid:number;set(value:number):void;run(command:string,args:readonly string[]):number|null}>;
+/** 🔌️ The operating system calls of {@link lowerBuildChildV1}, replaceable by tests: the platform, the pid, reading and setting the nice value and running a helper (`taskpolicy`, `ionice`; its exit status, `null` when it is missing). */
+export type BuildPriorityPortsV1=Readonly<{platform:string;pid:number;current?():number;set(value:number):void;run(command:string,args:readonly string[]):number|null}>;
 /** 📋️ What {@link lowerBuildChildV1} did: `applied`, or `refused` with the reasons of the calls that failed. */
 export type BuildPriorityResultV1=Readonly<{nice:number;outcome:"applied"|"refused";reason?:string}>;
 
 /** 🔩️ The real ports of one process. */
 export function realBuildPriorityPortsV1(pid:number):BuildPriorityPortsV1{
- return {platform:process.platform,pid,set:value=>{setPriority(pid,value);},run:(command,args)=>{try{return spawnSync(command,[...args],{stdio:"ignore",windowsHide:true}).status;}catch{return null;}}};
+ return {platform:process.platform,pid,current:()=>getPriority(pid),set:value=>{setPriority(pid,value);},run:(command,args)=>{try{return spawnSync(command,[...args],{stdio:"ignore",windowsHide:true}).status;}catch{return null;}}};
 }
 
-/** 🪜️ Puts one build process into its class: the nice value everywhere (libuv maps it to the priority class on Windows), Background quality of service through `taskpolicy -b` on macOS only when the class names it, and its input/output class through `ionice` on Linux. A call that fails is reported and never stops the child or the remaining calls. See https://man7.org/linux/man-pages/man1/ionice.1.html */
+/** 🪜️ Puts one build process into its class: the nice value everywhere, never above the one it already has (libuv maps it to the priority class on Windows), Background quality of service through `taskpolicy -b` on macOS only when the class names it, and its input/output class through `ionice` on Linux. A call that fails is reported and never stops the child or the remaining calls. See https://man7.org/linux/man-pages/man1/ionice.1.html */
 export function lowerBuildChildV1(ports:BuildPriorityPortsV1):BuildPriorityResultV1{
  const {facts}=buildPriorityV1,reasons:string[]=[],pid=String(ports.pid);
- try{ports.set(facts.nice);}catch(error){reasons.push((error as Error).message);}
+ try{if(ports.current===undefined||ports.current()<facts.nice)ports.set(facts.nice);}catch(error){reasons.push((error as Error).message);}
  const helper=ports.platform==="darwin"&&facts.darwin.processType==="Background"?["taskpolicy",["-b","-p",pid]] as const:ports.platform==="linux"?["ionice",["-c",facts.linux.ioSchedulingClass==="idle"?"3":"2","-p",pid]] as const:undefined;
  if(helper!==undefined){const status=ports.run(helper[0],helper[1]);if(status!==0)reasons.push(`${helper[0]} ${status===null?"is missing":`exited ${status}`}`);}
  return reasons.length===0?{nice:facts.nice,outcome:"applied"}:{nice:facts.nice,outcome:"refused",reason:reasons.join("; ")};

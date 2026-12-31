@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { exportCatalogFromTransfer } from "./🧪️catalog-transfer-download.ts";
+import { savedDocumentReceipt } from "./🧪️browser-saved-document.ts";
+import { blake3 } from "@noble/hashes/blake3.js";
+import { writeByteFile } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { chromium, type Locator, type Page } from "playwright";
-import { validateBytes } from "gltf-validator";
+import validator from "gltf-validator";
 import { Document, Logger, NodeIO } from "@gltf-transform/core";
 import { unzipSync, zipSync } from "fflate";
 import set from "lodash/set";
@@ -214,14 +217,14 @@ async function catalogFixtureGlb(vertices: readonly number[], padding: string) {
 
 async function storedPlacementGlb() {
   const mesh = await catalogFixtureGlb([0, 0, 0, 3, 0, 0, 0, 2, 0], "p".repeat(513 * 1024));
-  assert.equal((await validateBytes(mesh)).issues.numErrors, 0);
+  assert.equal((await validator.validateBytes(mesh)).issues.numErrors, 0);
   return mesh;
 }
 
 async function portableCatalogFixture() {
   const law = archiveContract.portableCatalog;
   const glb = await catalogFixtureGlb(law.mesh.vertices, "x".repeat(law.mesh.paddingBytes));
-  const result = await validateBytes(glb, { uri: "Portable.glb" });
+  const result = await validator.validateBytes(glb, { uri: "Portable.glb" });
   assert.equal(result.issues.numErrors, 0);
   const url = `data:model/gltf-binary;base64,${glb.toString("base64")}`;
   assert.ok(url.length > law.manifestLimit);
@@ -280,7 +283,7 @@ async function verifyPortableCatalog(page: Page, world: Locator, consumer?: URL)
   await seeMesh(page, fixture.url);
   const meshName = "StoredCatalogWitness";
   const mesh = await catalogFixtureGlb(fixture.law.mesh.vertices, "r".repeat(512 * 1024 + 1));
-  assert.equal((await validateBytes(mesh)).issues.numErrors, 0);
+  assert.equal((await validator.validateBytes(mesh)).issues.numErrors, 0);
   await pickStoredCatalogMesh(page, world, meshName, mesh);
   const file = await downloadCatalog(page, world, true);
   assert.match(file.name, /\.puzzle-catalog\.zip$/);
@@ -348,6 +351,17 @@ async function verifyMeshTransport(page: Page, origin: URL) {
 
 type PuzzleCatalogCarrier = { label: string; url: string; glb?: Buffer };
 
+function archiveMeshRoot(mesh: Uint8Array): string {
+  const chunkBytes = 65_536;
+  assert.ok(mesh.byteLength > 0 && mesh.byteLength <= 3 * 1024 * 1024);
+  const children: Uint8Array[] = [];
+  for (let from = 0; from < mesh.byteLength; from += chunkBytes) {
+    children.push(blake3(mesh.subarray(from, from + chunkBytes)));
+  }
+  const root = children.length === 1 ? children[0] : blake3(Buffer.concat(children));
+  return Buffer.from(root).toString("hex");
+}
+
 async function verifyPuzzle(
   page: Page,
   consumer: URL,
@@ -357,6 +371,8 @@ async function verifyPuzzle(
 ) {
   const bytes = carrier.glb?.byteLength;
   const digest = carrier.glb && createHash("sha256").update(carrier.glb).digest("hex");
+  const meshRoot = carrier.glb && archiveMeshRoot(carrier.glb);
+  const expectedMeshUrl = meshRoot ? "semio-blob:" + meshRoot + ":" + bytes + "b" : carrier.url;
   if (bytes && digest) {
     await page.addInitScript(({ bytes, digest }) => {
       const createObjectURL = URL.createObjectURL.bind(URL);
@@ -392,21 +408,22 @@ async function verifyPuzzle(
     await page.locator('button[data-slot="panel-tab-button"][id="framework.panel.catalogue"]:visible').first().click({ timeout: 15_000 });
   }
   await row.waitFor({ timeout: 30_000 });
+  if (meshRoot) await savedDocumentReceipt(page, [meshRoot]);
   const afterImport = await world.evaluate(node => JSON.parse(node.getAttribute("data-instances-json") ?? "[]").map((entry: { id: string }) => entry.id) as string[]);
   assert.deepEqual(afterImport.slice().sort(), baseline.slice().sort(), "The file must preserve placed objects");
   await row.click();
-  const placed = await page.waitForFunction(({ selector, baseline, url, bytes }) => {
+  const placed = await page.waitForFunction(({ selector, baseline, expectedMeshUrl }) => {
     const world = [...document.querySelectorAll(selector)].find(node => node.getClientRects().length > 0);
     const meshes = JSON.parse(world?.getAttribute("data-meshes-json") ?? "[]") as { id: string; url?: string }[];
     const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]") as { id: string; meshId: string; provisional?: boolean }[];
     for (const instance of instances) {
       if (baseline.includes(instance.id) || instance.provisional) continue;
       const meshUrl = meshes.find(mesh => mesh.id === instance.meshId)?.url;
-      if (meshUrl === url || (bytes && meshUrl?.startsWith("semio-blob:") && meshUrl.endsWith(`:${bytes}b`))) {
+      if (meshUrl === expectedMeshUrl) {
         return { id: instance.id, url: meshUrl };
       }
     }
-  }, { selector: puzzleWorld, baseline, url: carrier.url, bytes }, { timeout: 30_000 });
+  }, { selector: puzzleWorld, baseline, expectedMeshUrl }, { timeout: 30_000 });
   const instance = await placed.jsonValue();
   assert.ok(instance, "Puzzle must place the first playable catalog mesh");
   if (instance.url.startsWith("semio-blob:")) {
@@ -433,9 +450,13 @@ async function verifyPuzzle(
 
 if (process.env.SEMIO_PUZZLE3D_CHECK_FIXTURE === "1") {
   const portable = await independentPortableCatalog();
+  const portableMesh = portable.carrier.glb;
+  const portableReference = await writeByteFile(portableMesh.length, async (from, to) => portableMesh.subarray(from, to), async () => {});
+  assert.equal(archiveMeshRoot(portableMesh), portableReference.root);
+  console.log("The independent BLAKE3 tree matches the stored Puzzle3D root " + portableReference.root);
   const retained = await catalogFixtureGlb(portable.carrier.law.mesh.vertices, "r".repeat(512 * 1024 + 1));
   assert.ok(retained.length > 512 * 1024);
-  assert.equal((await validateBytes(retained)).issues.numErrors, 0);
+  assert.equal((await validator.validateBytes(retained)).issues.numErrors, 0);
   const placement = await storedPlacementGlb();
   assert.ok(placement.length > 512 * 1024 && placement.length !== retained.length);
   console.log(`Khronos validated the ${portable.carrier.glb.length}-byte portable GLB and the ${retained.length}- and ${placement.length}-byte retained witnesses`);
@@ -449,7 +470,7 @@ if (process.env.SEMIO_PUZZLE3D_CHECK_FIXTURE === "1") {
     return total + (primitive.getIndices()?.getCount() ?? primitive.getAttribute("POSITION")?.getCount() ?? 0) / 3;
   }, 0);
   assert.equal(triangles, sharedMesh.triangles);
-  const sharedReport = await validateBytes(sharedMeshBytes);
+  const sharedReport = await validator.validateBytes(sharedMeshBytes);
   assert.equal(sharedReport.issues.numErrors, 0, JSON.stringify(sharedReport.issues.messages));
 
   assert.equal(decoded.objectKind.id, source.objectKind.id);
@@ -478,7 +499,7 @@ if (process.env.SEMIO_PUZZLE3D_CHECK_FIXTURE === "1") {
   const positionWords = JSON.parse(authored.toString("utf8")).vortices[0].position;
   assert.deepEqual(positionWords.map(({ bits }: { bits: string }) => Buffer.from(bits, "hex").readDoubleBE()), fixture.expected.point);
   for (const mesh of [primary, alternate]) {
-    const report = await validateBytes(binary(mesh.url));
+    const report = await validator.validateBytes(binary(mesh.url));
     assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues.messages));
   }
   console.log("Native JSON fixture contains the metadata row, an embedded GLB, and the positioned anchor; second file is a valid independent GLB");

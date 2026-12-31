@@ -111,3 +111,23 @@ fn drawing_gestures_reach_the_fixture_windows() {
     std::mem::take(&mut draft.draft).finish(draft.axis, draft.coordinate).unwrap();
     assert_eq!(draft, window(committed));
 }
+
+#[test]
+fn drawing_controls_wrap_without_gaps_and_preserve_localized_actions() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🧪️tests/🎛️transport.json")).unwrap();
+    for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        let node = render::controls(&transient::DraftWindow::default(), locale).expect("drawing controls");
+        let semio_ui_contract::LayoutSpec::Stack(layout) = &node.layout else { panic!("drawing controls must be a stack"); };
+        assert_eq!(layout.wrap, fixture["wrap"].as_bool().unwrap());
+        assert_eq!(layout.gap, semio_ui_contract::SpaceToken::None);
+        assert_eq!(node.children.len(), 4);
+        let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
+        for label in ["normal", "offset", "finishRing", "finishSolid"] {
+            assert!(json.contains(fixture["solid"][language][label].as_str().unwrap()), "missing {label}: {json}");
+        }
+        for action in ["setSolidDraftPlane", "finishSolidRing", "finishDrawnSolid"] {
+            assert!(json.contains(action), "missing {action}: {json}");
+        }
+    }
+}

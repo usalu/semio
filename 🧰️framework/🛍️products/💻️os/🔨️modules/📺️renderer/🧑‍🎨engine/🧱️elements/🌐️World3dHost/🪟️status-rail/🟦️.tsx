@@ -26,4 +26,4 @@ export function WorldStatusRow({ className, ...props }: SharedBorderRowProps) {
   return <SharedBorderRow {...props} framed={false} data-shared-border-cell="" data-world-status-row="" className={cn("min-w-0 text-xs", className)} />;
 }
 
-export const worldStatusActionClass = "pointer-events-auto min-h-11 shrink-0 px-single hover:bg-highlight focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-focus";
+export const worldStatusActionClass = "pointer-events-auto min-h-11 min-w-11 shrink-0 px-single hover:bg-highlight focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-focus";

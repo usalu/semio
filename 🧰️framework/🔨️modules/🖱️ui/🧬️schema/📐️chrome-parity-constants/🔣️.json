@@ -30,17 +30,19 @@
     "toast": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["maxWidthFraction"],
+      "required": ["maxWidthFraction", "maxWidthRem"],
       "properties": {
-        "maxWidthFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        "maxWidthFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "maxWidthRem": { "type": "number", "exclusiveMinimum": 0 }
       }
     },
     "statusStacks": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["remPx", "artifactCreationMaxWidthRem", "routeAdmissionMaxWidthFraction", "installMaxWidthFraction"],
+      "required": ["remPx", "centeredMaxWidthFraction", "artifactCreationMaxWidthRem", "routeAdmissionMaxWidthFraction", "installMaxWidthFraction"],
       "properties": {
         "remPx": { "type": "number", "exclusiveMinimum": 0 },
+        "centeredMaxWidthFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "artifactCreationMaxWidthRem": { "type": "number", "exclusiveMinimum": 0 },
         "routeAdmissionMaxWidthFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "installMaxWidthFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }

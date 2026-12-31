@@ -856,7 +856,7 @@
         "reference": "nps-cherry"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -867,7 +867,6 @@
       "site.soil",
       "site.ph",
       "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.japan-main",
       "regions.hokkaido",
@@ -880,7 +879,8 @@
       "regions.southeast-australia",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -910,7 +910,7 @@
       },
       {
         "id": "ncsu-prunus-serrulata-kanzan",
-        "citation": "NC State Extension Gardener Plant Toolbox, prunus-serrulata-kanzan",
+        "citation": "NC State Extension Gardener Plant Toolbox, prunus-serrulata-kanzan Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/prunus-serrulata-kanzan/"
       },
       {

@@ -4,7 +4,7 @@ import { fittedPictureSizeV1 } from "../📐️picture-limit/🟦️.ts";
 import { Button, Progress, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
-export type Target = Readonly<{ shell: object; owner: Readonly<{ plugin: string; app: string; instance: number; window: string }>; progressInWindow?: boolean }>;
+export type Target = Readonly<{ shell: object; owner: Readonly<{ plugin: string; app: string; instance: number; window: string }>; document?: string; progressInWindow?: boolean }>;
 export const PendingPictureTargetContext = createContext<Target | null>(null);
 const shells = new WeakMap<object, ReturnType<typeof createPendingPicturesV1>>();
 

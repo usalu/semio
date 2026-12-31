@@ -62,9 +62,7 @@ pub async fn advance_atomic_document_backbone<PA: PluginApp>(
             let outbound = binding.atomic.outbound.is_some() || instance.app.original_atomic_outbound_pending();
             if !inbound && !outbound { continue; }
             let binding = bindings.get_mut(instance_id).ok_or_else(|| plugin_internal_fault("original atomic binding is retired"))?;
-            let mut source = [0; 32];
-            source[..8].copy_from_slice(&binding.generation.to_be_bytes());
-            source[8..12].copy_from_slice(&instance_id.to_be_bytes());
+            let source = semio_os_kernel::os_store::backbone::atomic_transport::document_binding(binding.generation, instance_id);
             runtime.document_backbone_turn_cursor.set((index + 1) % PLUGIN_RUNTIME_INSTANCE_SLOTS);
             let outcome = if inbound {
                 ::semio_framework_async::poll::resolve_ready(instance.app.advance_original_atomic_backbone(

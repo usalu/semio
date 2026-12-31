@@ -1,0 +1,38 @@
+{
+  "file": "recipient.obj",
+  "obj": "v 0 0 0\nv 1.25 0 0\nv 0 2.5 0\nf 1 2 3\n",
+  "positions": [
+    0,
+    0,
+    0,
+    1.25,
+    0,
+    0,
+    0,
+    2.5,
+    0
+  ],
+  "transfers": [
+    {
+      "name": "landing retires the preview",
+      "abort": false,
+      "events": [
+        "preview",
+        "submit",
+        "complete",
+        "finish",
+        "retire"
+      ]
+    },
+    {
+      "name": "cancellation retires immediately without submission",
+      "abort": true,
+      "events": [
+        "preview",
+        "retire",
+        "cancel",
+        "finish"
+      ]
+    }
+  ]
+}

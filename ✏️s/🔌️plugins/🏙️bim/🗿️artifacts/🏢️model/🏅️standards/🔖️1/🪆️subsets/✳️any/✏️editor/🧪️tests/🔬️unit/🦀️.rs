@@ -63,7 +63,7 @@ async fn a_pointer_move_re_renders_only_the_overlay_and_the_plan_layer_is_built_
     let config = BimConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let state = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
-    let scene_of = |doc: &ArtifactView<'_, _>, marked: &[String], preview: &Preview| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&plan_body(Some(&owner), doc, &cfg, &state, "wall", marked, marked, preview).expect("the plan body")).expect("a canvas scene");
+    let scene_of = |doc: &ArtifactView<'_, _>, marked: &[String], preview: &Preview| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&plan_body(Some(&owner), doc, &cfg, &state, "wall", marked, marked, marked, preview, &Default::default()).expect("the plan body")).expect("a canvas scene");
     let painted = |doc: &ArtifactView<'_, _>, preview: &Preview| scene_of(doc, &[], preview).folded_layers_json().into_owned();
     let ghost = |length: f64| Preview::of(vec![Mark::path(&[[0.0, 0.0], [length, 0.0]], false, Style::Ghost), Mark::label([length / 2.0, 0.0], format!("{length:.2} m"))]);
     let first_doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render(7), "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
@@ -81,7 +81,7 @@ async fn a_pointer_move_re_renders_only_the_overlay_and_the_plan_layer_is_built_
     assert_eq!(marked.layers_json, scene_of(&first_doc, &[], &ghost(3.0)).layers_json, "selection, hover and preview leave the layers lane untouched");
     assert!(marked.overlay_layers_json.expect("an overlay lane").contains("selected:"));
     assert_eq!(render_census(&owner).built, 1, "selection and hover never rebuild the layer");
-    let armed = plan_body(Some(&owner), &first_doc, &cfg, &state, "select", &[], &[], &Preview::default()).expect("the plan renders");
+    let armed = plan_body(Some(&owner), &first_doc, &cfg, &state, "select", &[], &[], &[], &Preview::default(), &Default::default()).expect("the plan renders");
     let armed = semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&armed).expect("a canvas scene").folded_layers_json().into_owned();
     assert_ne!(armed, at_rest, "the meta record follows the armed utility");
     assert_eq!(render_census(&owner).built, 1, "arming a tool never rebuilds the layer");

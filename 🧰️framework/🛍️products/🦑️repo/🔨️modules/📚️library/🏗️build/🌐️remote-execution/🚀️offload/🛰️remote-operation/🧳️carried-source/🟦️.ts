@@ -1,6 +1,7 @@
 import{createHash}from"node:crypto";
 import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{checkoutTestPathIsV1}from"../../🔬️checkout-test/📐️policy/🟦️.ts";
+import fence from"./🚧️fence/🧬️schema/🔣️.json"with{type:"json"};
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 📐️ The authored policy of a carried source.
@@ -97,11 +98,16 @@ export function readCarriedManifestV1(text:string):Readonly<{rows:readonly Carri
  return{rows,packs:head.packs,content:head.content};
 }
 
-/** 🦀️ The words after `repo` that run the validated arguments of the operation in the lane `tree`, through the Cargo ingress of the worker's own checkout. */
-export function carriedCargoArgumentsV1(values:Readonly<Record<string,unknown>>,tree:string):readonly string[]{
+/** 🦀️ The words after `repo` that run the validated arguments of the operation in the lane `tree`, through the Cargo ingress of the worker's own checkout. A `test` is built only with a `runner`, the fence its test programs start in, always runs every test program (`--no-fail-fast`) and may be narrowed to the integration targets `suites`.
+ * @see ./🚧️fence/🟦️.ts */
+export function carriedCargoArgumentsV1(values:Readonly<Record<string,unknown>>,tree:string,runner?:readonly string[]):readonly string[]{
  const workspace=[values.workspace].flat()[0];
  for(const name of ["action","configuration","packages"])if(typeof values[name]!=="string")throw new CarriedSourceErrorV1("missing-argument",{name});
- return["cargo","--store=shared",`--configuration=${values.configuration}`,"--fresh-lane",...values.parallelism===undefined?[]:[`--parallelism=${values.parallelism}`],"--",String(values.action),"--locked",...values.action==="check"?["--keep-going"]:[],...values.target===undefined?[]:["--target",String(values.target)],...values.action==="test"?[]:["--message-format=json-render-diagnostics"],"--manifest-path",`${tree}/${workspace==="."?"":`${workspace}/`}Cargo.toml`,...String(values.packages).split(",").flatMap(name=>["-p",name]),...values.lib===true?["--lib"]:[],...values.tests===true?["--tests"]:[],...values.filter===undefined?[]:["--",String(values.filter)]];
+ if(values.suites!==undefined&&values.action!=="test")throw new CarriedSourceErrorV1("suites-action",{action:String(values.action)});
+ if(values.suites!==undefined&&values.tests===true)throw new CarriedSourceErrorV1("suites-tests");
+ if(values.action==="test"&&!runner?.length)throw new CarriedSourceErrorV1("unfenced");
+ const fenced=values.action==="test"?fence.definitions.Policy.const.targets.flatMap(target=>["--config",`target.${target.startsWith("cfg(")?`'${target}'`:target}.runner=${JSON.stringify(runner)}`]):[];
+ return["cargo","--store=shared",`--configuration=${values.configuration}`,"--fresh-lane",...values.parallelism===undefined?[]:[`--parallelism=${values.parallelism}`],"--",String(values.action),...fenced,"--locked",values.action==="test"?"--no-fail-fast":"--keep-going",...values.target===undefined?[]:["--target",String(values.target)],...values.action==="test"?[]:["--message-format=json-render-diagnostics"],"--manifest-path",`${tree}/${workspace==="."?"":`${workspace}/`}Cargo.toml`,...String(values.packages).split(",").flatMap(name=>["-p",name]),...values.lib===true?["--lib"]:[],...values.tests===true?["--tests"]:[],...values.suites===undefined?[]:String(values.suites).split(",").flatMap(name=>["--test",name]),...values.filter===undefined?[]:["--",...String(values.filter).split(",")]];
 }
 
 /** 🏃️ Runs `work` over the items with at most `limit` at once; the first failure stops the rest. */

@@ -1,0 +1,22 @@
+{
+  "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/cube-advanced-brep.ifc",
+  "sha256": "c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161",
+  "product": 181,
+  "item": 180,
+  "face": 115,
+  "faceCount": 6,
+  "area": 1,
+  "transformed": {
+    "offset": [
+      4,
+      -2,
+      3
+    ],
+    "scale": 0.001,
+    "contextOffset": [
+      1,
+      2,
+      -1
+    ]
+  }
+}

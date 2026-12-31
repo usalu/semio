@@ -133,13 +133,13 @@ async function unfold(context: Context): Promise<boolean> {
 }
 
 /** 👉️ Selects the entity of an artifact tree row and waits for its form. */
-export async function pick(context: Context, target: string): Promise<boolean> {
+export async function pick(context: Context, target: string, inspectorKey = "actions.delete"): Promise<boolean> {
   await deselect(context);
   const selector = `[id^="${scope(ARTIFACT)}"][id$="/${target}"][aria-selected="true"], [id^="${scope(ARTIFACT)}"][id$="␟${target}"][aria-selected="true"]`;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (!await activate(context, ARTIFACT, target) && !(await unfold(context) && await activate(context, ARTIFACT, target))) continue;
     const selected = await until(async () => Boolean(await context.page.locator(selector).count()), 2500, 100);
-    if (selected && await until(async () => Boolean(await reveal(context, `[id$="/${INSPECTOR}.actions.delete"]`, INSPECTOR)), 10_000, 200)) return true;
+    if (selected && await until(async () => Boolean(await reveal(context, `[id$="/${INSPECTOR}.${inspectorKey}"], [id$="␟${INSPECTOR}.${inspectorKey}"]`, INSPECTOR)), 10_000, 200)) return true;
   }
   return false;
 }

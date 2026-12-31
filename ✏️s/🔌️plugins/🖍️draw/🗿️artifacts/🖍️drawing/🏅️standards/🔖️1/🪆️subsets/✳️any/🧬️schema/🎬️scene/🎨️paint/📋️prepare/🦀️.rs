@@ -37,7 +37,7 @@ fn claim(set:&mut Bits,at:usize){if at<REUSE_BITS{set[at/64]|=1<<(at%64);}}
 /// 🔑️ The painted geometry of a visible path node is a pure function of exactly these plan fields; ids, colors, opacity and blend never reach it.
 fn same_paint(a:&DocumentSceneNode,b:&DocumentSceneNode)->bool{
  a.visible&&b.visible&&a.transform.iter().zip(&b.transform).all(|(x,y)|x.to_bits()==y.to_bits())&&match(&a.content,&b.content){
-  (DocumentSceneContent::Path{segments:s,fill_rule:r,fill:f,stroke:t},DocumentSceneContent::Path{segments:s2,fill_rule:r2,fill:f2,stroke:t2})|(DocumentSceneContent::Glyphs{segments:s,fill_rule:r,fill:f,stroke:t,..},DocumentSceneContent::Glyphs{segments:s2,fill_rule:r2,fill:f2,stroke:t2,..})=>s==s2&&r==r2&&f.is_some()==f2.is_some()&&t.as_ref().map(|t|(t.width.to_bits(),&t.cap,&t.join,&t.dash))==t2.as_ref().map(|t|(t.width.to_bits(),&t.cap,&t.join,&t.dash)),
+  (DocumentSceneContent::Path{segments:s,fill_rule:r,fill:f,stroke:t},DocumentSceneContent::Path{segments:s2,fill_rule:r2,fill:f2,stroke:t2})|(DocumentSceneContent::Glyphs{segments:s,fill_rule:r,fill:f,stroke:t,..},DocumentSceneContent::Glyphs{segments:s2,fill_rule:r2,fill:f2,stroke:t2,..})=>s==s2&&r==r2&&f.is_some()==f2.is_some()&&t.as_ref().map(|t|(t.width.to_bits(),&t.cap,&t.join,&t.dash,t.miter_limit.map(f64::to_bits),t.dash_offset.map(f64::to_bits)))==t2.as_ref().map(|t|(t.width.to_bits(),&t.cap,&t.join,&t.dash,t.miter_limit.map(f64::to_bits),t.dash_offset.map(f64::to_bits))),
   _=>false}
 }
 /// 🔎️ The first unclaimed source node of equal id and equal paint key whose geometry is a painted path; the same call decides at paint time and at adoption.

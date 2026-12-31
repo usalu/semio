@@ -233,6 +233,18 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "door-bay"
+            }
+          }
         }
       ]
     },
@@ -264,7 +276,16 @@
               "paired-bounds",
               "surface-boundary",
               "setpoint-kind",
-              "present-reference"
+              "present-reference",
+              "finite-ring",
+              "absent-reference",
+              "absent-air-loop-dependencies",
+              "door-construction",
+              "door-polygon",
+              "door-interzone",
+              "door-opening-area",
+              "door-authored-overlap",
+              "door-implicit-placement"
             ]
           },
           "storage": {
@@ -283,6 +304,7 @@
               "enum": [
                 "Zones",
                 "Surfaces",
+                "Fenestrations",
                 "Spaces",
                 "Constructions",
                 "Materials",
@@ -329,7 +351,10 @@
             "if": {
               "properties": {
                 "kind": {
-                  "const": "reference"
+                  "enum": [
+                    "reference",
+                    "absent-reference"
+                  ]
                 }
               }
             },

@@ -5,7 +5,7 @@ const cover = () => document.querySelector("[data-semio-starting-cover]");
 const ways = () => [...(cover()?.querySelectorAll("button") ?? [])].map((button) => button.textContent);
 const start = () => {
   const chosen: string[] = [], way = (name: string) => async () => { chosen.push(name); return name === "openPrevious" ? ("noPrevious" as const) : undefined; };
-  const end = startingCoverV1({ host: document, locale: "en", words: (word) => word, named: true, previous: way("openPrevious"), save: way("saveStored"), fresh: way("startNew"), cancel: () => {} });
+  const end = startingCoverV1({ host: document, locale: "en", words: (word) => word, named: true, recovery: { previous: way("openPrevious"), save: way("saveStored"), fresh: way("startNew") }, cancel: () => {} });
   return { end, chosen };
 };
 
@@ -37,9 +37,22 @@ describe("a start that takes long to open its drawing", () => {
     expect(cover()!.querySelector("p")!.textContent).toBe("noPrevious");
     expect([...cover()!.querySelectorAll("button")].at(-1)!.nextElementSibling!.textContent).toBe("keptInList");
   });
+  it("keeps the first drawing cancellable without offering recovery ways", async () => {
+    const cancel = vi.fn();
+    const end = startingCoverV1({ host: document, locale: "en", words: word => word, named: false, cancel });
+    try {
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect(cover()?.textContent).toBe("openingDrawingcancelOpening");
+      await vi.advanceTimersByTimeAsync(16_000);
+      expect(cover()?.textContent).toBe("takesLongcancelOpening");
+      expect(ways()).toEqual(["cancelOpening"]);
+      cover()?.querySelector("button")?.click();
+      expect(cancel).toHaveBeenCalledOnce();
+    } finally { end(); }
+  });
   it("reports progress and requests cancellation once while preserving stored recovery", async () => {
     const cancel = vi.fn(), chosen: string[] = [];
-    const end = startingCoverV1({ host: document, locale: "en", words: (word) => word, named: false, previous: async () => { chosen.push("previous"); }, save: async () => { chosen.push("save"); }, fresh: async () => { chosen.push("fresh"); }, cancel });
+    const end = startingCoverV1({ host: document, locale: "en", words: (word) => word, named: false, recovery: { previous: async () => { chosen.push("previous"); }, save: async () => { chosen.push("save"); }, fresh: async () => { chosen.push("fresh"); } }, cancel });
     end.progress({ completed: 2, total: 5 });
     await vi.advanceTimersByTimeAsync(4_000);
     const bar = cover()!.querySelector("progress")!;
@@ -57,7 +70,7 @@ describe("a start that takes long to open its drawing", () => {
   it("lets cancellation stop an in-flight recovery action", async () => {
     const cancel = vi.fn();
     let finish!: () => void;
-    const end = startingCoverV1({ host: document, locale: "en", words: word => word, named: true, cancel, previous: () => new Promise<void>(resolve => { finish = resolve; }), save: async () => {}, fresh: async () => {} });
+    const end = startingCoverV1({ host: document, locale: "en", words: word => word, named: true, cancel, recovery: { previous: () => new Promise<void>(resolve => { finish = resolve; }), save: async () => {}, fresh: async () => {} } });
     await vi.advanceTimersByTimeAsync(20_000);
     const actions = cover()!.querySelectorAll<HTMLButtonElement>("button");
     actions[1]!.click();
@@ -93,11 +106,12 @@ it("shows only the supplied saved preview and releases it on replacement or reti
 
 
 it("withdraws a superseded preview and ignores late readback or cancellation", async () => {
- let notify!: (change:{id:string})=>void; const pending:((value:Uint8Array|null)=>void)[]=[]; const set=vi.fn(), stop=vi.fn(), abort=new AbortController();
- const source={subscribe:(listener:typeof notify)=>{notify=listener;return stop},thumbnailForArchive:()=>new Promise<Uint8Array|null>(resolve=>pending.push(resolve))};
+ type PreviewStore = Parameters<typeof watchStartingPreviewV1>[0];
+ let notify!: Parameters<PreviewStore["subscribe"]>[0]; const pending:((value:Uint8Array|null)=>void)[]=[]; const set=vi.fn(), stop=vi.fn(), abort=new AbortController();
+ const source: PreviewStore = {subscribe: (listener, options) => { expect(options).toEqual({ local: true }); notify=listener; return stop; },thumbnailForArchive:()=>new Promise<Uint8Array|null>(resolve=>pending.push(resolve))};
  const dispose=watchStartingPreviewV1(source,"a",new Uint8Array([1]),abort.signal,set);
- notify({id:"other"}); expect(pending).toHaveLength(1);
- notify({id:"a"}); expect(pending).toHaveLength(2); pending[0]!(new Uint8Array([1])); await Promise.resolve();
+ notify({id:"other",revision:1}); expect(pending).toHaveLength(1);
+ notify({id:"a",revision:2}); expect(pending).toHaveLength(2); pending[0]!(new Uint8Array([1])); await Promise.resolve();
  expect(set).not.toHaveBeenCalledWith(new Uint8Array([1])); pending[1]!(new Uint8Array([2])); await Promise.resolve(); expect(set).toHaveBeenLastCalledWith(new Uint8Array([2]));
- notify({id:"a"}); abort.abort(); pending[2]!(new Uint8Array([3])); await Promise.resolve(); expect(set).toHaveBeenLastCalledWith(null); expect(stop).toHaveBeenCalledOnce(); dispose();
+ notify({id:"a",revision:3}); abort.abort(); pending[2]!(new Uint8Array([3])); await Promise.resolve(); expect(set).toHaveBeenLastCalledWith(null); expect(stop).toHaveBeenCalledOnce(); dispose();
 });

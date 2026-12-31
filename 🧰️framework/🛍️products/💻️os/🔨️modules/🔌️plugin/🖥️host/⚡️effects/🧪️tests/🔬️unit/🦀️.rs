@@ -406,17 +406,17 @@ async fn backbone_send_is_rejected_without_the_capability() {
     }
     let events = Arc::new(EventRouter::new());
     let registry = BackboneRegistry::new(events, Arc::new(DenyAll)).await;
-    let result = registry.send(1, "studio-42", b"payload").await;
+    let result = registry.send(1, "studio-42", b"payload", None).await;
     assert_eq!(result, Err(BackboneError::CapabilityDenied { uri: "studio-42".to_string() }));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn backbone_send_reaches_the_registered_transport_once_granted() {
     #[derive(Default)]
-    struct RecordingTransport(Mutex<Vec<Vec<u8>>>);
+    struct RecordingTransport(Mutex<Vec<(Vec<u8>, Option<semio_framework::kernel::BackboneEffectOrigin>)>>);
     impl BackboneTransport for RecordingTransport {
-        fn send(&self, _uri: &str, payload: &[u8]) -> Result<(), std::io::Error> {
-            self.0.lock().unwrap().push(payload.to_vec());
+        fn send(&self, _uri: &str, payload: &[u8], origin: Option<semio_framework::kernel::BackboneEffectOrigin>) -> Result<(), std::io::Error> {
+            self.0.lock().unwrap().push((payload.to_vec(), origin));
             Ok(())
         }
     }
@@ -424,8 +424,10 @@ async fn backbone_send_reaches_the_registered_transport_once_granted() {
     let registry = BackboneRegistry::new(events, Arc::new(AllowAllCapabilities)).await;
     let transport = Arc::new(RecordingTransport::default());
     registry.register("studio-42".to_string(), transport.clone()).await;
-    registry.send(1, "studio-42", b"payload").await.expect("granted send must succeed");
-    assert_eq!(*transport.0.lock().unwrap(), vec![b"payload".to_vec()]);
+    let origin = semio_framework::kernel::BackboneEffectOrigin { operation: u64::MAX, admission_generation: 9_007_199_254_740_993 };
+    registry.send(1, "studio-42", b"payload", Some(origin)).await.expect("granted send must succeed");
+    registry.send(1, "studio-42", b"plain", None).await.expect("plain send must succeed");
+    assert_eq!(*transport.0.lock().unwrap(), vec![(b"payload".to_vec(), Some(origin)), (b"plain".to_vec(), None)]);
 }
 
 #[semio_framework_async_macros::async_test]

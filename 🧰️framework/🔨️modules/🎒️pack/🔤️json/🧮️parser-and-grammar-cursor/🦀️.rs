@@ -173,8 +173,10 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
     /// 🧮️ Bounds one normal turn's copied bytes by the caller's own grant, which a widened effect grant may exceed.
     /// ⏱️ Caps each bulk run and ends the current turn after one bounded run.
     pub fn bound_bulk_bytes(&mut self, maximum: usize) { self.maximum_bulk_bytes = maximum.max(1); }
+    pub fn bulk_byte_limit(&self) -> usize { self.maximum_bulk_bytes }
     pub fn bound_copy_bytes(&mut self,ceiling:usize){self.copy_ceiling=ceiling}
     pub fn position(&self) -> usize { self.position }
+    pub fn is_complete(&self) -> bool { self.complete }
     /// 🔬️ Reports how many source bytes the scalar validation frontier has already covered.
     pub fn validated_position(&self) -> usize { self.validated_position }
     pub fn phase(&self)->&'static str {match &self.lexeme {Some(JsonLexeme::String(scan))=>if scan.writing {"materialize-string"}else {"measure-string"},Some(JsonLexeme::Number(_))=>"number",None=>match self.frames.last(){Some(frame) if frame.state==8=>if frame.object {"materialize-object"}else {"materialize-array"},Some(frame)=>if frame.object {"collect-object"}else {"collect-array"},None=>"grammar"}}}
@@ -263,6 +265,12 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
         Ok(None)
     }
 
+    pub fn paid_number_history(&self, next: Option<u8>) -> Result<(bool, Option<(usize, usize)>), ValueError> { match &self.lexeme { Some(JsonLexeme::Number(number)) => Ok(number.paid_history_for_next(next)), _ => Err(ValueError::invariant("JSON grammar is not at a numeric frontier")) } }
+    /// 📍️ Source offset whose bounded token lookahead is needed for the next paid quotation.
+    pub fn paid_quote_position(&self) -> usize {
+        match &self.lexeme { Some(JsonLexeme::String(scan)) if scan.writing => scan.position, _ => self.position }
+    }
+
     pub fn normal_step_demands<S:JsonReadSource+?Sized>(&self,input:&S)->Result<RetirementDemand,JsonError>{
         if self.validated_position<input.byte_len(){return Ok(RetirementDemand{depth:1,..Default::default()});}
         let mut demand=RetirementDemand{depth:self.frames.len()+1,..Default::default()};
@@ -290,7 +298,10 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
     pub fn step(&mut self,input:&str,maximum_units:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<V>,JsonError>{
         self.step_source(input,maximum_units,control,effect,true)
     }
-    pub fn step_source<S:JsonReadSource+?Sized>(&mut self,input:&S,maximum_units:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,known_utf8:bool)->Result<Option<V>,JsonError>{
+    pub fn step_source<S:JsonReadSource+?Sized>(&mut self,input:&S,maximum_units:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,known_utf8:bool)->Result<Option<V>,JsonError>{self.step_source_funded(input,maximum_units,control,effect,known_utf8,0)}
+    /// 🧮️ Runs one source turn with additional work admitted immediately before its source operation.
+    pub fn step_source_funded<S:JsonReadSource+?Sized>(&mut self,input:&S,maximum_units:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,known_utf8:bool,extra_work:u64)->Result<Option<V>,JsonError>{
+        if extra_work != 0 && maximum_units > 1 { return Err(ValueError::invariant("JSON funded source work requires one turn").into()); }
         let grant=effect.grant();self.normal_step_progress=Default::default();
         self.normal_step_work=0;
         let result=(||{
@@ -301,6 +312,7 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
             control.checkpoint()?;
             if self.complete{if self.result.is_some(){let work=self.normal_step_work.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON grammar work counter overflow"))?;self.normal_step_progress=self.normal_step_progress.checked_add(RetainedCloneProgress{copied_items:1,..Default::default()})?;self.normal_step_work=work;}return Ok(self.result.take());}
             control.admit_turn_capacity(remaining.maximum_capacity_bytes)?;
+            if extra_work != 0 && (effect.remaining_work_units()? < extra_work || !effect.performed(extra_work)?) { break; }
             let (run,run_bytes,run_items)=self.bulk_run(input,left,remaining);
             if run>0{
                 let work=self.normal_step_work.checked_add(run_items as u64).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON grammar work counter overflow"))?;

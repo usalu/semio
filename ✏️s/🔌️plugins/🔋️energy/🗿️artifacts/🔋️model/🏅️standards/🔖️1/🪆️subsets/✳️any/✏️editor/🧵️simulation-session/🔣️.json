@@ -522,8 +522,8 @@
         "args": [
           "objectId"
         ],
-        "en": "The outline of window {0} is not a polygon in the plane of its surface",
-        "de": "Der Umriss von Fenster {0} ist kein Vieleck in der Ebene seiner Fläche"
+        "en": "The outline of window {0} must be a simple polygon in the plane of its host surface",
+        "de": "Der Umriss von Fenster {0} muss ein einfaches Vieleck in der Ebene seiner Trägerfläche sein"
       },
       {
         "code": 42,
@@ -560,7 +560,36 @@
         "args": ["designId"],
         "en": "Air system design {0} is invalid; check its loop, schedules, terminals and equipment",
         "de": "Lüftungsanlagenauslegung {0} ist ungültig; Luftkreis, Zeitpläne, Auslässe und Geräte prüfen"
-      }
+      },
+      {
+        "code": 46,
+        "id": "modelFenestrationAreaExceedsHost",
+        "verdict": "danger",
+        "args": [
+          "objectId"
+        ],
+        "en": "Window {0} makes the total opening area exceed its host surface area",
+        "de": "Mit Fenster {0} überschreitet die gesamte Öffnungsfläche die Fläche seiner Trägerfläche"
+      },
+      {
+        "code": 47,
+        "id": "modelUnsupportedFenestrationProjection",
+        "verdict": "danger",
+        "args": ["objectId"],
+        "en": "Check the shape of window {0} and the dimensions of its overhang or fins",
+        "de": "Prüfen Sie die Form von Fenster {0} sowie die Maße seines Überstands oder seiner Seitenblenden"
+      },
+      {"code": 48, "id": "modelSolarGeometry", "verdict": "danger", "args": ["objectId"], "en": "Solar geometry for object {0} is invalid or exceeds capacity", "de": "Solargeometrie für Objekt {0} ist ungültig oder überschreitet die Kapazität"},
+      {"code": 49, "id": "modelFenestrationOutsideHost", "verdict": "danger", "args": ["objectId"], "en": "Window {0} extends outside its host surface", "de": "Fenster {0} ragt über seine Trägerfläche hinaus"},
+      {"code": 50, "id": "modelDuplicateDoor", "verdict": "danger", "args": ["objectId"], "en": "Door {0} shares an opening or surface ID", "de": "Tür {0} hat dieselbe Kennung wie eine Öffnung oder Fläche"},
+      {"code": 51, "id": "modelDoorHost", "verdict": "danger", "args": ["objectId"], "en": "Door {0} has no host surface", "de": "Tür {0} hat keine Trägerfläche"},
+      {"code": 52, "id": "modelDoorProperties", "verdict": "danger", "args": ["objectId"], "en": "Door {0} needs a positive area and height and a nonnegative sill height", "de": "Tür {0} braucht eine positive Fläche und Höhe sowie eine nichtnegative Schwellenhöhe"},
+      {"code": 53, "id": "modelDoorConstruction", "verdict": "danger", "args": ["objectId"], "en": "Door {0} needs a valid construction", "de": "Tür {0} braucht einen gültigen Aufbau"},
+      {"code": 54, "id": "modelDoorPolygon", "verdict": "danger", "args": ["objectId"], "en": "The outline of door {0} must lie in the plane of its host surface", "de": "Der Umriss von Tür {0} muss in der Ebene ihrer Trägerfläche liegen"},
+      {"code": 55, "id": "modelOpeningArea", "verdict": "danger", "args": ["objectId"], "en": "The openings on surface {0} exceed its area", "de": "Die Öffnungen auf Fläche {0} überschreiten deren Fläche"},
+      {"code": 56, "id": "modelOpeningPair", "verdict": "danger", "args": ["objectId"], "en": "Paired surface {0} can carry openings on one side only", "de": "Flächenpaar {0} darf nur auf einer Seite Öffnungen tragen"},
+      {"code": 57, "id": "modelDoorThermalUnsupported", "verdict": "danger", "args": ["objectId"], "en": "Door {0} cannot yet be simulated thermally", "de": "Tür {0} kann thermisch noch nicht simuliert werden"},
+      {"code": 58, "id": "modelOpeningOverlap", "verdict": "danger", "args": ["objectId"], "en": "Openings overlap on surface {0}", "de": "Öffnungen auf Fläche {0} überschneiden sich"}
     ],
     "receiving": {
       "tick": {

@@ -88,17 +88,18 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
       setState({ kind: "unsupported", detail: props.capability.reason ?? props.labels.unsupported });
       return () => { active = false; };
     }
-    if (!owner || !props.resource) {
+    const resource = props.resource;
+    if (!owner || !resource) {
       setState(props.capability.status === "loading" ? { kind: "loading", progress: 0n, detail: props.capability.reason ?? props.labels.loading } : { kind: "unsupported", detail: props.labels.unsupported });
       return () => { active = false; };
     }
-    if (props.resource.controllerId !== owner.controllerId || props.resource.appInstanceId !== owner.instanceId) {
+    if (resource.controllerId !== owner.controllerId || resource.appInstanceId !== owner.instanceId) {
       setState({ kind: "failed", detail: `${MEDIA_TRANSPORT_EXTENSION_ID} · owner-mismatch` });
       return () => { active = false; };
     }
     const revision = BigInt(props.revision);
-    const generation = BigInt(props.resource.generation);
-    const parentDocumentId = props.resource.parentDocumentId;
+    const generation = BigInt(resource.generation);
+    const parentDocumentId = resource.parentDocumentId;
     setState({ kind: "loading", progress: 0n, detail: props.labels.loading });
     void (async () => {
       try {
@@ -107,6 +108,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
           parentDocumentId,
           revision,
           generation,
+          variant: resource.variant,
           mediaType: props.mediaType,
           port: owner.port,
           cancelled: () => run.cancelRequested || !active,

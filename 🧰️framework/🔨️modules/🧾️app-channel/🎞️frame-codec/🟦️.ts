@@ -99,7 +99,7 @@ export function encodeAppFrame(frame: AppFrameValue): Uint8Array {
   } else if ("DocumentArchiveLoad" in frame) {
     out.push(APP_FRAME_TAGS.DocumentArchiveLoad);
     writeVarintU64(out, frame.DocumentArchiveLoad.in_reply_to);
-    writeVarintU64(out, frame.DocumentArchiveLoad.status.operation);
+    writeVarintU64Exact(out, frame.DocumentArchiveLoad.status.operation);
     out.push(["pending", "running", "ready", "cancelled", "fault"].indexOf(frame.DocumentArchiveLoad.status.state));
     writeVarintU64(out, frame.DocumentArchiveLoad.status.completed);
     writeVarintU64(out, frame.DocumentArchiveLoad.status.total);
@@ -299,7 +299,7 @@ export function decodeAppFrame(bytes: Uint8Array): AppFrameValue {
       return { DocumentArchive: { in_reply_to: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
     case APP_FRAME_TAGS.DocumentArchiveLoad: {
       const in_reply_to = readVarintU64(bytes, pos);
-      const operation = readVarintU64(bytes, pos);
+      const operation = readVarintU64Exact(bytes, pos);
       const states = ["pending", "running", "ready", "cancelled", "fault"] as const;
       const state = states[bytes[pos[0]++]!];
       if (state === undefined) throw new Error("document archive load state: unknown state");

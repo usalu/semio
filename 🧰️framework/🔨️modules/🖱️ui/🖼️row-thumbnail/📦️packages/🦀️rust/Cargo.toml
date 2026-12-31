@@ -16,5 +16,8 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[dependencies]
+semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 serde_json = { workspace = true }

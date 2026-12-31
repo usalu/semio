@@ -48,7 +48,7 @@ export const treeItemLabelSlotClassName = "flex h-full min-w-0 flex-1 items-cent
 export const treeItemSecondaryTextClassName = "text-2xs leading-none text-muted-foreground";
 
 
-/** 🏷️ The ONE read-only value text of a tree row, shared by the label-plus-description row and the data-view string control: it contributes its full width to the row, truncates only at the row's cap, never shrinks before its label, and carries its full text as a tooltip. */
+/** 🏷️ The ONE read-only value text of a tree row, shared by the label-plus-description row and the data-view string control: it caps and truncates its text while keeping the full value as a tooltip; secondary descriptions yield space to their labels. */
 export const TreeValueText: React.FC<{ children: React.ReactNode; id?: string; secondary?: boolean }> = ({ children, id, secondary = false }) => (
   <span id={id} data-slot={secondary ? "tree-description" : "tree-value-text"} title={typeof children === "string" || typeof children === "number" ? String(children) : undefined} className={cn(secondary && treeItemSecondaryTextClassName, "min-w-0 max-w-[60%] truncate", secondary ? "shrink-[999]" : "shrink-0")}>
     {children}

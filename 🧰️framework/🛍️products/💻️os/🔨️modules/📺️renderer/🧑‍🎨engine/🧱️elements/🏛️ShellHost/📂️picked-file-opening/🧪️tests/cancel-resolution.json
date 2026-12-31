@@ -1,26 +1,69 @@
-[
-  {
-    "name": "cancel before late format refusal",
-    "stage": "route",
-    "cancel": true,
-    "expected": "cancelled"
-  },
-  {
-    "name": "cancel before late unavailable owner",
-    "stage": "owner",
-    "cancel": true,
-    "expected": "cancelled"
-  },
-  {
-    "name": "uncancelled format refusal",
-    "stage": "route",
-    "cancel": false,
-    "expected": "refused"
-  },
-  {
-    "name": "uncancelled unavailable owner",
-    "stage": "owner",
-    "cancel": false,
-    "expected": "refused"
-  }
-]
+{
+  "resolution": [
+    {
+      "name": "cancel before late format refusal",
+      "stage": "route",
+      "cancel": true,
+      "expected": "cancelled"
+    },
+    {
+      "name": "cancel before late unavailable owner",
+      "stage": "owner",
+      "cancel": true,
+      "expected": "cancelled"
+    },
+    {
+      "name": "uncancelled format refusal",
+      "stage": "route",
+      "cancel": false,
+      "expected": "refused"
+    },
+    {
+      "name": "uncancelled unavailable owner",
+      "stage": "owner",
+      "cancel": false,
+      "expected": "refused"
+    }
+  ],
+  "publication": [
+    {
+      "file": "model.gbxml",
+      "owner": "energy",
+      "instance": 7,
+      "held": [
+        "commit",
+        "abort"
+      ],
+      "released": [
+        "commit",
+        "abort",
+        "returned",
+        "destroy",
+        "cancelled",
+        "finish",
+        "release"
+      ],
+      "name": "returns the loan before destroying the opened instance",
+      "adopted": false
+    },
+    {
+      "file": "model.gbxml",
+      "owner": "energy",
+      "instance": 7,
+      "held": [
+        "commit",
+        "adopt"
+      ],
+      "released": [
+        "commit",
+        "adopt",
+        "returned",
+        "opened",
+        "finish",
+        "release"
+      ],
+      "name": "allows an adopted instance to finish publication",
+      "adopted": true
+    }
+  ]
+}

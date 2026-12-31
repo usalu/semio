@@ -15,8 +15,8 @@ export function arrivalGoneNamesV1(path:string,head:string,put:string):readonly 
 
 const READS=128;
 
-/** 🔎️ Who imports each name from `path`: the files of git's index and the script paths the journals name, so that files git does not track yet count, read from disk, the nearest to `path` first, until `milliseconds` are over (`complete` false). */
-export async function arrivalImportersV1(root:string,path:string,names:readonly string[],published:readonly string[],milliseconds:number):Promise<Readonly<{importers:Readonly<Record<string,readonly string[]>>;complete:boolean}>>{
+/** 🔎️ Who imports each name from `path`: the files of git's index and the script paths the journals name, so that files git does not track yet count, read from disk, the nearest to `path` first, until `milliseconds` are over (`complete` false) or the signal aborts; `barrels` is filled with the files that re-export `path` whole. */
+export async function arrivalImportersV1(root:string,path:string,names:readonly string[],published:readonly string[],milliseconds:number,options:Readonly<{barrels?:Set<string>;signal?:AbortSignal}>={}):Promise<Readonly<{importers:Readonly<Record<string,readonly string[]>>;complete:boolean}>>{
  const end=Date.now()+milliseconds,found:Record<string,string[]>=Object.fromEntries(names.map(name=>[name,[]]));
  const forms=(base:string):readonly string[]=>[base,`${base}.ts`,`${base}.tsx`,`${base}.js`,`${base}/index.ts`,`${base}/🟦️.ts`,...base.endsWith(".js")?[`${base.slice(0,-3)}.ts`]:[]];
  const listed=Bun.spawnSync(["git","--no-optional-locks","-c","core.fsmonitor=false","-C",root,"ls-files","-z","--","*.ts","*.tsx","*.mts","*.js","*.mjs"],{env:Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith("GIT_"))) as Record<string,string>,timeout:Math.max(1,milliseconds)});
@@ -24,9 +24,11 @@ export async function arrivalImportersV1(root:string,path:string,names:readonly 
  const shared=(file:string):number=>{let at=0;while(at<file.length&&file[at]===path[at])at++;return at;};
  const files=[...new Set([...published,...listed.exitCode===0?listed.stdout.toString("utf8").split("\0"):[]])].filter(file=>file!==""&&file!==path).map(file=>[file,shared(file)] as const).sort((left,right)=>right[1]-left[1]);
  for(let at=0;at<files.length;at+=READS){
+  options.signal?.throwIfAborted();
   if(Date.now()>end)return{importers:found,complete:false};
   const texts=await Promise.all(files.slice(at,at+READS).map(async([file])=>[file,await readFile(join(root,file),"utf8").catch(()=>"")] as const));
   for(const[file,text]of texts){
+   if(options.barrels!==undefined&&/\bexport\s*\*/u.test(text)&&typescriptFactsV1.exports(file,text).stars.some(star=>{const base=star.startsWith(".")?resolveReferenceV1(file,star):undefined;return base!==undefined&&forms(base).includes(path);}))options.barrels.add(file);
    const wanted=names.filter(name=>text.includes(name));
    if(wanted.length===0)continue;
    for(const row of typescriptFactsV1.imports(file,text)){

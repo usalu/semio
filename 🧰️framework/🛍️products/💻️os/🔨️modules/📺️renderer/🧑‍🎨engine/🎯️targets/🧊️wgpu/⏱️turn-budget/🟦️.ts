@@ -281,12 +281,10 @@ export class TurnLedger {
     return ordered[Math.min(count - 1, Math.ceil(count * 0.99) - 1)]!;
   }
 
-  /** 🩺️ The one print this module owns, behind {@link turnDiagnosticsEnabled}. Its body was
-   * stripped by a `[TRACE]`-removal sweep, which left the gate standing over nothing and made every
-   * overrun invisible — the breach this ledger exists to surface
-   * (ticket 26/09/17/WGPU-RENDERER-REACT-PARITY wave 2–6 integration). */
+  /** 🩺️ Publishes the measured turn to the explicit runtime diagnostics stream. */
   private trace(site: string, verdict: TurnVerdict, executingMs: number): void {
     if (!turnDiagnosticsEnabled()) return;
+    console.debug(`[TRACE] ui-turn ${verdict} site=${site} executingMs=${executingMs}`);
   }
 }
 // #endregion 📒️Ledger

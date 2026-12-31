@@ -1,12 +1,12 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
-import { chromium } from "playwright";
 import vectors from "./pages-entry-vectors.json" with { type: "json" };
 
 const [url] = process.argv.slice(2);
 assert(url, "Expected the local Pages URL");
 const origin = new URL(url).origin;
 for (const row of vectors) {
-  const browser = await chromium.launch({
+  const browser = await launchBrowserV1({
     executablePath: process.env.CHROME_PATH, headless: true, args: ["--enable-unsafe-swiftshader"],
   });
   try {

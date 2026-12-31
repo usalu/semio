@@ -206,8 +206,20 @@ fn block3d_mesh_args() -> Vec<semio_plugin::ActionArgDef> {
     let glb = semio_plugin::ActionArgDef::toggle("fileModelAsGlb", LocalizedLabel::native("Model files as GLB", "Modelldateien als GLB")).hidden();
     let mut args = semio_plugin::ActionArgDef::file_drop(&semio_s_plugin_block_exchange::MESH_EXTENSIONS, semio_s_plugin_block_exchange::MESH_FILE_BYTES as u32);
     let set = semio_plugin::ActionArgDef::toggle("fileModelSetAsGlb", LocalizedLabel::native("Selected glTF resources as GLB", "Ausgewählte glTF-Ressourcen als GLB")).hidden();
-    args.extend([above, glb, set]);
+    let obj = semio_plugin::ActionArgDef::toggle("fileObjSetAsGlb", LocalizedLabel::native("Selected OBJ resources as GLB", "Ausgewählte OBJ-Ressourcen als GLB")).hidden();
+    args.extend([above, glb, set, obj]);
     args
+}
+
+#[cfg(test)]
+#[test]
+fn obj_companion_marker_is_a_single_hidden_boolean() {
+    let args = block3d_mesh_args();
+    let markers: Vec<_> = args.iter().filter(|arg| arg.id == "fileObjSetAsGlb").collect();
+    assert_eq!(markers.len(), 1);
+    assert!(matches!(&markers[0].schema, semio_framework::ArgSchema::Boolean));
+    assert_eq!(markers[0].presentation, Some(semio_framework::ArgPresentation::Hidden));
+    assert!(!markers[0].required);
 }
 
 fn hide_from_palette(definition: &mut semio_plugin::AppDefinition) {

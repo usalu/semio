@@ -79,7 +79,7 @@ export type ChildPackEntry = { readonly slot: string; readonly child_id: string;
 export type ChildHeadPackEntry = { readonly slot: string; readonly child_id: string; readonly dialect: string; readonly head_pack: readonly number[]; readonly owner: string };
 export type WindowConfigPackEntry = { readonly window_id: string; readonly window_kind_id: string; readonly envelope_pack: readonly number[] };
 export type DocumentArchiveLoadState = "pending" | "running" | "ready" | "cancelled" | "fault";
-export type DocumentArchiveLoadStatus = { readonly operation: number; readonly state: DocumentArchiveLoadState; readonly completed: number; readonly total: number; readonly ahead: number; readonly fault: readonly number[] };
+export type DocumentArchiveLoadStatus = { readonly operation: bigint; readonly state: DocumentArchiveLoadState; readonly completed: number; readonly total: number; readonly ahead: number; readonly fault: readonly number[] };
 
 /** 🎞️ Exact authority of one revision-scoped resumable media export. */
 export type MediaExportHandle = { readonly app_instance_id: number; readonly parent_document_id: string; readonly operation_id: bigint; readonly base_revision: bigint; readonly generation: bigint };
@@ -107,7 +107,7 @@ export type ReplayReply=ReplayReplyBody & {seq:bigint};
 export type AppCommandValue =
   | { readonly ReplayCoverage: { readonly seq: bigint; readonly action: ReplayCommandBody } }
   | { readonly ReadDocumentIdentity: { readonly seq: bigint } }
-  | { readonly SubmitMediaExport: { readonly seq: bigint; readonly port: string; readonly expected_parent_document_id: string; readonly expected_base_revision: bigint; readonly checkpoint_id: string | null } }
+  | { readonly SubmitMediaExport: { readonly seq: bigint; readonly port: string; readonly expected_parent_document_id: string; readonly expected_base_revision: bigint; readonly checkpoint_id: string | null; readonly variant: number } }
   | { readonly PollMediaExport: { readonly seq: bigint; readonly handle: MediaExportHandle } }
   | { readonly CancelMediaExport: { readonly seq: bigint; readonly handle: MediaExportHandle } }
   | { readonly TakeMediaExportChunk: { readonly seq: bigint; readonly handle: MediaExportHandle } }
@@ -124,9 +124,9 @@ export type AppCommandValue =
   | { readonly InspectDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
   | { readonly CopyDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
   | { readonly ReadDocumentArchive: { readonly seq: number } }
-  | { readonly PollDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
-  | { readonly CancelDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
-  | { readonly AcknowledgeDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
+  | { readonly PollDocumentArchiveLoad: { readonly seq: number; readonly operation: bigint } }
+  | { readonly CancelDocumentArchiveLoad: { readonly seq: number; readonly operation: bigint } }
+  | { readonly AcknowledgeDocumentArchiveLoad: { readonly seq: number; readonly operation: bigint } }
   | { readonly LoadConfig: { readonly seq: number; readonly pack: readonly number[]; readonly spr: readonly number[] } }
   | { readonly ReadConfig: { readonly seq: number } }
   | { readonly LoadWindowConfig: { readonly seq: number; readonly entry: WindowConfigPackEntry } }

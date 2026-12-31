@@ -70,7 +70,7 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
             }
             assert!(acknowledged);
         }
-        assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, transport, Control::Complete, cx)?.result)).unwrap(), ResultCode::Pending);
+        assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, transport, Control::Complete { preview: case["preview"].as_bool().unwrap() }, cx)?.result)).unwrap(), ResultCode::Pending);
 
         let mut receiver = BrepPickerPreview::default();
         for _ in 0..case["turn"].as_u64().unwrap_or(maximum_turns) {
@@ -111,6 +111,33 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
                 let start = 28 + json_size + view["byteOffset"].as_u64().unwrap_or_default() as usize;
                 let length = view["byteLength"].as_u64().unwrap() as usize;
                 assert_eq!(&glb[start..start + length], carrier);
+                let expected_glb = glb.clone();
+                let mut input = None;
+                for _ in 0..maximum_turns {
+                    if caller.turn(grant, |cx| picker.take_format_input(loan, &mut input, cx)).unwrap() { break; }
+                }
+                let input = input.as_mut().expect("preview recipient owns the original loan");
+                assert!(input.preview_requested());
+                let mut preview = Vec::new();
+                let mut finished = false;
+                for _ in 0..maximum_turns {
+                    let ready = caller.turn_with_decoder(grant, &mut decoder, |cx| receiver.publish_preview(input, loan, cx)).unwrap();
+                    if let Some((owner, page)) = caller.turn(grant, |cx| picker.take_preview(loan, cx)).unwrap() {
+                        assert_eq!(owner, transport);
+                        assert!(picker.receipt_waiting());
+                        assert_eq!(page.extent as usize, expected_glb.len());
+                        assert_eq!(page.offset as usize, preview.len());
+                        preview.extend_from_slice(&page.bytes);
+                    }
+                    if ready { finished = true; break; }
+                }
+                assert!(finished);
+                assert_eq!(preview, expected_glb);
+                for _ in 0..maximum_turns {
+                    if input.close_demand(grant.maximum_copy_bytes).unwrap().is_none() { break; }
+                    caller.turn_with_decoder(grant, &mut decoder, |cx| cx.with_original_retirement(|cx| input.close(cx).map(|_| ()))).unwrap();
+                }
+                assert!(input.close_demand(grant.maximum_copy_bytes).unwrap().is_none());
             }
             "cancel" => {
                 caller.cancel().cancel_now();

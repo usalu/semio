@@ -48,10 +48,22 @@ pub fn image_content_child_handle_with<E>(asset_id: &str, image: &SemioImageSnap
         checkpoint()?;
         if hash.advance(image, 32_768).expect("fixed image hash grant is valid").done { break; }
     }
-    let child_id = raster_image_child_id(hash.finish().expect("canonical image hash completed"));
-    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "image".into() };
-    let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: format!("{asset_id}-image"), dialect };
-    Ok(store::os_store::artifact_child::ArtifactChild::new(child_id, target))
+    Ok(hash.finish_child(asset_id).expect("canonical image hash completed"))
+}
+
+impl RasterImageContentHash {
+    /// 🧾️ Mints the canonical handle only after the source-bound image hash has completed.
+    pub fn finish_child(self, asset_id: &str) -> Option<RasterAssetChild> {
+        let child_id = raster_image_child_id(self.finish()?);
+        let dialect = semio_framework_artifact_reference::ArtifactDialect {
+            artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "image".into()
+        };
+        let mut artifact_id = String::with_capacity(asset_id.len() + "-image".len());
+        artifact_id.push_str(asset_id);
+        artifact_id.push_str("-image");
+        let target = semio_framework_artifact_reference::ArtifactRef { artifact_id, dialect };
+        Some(store::os_store::artifact_child::ArtifactChild::new(child_id, target))
+    }
 }
 
 /// 🪆 Carries one asset child's immutable materialization onto another handle for the SAME asset —

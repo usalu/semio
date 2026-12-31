@@ -27,7 +27,7 @@ pub fn definition() -> ModeDefinition {
         label: LocalizedLabel::native("Generate", "Generieren"),
         icon_id: "sparkles".into(),
         tools: Vec::new(),
-        layout_id: None,
+        layout_id: Some(FLOW_PLAY_LAYOUT_GENERATE.into()),
         commands: vec![
             mode_command("addGeneration", "Add Generation", "Generation hinzufügen", ActionKind::Mutation),
             mode_command("removeGeneration", "Remove Generation", "Generation entfernen", ActionKind::Mutation).with_args([ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required().hidden()]),

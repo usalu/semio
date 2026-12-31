@@ -46,6 +46,7 @@ test("the release entrypoint checks both boundaries and never writes checkout RE
   expect(input).toBeLessThan(stage.indexOf("await packStaticSite("));
   expect(packed).toBeGreaterThan(stage.indexOf("await packStaticSite("));
   expect(packed).toBeLessThan(stage.indexOf("await completeRasterStage("));
+  expect(stage).toContain("browser: (engine) => verifyRasterSmoke(proof, signal, engine)");
   expect(stage).toContain('sourceArtifactOwner: proofOnly ? undefined : "os-dev:local-site:raster:react"');
   expect(stage).not.toContain("appendFile(readmePath");
   const chain = readFileSync(new URL("./release-chain.ts", import.meta.url), "utf8");

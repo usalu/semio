@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceSha256",
+    "rails",
+    "lower",
+    "denominator",
+    "status"
+  ],
+  "properties": {
+    "sourceSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rails": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edge",
+          "curve",
+          "vertices",
+          "left",
+          "right",
+          "e",
+          "f"
+        ],
+        "properties": {
+          "edge": {
+            "type": "integer"
+          },
+          "curve": {
+            "type": "integer"
+          },
+          "vertices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "right": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "e": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "f": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^-?[0-9]+$"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "lower": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edge",
+          "curve",
+          "points",
+          "vertices"
+        ],
+        "properties": {
+          "edge": {
+            "type": "integer"
+          },
+          "curve": {
+            "type": "integer"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "vertices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "denominator": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "status": {
+      "const": "wire-only"
+    }
+  }
+}

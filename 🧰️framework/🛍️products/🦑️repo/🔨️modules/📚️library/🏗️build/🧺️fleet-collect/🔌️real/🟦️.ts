@@ -258,10 +258,14 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   return{bytes:taken.reduce((sum,item)=>sum+item.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken)};
  };
  const leakedImages:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
-  const{sweepLeakedLaneImagesV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts"),lanes=await sweepLeakedLaneImagesV1(context.root,{dryRun,signal}),gone=[...lanes.retired,...lanes.removed].map(id=>({path:"lane "+id,bytes:0,reason:"creator-gone"}));
-  for(const row of gone)report(fleetCollectBothV1(dryRun?"item.would-remove":"item.remove",{path:row.path,bytes:formatDiskBytesV1(row.bytes),reason:fleetCollectBothV1("reason.creator-gone")}));
+  const{LANE_IMAGES_GO_FROM_ATTACHED_V1,laneImageReclaimPortsV1,laneImageRowsV1,letIdleLaneImagesGoV1,namedLanesV1,sweepLeakedLaneImagesV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts"),{readAttachedImagesV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💿️disk-probe/🟦️.ts");
+  const root=machinePathV1(context.root,".cache","b","r","m","u"),ports=await laneImageReclaimPortsV1(context.root,signal),rows=new Map(laneImageRowsV1(ports).map(row=>[row.id,row])),state=(id:string)=>rows.get(id)?.state??"not attached",bytes=(id:string)=>rows.get(id)?.bytes??0;
+  const lanes=await sweepLeakedLaneImagesV1(context.root,{dryRun,signal}),swept=[...lanes.retired,...lanes.removed],attached=await readAttachedImagesV1();
+  const idle=attached===null?[]:(await letIdleLaneImagesGoV1(root,ports,Date.now(),{attached:attached-swept.filter(id=>state(id)==="attached").length,needed:0,from:LANE_IMAGES_GO_FROM_ATTACHED_V1},undefined,dryRun)).gone;
+  const gone=[...swept.map(id=>({path:"lane "+id+" ("+state(id)+")",bytes:bytes(id),reason:"creator-gone" as const})),...idle.map(lane=>({path:"idle lane "+lane.id+" ("+state(lane.id)+", "+new Date(lane.lastUseMs).toISOString()+")",bytes:bytes(lane.id),reason:"unreferenced" as const}))],named=namedLanesV1(root).map(lane=>({path:"named lane "+lane.id+" (kept, "+[lane.lastUseMs>0?new Date(lane.lastUseMs).toISOString():"last use unknown",...lane.agent===undefined?[]:["agent "+lane.agent],...lane.workspace===undefined?[]:["workspace "+lane.workspace]].join(", ")+")",bytes:lane.bytes,reason:"cut-named"}));
+  for(const row of gone)report(fleetCollectBothV1(dryRun?"item.would-remove":"item.remove",{path:row.path,bytes:formatDiskBytesV1(row.bytes),reason:fleetCollectBothV1(`reason.${row.reason}`)}));
   const found=await collectLeakedImagesV1(context.root,realLeakedImagePortsV1(),{dryRun,signal,report,remove:async path=>{await rm(path,{recursive:true,force:true});}});
-  return{...found,items:[...gone,...found.items??[]]};
+  return{...found,bytes:found.bytes+gone.reduce((sum,row)=>sum+row.bytes,0),items:[...gone,...found.items??[]],kept:[...named.length===0?[]:[{reason:"cut-named",count:named.length,bytes:named.reduce((sum,row)=>sum+row.bytes,0)}],...found.kept??[]],keptItems:[...named,...found.keptItems??[]]};
  };
  const leakedProcesses:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedProcessesV1(context.root,realLeakedProcessPortsV1(),{dryRun,signal,report});
  const cacheImages:FleetCollectCollectorV1=async({dryRun,signal,report})=>collectCacheImagesV1(context.root,await realCacheImagePortsV1(context),{dryRun,signal,report,environment:context.environment});

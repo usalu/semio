@@ -16,12 +16,12 @@
       "coldestMonthC": 30,
       "warmthK": 2500,
       "warmestMonthC": [
-        18.0,
+        14.0,
         35.0
       ],
       "precipitationMm": [
         200,
-        1260
+        1700
       ],
       "limitC": -5.0
     },
@@ -33,12 +33,12 @@
         "de": "Jeder durchlässige Boden, sandig, steinig oder kalkreich."
       },
       "ph": [
-        6.0,
-        8.5
+        6.5,
+        8.2
       ],
       "elevationM": [
         0,
-        2500
+        2600
       ],
       "spacingM": 3.0,
       "notes": {
@@ -309,6 +309,13 @@
             "since": "fruit-ripe",
             "days": 30
           }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 150
+          }
         ]
       },
       {
@@ -427,26 +434,26 @@
         "from": 121,
         "to": 181,
         "reference": "pfaf-opuntia"
+      },
+      {
+        "station": "quito",
+        "stage": "fruit-ripe",
+        "from": 1,
+        "to": 151,
+        "reference": "unl-guano"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.central-mexico",
-      "regions.mediterranean-europe",
-      "regions.north-africa",
-      "regions.south-africa",
       "planting",
       "calendar",
       "climate.coldestMonthC"
@@ -471,6 +478,31 @@
         "id": "mdpi-opuntia",
         "citation": "Diversity 17(3):197, Opuntioideae neophytes in southern Switzerland",
         "url": "https://mdpi.com/1424-2818/17/3/197"
+      },
+      {
+        "id": "fao-ecocrop-8094",
+        "citation": "FAO Ecocrop data sheet: Opuntia ficus-indica. Read: soil pH and yearly rain (absolute ranges).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=8094"
+      },
+      {
+        "id": "ferns-opuntia",
+        "citation": "Useful Tropical Plants, Opuntia ficus-indica. Read: elevation to 2600 m.",
+        "url": "https://tropical.theferns.info/viewtropical.php?id=Opuntia+ficus-indica"
+      },
+      {
+        "id": "wp-opuntia-range",
+        "citation": "Wikipedia, Opuntia. Read: introduced to southern Europe and Africa, invasive in South Africa.",
+        "url": "https://en.wikipedia.org/wiki/Opuntia"
+      },
+      {
+        "id": "unl-guano",
+        "citation": "Bosques Latitud Cero, socio-productive characterisation of Opuntia ficus-indica in the canton of Guano, Ecuador. Read: most fruit January to May, least March and August.",
+        "url": "https://revistas.unl.edu.ec/index.php/bosques/article/view/870"
+      },
+      {
+        "id": "wp-opuntia-rain",
+        "citation": "Wikipedia, Opuntia ficus-indica. Read: at least 200 mm of rain a year on deep sandy soil.",
+        "url": "https://en.wikipedia.org/wiki/Opuntia_ficus-indica"
       }
     ]
   }

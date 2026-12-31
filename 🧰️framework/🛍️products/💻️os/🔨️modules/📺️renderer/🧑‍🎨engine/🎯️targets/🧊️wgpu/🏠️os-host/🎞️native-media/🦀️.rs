@@ -24,12 +24,14 @@ struct SlotResource {
     port: String,
     parent_document_id: String,
     revision: u64,
+    variant: u32,
 }
 
 fn slot_resource(slot: &PresentedMediaSlot) -> Option<SlotResource> {
     let port = slot.props.get("resource")?.get("outputPort")?.as_str()?.to_owned();
     let revision = slot.props.get("revision")?.as_str()?.parse().ok()?;
-    Some(SlotResource { instance: slot.app_instance_id, port, parent_document_id: slot.parent_document_id.clone(), revision })
+    let variant = u32::try_from(slot.props.get("resource")?.get("variant")?.as_u64()?).ok()?;
+    Some(SlotResource { instance: slot.app_instance_id, port, parent_document_id: slot.parent_document_id.clone(), revision, variant })
 }
 
 /// 🏁️ What a routed input did: whether a media control took it, and the cut action JSON (`{windowId, controllerId, action, args}`, the page host's media action) it asks the shell to run.
@@ -95,6 +97,7 @@ impl NativeMedia {
                     &resource.port,
                     &resource.parent_document_id,
                     resource.revision,
+                    resource.variant,
                     &|| cancel.load(Ordering::Relaxed),
                     &mut |done, total, detail: &str| push(Transfer::Progress { token: progress_token.clone(), done, total, detail: detail.to_owned() }),
                 )

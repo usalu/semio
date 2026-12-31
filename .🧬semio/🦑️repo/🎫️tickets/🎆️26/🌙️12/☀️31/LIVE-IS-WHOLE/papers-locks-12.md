@@ -1,0 +1,4 @@
+- **What it changes:** the locks of acoustic and block 2d, which relock.py's rules could not mend. Outside packages: 0 added, 0 removed, 0 changed; 3 own entries added, 13 dependency lists changed.
+- **How:** Cargo itself completed each lock offline in a folder of links, where only the lock was a real file (`cargo metadata --offline`), so nothing in the live tree was written.
+- **Cargo's answer:** both fit with `--locked --offline`, 31 December, 14:47.
+- **No sample:** waived. **Not run:** any build.

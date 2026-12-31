@@ -1,3 +1,4 @@
+import { commandFormElementIdsV1 } from "./🆔️form-elements/🟦️.ts";
 /** 🎛️ The OS command registry, command category tree and tabs, and the tool registry tree and tabs.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}, which re-exports every public name below so import specifiers stay unchanged.
@@ -102,11 +103,6 @@ export function commandAddressKey(address: CommandAddress): string {
   if ("plugin" in owner) return `plugin:${owner.plugin.pluginId}:${address.commandId}`;
   if ("app" in owner) return `app:${owner.app.pluginId}:${owner.app.appId}:${address.commandId}`;
   return `mode:${owner.mode.pluginId}:${owner.mode.appId}:${owner.mode.modeId}:${address.commandId}`;
-}
-
-/** 🪪️ Element-id-safe projection of the complete command address. */
-function commandElementKey(address: CommandAddress): string {
-  return commandAddressKey(address).replaceAll(":", ".");
 }
 
 /** 📍️ Whether an addressed command belongs to the operating-system catalog. */
@@ -518,7 +514,7 @@ export function buildCommandCategoryTree(
   const sections: TreeDataSection[] = [];
   if (expanded && actionRequiresStagedForm(expanded.definition)) {
     const expandedKey = commandAddressKey(expanded.address);
-    const expandedElementKey = commandElementKey(expanded.address);
+    const { elementKey: expandedElementKey, executeId, argumentPrefix } = commandFormElementIdsV1(expandedKey);
     const staged = stagedArgsByCommandId[expandedKey] ?? {};
     const effective = effectiveActionArgs(expanded.definition.args, staged);
     const missing = unresolvedActionArgs(expanded.definition.args, effective);
@@ -532,7 +528,7 @@ export function buildCommandCategoryTree(
       defaultOpen: true,
       items: [...(request === undefined ? [] : [{ id: `command.${expandedElementKey}.presentValues`, label: "", control: <PresentValuesNoticeV1 request={request} /> }]), ...stagedArgIssueRows(`command.${expandedElementKey}.form.issues`, expanded.definition.args, waiting === undefined ? missing : []), ...expanded.definition.args.filter((def) => def.presentation?.kind !== "hidden").map((def, position) => {
         const item = stagedArgTreeItem(
-          `command.${expandedElementKey}.arg.${def.id}`,
+          `${argumentPrefix}${def.id}`,
           def, effective[def.id], (value) => onStageArg(expandedKey, def.id, value),
         );
         return {
@@ -546,7 +542,7 @@ export function buildCommandCategoryTree(
       })],
       actions: [
         {
-          id: `command-${expandedElementKey}-execute`,
+          id: executeId,
           icon: <Icon icon="check" size="small" />,
           text: shellLabel("ui.common.execute"),
           disabled: !runnable,
@@ -572,7 +568,7 @@ export function buildCommandCategoryTree(
       items: listCommands.map((entry): TreeDataItem => {
         const argCarrying = actionRequiresStagedForm(entry.definition);
         const entryKey = commandAddressKey(entry.address);
-        const elementKey = commandElementKey(entry.address);
+        const elementKey = commandFormElementIdsV1(commandAddressKey(entry.address)).elementKey;
         const icon = entry.definition.iconId ? <Icon icon={entry.definition.iconId as IconName} size="small" /> : undefined;
         const unavailable = argCarrying ? undefined : unavailableReason?.(entry);
         if (unavailable !== undefined) return { id: `command.${elementKey}`, label: <span aria-disabled="true" title={unavailable} aria-description={unavailable}>{entry.definition.label}<span className="sr-only"> {unavailable}</span></span>, icon, className: "pointer-events-none opacity-50" };

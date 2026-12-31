@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        1000
+        2500
       ],
       "spacingM": 10,
       "notes": {
@@ -573,18 +573,14 @@
         "reference": "baumkunde"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmestMonthC",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
-      "site.elevationM",
-      "site.spacingM",
       "site.notes",
       "regions.provence-italy",
       "regions.greece-turkey",
@@ -593,7 +589,10 @@
       "regions.california",
       "regions.south-africa",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.precipitationMm",
+      "site.ph"
     ],
     "references": [
       {
@@ -613,7 +612,7 @@
       },
       {
         "id": "ncsu-toolbox",
-        "citation": "North Carolina Extension Gardener Plant Toolbox: Pinus pinea.",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Pinus pinea. Also read: mature width or planting space, taken as the spacing.",
         "url": "https://plants.ces.ncsu.edu/plants/pinus-pinea/"
       },
       {
@@ -645,6 +644,11 @@
         "id": "wp-pinea",
         "citation": "Wikipedia: Stone pine",
         "url": "https://en.wikipedia.org/wiki/Stone_pine"
+      },
+      {
+        "id": "fao-ecocrop-8647",
+        "citation": "FAO Ecocrop data sheet: Pinus pinea. Read: highest altitude.",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=8647"
       }
     ]
   }

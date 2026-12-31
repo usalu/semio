@@ -28,6 +28,117 @@ fn mounted(shell: &semio_renderer_wgpu_shell_state::ShellState) -> Vec<String> {
     shell.dock.dock.window_instances().into_iter().map(|(id, _)| id).collect()
 }
 
+/// 🧭️ A hosted focus request cannot select or open a primary window of the same kind.
+#[test]
+fn owned_focus_uses_the_mounted_hosted_pane() {
+    let law: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎯️focus-window-of-kind/🔣️.json")).unwrap();
+    let fixture = &law["hosted"];
+    let mut shell = focus_window_shell();
+    let mut hosted = shell.docs.session.clone().unwrap();
+    hosted.instance_id += 1;
+    let pane = fixture["pane"].as_str().unwrap();
+    hosted.view_state.window_id = Some(pane.into());
+    hosted.view_state.focused_window_id = Some(pane.into());
+    hosted.view_state.window_instances = vec![semio_framework::ViewWindowInstance {
+        id: pane.into(), window_kind_id: fixture["kind"].as_str().unwrap().into(),
+    }];
+    let owner = (hosted.plugin_id.clone(), hosted.instance_id);
+    let controller = hosted.app.controller_id.clone();
+    shell.docs.replace_spawned_session(Some(hosted));
+    shell.plugins.space_mode = true;
+    let focus = |shell: &mut semio_renderer_wgpu_shell_state::ShellState, kind: &str, fallback: Option<&str>| {
+        let args = semio_renderer_wgpu_host_base::action_args_json!({ "windowKindId": kind, "fallbackWindowKindId": fallback });
+        let action = ActionDescriptor { controller_id: controller.clone(), action: semio_framework::FOCUS_WINDOW_ACTION_ID.into(), args };
+        semio_framework_async::block_on(ActionsCtx::of(shell).dispatch_action_for_owner(action, Some(owner.clone())))
+    };
+    for row in fixture["cases"].as_array().unwrap() {
+        shell.windows.active_window_id = Some("a".into());
+        let raised = row["raised"].as_bool().unwrap();
+        let result = focus(&mut shell, row["requested"].as_str().unwrap(), row["fallback"].as_str());
+        assert_eq!(result.is_ok(), raised, "{row}");
+        SessionCtx::of(&mut shell).sync_dock();
+        let opened = raised && row["requested"].as_str() != Some(fixture["kind"].as_str().unwrap());
+        assert_eq!(shell.windows.active_window_id.as_deref(), Some(if raised && !opened { pane } else { "a" }));
+        assert_eq!(shell.dock.hosted_workspace.as_ref().and_then(|workspace| workspace.pending.as_ref()).is_some(), opened);
+        if let Some(workspace) = shell.dock.hosted_workspace.as_mut() { workspace.pending = None; }
+        assert_eq!(mounted(&shell), ["a"]);
+    }
+    focus(&mut shell, "a", None).unwrap();
+    shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances.clear();
+    SessionCtx::of(&mut shell).sync_dock();
+    assert_eq!(shell.windows.active_window_id.as_deref(), Some(pane));
+    assert!(shell.docs.input_session(Some(pane), &shell.plugins).is_none());
+}
+
+#[test]
+fn palette_and_menu_window_rows_keep_their_declaring_program() {
+    let mut shell = focus_window_shell();
+    let mut hosted = shell.docs.session.clone().unwrap();
+    hosted.instance_id += 1;
+    hosted.view_state.window_id = Some("hosted-pane".into());
+    hosted.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "hosted-pane".into(), window_kind_id: "a".into() }];
+    shell.docs.replace_spawned_session(Some(hosted));
+    shell.windows.active_window_id = Some("hosted-pane".into());
+    let index = SessionCtx::of(&mut shell).filtered_search_items().iter().position(|row| row.id == "window.b").unwrap();
+    assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).activate_search_item(index)).is_ok());
+    assert!(shell.dock.hosted_workspace.as_ref().is_some_and(|workspace| workspace.pending.is_some()));
+    shell.dock.hosted_workspace.as_mut().unwrap().pending = None;
+    assert_eq!(mounted(&shell), ["a"]);
+    let window = shell.dock.menu_window(&shell.docs, &shell.windows, &shell.plugins, None);
+    let menu = shell.docs.menu_bar_menus(window, &shell.chrome, &shell.plugins, &shell.prefs);
+    let row = menu.into_iter().flat_map(|group| group.sections).flatten().find(|row| row.item.id == "window.a").unwrap();
+    let descriptor = row.item.dispatch_action.unwrap();
+    shell.windows.active_window_id = Some("a".into());
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).activate_menu_descriptor(descriptor.clone())).unwrap();
+    assert_eq!(shell.windows.active_window_id.as_deref(), Some("hosted-pane"));
+    shell.docs.replace_spawned_session(None);
+    assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).activate_menu_descriptor(descriptor)).is_err());
+    assert_eq!(mounted(&shell), ["a"]);
+}
+
+#[test]
+fn opening_a_window_matches_the_shared_layout_shares() {
+    use semio_ui_layout::layout::{Axis, WindowLayoutNode as Node};
+    use ui_contract::window_layout_ops::{collect_window_ids, open_window_to_right};
+    let law: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎯️focus-window-of-kind/🔣️.json")).unwrap();
+    let window = |id: &str| Node::Window { window_kind_id: id.into(), title: None, instance_id: None, template_id: None, corner: None };
+    let layout = |rows: &Value| {
+        let mut children: Vec<Node> = rows.as_array().unwrap().iter().map(|row| {
+            let id = row[0].as_str().unwrap();
+            Node::Stack { size: row[1].as_f64(), children: vec![window(id)], active_window_id: Some(id.into()) }
+        }).collect();
+        match children.len() {
+            0 => Node::Stack { size: None, children, active_window_id: None },
+            1 => children.remove(0),
+            _ => Node::Split { axis: Axis::Horizontal, size: None, children },
+        }
+    };
+    for row in law["openingShares"].as_array().unwrap() {
+        let result = open_window_to_right(layout(&row["current"]), &window(row["window"].as_str().unwrap()), Some(&layout(&row["declared"])));
+        let panes = match &result { Node::Split { children, .. } => children.as_slice(), _ => std::slice::from_ref(&result) };
+        let shares: Vec<Value> = panes.iter().map(|pane| {
+            let size = match pane { Node::Stack { size, .. } | Node::Split { size, .. } => size.unwrap_or(1.0), _ => 1.0 };
+            serde_json::json!([collect_window_ids(pane)[0], (size * 10_000.0).round() / 10_000.0])
+        }).collect();
+        assert_eq!(shares.as_slice(), row["expected"].as_array().unwrap().as_slice(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn a_deferred_close_cannot_retire_a_reopened_window() {
+    let mut shell = focus_window_shell();
+    let initial = SessionCtx::of(&mut shell).capture_dock_window_close("a", "ui.window.close").unwrap();
+    assert!(SessionCtx::of(&mut shell).dock_window_retirement_event(&initial).is_some());
+    shell.windows.window_control_mounts.retire("a");
+    shell.windows.window_control_mounts.admit("a");
+    assert!(SessionCtx::of(&mut shell).dock_window_retirement_event(&initial).is_none());
+    let current = SessionCtx::of(&mut shell).capture_dock_window_close("a", "ui.window.close").unwrap();
+    assert!(SessionCtx::of(&mut shell).dock_window_retirement_event(&current).is_some());
+    assert!(shell.settle.reserve_window_close(initial));
+    assert!(shell.settle.reserve_window_close(current));
+    assert_eq!(shell.settle.deferred_window_closes.len(), 2);
+}
+
 #[test]
 fn live_view_roster_tracks_only_open_windows_and_normalizes_stale_focus() {
     let mut shell = focus_window_shell();

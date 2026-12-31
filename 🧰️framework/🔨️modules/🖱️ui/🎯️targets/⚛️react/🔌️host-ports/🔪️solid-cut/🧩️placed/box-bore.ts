@@ -10,10 +10,11 @@ import { generateBoxBlindBore, generateBoxBore } from "../🕳️box-bore/🟦�
 import { verifyCylinderGeometry } from "../🪈️cylinder-source/🟦️.ts";
 import type { CutPoint } from "../🟦️.ts";
 import type { PlacedCutModel, RenderExactCut } from "./🟦️.ts";
+import { exactCutFraction } from "./exact-progress.ts";
 
 const MAX_BOX_TRIANGLES = 100_000;
 
-function* verifyBoxMesh(geometry: THREE.BufferGeometry, size: CutPoint): Generator<void, boolean> {
+export function* verifyBoxMesh(geometry: THREE.BufferGeometry, size: CutPoint): Generator<void, boolean> {
   const position = geometry.getAttribute("position"), index = geometry.getIndex();
   if (!position || position.itemSize !== 3 || position.normalized || !(position.array instanceof Float32Array)) return false;
   const count = index?.count ?? position.count;
@@ -39,33 +40,30 @@ function invertibleAffine(matrix: THREE.Matrix4): boolean {
 
 /** 🧰️ Retrieves the proved native stock and tool faces in stock-local coordinates. */
 async function renderNativeBore(stock: PlacedCutModel, cutter: PlacedCutModel, relative: THREE.Matrix4, radius: number, slices: Slices, progress?: (value: number) => void, render?: RenderExactCut) {
-  if (!render || !stock.exactGlb || !cutter.exactGlb) return;
+  if (!render || !stock.exactGlb || !cutter.exactGlb) return { kind: "unavailable" as const };
   const m = relative.elements;
   const relativeTransform = new Float64Array([m[0]!, m[4]!, m[8]!, m[12]!, m[1]!, m[5]!, m[9]!, m[13]!, m[2]!, m[6]!, m[10]!, m[14]!]);
   try {
     const preview = await render({ stock: stock.exactGlb, cutters: [{ bytes: cutter.exactGlb, relativeTransform }], tolerance: radius * (1 - Math.cos(Math.PI / 96)) }, {
       signal: slices.signal,
-      onProgress: progress && (({ stage, completed, total }) => {
-        const estimate = { import: 0.06, placement: 0.17, difference: 0.35, preview: 0.68, retire: 0.9 }[stage];
-        const previewed = stage === "preview" && completed !== undefined && total !== undefined && total > 0
-          ? 0.2 * Math.min(1, Math.max(0, completed / total)) : 0;
-        progress(estimate + previewed);
-      }),
+      onProgress: progress && (event => progress(exactCutFraction(event))),
     });
     slices.signal?.throwIfAborted();
-    const { positions, normals, indices, triangleRoles } = preview;
-    if (!positions.length || positions.length !== normals.length || positions.length % 3 || indices.length !== triangleRoles.length * 3
-      || positions.some(value => !Number.isFinite(value)) || normals.some(value => !Number.isFinite(value)) || indices.some(value => value >= positions.length / 3)) return;
+    const { positions, normals, indices, triangleSources } = preview;
+    if (preview.certificate?.family !== "bore" || preview.certificate.cutterCount !== 1 || !positions.length || positions.length !== normals.length || positions.length % 3 || indices.length !== triangleSources.length * 3
+      || positions.some(value => !Number.isFinite(value)) || normals.some(value => !Number.isFinite(value)) || indices.some(value => value >= positions.length / 3)) return { kind: "failed" as const };
     const subjectIndices: number[] = [], cutterIndices: number[] = [];
-    for (const [at, role] of triangleRoles.entries()) {
-      if (role !== 0 && role !== 1) return;
+    for (const [at, role] of triangleSources.entries()) {
+      if (role !== 0 && role !== 1) return { kind: "failed" as const };
       const target = role === 0 ? subjectIndices : cutterIndices;
       const start = at * 3;
       target.push(indices[start]!, indices[start + 1]!, indices[start + 2]!);
     }
-    if (subjectIndices.length && cutterIndices.length) return { positions, normals, subjectIndices, cutterIndices };
+    if (subjectIndices.length && cutterIndices.length) return { kind: "native" as const, positions, normals, subjectIndices, cutterIndices };
+    return { kind: "failed" as const };
   } catch (error) {
-    if (slices.signal?.aborted) throw error;
+    if (slices.signal?.aborted || error instanceof Error && (error.name === "AbortError" || error.message === "geometry.exact-solid-cancelled")) throw error;
+    return { kind: "failed" as const };
   }
 }
 
@@ -108,18 +106,24 @@ export async function boxBoreDifference(stock: PlacedCutModel, cutter: PlacedCut
   const report = progress && ((value: number) => {
     if (value > reported) { reported = value; progress(value); }
   });
+  const options = { maxAngle: Math.PI / 64, maxTriangles: 40_000 };
+  const scan = through ? generateBoxBore(stockBounds, cutterBounds, options) : generateBoxBlindBore(stockBounds, cutterBounds, options);
+  const step = () => {
+    try { return scan.next(); }
+    catch (error) { if (error instanceof RangeError) return; throw error; }
+  };
+  let next = step();
+  if (!next) return;
   const native = await renderNativeBore(stock, cutter, relative, cutterBounds.radius, slices, report, renderExactCut);
-  if (native) {
+  if (native.kind === "native") {
     ({ positions, normals: normalsFromNative, subjectIndices, cutterIndices } = native);
   } else {
-    const options = { maxAngle: Math.PI / 64, maxTriangles: 40_000 };
-    const scan = through ? generateBoxBore(stockBounds, cutterBounds, options) : generateBoxBlindBore(stockBounds, cutterBounds, options);
-    let next = scan.next();
-    while (!next.done) {
+    while (next && !next.done) {
       if (report && slices.spent()) report(0.9 * next.value.completed / next.value.total);
       await slices.tick();
-      next = scan.next();
+      next = step();
     }
+    if (!next) return;
     ({ origin, positions, subjectIndices, cutterIndices } = next.value);
   }
   const bore = { lower: stockBounds.lower, upper: stockBounds.upper, center, radius: cutterBounds.radius };
@@ -176,7 +180,7 @@ export async function boxBoreDifference(stock: PlacedCutModel, cutter: PlacedCut
       }),
     };
     const boxBore = registerBoxBore({ min: bore.lower, max: bore.upper, center: bore.center, axis, radius: bore.radius, termination });
-    return { model, dispose, cutLinework, boxBore };
+    return { model, dispose, cutLinework, boxBore, ...(native.kind === "failed" ? { nativeBoreFallback: true as const } : {}) };
   } catch (error) {
     dispose();
     throw error;

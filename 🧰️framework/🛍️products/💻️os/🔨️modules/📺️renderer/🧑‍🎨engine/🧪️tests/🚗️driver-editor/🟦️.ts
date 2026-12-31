@@ -62,7 +62,12 @@ describe("🚗️ driver editor contract", () => {
   test("React publishes the same axes, ids and canonical lifecycle", () => {
     const driver = readFileSync(join(frameworkRoot, "🔨️modules", "🖱️ui", "🧱️elements", "🚗️UiDriver", "🟦️.tsx"), "utf8");
     const panel = readModuleTreeSource(join(engineRoot, "🧱️elements", "📌️ChromePanels", "🟦️.tsx"));
-    const host = readModuleTreeSource(join(engineRoot, "🧱️elements", "🏛️ShellHost", "🟦️.tsx"));
+    const hostRoot = join(engineRoot, "🧱️elements", "🏛️ShellHost");
+    const core = readFileSync(join(hostRoot, "🔶️core", "🟦️.tsx"), "utf8");
+    const settings = readFileSync(join(hostRoot, "🎨️theme-driver-settings", "🟦️.tsx"), "utf8");
+    const host = readFileSync(join(hostRoot, "🎨️theme-driver-settings", "🎨️theme-and-driver-state", "🟦️.tsx"), "utf8");
+    expect(core).toContain("useThemeDriverSettings(core)");
+    expect(settings).toContain("useThemeSaveAndSettingsHostRef({");
     for (const axis of fixture.axes as Array<{ key: string; options: string[] }>) {
       expect(panel).toContain(`driverAxisSelectRow("${axis.key}"`);
       for (const option of axis.options) expect(driver).toContain(`"${option}"`);

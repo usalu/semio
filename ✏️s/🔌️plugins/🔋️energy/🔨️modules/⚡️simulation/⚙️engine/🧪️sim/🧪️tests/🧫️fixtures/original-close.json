@@ -1,0 +1,20 @@
+{
+  "generation": 7,
+  "revision": 33,
+  "seeds": [
+    41,
+    42
+  ],
+  "reservationOrder": [
+    0,
+    1
+  ],
+  "swapOrder": [
+    1,
+    0
+  ],
+  "recoverOrder": [
+    0,
+    1
+  ]
+}

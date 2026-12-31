@@ -1,3 +1,4 @@
+import {safeMetrePsets,safeMillimetrePsets,expectedColumnQto} from "./ifc-column-qto-regression-fixture.ts";
 /** 📖 Verifies that inspecting the authored depth observes history without making changes. */
 import {expect,test} from "bun:test";
 import {resolve} from "node:path";
@@ -13,12 +14,12 @@ const product=BigInt(cases.product);
 
 test("inspection reports the exact STEP value and project scale at the current revision",async()=>{
   for(const row of cases.sources){
-    const source=row.kind==="metre"?original():millimetrePsets();
+    const source=row.kind==="metre"?safeMetrePsets():safeMillimetrePsets();
     const {owner}=Ifc4NameOwner.openSource(source),control=normal(),initial=owner.revision;
     const witness=async(value:string)=>{
       const revision=owner.revision,hasUndo=owner.canUndo,hasRedo=owner.canRedo;
       expect(await owner.inspectColumnDepth(revision,product,control)).toEqual({
-        revision,product,solid:BigInt(cases.solid),representation:BigInt(cases.representation),value,unit:{kind:"si",scale10:row.scale10},
+        revision,product,solid:BigInt(cases.solid),representation:BigInt(cases.representation),value,unit:{kind:"si",scale10:row.scale10},editScope:"quantities",
       });
       expect([owner.revision,owner.canUndo,owner.canRedo]).toEqual([revision,hasUndo,hasRedo]);
     };
@@ -37,6 +38,7 @@ test("inspection reports the exact STEP value and project scale at the current r
 
 test("cancelled and obsolete inspections never expose a stale authored value",async()=>{
   const {owner}=Ifc4NameOwner.openSource(original()),initial=owner.revision,abort=new AbortController();
+  const readOnly=await owner.inspectColumnDepth(initial,product,normal());expect(readOnly.value).toBe("3.");expect(readOnly.editScope).toBe("read-only");
   const control={...normal(),signal:abort.signal,progress:()=>abort.abort()};
   await expect(owner.inspectColumnDepth(initial,product,control)).rejects.toThrow();
   expect(owner.revision).toBe(initial);

@@ -12,7 +12,7 @@ import type { EvaluatedState, Fill, ItemValue, LayerId, Legend, PathCommand, Vie
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
 import { type Theme, THEMES, toneColour } from "../🖍️palette/🟦️.ts";
 import { depthOrder } from "../🧊️depth/🟦️.ts";
-import { DEFAULT_PAINT, type MaterialPaint, type PaintMode, NARROW_PENS, beyondColour, cutColour, deepened, meanWidth, narrowTone, paintsOf, themedColour } from "../🖌️paint/🟦️.ts";
+import { DEFAULT_PAINT, type MaterialPaint, type PaintMode, LACED_SHARE, NARROW_PENS, hiddenShare, beyondColour, cutColour, deepened, meanWidth, outlineTone, paintsOf, themedColour } from "../🖌️paint/🟦️.ts";
 import { StyleError } from "../🎭️style/🚫️error/🟦️.ts";
 import { type Box, type Occluder, type Ring, type Run, type Vec, boxOf, circleCommands, clipSegmentToRings, boundaryRuns, commandsOf, pointInside, ringsCommands, simplify, visibleRuns } from "../📐️geometry/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
@@ -318,11 +318,17 @@ export function drawShapes(canvas: Canvas, ctx: Ctx, shapes: readonly Prepared[]
   if (!ANALYTIC_VIEWS.includes(ctx.options.view)) drawHatches(canvas, ctx, shapes, shared);
   const edged = solid && !outlineAll && shapes.some((p) => p.paint !== null);
   const tones = new Map<Prepared, string | null>();
+  const narrow = (p: Prepared, penMm: number): boolean => meanWidth(p.rings) < NARROW_PENS * penMm;
+  const laced = (p: Prepared, penMm: number): boolean => {
+    const lace = shapes.flatMap((q) => (q.order > p.order && q.occluder !== null && q.shape.material === p.shape.material && reaching(p.box, q.box) && narrow(q, penMm) ? [q.occluder] : []));
+    return lace.length > 0 && hiddenShare(p.rings, p.rings.flatMap((ring) => visibleRuns(ring, true, lace, CLIP_EPS_MM).map((run) => (run.closed && run.points.length > 0 ? [...run.points, run.points[0]!] : run.points)))) >= LACED_SHARE;
+  };
   const toneOf = (p: Prepared, penMm: number): string | null => {
     let tone = tones.get(p);
     if (tone === undefined) {
       const fill = material && p.paint !== null && p.shape.cut !== true ? styleOf(p).fill : null;
-      tones.set(p, (tone = fill?.color === undefined || fill.opacity !== undefined || meanWidth(p.rings) >= NARROW_PENS * penMm ? null : narrowTone(ctx.theme, fill.color)));
+      const pens = meanWidth(p.rings) / penMm;
+      tones.set(p, (tone = fill?.color === undefined || fill.opacity !== undefined ? null : outlineTone(ctx.theme, fill.color, pens >= NARROW_PENS && laced(p, penMm) ? 0 : pens)));
     }
     return tone;
   };

@@ -50,7 +50,8 @@ export async function pickOriginalMedia<Selected extends OriginalMediaSource>(
       task?.progress(0, null);
     }
     try {
-      await exchange.cross(frame, bytes, owned, task?.signal);
+      const previewProgress = frame.kind === "complete" && task ? task.progress.bind(task) : undefined;
+      await exchange.cross(frame, bytes, owned, task?.signal, previewProgress);
     } catch (error) {
       if (frame.kind === "complete" && error instanceof OriginalMediaCompletionRefused) await prepare?.refuse?.();
       throw error;

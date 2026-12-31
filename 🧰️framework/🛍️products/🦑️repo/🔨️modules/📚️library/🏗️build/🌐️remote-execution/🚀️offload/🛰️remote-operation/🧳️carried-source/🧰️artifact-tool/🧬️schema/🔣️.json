@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/remote-operation/carried-source/artifact-tool/v1",
+  "title": "Artifact tools of a carried build",
+  "description": "EN: The closed table of the tools a carried build may run on its artifact. A request names a row by its id and nothing else: workspace, package, binary, arguments and the files that come back are those of the row. The job builds every named component in one Cargo call, builds the tool natively from the same sent source, runs it for each component in an empty folder and returns the files of the row below the name of the package. A component that fails does not take the finished ones with it. DE: Die geschlossene Tabelle der Werkzeuge, die ein getragener Build auf seinem Artefakt ausführen darf. Eine Anfrage nennt eine Zeile nur mit ihrer Kennung: Arbeitsbereich, Paket, Programm, Argumente und zurückgegebene Dateien sind die der Zeile. Der Auftrag baut alle genannten Komponenten in einem Cargo-Aufruf, baut das Werkzeug nativ aus derselben gesendeten Quelle, führt es für jede Komponente in einem leeren Ordner aus und gibt die Dateien der Zeile unter dem Namen des Pakets zurück. Eine Komponente, die fehlschlägt, nimmt die fertigen nicht mit.",
+  "definitions": {
+    "Name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$"},
+    "Step": {"enum": ["source", "component-build", "component-artifact", "tool-build", "tool-run", "tool-files"]},
+    "File": {
+      "type": "object", "additionalProperties": false, "required": ["name", "as", "bytes"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "as": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 1073741824}
+      }
+    },
+    "Tool": {
+      "type": "object", "additionalProperties": false, "required": ["id", "workspace", "package", "binary", "configuration", "parallelism", "targets", "arguments", "files", "digest"],
+      "properties": {
+        "id": {"$ref": "#/definitions/Name"},
+        "workspace": {"type": "string", "minLength": 1},
+        "package": {"$ref": "#/definitions/Name"},
+        "binary": {"$ref": "#/definitions/Name"},
+        "configuration": {"enum": ["prototype", "release"]},
+        "parallelism": {"type": "string", "pattern": "^[1-9][0-9]?$"},
+        "targets": {"type": "array", "minItems": 1, "items": {"enum": ["wasm32-wasip2", "wasm32-unknown-unknown"]}},
+        "arguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "files": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/definitions/File"}},
+        "digest": {"type": "string", "minLength": 1}
+      }
+    },
+    "Plan": {
+      "type": "object", "additionalProperties": false, "required": ["version", "tool", "repo", "tree", "work", "component"],
+      "properties": {
+        "version": {"const": 1},
+        "tool": {"$ref": "#/definitions/Name"},
+        "repo": {"type": "string", "minLength": 1},
+        "tree": {"type": "string", "minLength": 1},
+        "work": {"type": "string", "minLength": 1},
+        "component": {
+          "type": "object", "additionalProperties": false, "required": ["words", "packages", "target", "configuration"],
+          "properties": {
+            "words": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+            "packages": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Name"}},
+            "target": {"type": "string", "minLength": 1},
+            "configuration": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "Failure": {
+      "type": "object", "additionalProperties": false, "required": ["step", "exitCode", "en", "de"],
+      "properties": {"step": {"$ref": "#/definitions/Step"}, "exitCode": {"type": "integer", "minimum": 1}, "en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+    },
+    "Component": {
+      "type": "object", "additionalProperties": false, "required": ["package"],
+      "properties": {
+        "package": {"$ref": "#/definitions/Name"},
+        "component": {
+          "type": "object", "additionalProperties": false, "required": ["name", "sha256", "bytes", "seconds"],
+          "description": "EN: The file the tool read; seconds is how long after the start of the build it was linked, 0 for one that is older. DE: Die Datei, die das Werkzeug las; seconds sagt, wie lange nach dem Beginn des Builds sie gelinkt wurde, 0 bei einer älteren.",
+          "properties": {"seconds": {"type": "integer", "minimum": 0}, "name": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "bytes": {"type": "integer", "minimum": 0}}
+        },
+        "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "failure": {"$ref": "#/definitions/Failure"}
+      }
+    },
+    "Report": {
+      "type": "object", "additionalProperties": false, "required": ["version", "tool", "components"],
+      "properties": {
+        "version": {"const": 1},
+        "tool": {"$ref": "#/definitions/Name"},
+        "components": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Component"}},
+        "failure": {"$ref": "#/definitions/Failure"}
+      }
+    }
+  },
+  "flag": "--artifact-tool",
+  "tools": [
+    {
+      "id": "plugin-describe",
+      "workspace": ".",
+      "package": "semio-plugin-describe",
+      "binary": "semio-plugin-describe",
+      "configuration": "release",
+      "parallelism": "1",
+      "targets": ["wasm32-wasip2"],
+      "arguments": ["describe", "{artifact}", "--out", "{output}"],
+      "files": [
+        {"name": "🛂️.descriptor.semio", "as": "descriptor.semio", "bytes": 4194304},
+        {"name": "🔣️.json", "as": "descriptor.json", "bytes": 16777216}
+      ],
+      "digest": "semantic_descriptor_sha256=([0-9a-f]{64})"
+    }
+  ],
+  "messages": {
+    "en": {
+      "unknown": "{flag} names no tool of the table: {tool}",
+      "action": "{flag} needs --action=build",
+      "target": "{flag}={tool} needs --target={targets}",
+      "packages": "{flag} needs one to {maximum} different packages in --packages",
+      "components": "{count} of {total} components failed, the first is {package}: {detail}",
+      "step": "step {step} failed: {detail}",
+      "manifest": "the sent source holds no {path}",
+      "exit": "the command ended with status {code}",
+      "artifacts": "the build of {package} must yield exactly one .wasm file, it yielded {count}",
+      "binary": "the build reported no program {binary}",
+      "missing": "the tool wrote no file {name}",
+      "extra": "the tool left a file that the table does not name: {name}",
+      "link": "{name} is not a plain file",
+      "large": "{name} has {bytes} bytes, the limit is {maximum}"
+    },
+    "de": {
+      "unknown": "{flag} nennt kein Werkzeug der Tabelle: {tool}",
+      "action": "{flag} braucht --action=build",
+      "target": "{flag}={tool} braucht --target={targets}",
+      "packages": "{flag} braucht ein bis {maximum} verschiedene Pakete in --packages",
+      "components": "{count} von {total} Komponenten schlugen fehl, die erste ist {package}: {detail}",
+      "step": "Schritt {step} schlug fehl: {detail}",
+      "manifest": "die gesendete Quelle enthält kein {path}",
+      "exit": "der Befehl endete mit Status {code}",
+      "artifacts": "der Build von {package} muss genau eine .wasm-Datei liefern, er lieferte {count}",
+      "binary": "der Build meldete kein Programm {binary}",
+      "missing": "das Werkzeug schrieb keine Datei {name}",
+      "extra": "das Werkzeug hinterließ eine Datei, die die Tabelle nicht nennt: {name}",
+      "link": "{name} ist keine gewöhnliche Datei",
+      "large": "{name} hat {bytes} Bytes, die Grenze ist {maximum}"
+    }
+  }
+}

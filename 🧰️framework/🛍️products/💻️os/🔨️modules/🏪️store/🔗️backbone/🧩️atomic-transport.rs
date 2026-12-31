@@ -1,12 +1,27 @@
 //! 🪢 Carries a sealed edit through the existing Channel and Port physical message boundaries.
 
 use super::{Backbone, BackboneChannelPorts, BackboneMessage, Backbones, decode_hot_backbone_message_exact};
+use super::original_outbox::OriginalBackboneOrigin;
 use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetirementDemand, RetirementPollExit,
     ValueError, ValueRefusalKind, retained_clone::retained_clone_grant_admits};
 use semio_os_spr::{CausalPayload, VerifiedAtomicEdit, decode_verified_atomic_backbone,
     atomic_group::{AtomicBackboneDigest, AtomicBackbonePart, AtomicBackboneSections, AtomicBackboneSender}};
 use semio_os_vcs::VcsError;
 use std::mem::{ManuallyDrop, size_of};
+
+#[path = "🧩️reference-cursor.rs"]
+mod reference_cursor;
+
+#[path = "🧩️atomic-accumulator.rs"]
+pub mod atomic_accumulator;
+
+#[path = "📥️verified-receiver.rs"]
+mod verified_receiver;
+pub use verified_receiver::{AtomicEditAcceptance, AtomicFrameRefusal, AtomicVerifiedReceiver};
+
+#[path = "🧩️atomic-order.rs"]
+mod atomic_order;
+pub use atomic_order::{ATOMIC_MAILBOX_SCOPE_MAXIMUM_BYTES, AtomicFrameSendError, AtomicFrameSendRefusal, AtomicGroupOrder, AtomicGroupRefusal, AtomicMailboxFrame, AtomicMailboxReservation, AtomicPortScope};
 
 #[path = "📥️atomic-inbox.rs"]
 mod inbox;
@@ -23,6 +38,7 @@ fn progress(demand: RetirementDemand) -> RetainedCloneProgress {
 /// 📤️ Owns the exact retryable next frame until the attached endpoint accepts it.
 pub struct AtomicBackboneDelivery {
     binding: [u8; 32],
+    origin: OriginalBackboneOrigin,
     sender: Option<AtomicBackboneSender>,
     frame: ManuallyDrop<Option<Vec<u8>>>,
     actor_wire: ManuallyDrop<Option<Vec<u8>>>,
@@ -30,13 +46,13 @@ pub struct AtomicBackboneDelivery {
 }
 
 impl AtomicBackboneDelivery {
-    pub fn begin(original: &CausalPayload, binding: [u8; 32]) -> Result<Self, ValueError> {
-        Ok(Self { binding, sender: Some(AtomicBackboneSender::begin(original)?), frame: ManuallyDrop::new(None), actor_wire: ManuallyDrop::new(None), sent: false })
+    pub fn begin(original: &CausalPayload, binding: [u8; 32], origin: OriginalBackboneOrigin) -> Result<Self, ValueError> {
+        Ok(Self { binding, origin, sender: Some(AtomicBackboneSender::begin(original)?), frame: ManuallyDrop::new(None), actor_wire: ManuallyDrop::new(None), sent: false })
     }
 
     /// 📨️ Retains the bound endpoint while a canonical ungrouped body is copied into its actor wire.
-    pub fn begin_actor_message(binding: [u8; 32]) -> Self {
-        Self { binding, sender: None, frame: ManuallyDrop::new(None), actor_wire: ManuallyDrop::new(None), sent: false }
+    pub fn begin_actor_message(binding: [u8; 32], origin: OriginalBackboneOrigin) -> Self {
+        Self { binding, origin, sender: None, frame: ManuallyDrop::new(None), actor_wire: ManuallyDrop::new(None), sent: false }
     }
 
     fn is_ordinary_message(&self) -> bool { self.sender.is_none() }
@@ -44,6 +60,12 @@ impl AtomicBackboneDelivery {
 
     pub fn check_binding(&self, binding: &[u8; 32]) -> Result<(), ValueError> {
         if &self.binding != binding { return Err(invalid()); }
+        Ok(())
+    }
+
+    /// 🪪️ Checks that the resumed sender still owns the same operation origin as its outbox slot.
+    pub fn check_origin(&self, origin: OriginalBackboneOrigin) -> Result<(), ValueError> {
+        if self.origin != origin { return Err(invalid()); }
         Ok(())
     }
 
@@ -237,5 +259,23 @@ impl AtomicBackboneReceive {
 impl Drop for AtomicBackboneReceive {
     fn drop(&mut self) {
         assert!(self.terminal_is_empty() || std::thread::panicking(), "atomic backbone receiver still owns its paid frames");
+    }
+}
+
+/// 🪪️ Derives the receiving token from the authenticated live document binding.
+pub fn document_binding(generation: u64, instance: u32) -> [u8; 32] {
+    let mut binding = [0; 32];
+    binding[..8].copy_from_slice(&generation.to_be_bytes());
+    binding[8..12].copy_from_slice(&instance.to_be_bytes());
+    binding
+}
+
+#[cfg(test)]
+mod document_binding_tests {
+    #[test]
+    fn binding_matches_the_shared_byte_fixture() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("🧩️binding.json")).unwrap();
+        let binding = super::document_binding(law["generation"].as_u64().unwrap(), law["instance"].as_u64().unwrap() as u32);
+        assert_eq!(binding.iter().map(|byte| format!("{byte:02x}")).collect::<String>(), law["expectedHex"].as_str().unwrap());
     }
 }

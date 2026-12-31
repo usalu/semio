@@ -25,6 +25,24 @@ export function* generateBoxBlindBore(stock: BoxBoreStock, cutter: BoxBoreCutter
   return yield* generateBore(stock, cutter, options, true);
 }
 
+/** 🧭️ Proves that the circular tool leaves representable material and opens at one or both stock ends. */
+export function boxBoreOpening(stock: BoxBoreStock, cutter: BoxBoreCutter): "through" | "lower" | "upper" | undefined {
+  const { lower, upper } = stock;
+  const { center, axis, radius, min, max } = cutter;
+  if (![...lower, ...upper, ...center, radius, min, max].every(Number.isFinite) || ![0, 1, 2].includes(axis) || !(radius > 0) || !(min < max) || lower.some((value, dimension) => !(upper[dimension]! > value))) return;
+  const size = upper.map((value, dimension) => value - lower[dimension]!);
+  const margin = 32 * (Math.max(...size, radius) * 2 ** -23 + 2 ** -149);
+  if (!Number.isFinite(margin)) return;
+  const u = (axis + 1) % 3, v = (axis + 2) % 3;
+  const clearance = Math.min(center[u]! - lower[u]!, upper[u]! - center[u]!, center[v]! - lower[v]!, upper[v]! - center[v]!) - radius;
+  if (!(clearance > margin)) return;
+  const lo = lower[axis]!, hi = upper[axis]!;
+  const lowerOpen = lo - min > margin, upperOpen = max - hi > margin;
+  if (lowerOpen && upperOpen) return "through";
+  if (lowerOpen && max - lo > margin && hi - max > margin) return "lower";
+  if (upperOpen && min - lo > margin && hi - min > margin) return "upper";
+}
+
 function generateBore(stock: BoxBoreStock, cutter: BoxBoreCutter, options: BoxBoreOptions, blind: false): Generator<BoxBoreProgress, BoxBoreResult, void>;
 function generateBore(stock: BoxBoreStock, cutter: BoxBoreCutter, options: BoxBoreOptions, blind: true): Generator<BoxBoreProgress, BoxBlindBoreResult, void>;
 function* generateBore(stock: BoxBoreStock, cutter: BoxBoreCutter, options: BoxBoreOptions, blind: boolean): Generator<BoxBoreProgress, BoxBoreResult | BoxBlindBoreResult, void> {
@@ -33,12 +51,11 @@ function* generateBore(stock: BoxBoreStock, cutter: BoxBoreCutter, options: BoxB
   if (![...lower, ...upper, ...center, radius, min, max, maxAngle, maxTriangles].every(Number.isFinite) || ![0, 1, 2].includes(axis) || radius <= 0 || maxAngle <= 0 || maxAngle > Math.PI / 2 || !Number.isSafeInteger(maxTriangles) || maxTriangles <= 0 || lower.some((x, i) => !(upper[i]! > x))) throw new RangeError("Invalid box bore input or budget");
   const u = (axis + 1) % 3, v = (axis + 2) % 3;
   const size = upper.map((x, i) => x - lower[i]!), c = center.map((x, i) => x - lower[i]!);
-  const magnitude = Math.max(...size, radius), margin = 32 * (magnitude * 2 ** -23 + 2 ** -149);
+  const opening = boxBoreOpening({ lower, upper }, { center, axis, radius, min, max });
+  if (!opening || (opening === "through") === blind) throw new RangeError("Box bore requires representable side and end clearance");
+  const lowerOpen = opening !== "upper", upperOpen = opening !== "lower";
+  const margin = 32 * (Math.max(...size, radius) * 2 ** -23 + 2 ** -149);
   const clearance = Math.min(c[u]! - radius, size[u]! - c[u]! - radius, c[v]! - radius, size[v]! - c[v]! - radius);
-  const lowerOpen = lower[axis]! - min > margin, upperOpen = max - upper[axis]! > margin;
-  const internalMin = min - lower[axis]! > margin && upper[axis]! - min > margin;
-  const internalMax = max - lower[axis]! > margin && upper[axis]! - max > margin;
-  if (!Number.isFinite(magnitude) || !(clearance > margin) || !(min < max) || (blind ? !((lowerOpen && internalMax) || (upperOpen && internalMin)) : !(lowerOpen && upperOpen))) throw new RangeError("Box bore requires representable side and end clearance");
   const start = lowerOpen ? 0 : min - lower[axis]!, end = upperOpen ? size[axis]! : max - lower[axis]!;
   const count = Math.max(4, Math.ceil(2 * Math.PI / maxAngle));
   if (!Number.isSafeInteger(count) || count > 4096 || 8 * (count + 4) > maxTriangles) throw new RangeError("Box bore sampling exceeds work budget");

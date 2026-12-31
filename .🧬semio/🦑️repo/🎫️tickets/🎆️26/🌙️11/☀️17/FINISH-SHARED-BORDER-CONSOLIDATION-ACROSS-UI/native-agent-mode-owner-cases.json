@@ -1,0 +1,11 @@
+{
+  "primary": ["primary", 7],
+  "spawned": [["hosted", 7]],
+  "declared": ["edit", "review"],
+  "cases": [
+    { "owner": ["primary", 7], "mode": "review", "target": "primary" },
+    { "owner": ["hosted", 7], "mode": "review", "target": "spawned" },
+    { "owner": ["retired", 7], "mode": "review", "target": null },
+    { "owner": ["hosted", 7], "mode": "unknown", "target": null }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "host": [
+    [
+      0,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      0,
+      4
+    ]
+  ],
+  "cases": [
+    {
+      "id": "concave",
+      "windows": [
+        {
+          "ring": [
+            [
+              0,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "area": 2
+        }
+      ],
+      "net": 6,
+      "refusal": null
+    },
+    {
+      "id": "parametric",
+      "windows": [
+        {
+          "ring": [],
+          "area": 3
+        }
+      ],
+      "net": 13,
+      "refusal": null
+    },
+    {
+      "id": "overfilled",
+      "windows": [
+        {
+          "ring": [
+            [
+              0,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              2.5
+            ],
+            [
+              0,
+              2.5
+            ]
+          ],
+          "area": 2
+        },
+        {
+          "ring": [
+            [
+              0,
+              2
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "area": 2
+        }
+      ],
+      "net": null,
+      "refusal": "fenestrationAreaExceedsHost"
+    },
+    {
+      "id": "crossed",
+      "windows": [
+        {
+          "ring": [
+            [
+              0,
+              0
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "area": 2
+        }
+      ],
+      "net": null,
+      "refusal": "fenestrationPolygon"
+    }
+  ]
+}

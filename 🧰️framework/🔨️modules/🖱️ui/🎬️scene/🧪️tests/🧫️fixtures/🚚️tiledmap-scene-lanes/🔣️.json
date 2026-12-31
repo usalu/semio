@@ -11,7 +11,6 @@
     "vectorTileUrlTemplate",
     "layerVisibilityJson",
     "layerStrokeScaleJson",
-    "selectionJson",
     "hoverJson",
     "selectionMethod",
     "selectionMode",
@@ -22,6 +21,12 @@
       "lane": "mapDescriptor",
       "field": "mapDescriptorJson",
       "bodyKey": "framework.scene.tiledmap.mapDescriptor",
+      "optional": false
+    },
+    {
+      "lane": "selection",
+      "field": "selectionJson",
+      "bodyKey": "framework.scene.tiledmap.selection",
       "optional": false
     }
   ],
@@ -42,7 +47,8 @@
       "selectionMode": "default"
     },
     "laneTexts": {
-      "framework.scene.tiledmap.mapDescriptor": "{\"overlays\":{\"pins\":[{\"id\":\"p1\",\"coordinates\":[[5.5818,50.603]]}]}}"
+      "framework.scene.tiledmap.mapDescriptor": "{\"overlays\":{\"pins\":[{\"id\":\"p1\",\"coordinates\":[[5.5818,50.603]]}]}}",
+      "framework.scene.tiledmap.selection": "{}"
     },
     "spine": {
       "mapDescriptorJson": "",
@@ -54,7 +60,7 @@
       "vectorTileUrlTemplate": "/vt/{z}/{x}/{y}.pbf",
       "layerVisibilityJson": "{}",
       "layerStrokeScaleJson": "{}",
-      "selectionJson": "{}",
+      "selectionJson": "",
       "hoverJson": "null",
       "selectionMethod": "rectangle",
       "selectionMode": "default",
@@ -63,6 +69,11 @@
           "lane": "mapDescriptor",
           "bytes": 67,
           "hash": "b698f1dbf9bd8a82"
+        },
+        {
+          "lane": "selection",
+          "bytes": 2,
+          "hash": "08f44b07b5901a25"
         }
       ]
     }

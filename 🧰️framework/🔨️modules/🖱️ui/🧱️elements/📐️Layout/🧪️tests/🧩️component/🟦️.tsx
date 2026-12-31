@@ -515,6 +515,41 @@ describe("narrow panel sheet", () => {
     expect(document.activeElement === opener).toBe(true);
   });
 
+  it("moves keyboard focus into its own sheet and returns it on Escape", () => {
+    const Host = () => {
+      const [visible, setVisible] = React.useState(false);
+      return <Layout mobile navbar={<button data-opener onClick={() => setVisible(true)}>Menu</button>} canvas={<div />} mobilePanel={{ visible, tabs, onVisibleChange: setVisible }} />;
+    };
+    const view = render(<Host />);
+    const opener = view.container.querySelector<HTMLButtonElement>("[data-opener]")!;
+    opener.focus();
+    fireEvent.keyDown(opener, { key: "Enter" });
+    fireEvent.click(opener, { detail: 0 });
+    expect(view.container.querySelector('[data-panel="mobilePanel"]')?.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(view.container.querySelector('[data-panel="mobilePanel"]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it.each(mobileTabs.foreignSheetFocus)("keeps keyboard focus and Escape in the owning layout when a $placement sheet opens", ({ placement, focusRetained, closed }) => {
+    const close = vi.fn();
+    const layouts = (visible: boolean) => {
+      const other = <Layout mobile canvas={<div />} mobilePanel={{ visible, tabs, onVisibleChange: close }} />;
+      return <><Layout mobile navbar={<button data-sibling>Sibling</button>} canvas={placement === "nested" ? other : <div />} />{placement === "sibling" && other}</>;
+    };
+    const view = render(layouts(false));
+    const sibling = view.container.querySelector<HTMLButtonElement>("[data-sibling]")!;
+    sibling.focus();
+    fireEvent.keyDown(sibling, { key: "a" });
+    view.rerender(layouts(true));
+    expect(document.activeElement === sibling).toBe(focusRetained);
+    fireEvent.keyDown(sibling, { key: "Escape" });
+    expect(close.mock.calls.length > 0).toBe(closed);
+    view.container.querySelector<HTMLButtonElement>('[data-panel="mobilePanel"] button')!.focus();
+    view.rerender(layouts(false));
+    expect(document.activeElement).not.toBe(sibling);
+  });
+
   it("announces one remembered leaf in strict mode and folds on an active root press", () => {
     const opened = vi.fn();
     const visible = vi.fn();

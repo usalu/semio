@@ -7,7 +7,7 @@ import type { LonLat, Normals, Place, Weather } from "../../../🧬️schema/�
 import type { Habitat, Region } from "../../../🧬️schema/🌱️habitat/🟦️.ts";
 import type { Text } from "../../../🧬️schema/🟦️.ts";
 import { CLIMATE_MODEL, MONTH_DAYS, type DayClimate } from "../../🌍️climate/🟦️.ts";
-import { chillWeight, yearOf } from "../🟦️.ts";
+import { chillOf, yearOf } from "../🟦️.ts";
 
 /** 🎚️ How far beyond a limit a plant is still marginal, and the largest spacing of a plant that fits a greenhouse. */
 export const MARGINS = { hardinessK: 3, summerK: 2, chillShare: 0.2, warmthShare: 0.15, rainShare: 0.25, winterK: 1, shelterSpacingM: 3 } as const;
@@ -97,7 +97,7 @@ export function factsOf(days: readonly DayClimate[]): Facts {
       const now = days[day]!;
       sum += now.meanC;
       meanSumC += now.meanC;
-      chillDays += chillWeight(now.meanC);
+      chillDays += chillOf(now);
       warmthK += Math.max(0, now.meanC - 5);
       rainMm += now.rainMm;
       soilMm += now.soilMm;

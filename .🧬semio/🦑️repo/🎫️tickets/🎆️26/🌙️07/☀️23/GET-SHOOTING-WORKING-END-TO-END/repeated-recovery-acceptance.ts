@@ -1,6 +1,7 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
 import { GUEST_CRASH_WINDOW_MS_V1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts";
 import { crashShootingWorker, exportDrawing, findShootingWorker, observeShootingWorkersV1, replaceShootingWorker } from "./recovery-browser-support.ts";
 
@@ -18,7 +19,7 @@ async function readyDrawing(page: Page, expected: string, previousInstance?: str
 
 const [url] = process.argv.slice(2);
 assert(url && new URL(url).hostname === "127.0.0.1", "Pass a loopback Pages URL");
-const browser = await chromium.launch({
+const browser = await launchBrowserV1({
   executablePath: process.env.CHROME_PATH, headless: true, args: ["--enable-unsafe-swiftshader"],
 });
 try {

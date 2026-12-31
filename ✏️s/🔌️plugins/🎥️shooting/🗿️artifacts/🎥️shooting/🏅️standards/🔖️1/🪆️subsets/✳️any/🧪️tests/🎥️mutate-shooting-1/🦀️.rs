@@ -61,6 +61,7 @@ const KINDS: &[&str] = &[
     "set-shot-sheet",
     "set-shot-section",
     "set-shot-sources",
+    "set-asset-transform-axis",
 ];
 
 /// 📸️ The one before-snapshot all thirty-one of this vocabulary's committed leaf fixtures share, read

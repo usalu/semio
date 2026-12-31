@@ -98,6 +98,11 @@ export function decodeBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage 
   return message.kind === "mutations" || message.kind === "member" ? { ...message, envelopes: message.envelopes.slice() } : message;
 }
 
+/** 🏷️ Checks the complete Backbone record and reads its kind without taking ownership of any byte field. */
+export function backboneMessageKindV1(bytes: Uint8Array): BinaryBackboneMessage["kind"] {
+  return borrowBackboneMessage(bytes).kind;
+}
+
 /** 🫳️ The decoded message with its byte fields still views into `bytes`, for a caller that does not keep them. */
 function borrowBackboneMessage(bytes: Uint8Array): BinaryBackboneMessage {
   if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > Math.max(BACKBONE_GENESIS_MAXIMUM_BYTES, BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES)) throw new Error("backbone message: byte limit");

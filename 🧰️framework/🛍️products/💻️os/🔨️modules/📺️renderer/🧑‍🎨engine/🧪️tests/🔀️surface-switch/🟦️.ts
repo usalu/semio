@@ -322,8 +322,8 @@ function nodeTwin(): readonly TwinRow[] {
   );
   assert.equal(statements.length, wanted.size, "the twin must find every shipped law by name");
   const speaker = resolve(dirname(unit), "../📣️replay-refusal/🟦️.ts");
-  const spoken = ts.createSourceFile(speaker, readFileSync(speaker, "utf8"), ts.ScriptTarget.Latest, true).statements.filter((node: any) => ts.isFunctionDeclaration(node) && node.name?.text === "localizedLabelTextV1");
-  assert.equal(spoken.length, 1, "the twin speaks through the shipped language choice");
+  const spoken = ts.createSourceFile(speaker, readFileSync(speaker, "utf8"), ts.ScriptTarget.Latest, true).statements.filter((node: any) => ts.isFunctionDeclaration(node) && ["localeLanguageV1", "localizedLabelTextV1"].includes(node.name?.text));
+  assert.equal(spoken.length, 2, "the twin includes the shipped language choice and its locale parser");
   const runtime = ts.transpileModule([...spoken.map((node: any) => node.getText(node.getSourceFile())), ...statements.map((node: any) => node.getText(source))].join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
   const program = `function dialectCoordinate(dialect) { return \`\${dialect.artifactKind}@\${dialect.standard}/\${dialect.subset}\`; }
 ${runtime}

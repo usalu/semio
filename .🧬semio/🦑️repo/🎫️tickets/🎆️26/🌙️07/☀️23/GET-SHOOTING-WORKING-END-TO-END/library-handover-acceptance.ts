@@ -1,5 +1,6 @@
+import { launchBrowserV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { strict as assert } from "node:assert";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
 
 const [url] = process.argv.slice(2);
 assert(url && new URL(url).hostname === "127.0.0.1", "Pass a loopback Pages URL");
@@ -76,7 +77,7 @@ async function traceBaselineWriter(page: Page, tab: string) {
   const phaseById = new Map<string, string>();
   client.on("Debugger.paused", event => {
     const phases = event.hitBreakpoints?.map(id => phaseById.get(id));
-    const frames = event.callFrames.slice(0, 8).map(frame => [frame.functionName, frame.location.lineNumber + 1, frame.location.columnNumber + 1]);
+    const frames = event.callFrames.slice(0, 8).map(frame => [frame.functionName, frame.location.lineNumber + 1, frame.location.columnNumber === undefined ? null : frame.location.columnNumber + 1]);
     const asyncFrames = event.asyncStackTrace?.callFrames.slice(0, 6).map(frame => [frame.functionName, frame.lineNumber + 1, frame.columnNumber + 1]);
     console.log(JSON.stringify({ tab, phases, frames, asyncFrames }));
     void client.send("Debugger.resume").catch(() => undefined);
@@ -98,7 +99,7 @@ async function traceBaselineWriter(page: Page, tab: string) {
   }
 }
 
-const browser = await chromium.launch({
+const browser = await launchBrowserV1({
   headless: true, executablePath: process.env.CHROME_PATH, args: ["--enable-unsafe-swiftshader"],
 });
 

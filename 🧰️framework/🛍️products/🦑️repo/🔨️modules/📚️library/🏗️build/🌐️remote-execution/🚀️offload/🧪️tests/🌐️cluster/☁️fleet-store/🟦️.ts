@@ -8,7 +8,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {wrapRustcV1} from "../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts";
 import {drainUploadsV1} from "../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts";
-import {startClusterV1,eventuallyV1,writeHostViewV1,type ClusterV1} from "../../../../🧪️tests/🧰️cluster/🟦️.ts";
+import {CLUSTER_SANDBOX_V1,startClusterV1,eventuallyV1,writeHostViewV1,type ClusterV1} from "../../../../🧪️tests/🧰️cluster/🟦️.ts";
 import {createTestCheckoutV1,externHash,testHostProbeV1,testRustEnvironmentV1,type TestCheckoutV1} from "../../🧰️workspace/🟦️.ts";
 
 /** ☁️ A unit compiled by a worker reaches the fleet cache exactly like one compiled locally: stored once under the requester's key with its slot, served to a third checkout without any compiler, and its claim is released. Scheduler, cache server (an explicit scratch store, never the real one) and two worker processes run here. */
@@ -23,7 +23,7 @@ beforeAll(async()=>{
  cluster=await startClusterV1({workers:0,root:scratch,tokens:{write:TOKEN,worker:TOKEN},scheduler:{leaseSeconds:5,lingerSeconds:1,unmatchedSeconds:30}});
  for(const name of ["wA","wB"]){
   const directory=join(scratch,"worker-"+name);mkdirSync(directory,{recursive:true});
-  const child=spawn(process.execPath,[entry,"--join",cluster.server.workerUrl,"--name",name,"--origin",name,"--work-directory",join(directory,"work"),"--concurrency","2"],{cwd:directory,env:testRustEnvironmentV1({SEMIO_CAS_ROOT:undefined,SEMIO_REMOTE_EXECUTION_HOST_VIEW:idleHost,SEMIO_REMOTE_CACHE_TOKEN:TOKEN,SEMIO_REMOTE_EXECUTION_WORKER_TOKEN:TOKEN}),stdio:["ignore","ignore","ignore"]});
+  const child=spawn(process.execPath,[entry,"--join",cluster.server.workerUrl,"--sandbox",CLUSTER_SANDBOX_V1,"--name",name,"--origin",name,"--work-directory",join(directory,"work"),"--concurrency","2"],{cwd:directory,env:testRustEnvironmentV1({SEMIO_CAS_ROOT:undefined,SEMIO_REMOTE_EXECUTION_HOST_VIEW:idleHost,SEMIO_REMOTE_CACHE_TOKEN:TOKEN,SEMIO_REMOTE_EXECUTION_WORKER_TOKEN:TOKEN}),stdio:["ignore","ignore","ignore"]});
   children.add(child);child.on("close",()=>children.delete(child));
  }
  await eventuallyV1(async()=>{const status=await (await fetch(cluster.server.workerUrl+"/status",{headers:AUTH})).json() as {workers?:unknown[]};return(status.workers?.length??0)>=2;},60000,"both worker processes join");

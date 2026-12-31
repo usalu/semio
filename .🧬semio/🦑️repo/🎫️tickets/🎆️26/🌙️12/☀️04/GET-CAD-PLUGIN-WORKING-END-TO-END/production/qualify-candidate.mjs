@@ -7,12 +7,16 @@ import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍�
 
 const [stage, release, core, ...options] = process.argv.slice(2);
 const receiptFlag = "--qualification-receipt=";
+const rosterFlag = "--native-roster=";
 const outputs = options.filter(option => option.startsWith(receiptFlag));
-const selected = options.filter(option => !option.startsWith(receiptFlag));
+const rosters = options.filter(option => option.startsWith(rosterFlag));
+const selected = options.filter(option => !option.startsWith(receiptFlag) && !option.startsWith(rosterFlag));
 const strict = selected.length === 1 && selected[0] === "production";
-if (selected.includes("production") !== strict || outputs.length !== Number(strict)) {
-  throw Error("Production requires exactly: production --qualification-receipt=<new generated path>");
+if (selected.includes("production") !== strict || outputs.length !== Number(strict) || rosters.length !== Number(strict) ||
+    strict && (!outputs[0].slice(receiptFlag.length) || !rosters[0].slice(rosterFlag.length))) {
+  throw Error("Production requires exactly: production --qualification-receipt=<new generated path> --native-roster=<proof>");
 }
+const roster = strict ? resolve(rosters[0].slice(rosterFlag.length)) : undefined;
 if (!stage || !/^[0-9a-f]{12}$/.test(release) || !/^[0-9a-f]{64}$/.test(core)) {
   throw new Error("Usage: qualify-candidate.mjs stage release core-sha256 [gate ...]");
 }
@@ -51,14 +55,25 @@ if (strict) {
 }
 const receiptName = ".static-site.json";
 const receiptSha = strict ? await sha256(receiptName) : null;
+let nativeRosterSha256;
 async function verifyPackedFiles() {
   const checker = Bun.spawn(["repo", "tools", "exec", "--light", "python", "--", "-I",
-    join(ticket, "production/verify-cad-native-site.py"), stage, "--require-extensions"], {
-    stdout: "inherit", stderr: "inherit",
+    join(ticket, "production/verify-cad-native-site.py"), stage, "--require-extensions", "--native-roster", roster], {
+    stdout: "pipe", stderr: "inherit",
   });
-  if (await checker.exited !== 0 || await sha256(receiptName) !== receiptSha) {
+  const result = await new Response(checker.stdout).text();
+  console.log(result.trim());
+  const proofLines = result.split("\n").filter(line => line.startsWith("{"));
+  if (await checker.exited !== 0 || proofLines.length !== 1 || await sha256(receiptName) !== receiptSha) {
     throw new Error("The candidate files differ from the production release receipt");
   }
+  const proof = JSON.parse(proofLines[0]);
+  if (proof.release !== release || proof.core?.sha256 !== core || proof.indexSha256 !== pins.CAD_EXPECTED_INDEX_SHA256 ||
+      proof.browserManifestSha256 !== pins.CAD_EXPECTED_PACKED_SHA256 || !/^[0-9a-f]{64}$/u.test(proof.nativeRosterSha256 ?? "") ||
+      (nativeRosterSha256 !== undefined && nativeRosterSha256 !== proof.nativeRosterSha256)) {
+    throw new Error("The candidate or native roster differs from the production pins");
+  }
+  nativeRosterSha256 = proof.nativeRosterSha256;
 }
 if (strict) await verifyPackedFiles();
 const {server, origin} = await serveStaticSite(stage);
@@ -133,7 +148,7 @@ const failed = results.some(({exit}) => exit !== 0);
 if (output && !failed) {
   const receipt = createQualificationReceipt({
     release, coreSha256: core, indexSha256: pins.CAD_EXPECTED_INDEX_SHA256,
-    manifestSha256: pins.CAD_EXPECTED_PACKED_SHA256, packedReceiptSha256: receiptSha,
+    manifestSha256: pins.CAD_EXPECTED_PACKED_SHA256, packedReceiptSha256: receiptSha, nativeRosterSha256,
   }, results, strict, postVerified);
   await publishQualificationReceipt(output, receipt);
   console.log("CAD production qualification receipt", output);

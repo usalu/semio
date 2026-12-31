@@ -45,6 +45,14 @@
       ]
     },
     {
+      "id": "shot-source-id-is-not-reference",
+      "kind": "shot-sources",
+      "urls": [
+        "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:3b"
+      ],
+      "expected": []
+    },
+    {
       "id": "delete-id-is-not-reference",
       "kind": "delete",
       "urls": [

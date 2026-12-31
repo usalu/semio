@@ -1,4 +1,4 @@
-import type { BrowserActorActionCommitReceiptV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { parseSignedOriginalMediaPreview, type SignedOriginalMediaPreview, type BrowserActorActionCommitReceiptV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { SignedOriginalMediaLoan } from "./🟦️.ts";
 
 export type SignedOriginalMediaAckIdentity = Readonly<{
@@ -11,7 +11,7 @@ export type SignedOriginalMediaAckIdentity = Readonly<{
   pageIndex?: number;
 }>;
 export type SignedOriginalMediaAckResult = "retry" | "pending" | "accepted" | "stale" | "refused";
-export type SignedOriginalMediaAck = Readonly<{ result: SignedOriginalMediaAckResult; commit?: BrowserActorActionCommitReceiptV1 }>;
+export type SignedOriginalMediaAck = Readonly<{ result: SignedOriginalMediaAckResult; commit?: BrowserActorActionCommitReceiptV1; preview?: SignedOriginalMediaPreview }>;
 
 const u64 = (value: unknown): value is bigint => typeof value === "bigint" && value >= 0n && value <= 0xffffffffffffffffn;
 
@@ -45,6 +45,13 @@ export function readSignedOriginalMediaAck(value: unknown, expected: SignedOrigi
   const result = ack.result;
   if (result !== "retry" && result !== "pending" && result !== "accepted" && result !== "stale" && result !== "refused") return fail();
   const rawCommit = option(ack.commit);
+  const rawPreview = option(ack.preview);
+  if (rawPreview !== undefined) {
+    if (expected.phase !== "complete" || result !== "pending" || rawCommit !== undefined) return fail();
+    const preview = record(rawPreview);
+    if (Object.keys(preview).length !== 3 || !(preview.bytes instanceof Uint8Array) || preview.bytes.length > 4096) return fail();
+    return { result, preview: parseSignedOriginalMediaPreview({ extent: preview.extent, offset: preview.offset, bytes: Array.from(preview.bytes) }) };
+  }
   if (rawCommit === undefined) return { result };
   const commit = record(rawCommit);
   if (expected.phase !== "complete" || result !== "accepted" || Object.keys(commit).length !== 2 ||

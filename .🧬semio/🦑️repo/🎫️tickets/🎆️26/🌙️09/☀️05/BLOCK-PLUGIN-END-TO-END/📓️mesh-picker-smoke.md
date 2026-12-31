@@ -11,3 +11,19 @@ For Block 3D and 5D in fresh English contexts, it opens the real shell command p
 The scenario submits `🧪️smoke-triangle.obj`, reads actual `World3dHost` `data-meshes-json` / `data-instances-json`, requires one new embedded GLB and one instance pointing to it, and parses the GLB to verify the OBJ triangle’s positions. It then submits `🧪️smoke-invalid.obj`, requires the localized refusal and unchanged mesh/instance membership. It checks an actual canvas is present, but does not prove pixel-level rasterization or native save/reopen. The action label, command address, retry and scene selectors derive from current source and still require validation against the running release.
 
 `--self-check` validates the OBJ fixture and the standalone GLB parser against a constructed GLB and rejects a truncated sample. It passed via the light tool lane (`20261227T062011694Z-75624-6jspd5`). The browser scenario itself has not run because the official release is not yet available; no native build or production source was changed.
+
+
+## Pending mesh preview gate
+
+Set `SEMIO_MESH_PICK_VARIANT=pending-preview` with the same local release command. For each of Block3D and Block5D this uses the existing one-chunk OBJ triangle and the existing selected-file read probe. The first scoped slice read normalizes the OBJ; the second is the subsequent import intake, which the probe holds with the original bytes intact. While held, the test requires the originating World to contain `data-slot=world-pending-mesh` and its committed mesh and instance records to equal the pre-import records. It resumes the exact read, requires the preview slot to disappear, then applies the existing committed triangle and invalid-input checks. The probe is limited to the uniquely named selected File; its second-read assumption is guarded by the fixture size and intentionally fails if the import route changes. It does not assert rendered pixels.
+
+Source-only `--self-check` passed run `20261231T182925560Z-14791-u6mz6h`; no current mounted candidate was available for this audit, so the mounted scenario has not been run or claimed as passing.
+
+The full fresh-release gate now includes this scenario while the candidate is staged. It must pass before that candidate can replace the installed Pages proof. No mounted run was available under the current build allocation.
+
+
+## OBJ material companion scenario
+
+Use `SEMIO_MESH_PICK_VARIANT=obj-companions` with the existing release command. For Block3D and Block5D, the multi-file chooser receives the exact shared neutral OBJ, MTL and PNG bytes with their literal paths. The committed GLB must have one instance, both named material groups, expected UV attributes, Three-derived linear RGB and alpha, the exact PNG image, and a schema-valid `SEMIO_obj_source` carrying each original byte-for-byte in a distinct valid bufferView. A second pick omits the texture and must report refusal with the scene unchanged; the scenario checks that companions were not fetched over the network. The output checks material data and geometry references, not raster pixels.
+
+Source-only `SEMIO_MESH_PICK_VARIANT=obj-companions repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🧪️mesh-picker-smoke.ts --obj-companion-oracle` passed against the current source converter, including glTF-Transform and Three, run `20261231T184853692Z-67503-2sfpq6`. The optional extension warning comes from glTF-Transform, whose independent material reader does not interpret it; the test separately checks its exact raw views. A fresh mounted release scenario has not been run.

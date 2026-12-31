@@ -10,7 +10,7 @@
 //!   very algorithm React's `UISearch` uses (`🔨️modules/🖱️ui/🔨️modules/🔎️fuzzy-ranking/🟦️.ts`).
 
 use semio_renderer_wgpu_shell_keys::PointerKeyboard as _;
-use semio_renderer_wgpu_fixtures::shell::{host_test_shell, test_app, tree_pointer_record};
+use semio_renderer_wgpu_fixtures::shell::{host_test_shell, split_pane_shell, test_app, tree_pointer_record};
 use semio_renderer_wgpu_shell_window_actions::WindowActionsCtx;
 use super::*;
 use semio_framework::{ActionArgDef, ActionArgOption, ActionKind, CommandDefinition, CommandOwnerAddress};
@@ -40,7 +40,7 @@ fn held_clipboard_writes_preserve_order_and_wait_for_original_deferred_source() 
         Effect::ClipboardWrite { fragment }
     }).collect();
     let original = effects.as_ptr();
-    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects { operation: None, command_receipt: None, session, action_owner: None, controller_id: "puzzle.2d".into(), effects: effects.into_iter(), cause: None });
+    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects { operation: None, command_receipt: None, backbone_binding: None, backbone_retry: None, session, action_owner: None, controller_id: "puzzle.2d".into(), effects: effects.into_iter(), cause: None });
     assert!(!WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
     assert!(shell.docs.workspace_clipboard.is_none());
     let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
@@ -81,6 +81,8 @@ fn held_clipboard_write_from_a_replaced_session_is_discarded() {
     let session = shell.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
     shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects {
         command_receipt: None,
+        backbone_binding: None,
+        backbone_retry: None,
         operation: None, session, action_owner: None, controller_id: "puzzle.2d".into(), effects: vec![Effect::ClipboardWrite { fragment: workspace_clipboard_fragment("stale") }].into_iter(), cause: None,
     });
     shell.docs.session.as_mut().unwrap().instance_id += 1;
@@ -385,6 +387,103 @@ fn the_role_and_mode_helpers_agree_with_the_table() {
     ] {
         let (action, modifiers) = chord_event(chord);
         assert_eq!(shell_shortcut_for(&action, &modifiers), Some(expected), "{chord}");
+    }
+}
+
+/// 🧷️ A mode chord follows the focused hosted app and preserves its selected tool.
+#[test]
+fn mode_chord_switches_only_the_focused_program() {
+    let mut shell = split_pane_shell();
+    let mut hosted = shell.docs.session.clone().unwrap();
+    hosted.plugin_id = "hosted-editor".into();
+    hosted.app.id = "hosted-editor".into();
+    hosted.app.default_mode_id = "edit".into();
+    let mut edit = hosted.app.modes.iter().next().unwrap().clone();
+    edit.id = "edit".into();
+    let mut inspect = edit.clone();
+    inspect.id = "inspect".into();
+    hosted.app.modes = semio_framework::Modes::new(edit, vec![inspect]);
+    hosted.view_state.active_tool_id = Some("paintBrush".into());
+    hosted.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "hosted::pane".into(), window_kind_id: "main".into() }];
+    shell.docs.replace_spawned_session(Some(hosted));
+    shell.plugins.space_mode = true;
+    shell.windows.active_window_id = Some("hosted::pane".into());
+    let prior = shell.docs.session.as_ref().unwrap().view_state.active_mode_id.clone();
+    let (key, modifiers) = chord_event("mod+alt+arrowright");
+    let shortcut = shell_shortcut_for(&key, &modifiers).unwrap();
+    let result = semio_framework_async::block_on(PointerCtx::of(&mut shell).apply_async_shell_shortcut(shortcut));
+    assert_eq!(result.unwrap_err(), "session program missing");
+    let hosted = shell.docs.spawned_session.as_ref().unwrap();
+    assert_eq!(hosted.view_state.active_mode_id.as_deref(), Some("inspect"));
+    assert_eq!(hosted.view_state.active_tool_id.as_deref(), Some("paintBrush"));
+    assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_mode_id, prior);
+}
+
+/// 📬️ Explicit commands and retained actions resolve the same mounted dock owner.
+#[test]
+fn commands_and_actions_share_the_live_window_owner() {
+    let mut shell = split_pane_shell();
+    let primary = shell.docs.session.as_ref().unwrap();
+    let controller = primary.app.controller_id.clone();
+    let address = CommandOwnerAddress::Plugin { plugin_id: primary.plugin_id.clone() };
+    let mut guest = primary.clone();
+    guest.instance_id += 1;
+    guest.view_state.window_id = Some("guest::pane".into());
+    guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "guest::pane".into(), window_kind_id: "main".into() }];
+    let guest_id = guest.instance_id;
+    shell.docs.replace_spawned_session(Some(guest));
+    shell.plugins.space_mode = true;
+    for (window, expected) in [("pane-top", Some(1)), ("guest::pane", Some(guest_id)), ("closed", None)] {
+        let command = shell.dock.command_window_session(&shell.docs, &shell.plugins, &address, window).map(|session| session.instance_id);
+        let action = shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, window, &controller).map(|(_, instance)| instance);
+        assert_eq!(command, expected, "{window} command");
+        assert_eq!(action, expected, "{window} action");
+    }
+    shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances[0].id = "pane-top".into();
+    assert!(shell.dock.command_window_session(&shell.docs, &shell.plugins, &address, "pane-top").is_none());
+    assert!(shell.dock.mounted_window_action_owner(&shell.docs, &shell.plugins, "pane-top", &controller).is_none());
+    shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances.clear();
+    assert!(shell.dock.command_window_session(&shell.docs, &shell.plugins, &address, "spawned").is_none());
+}
+
+struct OwnedToolHook;
+
+impl semio_framework::PluginShellHooks for OwnedToolHook {
+    fn handle_key(&self, _: &semio_framework::ShellKeyEvent) -> semio_framework::ShellKeyOutcome {
+        semio_framework::ShellKeyOutcome::verb(semio_framework::SET_ACTIVE_TOOL_ACTION_ID, [("toolId".into(), "paintBrush".into())])
+    }
+
+    fn handle_touch(&self, _: &semio_framework::ShellTouchEvent) -> semio_framework::ShellKeyOutcome {
+        semio_framework::ShellKeyOutcome::verb(semio_framework::SET_ACTIVE_TOOL_ACTION_ID, [("toolId".into(), "paintBrush".into())])
+    }
+}
+
+/// 🪪️ A plugin hook changes the focused program even when another instance shares its controller.
+#[test]
+fn keyboard_and_touch_hooks_keep_the_focused_program_owner() {
+    for touch in [false, true] {
+        let mut shell = split_pane_shell();
+        let primary = shell.docs.session.as_mut().unwrap();
+        primary.app.tools = vec![semio_framework::ToolDefinition { id: "paintBrush".into(), label: LocalizedLabel::data("Brush"), icon_id: "pencil".into(), keys: None, run: None }];
+        primary.view_state.active_tool_id = None;
+        let mut guest = primary.clone();
+        guest.instance_id += 1;
+        guest.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "guest::pane".into(), window_kind_id: "main".into() }];
+        let plugin_id = guest.plugin_id.clone();
+        shell.docs.replace_spawned_session(Some(guest));
+        shell.plugins.space_mode = true;
+        shell.windows.active_window_id = Some("guest::pane".into());
+        shell.dock.shell_hooks.registry.install(plugin_id, std::sync::Arc::new(OwnedToolHook));
+        let mut input = InputState::<ActionDescriptor>::default();
+        let result = if touch {
+            semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_touch_gesture(semio_framework::ShellTouchGesture::Tap, 0.0, 0.0))
+        } else {
+            let (key, modifiers) = chord_event("q");
+            semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(key, &modifiers, &mut input))
+        };
+        assert!(result.is_ok() || result.as_ref().err().map(String::as_str) == Some("action program missing"), "{result:?}");
+        assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id, None, "touch={touch}");
+        assert_eq!(shell.docs.spawned_session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some("paintBrush"), "touch={touch}");
     }
 }
 

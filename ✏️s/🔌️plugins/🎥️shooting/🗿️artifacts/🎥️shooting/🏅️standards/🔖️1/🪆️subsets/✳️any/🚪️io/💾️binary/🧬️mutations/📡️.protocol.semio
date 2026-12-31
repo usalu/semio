@@ -85,3 +85,5 @@ record set-shot-section tag=35
 field payload bytes
 record set-shot-sources tag=36
 field payload bytes
+record set-asset-transform-axis tag=37
+field payload bytes

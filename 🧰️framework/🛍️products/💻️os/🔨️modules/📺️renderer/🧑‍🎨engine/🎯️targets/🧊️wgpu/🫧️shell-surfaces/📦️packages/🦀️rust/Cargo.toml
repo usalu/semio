@@ -61,6 +61,7 @@ semio-ui-wgpu-input = { path = "../../../../../../../../../../🔨️modules/�
 ui_scene = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust", package = "semio-ui-scene" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-renderer-wgpu-native-archive = { path = "../../../📦️native-archive/📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }
 semio-framework-async = { workspace = true, features = ["entrypoint"] }
 semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }

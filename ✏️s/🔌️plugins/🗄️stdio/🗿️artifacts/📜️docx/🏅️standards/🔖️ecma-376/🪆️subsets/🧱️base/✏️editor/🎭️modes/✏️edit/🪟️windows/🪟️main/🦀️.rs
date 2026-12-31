@@ -11,6 +11,7 @@ use semio_plugin::app::{DocumentWindowKit, EditableDocumentPage, EditableDocumen
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_plugin::plugin_app_close_prelude::{Trigger};
 use semio_plugin::{Buildable, HasBase, HasChildren};
+use semio_plugin::plugin_app_close_prelude::HasStackLayout;
 use semio_plugin::{ActionArgDef, CommandDefinition, ActionId, ActionKind, BuiltNode, PluginAssemblyError, TreeWindows, UiListBuilder, UiMapBuilder, UiText, UiValue, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};
 
@@ -143,7 +144,7 @@ fn formatting_toolbar(address: &DocxXmlAddress, formatting: Option<DocxRunFormat
         ("italic", direct_formatting_label(locale, "Italic", "Kursiv", formatting.italic), italic, (bold, !italic, underline)),
         ("underline", direct_formatting_label(locale, "Underline", "Unterstrichen", formatting.underline), underline, (bold, italic, !underline)),
     ];
-    let mut toolbar = ui::row().try_id("run-formatting").map_err(|_| PluginAssemblyError::new("stdio.docx.formatting.toolbar", "formatting toolbar id capacity"))?;
+    let mut toolbar = ui::row().wrap(true).try_id("run-formatting").map_err(|_| PluginAssemblyError::new("stdio.docx.formatting.toolbar", "formatting toolbar id capacity"))?;
     for (id, label, current, next) in controls {
         let control = ui::toggle(current)
             .try_id(id)

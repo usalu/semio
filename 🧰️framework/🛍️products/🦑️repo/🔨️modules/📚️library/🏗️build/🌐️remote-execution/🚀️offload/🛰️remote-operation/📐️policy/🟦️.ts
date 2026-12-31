@@ -7,6 +7,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import processMatrix from "../🧾️process-matrix/🔣️.json" with {type:"json"};
 import carried from "../🧳️carried-source/🧬️schema/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
+import {carriedToolRefusalV1} from "../🧳️carried-source/🧰️artifact-tool/🟦️.ts";
 
 /** 📐️ The authored remote operation policy.
  * @see ../🧬️schema/🔣️.json */
@@ -91,7 +92,7 @@ export function remoteFaultOfLineV1(text:string):RemoteFaultV1|undefined{
 export const remoteOperationIsRequestV1=(value:unknown):boolean=>typeof value==="object"&&value!==null&&(value as {kind?:unknown}).kind==="operation";
 
 /** 📜️ One argument the catalogue declares for a remote operation. */
-export type RemoteArgumentSpecV1=Readonly<{name:string;kind:"flag"|"choice"|"token"|"words"|"paths"|"names"|"output";flag?:string;values?:readonly string[];pattern?:string;min?:number;max?:number}>;
+export type RemoteArgumentSpecV1=Readonly<{name:string;kind:"flag"|"choice"|"token"|"words"|"paths"|"names"|"output";flag?:string;values?:readonly string[];pattern?:string;characters?:number;min?:number;max?:number}>;
 
 /** 📜️ The `remote` record of a catalogue operation. */
 export type RemoteSpecV1=Readonly<{verb?:string;mode:"allowed";execution:"command";capability:string;memoryMegabytes:number;measuredBy?:"paths";seconds:number;adopts?:"graph-generation";arguments:readonly RemoteArgumentSpecV1[]}>;
@@ -136,6 +137,8 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
  if(row===undefined||dedicatedCommandTokenV1(id.split(" ",1)[0])||dedicatedCommandTokenV1(command))return{ok:false,fault:remoteFaultV1("refused-operation",{operation:id})};
  const refuse=(detail:string):RemoteResolutionV1=>({ok:false,fault:remoteFaultV1("refused-argument",{operation:id,detail})}),declared=new Map(row.spec.arguments.map(item=>[item.name,item]));
  for(const name of Object.keys(args))if(!declared.has(name))return refuse(name);
+ const tooled=carriedToolRefusalV1(args);
+ if(tooled!==undefined)return{ok:false,fault:remoteFaultV1("refused-argument",{operation:id},tooled)};
  const flags:string[]=[],positional:string[]=[];let paths=false;
  for(const item of row.spec.arguments){
   const value=args[item.name],list=value===undefined?[]:Array.isArray(value)?[...value as readonly string[]]:typeof value==="string"?[value]:[];
@@ -143,7 +146,7 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
   if(item.kind==="flag"){if(value===undefined||value===false)continue;if(value!==true)return refuse(item.name);flags.push(item.flag!);continue;}
   if(item.kind==="choice"||item.kind==="token"){
    if(value===undefined)continue;
-   if(typeof value!=="string"||value.length>limits.maximumArgumentCharacters)return refuse(item.name);
+   if(typeof value!=="string"||value.length>(item.characters??limits.maximumArgumentCharacters))return refuse(item.name);
    if(item.kind==="choice"?!item.values!.includes(value):!new RegExp(item.pattern!,"u").test(value))return refuse(item.name);
    flags.push(`${item.flag!}=${value}`);continue;
   }

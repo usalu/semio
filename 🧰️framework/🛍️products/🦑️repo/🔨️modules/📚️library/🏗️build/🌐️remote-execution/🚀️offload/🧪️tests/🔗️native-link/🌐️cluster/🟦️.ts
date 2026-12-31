@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 import {wrapRustcV1,PATH_NEUTRAL_FLAGS_V1} from "../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts";
 import {linkRootArgumentsV1} from "../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts";
 import {readRemoteExecutionPolicyV1} from "../../../../🟦️.ts";
-import {startClusterV1,eventuallyV1,type ClusterV1} from "../../../../🧪️tests/🧰️cluster/🟦️.ts";
+import {CLUSTER_SANDBOX_V1,startClusterV1,eventuallyV1,type ClusterV1} from "../../../../🧪️tests/🧰️cluster/🟦️.ts";
 import {testHostProbeV1,testRustEnvironmentV1} from "../../🧰️workspace/🟦️.ts";
 
 const entry=fileURLToPath(new URL("../../../../🏃️entry/🟦️.ts",import.meta.url));
@@ -22,7 +22,7 @@ const toolsPresent=spawnSync("cc",["--version"]).status===0&&spawnSync("rustc",[
 
 function startWorker(name:string):void{
  const directory=join(scratch,"worker-"+name);mkdirSync(directory,{recursive:true});
- const child=spawn(process.execPath,[entry,"--join",cluster.server.workerUrl,"--name",name,"--origin",name,"--work-directory",join(directory,"work"),"--concurrency","2"],{cwd:directory,env:testRustEnvironmentV1({SEMIO_CAS_ROOT:undefined,SEMIO_REMOTE_EXECUTION_HOST_VIEW:idleHost}),stdio:["ignore","pipe","pipe"]});
+ const child=spawn(process.execPath,[entry,"--join",cluster.server.workerUrl,"--sandbox",CLUSTER_SANDBOX_V1,"--name",name,"--origin",name,"--work-directory",join(directory,"work"),"--concurrency","2"],{cwd:directory,env:testRustEnvironmentV1({SEMIO_CAS_ROOT:undefined,SEMIO_REMOTE_EXECUTION_HOST_VIEW:idleHost}),stdio:["ignore","pipe","pipe"]});
  child.stdout!.on("data",()=>{});child.stderr!.on("data",()=>{});children.add(child);child.on("close",()=>children.delete(child));
 }
 beforeAll(async()=>{

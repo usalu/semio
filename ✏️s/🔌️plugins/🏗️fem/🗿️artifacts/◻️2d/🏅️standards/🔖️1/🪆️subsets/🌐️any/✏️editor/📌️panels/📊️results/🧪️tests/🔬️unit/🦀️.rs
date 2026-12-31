@@ -167,3 +167,33 @@ async fn results_panel_source_picker_reaches_every_source_beyond_the_select_capa
     }
     assert_eq!(reached, sources.iter().map(|(id, _)| id.clone()).collect(), "every source is reachable");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn results_transport_wraps_without_gaps_and_keeps_window_actions() {
+    fn find<'a>(node: &'a BuiltNode, key: &str) -> Option<&'a BuiltNode> {
+        if node.key.as_str() == key { return Some(node); }
+        node.children.iter().find_map(|child| find(child, key))
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧪️tests/🎛️transport.json")).unwrap();
+    for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+        let doc = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::default_fem2d_snapshot().expect("boot"));
+        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+        let localized = semio_plugin::resolve_labels::<Fem2dLabels>(&view);
+        assert_eq!(localized.step.as_str(), fixture[language]["step"].as_str().unwrap());
+        assert_eq!(localized.play.as_str(), fixture[language]["play"].as_str().unwrap());
+        let node = render(&doc, Some(&Fem2dResultsWindowConfig::default()), None, "results-left", localized, &TreeWindows::unhosted()).expect("results panel");
+        let row = find(&node, "fem2d-play-results.transport.controls").expect("transport controls");
+        let ui::LayoutSpec::Stack(layout) = &row.layout else { panic!("transport must be a stack"); };
+        assert_eq!(layout.wrap, fixture["wrap"].as_bool().unwrap());
+        assert_eq!(layout.gap, ui::SpaceToken::None);
+        let expected = fixture["children"].as_array().unwrap();
+        assert_eq!(row.children.len(), expected.len());
+        for (child, suffix) in row.children.iter().zip(expected) {
+            assert!(child.key.as_str().ends_with(suffix.as_str().unwrap()));
+            let binding = format!("{:?}", child.bindings);
+            assert!(binding.contains(PLAYBACK_ACTION) && binding.contains("results-left"), "{binding}");
+        }
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
+    }
+}

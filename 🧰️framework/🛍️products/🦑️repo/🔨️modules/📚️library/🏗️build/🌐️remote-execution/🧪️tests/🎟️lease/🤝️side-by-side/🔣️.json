@@ -1,0 +1,157 @@
+{
+ "comment": "EN: Lent jobs with their gate class, booking and cores, and how many units may run at once. DE: Geliehene Aufträge mit Klasse, Buchung und Kernen, und wie viele Einheiten zugleich laufen dürfen.",
+ "cases": [
+  {
+   "id": "a small carried check",
+   "needClass": "cargo",
+   "megabytes": 2048,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [],
+   "waits": [],
+   "jobs": 4
+  },
+  {
+   "id": "a carried check",
+   "needClass": "cargo",
+   "megabytes": 3072,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [],
+   "waits": [],
+   "jobs": 6
+  },
+  {
+   "id": "a large booking keeps the bound",
+   "needClass": "cargo",
+   "megabytes": 8192,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [],
+   "waits": [],
+   "jobs": 6
+  },
+  {
+   "id": "few cores",
+   "needClass": "cargo",
+   "megabytes": 4096,
+   "cores": 4,
+   "idle": 3600000,
+   "own": [],
+   "waits": [],
+   "jobs": 2
+  },
+  {
+   "id": "one core",
+   "needClass": "cargo",
+   "megabytes": 4096,
+   "cores": 1,
+   "idle": 3600000,
+   "own": [],
+   "waits": [],
+   "jobs": 1
+  },
+  {
+   "id": "somebody types",
+   "needClass": "cargo",
+   "megabytes": 3072,
+   "cores": 10,
+   "idle": 20000,
+   "own": [],
+   "waits": [],
+   "jobs": 2
+  },
+  {
+   "id": "the input cannot be read",
+   "needClass": "cargo",
+   "megabytes": 3072,
+   "cores": 10,
+   "idle": null,
+   "own": [],
+   "waits": [],
+   "jobs": 2
+  },
+  {
+   "id": "a build of the machine runs",
+   "needClass": "cargo",
+   "megabytes": 3072,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [
+    [
+     "run",
+     "interactive",
+     60000
+    ]
+   ],
+   "waits": [],
+   "jobs": 2
+  },
+  {
+   "id": "a build of the machine waits",
+   "needClass": "cargo",
+   "megabytes": 3072,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [],
+   "waits": [
+    [
+     "cargo-build",
+     "batch"
+    ]
+   ],
+   "jobs": 2
+  },
+  {
+   "id": "only services and lent work",
+   "needClass": "cargo",
+   "megabytes": 3072,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [
+    [
+     "interactive-service",
+     "interactive",
+     60000
+    ],
+    [
+     "remote-execution",
+     "lent",
+     60000
+    ],
+    [
+     "command",
+     "batch",
+     500000000
+    ]
+   ],
+   "waits": [
+    [
+     "remote-execution",
+     "lent"
+    ]
+   ],
+   "jobs": 6
+  },
+  {
+   "id": "a type check stays alone",
+   "needClass": "typecheck",
+   "megabytes": 4096,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [],
+   "waits": [],
+   "jobs": 1
+  },
+  {
+   "id": "a test file stays alone",
+   "needClass": "test-file",
+   "megabytes": 1536,
+   "cores": 10,
+   "idle": 3600000,
+   "own": [],
+   "waits": [],
+   "jobs": 1
+  }
+ ]
+}

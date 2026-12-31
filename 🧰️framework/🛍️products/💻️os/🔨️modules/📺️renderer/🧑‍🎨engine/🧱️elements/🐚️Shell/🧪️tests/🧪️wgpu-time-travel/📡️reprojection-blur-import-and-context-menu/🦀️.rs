@@ -110,9 +110,48 @@ fn importing_shell() -> (ShellState, u64) {
     let opened = vec![OpenedFile { name: "a.obj".into(), contents: "a".repeat(400_000) }, OpenedFile { name: "b.obj".into(), contents: "b".into() }];
     let session = shell.docs.session.as_ref().expect("session");
     let owner = (session.plugin_id.clone(), session.instance_id);
-    assert!(shell.opening.begin_import_transfer(PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true, refusal: None }, &mut shell.chrome, Locale::En));
+    assert!(shell.opening.begin_import_transfer(PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true, refusal: None, #[cfg(not(target_arch = "wasm32"))] native_catalog: None }, &mut shell.chrome, Locale::En));
     let id = shell.opening.import_transfers.front().expect("the import").id;
     (shell, id)
+}
+
+
+#[test]
+fn a_queued_paged_file_action_is_discarded_when_its_mounted_owner_changes() {
+    use semio_renderer_wgpu_program_bridge::ProgramBridgeEntry;
+    use semio_renderer_wgpu_shell_doc_open::{natural_action::NaturalActionRequest, natural_file_plan::NaturalFileAction};
+
+    for replace_program in [false, true] {
+        let mut shell = session_shell();
+        let session = shell.docs.session.as_ref().unwrap();
+        let owner = (session.plugin_id.clone(), session.instance_id);
+        let controller = session.app.controller_id.clone();
+        let manifest = semio_framework::PluginManifest {
+            tags: vec![], child_slots: vec![], plugin_id: owner.0.clone(), label: LocalizedLabel::data("Test"),
+            version: "1".into(), apps: vec![session.app.clone()], examples: vec![], capabilities: vec![],
+            topic_contributions: vec![], commands: vec![], artifact_kinds: vec![], hosted_artifact_kinds: vec![],
+            action_sets: vec![], dependencies: vec![], contributions: vec![],
+        };
+        let program = ProgramBridgeEntry::from_wasm(owner.0.clone(), None, None, std::path::PathBuf::from("missing-paged-picker-guest.wasm"), manifest.clone()).unwrap();
+        assert!(program.native_generation_is_active());
+        shell.plugins.plugins.push(program.clone());
+        assert!(shell.opening.queue_natural_action(NaturalActionRequest {
+            id: 0, owner: owner.clone(), controller, program,
+            action: "importRoomStl".into(),
+            spec: NaturalFileAction { accept: vec![".stl".into()], media_type: "model/stl".into(), maximum_bytes: 65_536, maximum_count: None },
+            args: Some(DslValue::object([("expectedRevision".into(), DslValue::uint(73))])),
+            multiple: false,
+        }));
+        if replace_program {
+            shell.plugins.plugins[0] = ProgramBridgeEntry::from_wasm(owner.0.clone(), None, None, std::path::PathBuf::from("missing-paged-picker-guest.wasm"), manifest).unwrap();
+        } else {
+            shell.docs.session.as_mut().unwrap().instance_id += 1;
+        }
+        let receipts = shell.opening.poll_natural_actions(&shell.docs, &shell.plugins);
+        assert!(receipts.is_empty(), "a stale owner must not publish a result or start a dialog");
+        assert!(shell.opening.pending_natural_actions.is_empty());
+        assert!(shell.opening.natural_actions.is_empty());
+    }
 }
 
 #[test]
@@ -123,6 +162,8 @@ fn a_picked_file_retains_the_instance_present_when_the_picker_opened() {
     let controller_id = session.app.controller_id.clone();
     session.instance_id = session.instance_id.checked_add(1).expect("replacement");
     let picked = PickedImport {
+        #[cfg(not(target_arch = "wasm32"))]
+        native_catalog: None,
         owner: owner.clone(),
         controller_id,
         import_action: "importFile".into(),
@@ -144,7 +185,7 @@ fn a_refused_pick_is_told_to_the_person_in_both_languages() {
         let mut shell = session_shell();
         let session = shell.docs.session.as_ref().expect("session");
         let owner = (session.plugin_id.clone(), session.instance_id);
-        let picked = PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: Some(8_388_608) }) };
+        let picked = PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: Some(8_388_608) }), #[cfg(not(target_arch = "wasm32"))] native_catalog: None };
         assert!(shell.opening.begin_import_transfer(picked, &mut shell.chrome, locale));
         assert!(shell.opening.import_transfers.is_empty(), "a refusal imports nothing");
         let notice = shell.chrome.transient_notice().expect("told");

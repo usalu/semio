@@ -6,9 +6,7 @@
 #[cfg(test)]
 use semio_framework_value_testing_allocator as _;
 
-#[path = "../../🦀️.rs"]
-mod component;
-pub use component::*;
+pub use semio_framework_replication_causal_core::*;
 
 #[path = "../../payload-equivalence.rs"]
 mod payload_equivalence;
@@ -21,5 +19,7 @@ pub use transition_row_comparison::{RetainedTransitionRowComparison, ScopedTrans
 #[path = "../../../🚪️io/💾️binary/🔗️causal/🦀️.rs"]
 pub mod binary;
 
-#[path = "../../../🚪️io/📝️text/🔗️causal/🦀️.rs"]
-mod text;
+
+#[cfg(test)]
+#[path = "../../🧪️tests/🔬️unit/binary-compat.rs"]
+mod binary_compat_tests;

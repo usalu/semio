@@ -233,7 +233,7 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
     progress("ready", 1);
     setBootDeclarationsOpen(false);
     post({ kind: "booted", lifecycle });
-    scheduleAssetPump();
+    scheduleAssetPump(fault);
   } catch (error) {
     if (!closed && !closing) fault("worker-boot-failed", error instanceof Error ? error.message : String(error));
   }

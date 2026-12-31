@@ -19,7 +19,7 @@ for (const { held, outcome, settled: expectedSettlement, cancellations } of case
       phases.push(phase);
       if (phase === held) { entered(); await gate; }
       if (phase === "complete") commit = true;
-      return { originalMediaReceipt: { phase, result: "accepted" }, commit: commit ? {} : null } as never;
+      return { originalMediaReceipt: { operationId: loan.operationId, phase, pageIndex: payload.frame.phase === "page" ? payload.frame.index : undefined, result: "accepted" }, commit: commit ? {} : null } as never;
     },
     publish: async () => "applied" as const,
   });

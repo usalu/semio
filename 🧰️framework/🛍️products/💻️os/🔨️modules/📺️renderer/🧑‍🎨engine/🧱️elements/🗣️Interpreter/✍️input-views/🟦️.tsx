@@ -86,12 +86,14 @@ const DRAFT_NO_LIFETIME: object = {};
 const DRAFT_OVERTAKEN_AFTER_MS = 2500;
 const draftOwners = new WeakMap<object, Map<string, DraftState>>();
 
-/** 🔢️ What an unfocused number field shows in place of `value`: at most three decimals, `null` when the value already is that short. The full value returns with the focus, so nothing rounded is ever written back. */
+/** 🔢️ Shortens an idle number when rounding preserves a finite, nonzero value or the original zero. */
 export function uiIdleNumberTextV1(value: string): string | null {
   const number = Number(value);
   if (value.trim() === "" || !Number.isFinite(number)) return null;
-  const rounded = String(Math.round(number * 1000) / 1000);
-  return rounded === value ? null : rounded;
+  const roundedValue = Math.round(number * 1000) / 1000;
+  if (!Number.isFinite(roundedValue) || (roundedValue === 0 && number !== 0)) return null;
+  const text = String(roundedValue);
+  return text === value ? null : text;
 }
 
 /** 🧷️ A draft is owned by its document lifetime and authored target, never by the element that happens to show it, so a node the host replaces (a window re-centred, a body re-minted) keeps the typed value and its queued commit. */
@@ -294,7 +296,9 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const typedNumber = (raw: string): number | { readonly refused: string | null } => {
     const typed = Number(uiNumberStoredText(raw.trim()));
     if (raw.trim() === "" || !Number.isFinite(typed)) return { refused: null };
-    const stored = uiNumberTypedValue(typed, factor, component.precision, [storedNumber, ...(component.snaps ?? [])]);
+    const stored = commitOnBlur && factor == null && component.precision == null
+      ? typed
+      : uiNumberTypedValue(typed, factor, component.precision, [storedNumber, ...(component.snaps ?? [])]);
     const crossed = uiNumberCrossedBound(stored, component.min, component.max, component.limits);
     return crossed ? { refused: crossed.refusal ?? null } : stored;
   };
@@ -582,9 +586,9 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground">
         {completion.candidates.map((name, index) => <li id={`${completionListId}-${index}`} key={name} role="option" aria-selected={index === Math.min(completionIndex, completion.candidates.length - 1)} className={index === Math.min(completionIndex, completion.candidates.length - 1) ? "bg-accent" : undefined} onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); const field = document.getElementById(controlDomId(context, record)); if (field instanceof HTMLInputElement) acceptCompletion(field, name); }}>{name}</li>)}
       </ul> : null}
-      {signature ? <div role="status" aria-live="polite" aria-label={provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments"} className="absolute left-0 top-full z-40 bg-background text-foreground shadow-md">
+      {signature ? <SharedBorderRow role="status" aria-live="polite" aria-label={provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments"} className="absolute left-0 top-full z-40 bg-background text-foreground"><span data-shared-border-cell="">
         {signature.name}( {signature.parameters.map((parameter, index) => <span key={index}>{index > 0 ? ", " : ""}{index === Math.min(signature.argument, signature.parameters.length - 1) ? <strong aria-current="true">{provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}<span className="sr-only">{provider === "xlsx-formula-de" ? " (aktives Argument)" : " (active argument)"}</span></strong> : provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}</span>)} )
-      </div> : null}
+      </span></SharedBorderRow> : null}
       {recovery}
       {refusedEdit}
       {preview && preview.owner === previewOwner && preview.target === draftScope && preview.revision === previewRevision && preview.draft === draft ? <span role="status" aria-live="polite">{component.completion === "xlsx-formula-de" ? "Vorschau" : "Preview"}: {preview.value}</span> : null}
@@ -675,7 +679,7 @@ export function ToggleView({ record, context }: { readonly record: UiNodeRecord;
   if (component.appearance === "checkbox") return <><TreeCheckbox id={controlDomId(context, record)} checked={draft === "true"} disabled={disabled} text={component.text ?? undefined} ariaLabel={record.accessibility.label ?? component.text ?? undefined} ariaLabelledBy={component.text ? undefined : field?.label} ariaDescribedBy={describedBy} ariaRequired={field?.required} ariaInvalid={field?.invalid || conflicted} ariaErrorMessage={errorMessage} onCheckedChange={onChange} />{recovery}</>;
   return (
     <>
-      <Toggle className="h-auto max-w-full shrink text-start [&_[data-slot=inline-label]]:whitespace-normal [&>button]:h-auto [&>button]:min-w-0 [&>button]:shrink [&>button]:whitespace-normal [&>button]:text-start" id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={draft === "true"} text={component.text ?? undefined} icon={component.icon ? resolveControlIconNode(component.icon) : undefined} disabled={disabled} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={field?.label} aria-describedby={describedBy} aria-invalid={field?.invalid || conflicted || undefined} aria-errormessage={errorMessage} onPressedChange={onChange} />
+      <Toggle className="h-auto max-w-full shrink text-start [&_[data-slot=inline-label]]:whitespace-normal [&>button]:h-auto [&>button]:min-w-0 [&>button]:shrink [&>button]:grow [&>button]:whitespace-normal [&>button]:text-start" id={controlDomId(context, record)} data-ui-node-id={record.id} data-ui-node-key={record.key} pressed={draft === "true"} text={component.text ?? undefined} icon={component.icon ? resolveControlIconNode(component.icon) : undefined} disabled={disabled} aria-label={record.accessibility.label ?? component.text ?? undefined} aria-labelledby={field?.label} aria-describedby={describedBy} aria-invalid={field?.invalid || conflicted || undefined} aria-errormessage={errorMessage} onPressedChange={onChange} />
       {field?.required ? <span id={requiredId} className="sr-only">{requiredLabel}</span> : null}
       {recovery}
     </>

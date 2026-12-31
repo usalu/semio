@@ -1,0 +1,9 @@
+# Exact CAD capacity admission, December 31
+
+The registered parent `repo capacity run --memory=1000 …` creates a scheduler ticket for every fresh native invocation. The scheduler calls `fingerprint::observe` before selecting a ticket worker and before acquiring the execution reservation. The fingerprint uses the prepared working directory. The explicit `--snapshot-root` is part of the child argv and influences the identity of the eventual scheduled command, but it does not change the root of the preflight walk. Changing only to an absolute path for the same repository executable still creates the ticket. The public capacity help has no retained-cut fingerprint option.
+
+An already active and authenticated parent scheduler job may lend capacity directly to a nested child. The native inherited handler verifies the same registered executable, active original scheduling job, and actual parent ledger grant. That path removes the nested fingerprint, but it cannot originate an independent 1,000 MB reservation. A direct registered `components describe` call runs under the root's command-capacity policy. There is no 1,000 MB CAD override in its resident declaration, and the invocation's own graph/source checks remain in force. It is not equivalent to the requested parent grant.
+
+A source-aware exact-cut scheduler identity would need an owned admission change that receives and rechecks the retained manifest and quote, binds both the complete digest and exact child arguments, and preserves ordinary capacity and cancellation before execution. No public exact CAD route with those semantics was found. Keep the existing 1,000 MB request in its current queue. No command was dispatched.
+
+Source receipts `20261231T162011329Z-90456-lqbjan`, `20261231T162016477Z-90704-0t0owk`, `20261231T162038461Z-91696-y548wl`, and `20261231T162105710Z-93046-vdn9t4`.

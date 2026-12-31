@@ -107,7 +107,11 @@ export function windowHostEventHandlersV1(controllerId: string, windowId: string
       const target = event.relatedTarget;
       const owner = event.currentTarget.dataset.windowFocusOwner;
       if (target instanceof Node && event.currentTarget.contains(target)) return;
-      if (owner && target instanceof Element && target.closest<HTMLElement>("[data-window-focus-owner]")?.dataset.windowFocusOwner === owner) return;
+      if (owner && target instanceof Element) {
+        const portal = target.closest<HTMLElement>("[data-window-focus-portal-owner]");
+        const targetOwner = portal?.dataset.windowFocusPortalOwner ?? target.closest<HTMLElement>("[data-window-focus-owner]")?.dataset.windowFocusOwner;
+        if (targetOwner === owner) return;
+      }
       const { held } = paneInput(event.currentTarget);
       const cut = held.size > 0 || event.currentTarget.querySelector("[data-gesture-open]") !== null || gestureMayBeOpen();
       held.clear();

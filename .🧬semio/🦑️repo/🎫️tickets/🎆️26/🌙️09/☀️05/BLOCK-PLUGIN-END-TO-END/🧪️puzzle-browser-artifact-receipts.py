@@ -46,6 +46,33 @@ class ArtifactReceiptTests(unittest.TestCase):
     def raw_files(self, *files):
         self.raw.write_text(json.dumps({"version": 1, "owner": "os-dev:puzzle3d:react", "files": [self.guest_name, *files]}))
 
+    def test_current_puzzle_source_cut_is_required_on_promotion(self):
+        fixture = json.loads((TICKET / "🧪️release-source-cut.json").read_bytes())
+        workspace = self.parent / "workspace"
+        paths = []
+        for name, text in fixture["files"]:
+            source = workspace / name
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_bytes(text.encode())
+            paths.append(Path(name))
+        receipt = json.loads(self.guest)
+        digest = fixture["sourceTreeDigest"]
+        receipt["sourceTreeDigest"] = digest
+        guest = json.dumps(receipt).encode()
+        receipt_path = self.root / self.guest_name
+        receipt_path.write_bytes(guest)
+        source_path = receipt_path.with_name("🧾️sources.json")
+        source_path.write_text(json.dumps({
+            "schema": "semio.plugin.component-sources/v1", "sourceTreeDigest": digest, "rows": fixture["rows"],
+        }, ensure_ascii=False), encoding="utf-8")
+        self.raw_files("index.html", source_path.relative_to(self.root).as_posix())
+        with patch.dict(verifier.__globals__, {"PUZZLE_HANDOFF_INPUTS": {"puzzle3d": tuple(paths)}}):
+            self.assertIn("puzzle3d", verifier(self.candidates, guest, source_workspace=workspace))
+            (workspace / paths[0]).write_bytes(b"new Puzzle implementation")
+            self.assertIn("puzzle3d", verifier(self.candidates, guest))
+            with self.assertRaisesRegex(ValueError, "changed since the guest build"):
+                verifier(self.candidates, guest, source_workspace=workspace)
+
     def test_equal_guest_and_file_names_do_not_hide_changed_browser_bytes(self):
         self.raw_files("index.html")
         original = verifier(self.candidates, self.guest)

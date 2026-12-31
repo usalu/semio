@@ -43,10 +43,10 @@ impl OperationCustody {
         true
     }
 
-    fn bind_window(&mut self, instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64, window: WindowWitness) -> bool {
+    fn bind_window(&mut self, plugin: &str, instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64, window: WindowWitness) -> bool {
         let Some(activation) = self.owned(instance, owner) else { return false };
         let key = (operation, generation);
-        if activation.refused || activation.app != app || !window.is_instance(instance) || !activation.births.contains(&key) || activation.terminals.contains(&key) { return false; }
+        if activation.refused || activation.app != app || !window.matches_program(plugin, instance, app) || !activation.births.contains(&key) || activation.terminals.contains(&key) { return false; }
         if activation.windows.contains_key(&key) { activation.refused = true; return false; }
         activation.windows.insert(key, window);
         true
@@ -57,14 +57,14 @@ impl OperationCustody {
         let key = (operation, generation);
         if activation.refused || activation.app != app || !Weak::ptr_eq(&activation.owner, &Arc::downgrade(owner)) || !activation.births.contains(&key) || activation.terminals.contains(&key) { return None; }
         let window = activation.windows.get(&key)?.clone();
-        if !window.is_instance(instance) { return None; }
+        if !window.is_receiver(instance) { return None; }
         Some(OperationWitness { instance, epoch: activation.epoch, owner: Arc::downgrade(owner), operation, generation, window })
     }
 
     fn witness_live(&self, witness: &OperationWitness) -> bool {
         self.active.get(&witness.instance).is_some_and(|activation| {
             let key = (witness.operation, witness.generation);
-            activation.epoch == witness.epoch && witness.window.is_instance(witness.instance) && witness.owner.strong_count() != 0 && Weak::ptr_eq(&activation.owner, &witness.owner) && !activation.refused && activation.births.contains(&key) && !activation.terminals.contains(&key)
+            activation.epoch == witness.epoch && witness.window.is_receiver(witness.instance) && witness.owner.strong_count() != 0 && Weak::ptr_eq(&activation.owner, &witness.owner) && !activation.refused && activation.births.contains(&key) && !activation.terminals.contains(&key)
         })
     }
 
@@ -72,7 +72,7 @@ impl OperationCustody {
         let activation = self.active.get_mut(&token.receiver)?;
         let key = (token.operation, token.generation);
         let eligible = !activation.refused && activation.owner.strong_count() != 0 && activation.births.contains(&key)
-            && !activation.terminals.contains(&key) && activation.windows.get(&key).is_some_and(|window| window.is_instance(token.receiver));
+            && !activation.terminals.contains(&key) && activation.windows.get(&key).is_some_and(|window| window.is_receiver(token.receiver));
         if activation.terminals.len() >= LIMIT && !activation.terminals.contains(&key) { activation.refused = true; return None; }
         activation.terminals.insert(key);
         activation.retained.remove(&key);
@@ -87,7 +87,7 @@ impl OperationCustody {
         self.active.get(&witness.token.receiver).is_some_and(|activation| {
             let key = (witness.token.operation, witness.token.generation);
             activation.epoch == witness.epoch && !activation.refused && witness.owner.strong_count() != 0
-                && Weak::ptr_eq(&activation.owner, &witness.owner) && witness.window.is_instance(witness.token.receiver)
+                && Weak::ptr_eq(&activation.owner, &witness.owner) && witness.window.is_receiver(witness.token.receiver)
                 && activation.births.contains(&key) && activation.terminals.contains(&key)
                 && activation.retained.get(&key).is_some_and(|(token, permit)| *token == witness.token && Weak::ptr_eq(&Arc::downgrade(permit), &witness.permit))
         })
@@ -163,7 +163,7 @@ fn registry() -> &'static Mutex<OperationCustody> {
 
 pub fn activate(instance: u32, owner: &Arc<()>, app: &str) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).activate(instance, owner, app) }
 pub fn owns(instance: u32, owner: &Arc<()>) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).owns(instance, owner) }
-pub fn bind_window(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64, window: WindowWitness) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).bind_window(instance, owner, app, operation, generation, window) }
+pub fn bind_window(plugin: &str, instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64, window: WindowWitness) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).bind_window(plugin, instance, owner, app, operation, generation, window) }
 pub fn capture(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) -> Option<OperationWitness> { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).capture(instance, owner, app, operation, generation) }
 pub fn retire(instance: u32, owner: &Arc<()>) { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).retire(instance, owner); }
 pub fn birth(instance: u32, owner: &Arc<()>, app: &str, operation: u64, generation: u64) -> bool { registry().lock().unwrap_or_else(std::sync::PoisonError::into_inner).birth(instance, owner, app, operation, generation) }

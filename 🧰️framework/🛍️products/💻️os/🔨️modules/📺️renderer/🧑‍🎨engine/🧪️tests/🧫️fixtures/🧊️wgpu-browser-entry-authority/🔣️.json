@@ -18,6 +18,12 @@
       "sourceRelativePath": "🎬️renderer-boot/🟦️.ts",
       "outputRelativePath": "🎬️renderer-boot/🤖️generated/🟨️.js",
       "inclusion": "ignored"
+    },
+    {
+      "id": "plugin-store-worker",
+      "sourceRelativePath": "👷️plugin-store-worker/🟦️.ts",
+      "outputRelativePath": "👷️plugin-store-worker/🤖️generated/🟨️.js",
+      "inclusion": "ignored"
     }
   ],
   "browserImports": [

@@ -1,1 +1,0 @@
-type GltfChangeOmittedOpaqueGlbChunksMutationV1 { id: ID!, version: Int!, touchedPaths: [String!]!, accepted: Boolean!, rejectionCode: String }

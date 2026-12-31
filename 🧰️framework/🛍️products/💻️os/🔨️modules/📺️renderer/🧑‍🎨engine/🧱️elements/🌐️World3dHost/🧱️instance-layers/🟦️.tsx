@@ -25,7 +25,7 @@ import { type MeshStylePalette } from "../🎨️mesh-render/🖌️mesh-style-p
 import { buildMeshVisuals, disposeMeshVisuals, emptyMeshVisuals, worldMeshImageSignature, type MeshVisuals, type VertexPickData } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { parseWorldViewOptions, worldDefaultEdgesShown } from "../🌤️view-environment/🟦️.ts";
 import { worldInstanceRootPoseV1, worldMatrixMirrors, writeWorldInstanceRootPose } from "./🔢️instance-matrix/🟦️.ts";
-import { worldHoveredInstanceIds, worldInstanceAliases, worldInstanceIds } from "./🔖️instance-aliases/🟦️.ts";
+import { worldHoveredInstanceIds, worldInstanceAliases, worldInstanceIdSet } from "./🔖️instance-aliases/🟦️.ts";
 import { world3dAuthoredComponents, world3dComponentInteractionTarget, world3dInstanceHoverGroups, world3dSelectedComponentIdsByInstanceV1 } from "../🔗️instance-selection/🟦️.ts";
 import { applyGumballLivePreviewDeltaToPose, gumballCommitAnsweredV1, clearWorldGumballTransformPreview, gumballLivePreviewDeltaBetweenPoses, isWorldInstanceRootObject3D, isWorldTransformGumballMode, setWorldGumballTransformPreview, worldComponentScaleFrameV1, worldGumballConfigForProjection, type WorldGumballLivePose, type WorldGumballTransformPreview, type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
 import { componentPickMergeMode, resolveWorldMergeMode } from "../🎯️marquee-and-bridges/🟦️.tsx";
@@ -317,8 +317,8 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   }, [instances, meshes, selection.ids, selection.componentSelectionIds, selectionMode, mergedComponentTargetsSet]);
   const analyticComponentIdsByInstance = useMemo(() => world3dSelectedComponentIdsByInstanceV1(instances, meshes, selectionMode, selection), [instances, meshes, selection.ids, selection.gumballSelectionIds, selection.componentSelectionIds, selectionMode]);
   const instanceAliases = useMemo(() => worldInstanceAliases(instances), [instances]);
-  const mergedInstanceIdsSet = useMemo(() => (mergedInstanceIds ? new Set(worldInstanceIds(instanceAliases, mergedInstanceIds)) : null), [instanceAliases, mergedInstanceIds]);
-  const selectedIds = useMemo(() => worldInstanceIds(instanceAliases, selection.ids ?? []), [instanceAliases, selection.ids]);
+  const mergedInstanceIdsSet = useMemo(() => (mergedInstanceIds ? worldInstanceIdSet(instanceAliases, mergedInstanceIds) : null), [instanceAliases, mergedInstanceIds]);
+  const selectedInstanceIds = useMemo(() => worldInstanceIdSet(instanceAliases, selection.ids ?? []), [instanceAliases, selection.ids]);
   const instanceChromeStore = useMemo(() => createWorldInstanceChromeStore(windowInstanceId), [windowInstanceId]);
   const localHoverGroups = useMemo(() => interactionDomainId ? world3dInstanceHoverGroups(instances) : undefined, [instances, interactionDomainId]);
   reactHostPort.useLayoutEffect(() => {
@@ -326,7 +326,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     const hoveredId = selection.hoveredId && instanceAliases.has(selection.hoveredId) ? selection.hoveredId : null;
     const hoveredIds = selection.hoveredIds?.filter(id => instanceAliases.has(id));
     instanceChromeStore.setSnapshot({
-      selectedIds: new Set(selectedIds),
+      selectedIds: selectedInstanceIds,
       hoveredId,
       hoveredIds: worldHoveredInstanceIds(instanceAliases, hoveredIds, hoveredId),
       localHoverGroups,
@@ -340,7 +340,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
     setLocalHoveredComponent(prior => prior?.objectId === localHover ? null : prior);
     const source = selection.hoverSourceWindowId;
     onLocalHoverInvalidated?.(source == null || source === windowInstanceId);
-  }, [instanceAliases, instanceChromeStore, localHoverGroups, mergedInstanceIdsSet, onLocalHoverInvalidated, selectedIds, selection.hoveredId, selection.hoveredIds, selection.hoverSourceWindowId, selection.hoveredKindId, windowInstanceId]);
+  }, [instanceAliases, instanceChromeStore, localHoverGroups, mergedInstanceIdsSet, onLocalHoverInvalidated, selectedInstanceIds, selection.hoveredId, selection.hoveredIds, selection.hoverSourceWindowId, selection.hoveredKindId, windowInstanceId]);
   const handleLocalInstancePointerMove = useCallback(
     (id: string | null) => {
       instanceChromeStore.setLocalHover(id);
@@ -384,7 +384,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   const celebrating = useCelebratingWorldInstanceIds();
   const partition = useMemo(() => {
     const activeId = selectionMode === "mesh" || selectionMode === "object" ? undefined : selection.activeObjectId;
-    const dragged = gumballVisible && selectedIds.length <= WORLD_INSTANCE_BATCH_THRESHOLD ? new Set(selectedIds) : null;
+    const dragged = gumballVisible && selectedInstanceIds.size <= WORLD_INSTANCE_BATCH_THRESHOLD ? selectedInstanceIds : null;
     const waiting = (instance: WorldInstanceRecord) => {
       const meshId = instance.meshId ?? instance.id;
       return !meshVisuals.has(meshId) && (meshById.get(meshId)?.data?.indices.length ?? 0) > 0;
@@ -412,7 +412,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       },
     });
     return { ...plan, drawable, waiting: instances.length - drawable.length };
-  }, [celebrating, componentSplit, componentTransformInstances, gumballVisible, instances, meshById, meshVisuals, paintMode, provisionalIds, selection.activeObjectId, selectedIds, selectionMode, viewOptions]);
+  }, [celebrating, componentSplit, componentTransformInstances, gumballVisible, instances, meshById, meshVisuals, paintMode, provisionalIds, selection.activeObjectId, selectedInstanceIds, selectionMode, viewOptions]);
   const statusRef = useRef<{ batches: WorldBatchStatus | null; merged: WorldBatchStatus | null; waiting: number }>({ batches: null, merged: null, waiting: 0 });
   const onBatchStatusRef = useRef(onBatchStatus);
   onBatchStatusRef.current = onBatchStatus;
@@ -673,7 +673,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
         }
       }
       const bases = new Map<string, WorldGumballLivePose>();
-      for (const id of transforms !== undefined ? [] : selectedIds) {
+      for (const id of transforms !== undefined ? [] : selectedInstanceIds) {
         const root = instanceRootsRef.current.get(id);
         if (!root) continue;
         bases.set(id, {
@@ -688,10 +688,10 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       gumballLiveStartPoseRef.current = before;
       gumballLivePoseRef.current = before;
       gumballLiveKindRef.current = kind;
-      if (transforms === undefined) publishGumballPreview(before, before, kind, [...selectedIds, ...markerTargetsRef.current]);
+      if (transforms === undefined) publishGumballPreview(before, before, kind, [...selectedInstanceIds, ...markerTargetsRef.current]);
       onGumballDragStart?.(kind, before);
     },
-    [closeGroupPreview, gumballLiveDispatch, instances, invalidate, meshVisuals, onGumballDragStart, publishGumballPreview, selectedIds, selection],
+    [closeGroupPreview, gumballLiveDispatch, instances, invalidate, meshVisuals, onGumballDragStart, publishGumballPreview, selectedInstanceIds, selection],
   );
 
   const handleGumballDrag = useCallback(
@@ -811,7 +811,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
               meshData={meshData}
               geometry={geometry}
               appearance={meshVisuals.get(meshId)?.appearance}
-              borderGeometry={edgesShown || provisional || selection.ids?.includes(instance.interactionId ?? instance.id) ? visuals?.border ?? undefined : undefined}
+              borderGeometry={edgesShown || provisional || selectedInstanceIds.has(instance.id) ? visuals?.border ?? undefined : undefined}
               palette={palette}
               vertexPick={targets.vertex ? visuals?.vertexPick ?? null : null}
               edgeGeometry={edgeGeometryByMeshId.get(meshId) ?? null}

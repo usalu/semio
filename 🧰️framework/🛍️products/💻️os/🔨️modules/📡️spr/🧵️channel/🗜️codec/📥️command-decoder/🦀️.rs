@@ -109,6 +109,7 @@ pub async fn decode_app_command(bytes: &[u8]) -> Result<AppCommand, protocol::Pr
             expected_parent_document_id: protocol::read_str(bytes, &mut pos)?,
             expected_base_revision: protocol::read_varint_u64(bytes, &mut pos)?,
             checkpoint_id: read_export_checkpoint(bytes,&mut pos)?,
+            variant: u32::try_from(protocol::read_varint_u64(bytes, &mut pos)?).map_err(|_| malformed("channel media export variant", pos as u64, "variant exceeds u32"))?,
         },
         38..=40 => {
             let seq = protocol::read_varint_u64(bytes, &mut pos)?;

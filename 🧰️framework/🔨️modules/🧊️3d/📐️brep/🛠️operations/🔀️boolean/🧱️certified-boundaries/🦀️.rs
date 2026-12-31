@@ -14,7 +14,7 @@ semio_framework_value::artifact_retire_leaf!(BooleanOp);
 
 #[path = "🧱️orthogonal-boundary/🦀️.rs"]
 mod orthogonal_boundary;
-pub use orthogonal_boundary::{OrthogonalBoundary, OrthogonalCells, MAX_ORTHOGONAL_ENTITIES};
+pub use orthogonal_boundary::{OrthogonalBoundary, OrthogonalCells, OrthogonalFaceRole, MAX_ORTHOGONAL_ENTITIES};
 
 #[path = "🕳️bore-boundary/🦀️.rs"]
 mod bore_boundary;

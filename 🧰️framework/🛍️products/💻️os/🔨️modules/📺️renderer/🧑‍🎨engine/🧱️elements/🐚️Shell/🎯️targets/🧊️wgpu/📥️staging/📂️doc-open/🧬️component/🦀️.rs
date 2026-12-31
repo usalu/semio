@@ -37,6 +37,9 @@ pub struct OpeningState {
     pub native_media_save: Option<NativeMediaSaveTask>,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_original_media: Vec<NativeOriginalMediaTask>,
+    pub natural_actions: Vec<crate::natural_action::NaturalActionTask>,
+    pub pending_natural_actions: VecDeque<crate::natural_action::NaturalActionRequest>,
+    pub blocked_natural_actions: Vec<crate::natural_action::NaturalActionRetirement>,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_drop_arm: Option<((String, u32), String, std::path::PathBuf)>,
     #[cfg(not(target_arch = "wasm32"))]

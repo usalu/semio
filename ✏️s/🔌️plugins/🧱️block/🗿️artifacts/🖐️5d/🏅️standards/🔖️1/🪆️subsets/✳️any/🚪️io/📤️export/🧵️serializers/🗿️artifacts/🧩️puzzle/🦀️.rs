@@ -305,6 +305,12 @@ mod geometry_tests {
         let retained = &bytes_by_ordinal[&1];
         let stored = format!("semio-blob:{}:{}b", "a".repeat(64), retained.len());
         block.representations[1].mesh_url = Some(stored.clone());
+        block.representations[1].mesh_url = Some(format!("semio-blob:{}:{}b", "a".repeat(64), catalog_bundle::MAX_BYTES));
+        let error = puzzle5d_geometry_plan(&block, [0xab; 32]).unwrap_err();
+        let notice = semio_s_plugin_block_exchange::PUZZLE_CATALOG_ARCHIVE_LIMIT_NOTICE;
+        assert_eq!(error, notice.0);
+        assert_eq!(semio_s_plugin_block_exchange::puzzle_catalog_export_fault(error).code.as_str(), notice.0);
+        block.representations[1].mesh_url = Some(stored.clone());
         let plan = puzzle5d_geometry_plan(&block, [0xab; 32]).unwrap();
         let entries = plan["entries"].as_array().unwrap();
         assert_eq!(plan["version"].as_u64(), Some(1));

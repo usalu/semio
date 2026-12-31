@@ -425,20 +425,30 @@ const WGPU_BACKBONE_FOLDER_TIMEOUT_MS = 15_000;
  * base64 (`204` = nothing written yet), a write PUTs the archive bytes it was handed. A status is answered as itself and
  * a fetch that never reached the host as `{error}` — the shell tells the two apart. Pinned for both halves by
  * `🧑‍🎨engine/🧫️fixtures/🧫️wgpu-backbone-folder-door`. */
-export async function backboneFolderHop(request: Extract<WgpuHostIoRequest, { op: "backbone-folder" }>, bytes: Uint8Array | null, fetchImpl: typeof fetch = fetch): Promise<WgpuBackboneFolderAnswer> {
+export async function backboneFolderHop(request: Extract<WgpuHostIoRequest, { op: "backbone-folder" }>, bytes: Uint8Array | null, fetchImpl: typeof fetch = fetch, signal?: AbortSignal): Promise<WgpuBackboneFolderAnswer> {
   const query = new URLSearchParams({ uri: request.uri, documentId: request.documentId, ...(request.schema === undefined ? {} : { schema: request.schema }) });
   const write = request.verb === "write";
   if (write && bytes === null) return { error: "backbone-folder: a write carries no archive" };
   const controller = new AbortController();
+  const cancel = () => controller.abort(signal?.reason);
+  if (signal?.aborted) cancel();
+  else signal?.addEventListener("abort", cancel, { once: true });
   const timeout = setTimeout(() => controller.abort(new Error("backbone-folder deadline exceeded")), WGPU_BACKBONE_FOLDER_TIMEOUT_MS);
   try {
+    controller.signal.throwIfAborted();
     const response = await fetchImpl(`${WGPU_BACKBONE_FOLDER_ENDPOINT}?${query.toString()}`, write ? { body: bytes!.slice().buffer as ArrayBuffer, headers: { "content-type": "application/octet-stream" }, method: "PUT", signal: controller.signal } : { method: "GET", signal: controller.signal });
-    if (!write && response.status === 200) return { bodyBase64: socketBytesToBase64(await response.arrayBuffer()), status: 200 };
+    controller.signal.throwIfAborted();
+    if (!write && response.status === 200) {
+      const body = await response.arrayBuffer();
+      controller.signal.throwIfAborted();
+      return { bodyBase64: socketBytesToBase64(body), status: 200 };
+    }
     return { status: response.status };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener("abort", cancel);
   }
 }
 
@@ -641,7 +651,7 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
     const request = JSON.parse(requestJson) as WgpuHostIoRequest;
     if (request.op === "format-temporal-values") return JSON.stringify(formatHostTemporalValuesV1(request, temporalProfile));
     if (request.op === "directory-http") return JSON.stringify(await directoryHttp(request));
-    if (request.op === "backbone-folder") return JSON.stringify(await backboneFolderHop(request, bytes));
+    if (request.op === "backbone-folder") return JSON.stringify(await backboneFolderHop(request, bytes, fetch, signal));
     if (request.op === "storage") return JSON.stringify(storageHop(request));
     if (request.op === "socket") return JSON.stringify(socketDoor(request));
     if (request.op.startsWith("extension-store-")) return JSON.stringify(await extensionStoreHop(request as Extract<WgpuHostIoRequest, { readonly op: `extension-store-${string}` }>, signal));

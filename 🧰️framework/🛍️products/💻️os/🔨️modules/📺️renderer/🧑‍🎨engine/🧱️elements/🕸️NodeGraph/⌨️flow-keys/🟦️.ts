@@ -11,7 +11,7 @@ import { dagContentBounds, dagFitCamera, dagWorldToScreen, parseDagMinimapWidget
 import { flowJsonText, nodeGraphInputDecodeControl, publishNodeGraphSelection, type GraphKeyboardPort } from "../🧰️graph-core/🟦️.ts";
 import { observeFlowTask, readFlowTask, setFlowSessionHover } from "../🔄️flow-session-sync/🟦️.ts";
 import { disableToggleRows, previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
-import { tidyFlowSelection } from "../🪟️view-tools/🟦️.ts";
+import { tidyFlowSelection } from "../🧹️flow-tidy/🟦️.ts";
 import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
 
 export type FlowExactEntryRequest = { readonly widgetId: string; readonly sequence: number };

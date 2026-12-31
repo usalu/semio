@@ -281,10 +281,12 @@ impl Tool for Place {
                 self.down(ctx, pointer)
             }
             ToolEvent::Escape => {
+                self.last = None;
                 self.hover = None;
                 Step { arm: Some(semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY.to_string()), ..Step::default() }
             }
             ToolEvent::Lost => {
+                self.last = None;
                 self.hover = None;
                 Step::default()
             }

@@ -5,6 +5,7 @@
  * 🔗️ Rust twin: `📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs` (`resolve_device_window_kind`) and `🪟️layouts/🦀️.rs`. */
 import { FOCUS_WINDOW_ARG_FALLBACK, FOCUS_WINDOW_ARG_KIND, type ShellLocale } from "@semio-tech/framework";
 import type { WindowLayoutNode, WindowLayoutPanel, WindowLayoutSplitNode, WindowLayoutWindowNode } from "@semio-tech/ui-layout";
+import { dockWindowBodyV1, shellElementsV1 } from "../⌨️window-scope/dom.ts";
 import { shellLabelTextV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 
 /** 📱️ The layout family the shell presents. */
@@ -35,11 +36,13 @@ export function windowKindIdsOfLayoutV1(layout: Readonly<{ root: unknown }>): re
 /** 🪟️ The layout with a closed window open again at the right of the current one: it takes the share the app's default layout gives it (an even one when that layout lacks it) and the windows already open keep their proportions. */
 export function openedWindowLayoutV1(layout: WindowLayoutNode, window: WindowLayoutWindowNode, declared: WindowLayoutNode): WindowLayoutNode {
   const sharesOf = (children: readonly WindowLayoutPanel[]): readonly number[] => {
-    const sizes = children.map((child) => child.size ?? 1 / children.length);
+    const even = 1 / children.length;
+    const sizes = children.map(({ size }) => size !== undefined && Number.isFinite(size) && size >= 0 ? size : even);
     const total = sizes.reduce((sum, size) => sum + size, 0);
-    return sizes.map((size) => size / total);
+    return Number.isFinite(total) && total > 0 ? sizes.map((size) => size / total) : sizes.map(() => even);
   };
   const panel = (node: WindowLayoutNode): WindowLayoutPanel => (node.kind === "window" ? { kind: "stack", activeWindowId: node.instanceId ?? node.windowKindId, children: [node] } : node);
+  if (layout.kind !== "window" && layout.children.length === 0) return panel(window);
   const row = layout.kind === "split" && layout.axis === "horizontal" ? layout.children : [panel(layout)];
   const place = declared.kind === "split" && declared.axis === "horizontal" ? declared.children.findIndex((child) => windowKindIdsOfLayoutV1({ root: child }).includes(window.windowKindId)) : -1;
   const share = place < 0 ? 1 / (row.length + 1) : Math.min(0.5, Math.max(0.1, sharesOf((declared as WindowLayoutSplitNode).children)[place]!));
@@ -103,17 +106,17 @@ export function openWindowSeedArgsV1(args: Readonly<Record<string, unknown>>, wi
 const FOCUSABLE_V1 = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** ⌨️ Moves the keyboard focus into the body of window `windowId`: the first focusable control of its tab panel, else the panel itself. Waits for the frames a freshly opened window needs to mount; answers whether the focus moved. */
-export function focusWindowBodyV1(windowId: string, root: Document | undefined = typeof document === "undefined" ? undefined : document, frames = 6): Promise<boolean> {
-  if (root === undefined) return Promise.resolve(false);
+export function focusWindowBodyV1(windowId: string, root: ParentNode | null, frames = 6): Promise<boolean> {
+  if (root === null) return Promise.resolve(false);
   const attempt = (remaining: number): Promise<boolean> => {
-    const tab = [...root.querySelectorAll<HTMLElement>('[data-slot="mode-dock-tab"][data-window-id]')].find((element) => element.dataset.windowId === windowId && element.dataset.stackActive === "true");
-    const panel = tab?.querySelector('[role="tab"]')?.getAttribute("aria-controls");
-    const body = panel === null || panel === undefined ? null : root.getElementById(panel);
+    if (root instanceof HTMLElement && !root.isConnected) return Promise.resolve(false);
+    const body = dockWindowBodyV1(root, windowId);
     if (body !== null) {
-      (body.querySelector<HTMLElement>(FOCUSABLE_V1) ?? body).focus();
+      (shellElementsV1<HTMLElement>(body, FOCUSABLE_V1)[0] ?? body).focus();
       return Promise.resolve(true);
     }
-    return remaining <= 0 ? Promise.resolve(false) : new Promise((resolve) => requestAnimationFrame(() => resolve(attempt(remaining - 1))));
+    const view = root instanceof HTMLElement ? root.ownerDocument.defaultView : (root as Document).defaultView;
+    return remaining <= 0 || !view ? Promise.resolve(false) : new Promise((resolve) => view.requestAnimationFrame(() => resolve(attempt(remaining - 1))));
   };
   return attempt(frames);
 }

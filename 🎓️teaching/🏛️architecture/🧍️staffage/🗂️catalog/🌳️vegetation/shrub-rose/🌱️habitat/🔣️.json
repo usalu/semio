@@ -634,6 +634,11 @@
         "id": "az1304",
         "citation": "University of Arizona Extension AZ1304, roses",
         "url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1304.pdf"
+      },
+      {
+        "id": "rhs-rose",
+        "citation": "Royal Horticultural Society, plant details: Rosa Kew Gardens ('Ausfence'), a shrub rose. Read: acid to alkaline soil, full sun or partial shade.",
+        "url": "https://www.rhs.org.uk/plants/284462/rosa-kew-gardens-ausfence-(pbr)-(s)/details"
       }
     ],
     "observations": [
@@ -659,7 +664,7 @@
         "reference": "chicago-botanic-rosa"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",

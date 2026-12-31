@@ -642,3 +642,107 @@ async fn loft_cut_by_axis_slabs_keeps_both_halves_and_their_volumes() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+
+#[test]
+fn orthogonal_cut_face_roles_follow_neutral_area_oracle() {
+    use semio_framework_3d_brep_boolean::certified_boundaries::{OrthogonalBoundary, OrthogonalFaceRole};
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/orthogonal-face-roles/🔣️.json")).unwrap();
+    for row in rows["cases"].as_array().unwrap() {
+        let bounds = |name: &str| std::array::from_fn(|side| std::array::from_fn(|axis| row[name][side][axis].as_f64().unwrap()));
+        let boundary = OrthogonalBoundary::new(bounds("stock"), bounds("cutter"), BooleanOp::Cut).unwrap();
+        let proof = boundary.material().with_face_labels(100).with_edge_labels(1000);
+        let mut edge_roles = vec![false; boundary.edge_count()];
+        let mut edge_uses = vec![0; boundary.edge_count()];
+        let mut edge_normals: Vec<Option<Vec3>> = vec![None; boundary.edge_count()];
+        let mut feature = vec![false; boundary.edge_count()];
+        let mut area = [0.0, 0.0];
+        for face in 0..boundary.ring_sizes().len() {
+            let edge0 = boundary.edge(boundary.trim(face, 0).edge);
+            let edge1 = boundary.edge(boundary.trim(face, 1).edge);
+            let a = boundary.vertex(edge0.vertices[1]) - boundary.vertex(edge0.vertices[0]);
+            let b = boundary.vertex(edge1.vertices[1]) - boundary.vertex(edge1.vertices[0]);
+            let role = proof.face_role(100 + face as u64).unwrap();
+            let normal = boundary.surface(face).normal(0.0, 0.0).unwrap();
+            for member in 0..4 {
+                let edge = boundary.trim(face, member).edge;
+                edge_uses[edge] += 1;
+                if let Some(first) = edge_normals[edge] { feature[edge] |= first.dot(normal) < 1.0 - 1e-10; }
+                else { edge_normals[edge] = Some(normal); }
+                edge_roles[edge] |= role == OrthogonalFaceRole::Cutter;
+            }
+            area[match role { OrthogonalFaceRole::Stock => 0, OrthogonalFaceRole::Cutter => 1 }] += a.cross(b).norm();
+        }
+        assert!((area[0] - row["stockArea"].as_f64().unwrap()).abs() < 1e-10);
+        assert!((area[1] - row["cutterArea"].as_f64().unwrap()).abs() < 1e-10);
+        let mut edge_length = [0.0, 0.0];
+        let mut feature_length = [0.0, 0.0];
+        for (edge, cutter) in edge_roles.into_iter().enumerate() {
+            assert_eq!(edge_uses[edge], 2);
+            let segment = boundary.edge(edge);
+            let length = (boundary.vertex(segment.vertices[1]) - boundary.vertex(segment.vertices[0])).norm();
+            edge_length[usize::from(cutter)] += length;
+            if feature[edge] { feature_length[usize::from(cutter)] += length; }
+            assert_eq!(proof.edge_is_feature(1000 + edge as u64), Some(feature[edge]));
+            assert_eq!(proof.edge_role(1000 + edge as u64), Some(if cutter { OrthogonalFaceRole::Cutter } else { OrthogonalFaceRole::Stock }));
+        }
+        assert!((edge_length[0] - row["stockEdgeLength"].as_f64().unwrap()).abs() < 1e-10);
+        assert!((edge_length[1] - row["cutterEdgeLength"].as_f64().unwrap()).abs() < 1e-10);
+        assert!((feature_length[0] - row["stockFeatureLength"].as_f64().unwrap()).abs() < 1e-10);
+        assert!((feature_length[1] - row["cutterFeatureLength"].as_f64().unwrap()).abs() < 1e-10);
+        assert!(proof.edge_is_feature(999).is_none());
+        assert!(proof.edge_is_feature(1000 + boundary.edge_count() as u64).is_none());
+        assert!(proof.edge_role(999).is_none());
+        assert!(proof.edge_role(1000 + boundary.edge_count() as u64).is_none());
+        assert!(proof.face_role(99).is_none());
+        assert!(proof.face_role(100 + boundary.ring_sizes().len() as u64).is_none());
+        let next = proof.combine(semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalCells::from_box([[0.,0.,0.],[3.,3.,3.]]).unwrap(), BooleanOp::Intersect).unwrap();
+        assert!(next.material().with_face_labels(100).face_role(100).is_none());
+        assert!(next.material().with_edge_labels(1000).edge_role(1000).is_none());
+        assert!(next.material().with_edge_labels(1000).edge_is_feature(1000).is_none());
+    }
+}
+
+#[test]
+fn orthogonal_repeated_cut_preserves_ordered_sources() {
+    use semio_framework_3d_brep_boolean::certified_boundaries::{OrthogonalBoundary, OrthogonalCells};
+    let row: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/orthogonal-face-roles/repeated-cut.json")).unwrap();
+    let bounds = |value: &serde_json::Value| std::array::from_fn(|side| std::array::from_fn(|axis| value[if side == 0 { "min" } else { "max" }][axis].as_f64().unwrap()));
+    let first = OrthogonalBoundary::new(bounds(&row["stock"]), bounds(&row["cutters"][0]), BooleanOp::Cut).unwrap();
+    let prior = first.material().with_face_labels(100).with_edge_labels(1000);
+    assert_eq!(prior.cutter_count(), Some(1));
+    let result = prior.combine(OrthogonalCells::from_box(bounds(&row["cutters"][1])).unwrap(), BooleanOp::Cut).unwrap();
+    let proof = result.material().with_face_labels(200).with_edge_labels(2000);
+    assert_eq!(proof.cutter_count(), Some(2));
+    let mut areas = [0.0; 3];
+    let mut edge_sources = vec![0; result.edge_count()];
+    let mut edge_uses = vec![0; result.edge_count()];
+    let mut volume = 0.0;
+    for face in 0..result.ring_sizes().len() {
+        let source = proof.face_source(200 + face as u64).unwrap();
+        let a = result.edge(result.trim(face, 0).edge);
+        let b = result.edge(result.trim(face, 1).edge);
+        let u = result.vertex(a.vertices[1]) - result.vertex(a.vertices[0]);
+        let v = result.vertex(b.vertices[1]) - result.vertex(b.vertices[0]);
+        let area = u.cross(v).norm();
+        areas[usize::from(source)] += area;
+        let normal = result.surface(face).normal(0.0, 0.0).unwrap();
+        let point = result.vertex(a.vertices[0]);
+        volume += (point.x * normal.x + point.y * normal.y + point.z * normal.z) * area / 3.0;
+        for member in 0..4 { let edge = result.trim(face, member).edge; edge_sources[edge] = edge_sources[edge].max(source); edge_uses[edge] += 1; }
+    }
+    assert!((volume - row["expected"]["volume"].as_f64().unwrap()).abs() < 1e-8);
+    assert!(edge_uses.into_iter().all(|count| count == 2));
+    for (i, area) in areas.into_iter().enumerate() { assert!((area - row["expected"]["areas"][i].as_f64().unwrap()).abs() < 1e-8); }
+    for (edge, source) in edge_sources.into_iter().enumerate() { assert_eq!(proof.edge_source(2000 + edge as u64), Some(source)); }
+    assert_eq!(proof.face_source(199), None);
+    assert_eq!(proof.edge_source(1999), None);
+    let unchanged = proof.combine(OrthogonalCells::from_box([[6., 0.5, 0.5], [7., 1.5, 1.5]]).unwrap(), BooleanOp::Cut).unwrap();
+    let rebound = unchanged.material().with_face_labels(300).with_edge_labels(3000);
+    assert_eq!(rebound.cutter_count(), Some(3));
+    assert_eq!(rebound.face_source(200), None);
+    assert_eq!(unchanged.ring_sizes().len(), result.ring_sizes().len());
+    for face in 0..unchanged.ring_sizes().len() { assert_eq!(rebound.face_source(300 + face as u64), proof.face_source(200 + face as u64)); }
+    let excess = OrthogonalCells::from_box([[0., 3., 0.], [0.5, 4., 4.]]).unwrap();
+    assert!(proof.combine(excess, BooleanOp::Cut).is_err());
+}

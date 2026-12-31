@@ -8507,6 +8507,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-mutation-diff",
+ "semio-framework-replication-causal-core",
  "semio-framework-replication-codec",
  "semio-framework-replication-edit",
  "semio-framework-replication-error",
@@ -8520,6 +8521,24 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "semio-framework-replication-causal-core"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-mutation-diff",
+ "semio-framework-replication-codec",
+ "semio-framework-replication-edit",
+ "semio-framework-replication-error",
+ "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
+ "semio-framework-trace-memory-testing",
+ "semio-framework-value",
+ "semio-framework-value-clone-source-testing",
+ "semio-framework-value-testing-allocator",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -9487,6 +9506,9 @@ dependencies = [
 [[package]]
 name = "semio-framework-ui-row-thumbnail"
 version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+]
 
 [[package]]
 name = "semio-framework-unicode-mappings"

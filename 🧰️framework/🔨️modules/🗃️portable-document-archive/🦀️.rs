@@ -67,6 +67,9 @@ mod tests {
         let archive = decode(&bytes).unwrap();
         assert_eq!(archive.archive, &[1,0,0,0]); assert_eq!(archive.files[0].bytes, &[0,127,255]);
         assert_eq!(encode(&archive).unwrap(), bytes);
+        let bom_hex = fixture.split("\"bomHex\": \"").nth(1).unwrap().split('"').next().unwrap();
+        let bom: Vec<u8> = bom_hex.as_bytes().chunks_exact(2).map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap()).collect();
+        assert!(decode(&bom).is_err());
         assert!(decode(&bytes[..bytes.len()-1]).is_err());
         let mut trailing = bytes.clone(); trailing.push(0); assert!(decode(&trailing).is_err());
     }

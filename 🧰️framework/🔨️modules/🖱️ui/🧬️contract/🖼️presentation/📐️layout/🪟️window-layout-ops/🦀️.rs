@@ -83,6 +83,47 @@ fn single_stack(window: &N) -> N {
     N::Stack { size: None, active_window_id: Some(window_id(window).to_string()), children: vec![with_corner(window, None)] }
 }
 
+fn contains_window_kind(node: &N, kind: &str) -> bool {
+    match node {
+        N::Window { window_kind_id, .. } => window_kind_id == kind,
+        N::Stack { children, .. } | N::Split { children, .. } => children.iter().any(|child| contains_window_kind(child, kind)),
+    }
+}
+
+fn layout_shares(children: &[N]) -> Vec<f64> {
+    let default = 1.0 / children.len() as f64;
+    let sizes: Vec<f64> = children.iter().map(|child| size_of(child).filter(|size| size.is_finite() && *size >= 0.0).unwrap_or(default)).collect();
+    let total: f64 = sizes.iter().sum();
+    if total.is_finite() && total > 0.0 {
+        sizes.into_iter().map(|size| size / total).collect()
+    } else {
+        vec![default; children.len()]
+    }
+}
+
+/// 🪟️ Opens a window at the right edge using its declared share and preserving the relative size of existing panes.
+pub fn open_window_to_right(layout: N, window: &N, declared: Option<&N>) -> N {
+    let N::Window { window_kind_id, .. } = window else { return layout };
+    let stack = single_stack(window);
+    if matches!(&layout, N::Stack { children, .. } | N::Split { children, .. } if children.is_empty()) {
+        return stack;
+    }
+    let (row, size) = match layout {
+        N::Split { axis: Axis::Horizontal, children, size } => (children, size),
+        N::Window { .. } => (vec![single_stack(&layout)], None),
+        panel => (vec![panel], None),
+    };
+    let share = match declared {
+        Some(N::Split { axis: Axis::Horizontal, children, .. }) => children.iter().position(|child| contains_window_kind(child, window_kind_id))
+            .map(|index| layout_shares(children)[index].clamp(0.1, 0.5)),
+        _ => None,
+    }.unwrap_or_else(|| 1.0 / (row.len() + 1) as f64);
+    let shares = layout_shares(&row);
+    let children = row.into_iter().zip(shares).map(|(child, original)| with_size(child, Some(original * (1.0 - share))))
+        .chain(std::iter::once(with_size(stack, Some(share)))).collect();
+    N::Split { axis: Axis::Horizontal, size, children }
+}
+
 fn split_pair(side: LayoutSide, incoming: N, existing: N, size: Option<f64>) -> N {
     let axis = if matches!(side, LayoutSide::Left | LayoutSide::Right) { Axis::Horizontal } else { Axis::Vertical };
     let children = if matches!(side, LayoutSide::Left | LayoutSide::Top) { vec![incoming, existing] } else { vec![existing, incoming] };

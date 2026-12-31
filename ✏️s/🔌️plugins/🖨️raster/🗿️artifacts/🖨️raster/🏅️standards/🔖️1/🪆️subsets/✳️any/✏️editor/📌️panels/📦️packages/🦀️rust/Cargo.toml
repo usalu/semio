@@ -31,6 +31,7 @@ semio-framework-value = { workspace = true }
 semio-s-artifact-raster-raster-editor-controls = { workspace = true }
 semio-s-artifact-raster-raster-editor-session = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }
+semio-s-artifact-raster-raster-editor-thumbnail-work = { workspace = true }
 semio-s-artifact-raster-raster-content = { workspace = true }
 semio-s-artifact-stdio-semio-image = { workspace = true }
 

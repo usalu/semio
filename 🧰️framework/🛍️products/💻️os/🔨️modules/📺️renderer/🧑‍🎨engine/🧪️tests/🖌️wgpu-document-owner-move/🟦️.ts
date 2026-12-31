@@ -48,8 +48,8 @@ describe("wgpu retained document owner move", () => {
   it("retains original asset invocation authority through the canonical producer and receiving ports", () => {
     const renderer = source("rendererSource");
     const producer = sliceModuleTreeSource(join(engineRoot, laws.rendererSource), "impl semio_framework_job::InteractiveJob for RendererAssetDecodeJob", "struct RendererAssetDecodeWake");
-    expect(producer).toContain("Result<Option<");
-    expect(producer).toContain("JobOutcomeBorrow");
+    expect(producer).toContain("JobOutcomeView");
+    expect(producer).toContain("descriptor.complete(None, None)");
     expect(producer).toContain("fn borrow_outcome");
     expect(renderer).toContain(laws.workerInvocation.nativeType);
     expect(renderer).toContain(laws.workerInvocation.receiptPort);
@@ -63,8 +63,10 @@ describe("wgpu retained document owner move", () => {
     const renderer = source("rendererSource");
     const session = sliceModuleTreeSource(join(engineRoot, laws.rendererSource), "impl RendererAssetDecodeSession {", "fn renderer_asset_svg_prefix_is_valid");
     for (const forbidden of laws.workerInvocation.forbiddenSessionAuthority) expect(session).not.toContain(forbidden);
-    expect(session).toContain("RendererAssetDecodeInvocation");
-    expect(session).toContain("try_admit_owned");
+    expect(session).toContain("RefusedWorkerSource::pending(job, (cx.operation(), cx.generation()))");
+    expect(session).toContain("source.admit_pending(config, &mut self.session, cx)");
+    expect(session).toContain("progress.fits(issued)");
+    expect(session).toContain("acknowledge_checked_out_outcome(cx)");
   });
 
   it("the actual frame receiving owner preserves admission and paid acknowledgement ports", () => {
@@ -86,8 +88,14 @@ describe("wgpu retained document owner move", () => {
   it("reads a window body by moving the exact owner, never by minting an alias", () => {
     const shell = source("shellSource");
     for (const reader of laws.documentReaders) expect(shell, `shell must read a document through ${reader}`).toContain(reader);
-    const code = shell.split("\n").filter((line) => !line.trimStart().startsWith("//") && !line.trimStart().startsWith("///")).join("\n");
-    expect(code, "a per-frame chrome read must never alias the document lease").not.toContain(laws.forbiddenDocumentReader);
+    for (const walk of laws.terminalCursorWalks) {
+      const start = shell.indexOf(`fn ${walk}(`);
+      expect(start).toBeGreaterThan(0);
+      const boundary = /\n(?:    (?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn |\})/gu;
+      boundary.lastIndex = start + 1;
+      const end = boundary.exec(shell)?.index ?? shell.length;
+      expect(shell.slice(start, end), `${walk} must not alias a document lease`).not.toContain(laws.forbiddenDocumentReader);
+    }
   });
 
   it("releases the chrome step for a terminal document cursor and holds it for every other phase", () => {

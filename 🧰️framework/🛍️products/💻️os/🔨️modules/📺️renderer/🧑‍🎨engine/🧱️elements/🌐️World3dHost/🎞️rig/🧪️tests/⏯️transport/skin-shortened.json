@@ -2,7 +2,7 @@
   "joint": 1,
   "translations": [
     2,
-    4
+    8
   ],
   "morph": [
     1,
@@ -10,6 +10,7 @@
     0
   ],
   "restWithMorph": 1,
-  "validWithMorph": 5,
-  "otherSkin": 2
+  "validWithMorph": 9,
+  "otherSkin": 2,
+  "retargetedWithMorph": 3
 }

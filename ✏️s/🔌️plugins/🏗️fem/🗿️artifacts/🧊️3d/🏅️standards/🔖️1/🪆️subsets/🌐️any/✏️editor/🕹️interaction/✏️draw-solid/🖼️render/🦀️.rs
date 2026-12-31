@@ -40,12 +40,7 @@ fn plane_control<B: HasBase>(builder: B, field: &str, trigger: Trigger) -> UiAss
     builder.try_on_with(trigger, action, args.ok_or_else(error)?).map_err(|_| error())
 }
 
-pub(in super::super) fn render(mut scene: World3dScene, window: Option<&DraftWindow>, locale: Locale, resources: Option<&WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
-    let default = DraftWindow::default();
-    let window = window.unwrap_or(&default);
-    scene.selection_json = to_string(&json!({ "interactive": true, "pointerPlane": { "axis": window.axis.key(), "coordinate": window.coordinate } }));
-    scene.engagement_preview_json = preview(window);
-    let surface = semio_s_fem_app_surface::world_3d_surface(window_model::FEM3D_BODY_MODEL, scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), resources)?;
+pub(super) fn controls(window: &DraftWindow, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let control = |action, en, de| -> UiAssemblyResult<BuiltNode> {
         let (binding, _) = fem3d_action(action, None)?;
         ui::button(ui_label(semio_plugin::surface_name(locale, en, de))?)
@@ -63,12 +58,21 @@ pub(in super::super) fn render(mut scene: World3dScene, window: Option<&DraftWin
     let offset = plane_control(offset, "coordinate", Trigger::Commit)?.try_build().map_err(|_| error())?;
     let offset = ui::field(ui_label(semio_plugin::surface_name(locale, "Plane Offset (m)", "Ebenenversatz (m)"))?)
         .try_child(offset).map_err(|_| error())?.try_build().map_err(|_| error())?;
-    let controls = ui::row()
+    ui::row().wrap(true)
         .try_child(axis).map_err(|_| error())?
         .try_child(offset).map_err(|_| error())?
         .try_child(control("finishSolidRing", "Finish Ring", "Kontur abschließen")?).map_err(|_| error())?
         .try_child(control("finishDrawnSolid", "Finish Solid", "Volumenkörper abschließen")?).map_err(|_| error())?
-        .try_build().map_err(|_| error())?;
+        .try_build().map_err(|_| error())
+}
+
+pub(in super::super) fn render(mut scene: World3dScene, window: Option<&DraftWindow>, locale: Locale, resources: Option<&WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+    let default = DraftWindow::default();
+    let window = window.unwrap_or(&default);
+    scene.selection_json = to_string(&json!({ "interactive": true, "pointerPlane": { "axis": window.axis.key(), "coordinate": window.coordinate } }));
+    scene.engagement_preview_json = preview(window);
+    let surface = semio_s_fem_app_surface::world_3d_surface(window_model::FEM3D_BODY_MODEL, scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), resources)?;
+    let controls = controls(window, locale)?;
     let surface = ui::column().grow(true).try_child(surface).map_err(|_| error())?.try_build().map_err(|_| error())?;
     ui::column().grow(true).try_child(controls).map_err(|_| error())?.try_child(surface).map_err(|_| error())?.try_build().map_err(|_| error())
 }

@@ -1,0 +1,3 @@
+framework	🧰️framework	semio-framework-pack-json,semio-framework-pack-json-core,semio-ui-wgpu-paint
+plugin	.	semio-plugin
+repo	.	semio-framework-repo-remote-execution-status,semio-framework-repo-remote-cache-status,semio-framework-repo-fleet-worker-report

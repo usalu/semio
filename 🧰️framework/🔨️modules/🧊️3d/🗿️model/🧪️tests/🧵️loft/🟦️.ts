@@ -1,4 +1,4 @@
-/** 🧵️ Loft: cylinder and frustum volume against three's CylinderGeometry, superellipse area analytic, reversed section order, open tube boundary; sections without rotation follow the path tangent (frames recomputed with three's Vector3 and Quaternion), mixed with rotated sections. */
+/** 🧵️ Loft: cylinder and frustum volume against three's CylinderGeometry, superellipse area analytic, reversed section order, open tube boundary; sections without rotation follow the path tangent (frames recomputed with three's Vector3 and Quaternion), round tubes carried without twist along a bent path, mixed with rotated sections. */
 import { CylinderGeometry, Quaternion, Vector3 } from "three";
 import { expect, it } from "vitest";
 import { signedVolume } from "../🧰️support/🟦️.ts";
@@ -6,12 +6,22 @@ import { solidSuite } from "../🧰️support/🧊️solids/🟦️.ts";
 
 type Section = { at: number[]; rx: number; ry: number; exponent?: number; rotation?: number[] };
 
+const tangentOf = (sections: Section[], i: number) => new Vector3(...(sections[Math.min(sections.length - 1, i + 1)]!.at as [number, number, number])).sub(new Vector3(...(sections[Math.max(0, i - 1)]!.at as [number, number, number]))).normalize();
+
+const roundTube = (sections: Section[]) => sections.every((s) => !s.rotation && (s.exponent ?? 2) === 2 && s.rx === s.ry);
+
 const framesOf = (sections: Section[]) => sections.map((s, i) => {
+  if (roundTube(sections)) {
+    const t = tangentOf(sections, i);
+    const x = new Vector3(1, 0, 0).addScaledVector(tangentOf(sections, 0), -tangentOf(sections, 0).x).normalize();
+    for (let k = 1; k <= i; k++) x.applyQuaternion(new Quaternion().setFromUnitVectors(tangentOf(sections, k - 1), tangentOf(sections, k)));
+    return { x, y: new Vector3().crossVectors(t, x) };
+  }
   if (s.rotation) {
     const q = new Quaternion(...(s.rotation as [number, number, number, number]));
     return { x: new Vector3(1, 0, 0).applyQuaternion(q), y: new Vector3(0, 1, 0).applyQuaternion(q) };
   }
-  const t = new Vector3(...(sections[Math.min(sections.length - 1, i + 1)]!.at as [number, number, number])).sub(new Vector3(...(sections[Math.max(0, i - 1)]!.at as [number, number, number]))).normalize();
+  const t = tangentOf(sections, i);
   const x = new Vector3(1, 0, 0).addScaledVector(t, -t.x);
   if (x.length() < 1e-6) x.set(0, 0, 1).addScaledVector(t, -t.z);
   x.normalize();

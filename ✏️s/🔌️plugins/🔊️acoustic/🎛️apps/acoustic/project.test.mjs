@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { isUtf8 } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createDefaultScene } from "./engine.mjs";
-import { createProject, decodeProject, encodeProject } from "./project.mjs";
+import { createProject, decodeProject, decodeProjectFile, encodeProject } from "./project.mjs";
 
 const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
@@ -32,4 +33,52 @@ test("project import rejects unrecognized keys, versions and unusable selections
   assert.throws(() => decodeProject(invalidProject));
   assert.throws(() => decodeProject({ ...data, project: { ...data.project, receiver: 1 } }));
   assert.throws(() => decodeProject({ ...data, project: { ...data.project, volume: -1 } }));
+});
+
+test("portable point identifiers accept only Unicode scalar values", () => {
+  const cases = readSchema("./point-id.fixture.json");
+  for (const { jsonStringBody, repeat, valid } of cases) {
+    const id = JSON.parse('"' + jsonStringBody.repeat(repeat) + '"');
+    for (const key of ["sources", "receivers"]) {
+      const file = encodeProject(createProject());
+      file.project.scene[key][0].id = id;
+      assert.equal(validate(file), valid, JSON.stringify({ id: jsonStringBody, repeat, key }));
+      if (valid) assert.equal(decodeProject(file).scene[key][0].id, id);
+      else {
+        assert.throws(() => decodeProject(file), /Invalid Acoustic project/);
+        assert.throws(() => encodeProject(file.project), /Invalid Acoustic project/);
+      }
+    }
+  }
+});
+
+test("portable file decoding agrees with a separate JSON parser on decoded duplicate names", () => {
+  const { parseTree } = require("jsonc-parser");
+  const fixture = readSchema("./scene.fixture.json");
+  const original = JSON.stringify(fixture.scene);
+  const bytes = new TextEncoder();
+  function hasDuplicate(node) {
+    const children = node.children ?? [];
+    if (node.type === "object" && new Set(children.map(property => property.children[0].value)).size !== children.length) return true;
+    return children.some(hasDuplicate);
+  }
+  for (const { name, marker, replacement, valid } of readSchema("./portable-json-input.fixture.json")) {
+    assert.ok(original.includes(marker), name);
+    const text = original.replace(marker, () => replacement);
+    const tree = parseTree(text.replace(/^\uFEFF/, ""));
+    assert.ok(tree, name);
+    assert.equal(!hasDuplicate(tree), valid, name);
+    if (valid) assert.deepEqual(decodeProjectFile(bytes.encode(text)).scene, JSON.parse(text.replace(/^\uFEFF/, "")), name);
+    else assert.throws(() => decodeProjectFile(bytes.encode(text)), /Duplicate JSON member/, name);
+  }
+});
+
+test("portable file decoding rejects malformed UTF-8 before interpreting identifiers", () => {
+  const original = JSON.stringify(readSchema("./scene.fixture.json").scene).replace('"s"', '"!"');
+  const bytes = new TextEncoder().encode(original);
+  const marker = bytes.indexOf(33);
+  assert.ok(marker > 0);
+  bytes[marker] = 255;
+  assert.equal(isUtf8(bytes), false);
+  assert.throws(() => decodeProjectFile(bytes), TypeError);
 });

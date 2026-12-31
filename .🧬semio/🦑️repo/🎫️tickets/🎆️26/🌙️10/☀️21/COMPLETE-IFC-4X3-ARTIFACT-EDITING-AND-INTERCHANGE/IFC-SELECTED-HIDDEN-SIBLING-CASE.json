@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "fixture": "energy-4.ifc",
+      "language": "en",
+      "sibling": 3243,
+      "product": 3289,
+      "source": "fc37eb3fe48842376ad4014f0a0b1ca9c16ee9eb5e2cb4ede0ebcbc555d6b8bf",
+      "next": 3302
+    },
+    {
+      "fixture": "energy-2x3.ifc",
+      "language": "de",
+      "sibling": 16469,
+      "product": 16515,
+      "source": "7b1923b84ed6493f98d8cb612f07436ec5b45f3d9f3824299e89f37068b00aed",
+      "next": 16528
+    }
+  ]
+}

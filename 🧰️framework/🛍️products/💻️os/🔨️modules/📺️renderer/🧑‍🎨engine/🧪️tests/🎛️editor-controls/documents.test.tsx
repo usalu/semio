@@ -19,9 +19,12 @@ it.each(["en", "de"] as const)("folds only the addressed palette section and add
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(view.queryByRole("button", { name: "Short text" })).toBeNull();
-    expect(view.getByRole("button", { name: cases.visible[0] }).hasAttribute("disabled")).toBe(true);
+    expect(view.getByRole("button", { name: cases.visible[0] }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(view.getByRole("button", { name: cases.visible[0] }));
+    fireEvent.keyDown(view.getByRole("button", { name: cases.visible[0] }), { key: "Enter" });
+    expect(onAdd).not.toHaveBeenCalled();
     view.rerender(mount(cases.add[0]));
-    for (const name of cases.visible) expect(view.getByRole("button", { name }).hasAttribute("disabled")).toBe(false);
+    for (const name of cases.visible) expect(view.getByRole("button", { name }).getAttribute("aria-disabled")).toBeNull();
     fireEvent.click(view.getByRole("button", { name: cases.visible[0] }));
     expect(onAdd.mock.calls).toEqual([cases.add]);
     fireEvent.click(trigger);

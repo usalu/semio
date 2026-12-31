@@ -231,7 +231,7 @@ export type MapWasmSession = {
   setLodMode(mode: string): void;
   setLayerVisibilityJson(json: string): void;
   setLayerStrokeScaleJson(json: string): void;
-  syncInteraction(granularity: string, selectedIdsJson: string, hoveredId?: string): void;
+  syncInteraction(selectionJson: string, hoverJson: string): void;
   featuresInRectJson(x0: number, y0: number, x1: number, y1: number, crossing: boolean): string;
   featuresInPolygonJson(pointsJson: string, crossing: boolean): string;
   hitTestFeatureJson(sx: number, sy: number): string;

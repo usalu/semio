@@ -65,8 +65,8 @@ pub mod editor {
             pub use semio_s_artifact_trinity_rewriting_editor_support::editor::rewriting::commands::{preview_controls, rule_edits};
             #[path = "../../🎮️commands/🖥️set-viewport/🦀️.rs"] pub mod set_viewport;
             #[path = "../../🎮️commands/🔬️set-lod/🦀️.rs"] pub mod set_lod_mode;
-            #[path = "../../🎮️commands/🕸️node-graph-edit/🦀️.rs"]
-            pub mod node_graph_edit;
+            #[path = "../../🎮️commands/🎲️board-events/🦀️.rs"]
+            pub mod apply_board_events;
             #[path = "../../🎮️commands/🩹️patch-nodes/🦀️.rs"]
             pub mod patch_nodes;
             #[path = "../../🎮️commands/➕️add-working-node/🦀️.rs"]

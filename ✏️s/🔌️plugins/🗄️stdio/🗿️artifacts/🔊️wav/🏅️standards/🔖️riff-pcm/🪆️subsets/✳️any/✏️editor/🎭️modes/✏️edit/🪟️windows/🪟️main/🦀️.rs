@@ -14,7 +14,7 @@ use semio_plugin::TreeWindows;
 use semio_plugin::Trigger;
 use semio_plugin::UiValue;
 use semio_plugin::WindowKindDefinition;
-use semio_ui_contract::{self as ui, Label as UiLabel};
+use semio_ui_contract::{self as ui, HasStackLayout, Label as UiLabel};
 use semio_ui_locale::Locale;
 use semio_ui_locale::LocalizedLabel;
 
@@ -105,7 +105,7 @@ fn toolbar(revision: &str, locale: Locale) -> semio_plugin::UiAssemblyResult<Bui
         semio_s_artifact_stdio_contract::ADD_TABLE_COLUMN_ACTION_ID,
         semio_s_artifact_stdio_contract::window_kit_revision_arguments(revision)?,
     )?;
-    ui::row()
+    ui::row().wrap(true)
         .try_id("wav-audio-actions")
         .map_err(|_| PluginAssemblyError::new("stdio.wav.toolbar", "toolbar id admission"))?
         .try_children([append_frame, append_channel])

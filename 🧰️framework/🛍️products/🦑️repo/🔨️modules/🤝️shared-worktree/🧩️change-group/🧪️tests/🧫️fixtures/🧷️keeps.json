@@ -1,0 +1,73 @@
+[
+ {
+  "id": "the newest own text is in the tree",
+  "own": [
+   "a"
+  ],
+  "received": [],
+  "tree": "a",
+  "copied": {},
+  "named": []
+ },
+ {
+  "id": "the newest own text is replaced by another",
+  "own": [
+   "a"
+  ],
+  "received": [],
+  "tree": "x",
+  "copied": {
+   "a": "newest"
+  },
+  "named": [
+   "a"
+  ]
+ },
+ {
+  "id": "an older own text that is not in the tree is copied too",
+  "own": [
+   "a",
+   "b"
+  ],
+  "received": [],
+  "tree": "b",
+  "copied": {
+   "a": "older"
+  },
+  "named": []
+ },
+ {
+  "id": "a version recorded before it was known to be received is not own",
+  "own": [
+   "a",
+   "x"
+  ],
+  "received": [
+   "x"
+  ],
+  "tree": "x",
+  "copied": {
+   "a": "newest"
+  },
+  "named": [
+   "a"
+  ]
+ },
+ {
+  "id": "both own texts are away",
+  "own": [
+   "a",
+   "b"
+  ],
+  "received": [],
+  "tree": "x",
+  "copied": {
+   "a": "older",
+   "b": "newest"
+  },
+  "named": [
+   "b"
+  ]
+ }
+]
+

@@ -149,7 +149,7 @@ fn original_media_control(value: &DslValue) -> Lift<ev::OriginalMediaControlEven
             name: bounded_media_text(begin, "name", 255)?,
             media_type: bounded_media_text(begin, "mediaType", 255)?,
         }),
-        ("complete", None) => ev::OriginalMediaControl::Complete,
+        ("complete", Some(complete)) => { closed_natural_fields(complete, &["preview"])?; ev::OriginalMediaControl::Complete(ev::OriginalMediaComplete { preview: flag(complete, "preview")? }) },
         ("cancel", None) => ev::OriginalMediaControl::Cancel,
         ("custody-page", None) => ev::OriginalMediaControl::CustodyPage,
         ("custody-ack", Some(origin)) => {closed_natural_fields(origin,&["activationGeneration","actionSequence"])?;ev::OriginalMediaControl::CustodyAck(ev::PickerCustodyIdentity{activation_generation:word64(origin,"activationGeneration")?,action_sequence:word64(origin,"actionSequence")?})},
@@ -330,6 +330,25 @@ mod tests {
         for case in cases.as_array().unwrap(){
             let result=event_from_value(&DslValue::from(case["event"].clone()));
             assert_eq!(matches!(result,Ok(ev::Event::MountedDownloadControl(_))),case["ok"].as_bool().unwrap(),"{}",case["name"]);
+        }
+    }
+
+    #[test]
+    fn lifts_explicit_original_media_preview_only() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/original-media-preview.json")).unwrap();
+        for case in law["cases"].as_array().unwrap() {
+            let mut event = law["event"].clone();
+            event["val"]["control"] = case["control"].clone();
+            let result = event_from_value(&DslValue::from(event));
+            let observed = match result {
+                Ok(ev::Event::OriginalMediaControl(event)) => match event.control {
+                    ev::OriginalMediaControl::Complete(complete) => serde_json::json!(complete.preview),
+                    _ => panic!("expected completion"),
+                },
+                Ok(_) => panic!("expected original media control"),
+                Err(_) => serde_json::Value::Null,
+            };
+            assert_eq!(observed, case["expected"], "{}", case["name"]);
         }
     }
 

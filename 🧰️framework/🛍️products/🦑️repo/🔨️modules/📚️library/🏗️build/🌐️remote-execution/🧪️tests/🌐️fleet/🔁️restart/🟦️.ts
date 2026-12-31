@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {startRemoteCacheServerV1} from "../../../../🌐️remote-cache/🖥️server/🟦️.ts";
 import {connectGrpcV1} from "../../../📡️wire/🚪️grpc/🟦️.ts";
 import {executeOffloadV1} from "../../../🚀️offload/🔌️client/🟦️.ts";
-import {clientHelpersV1,eventuallyV1} from "../../🧰️cluster/🟦️.ts";
+import {CLUSTER_SANDBOX_V1,clientHelpersV1,eventuallyV1} from "../../🧰️cluster/🟦️.ts";
 process.env.SEMIO_REMOTE_EXECUTION_WORKER_ACTIONS="any";process.env.SEMIO_REMOTE_EXECUTION_UNCONFINED_ANY="I-ACCEPT-THE-RISK";
 const {runRemoteExecutionWorkerV1}=await import("../../../👷️worker/🟦️.ts");
 
@@ -26,7 +26,7 @@ test("a scheduler killed while a worker runs an action: the worker joins the new
  const environment={CACHE_DIRECTORY:join(root,"cache"),CACHE_PORT:String(cachePort),GRPC_PORT:String(grpcPort),WORKER_PORT:String(workerPort),WITH_CACHE:"1"};
  let scheduler=await start(environment);
  const abort=new AbortController();aborts.push(abort);const events:string[]=[];
- const worker=runRemoteExecutionWorkerV1({scheduler:`http://127.0.0.1:${workerPort}`,token:undefined,cacheToken:undefined,concurrency:2,directory:join(root,"worker"),sandbox:"auto",actions:"any",unconfinedForTests:true,materialize:"clone",maximumBlobBytes:1<<30,inlineOutputBytes:4096,signal:abort.signal,name:"w1",onEvent:event=>{events.push(`${event.stage} ${event.detail}`);}});
+ const worker=runRemoteExecutionWorkerV1({scheduler:`http://127.0.0.1:${workerPort}`,token:undefined,cacheToken:undefined,concurrency:2,directory:join(root,"worker"),sandbox:CLUSTER_SANDBOX_V1,actions:"any",unconfinedForTests:true,materialize:"clone",maximumBlobBytes:1<<30,inlineOutputBytes:4096,signal:abort.signal,name:"w1",onEvent:event=>{events.push(`${event.stage} ${event.detail}`);}});
  await eventuallyV1(()=>events.some(line=>line.startsWith("registered")),15000,"worker registered");
  const client=connectGrpcV1(`http://127.0.0.1:${grpcPort}`),{action}=clientHelpersV1(client,{});
  const digest=await action({arguments:["/bin/sh","-c","sleep 9; echo done > out.txt"],outputFiles:["out.txt"],outputPaths:["out.txt"]});
@@ -55,7 +55,7 @@ const boot=async(extra:Record<string,string>={},workers=1)=>{
  const [cachePort,grpcPort,workerPort]=[await free(),await free(),await free()];
  const environment:Record<string,string>={CACHE_DIRECTORY:join(root,"cache"),CACHE_PORT:String(cachePort),GRPC_PORT:String(grpcPort),WORKER_PORT:String(workerPort),WITH_CACHE:"1",...extra};
  const abort=new AbortController();aborts.push(abort);const events:string[]=[];
- const agents=Array.from({length:workers},(_,index)=>runRemoteExecutionWorkerV1({scheduler:`http://127.0.0.1:${workerPort}`,token:undefined,cacheToken:undefined,concurrency:2,directory:join(root,`worker${index}`),sandbox:"auto",actions:"any",unconfinedForTests:true,materialize:"clone",maximumBlobBytes:1<<30,inlineOutputBytes:4096,signal:abort.signal,name:`w${index}`,onEvent:event=>{events.push(`${event.stage} ${event.detail}`);}}));
+ const agents=Array.from({length:workers},(_,index)=>runRemoteExecutionWorkerV1({scheduler:`http://127.0.0.1:${workerPort}`,token:undefined,cacheToken:undefined,concurrency:2,directory:join(root,`worker${index}`),sandbox:CLUSTER_SANDBOX_V1,actions:"any",unconfinedForTests:true,materialize:"clone",maximumBlobBytes:1<<30,inlineOutputBytes:4096,signal:abort.signal,name:`w${index}`,onEvent:event=>{events.push(`${event.stage} ${event.detail}`);}}));
  return {root,environment,abort,events,agents,grpcPort,workerPort,endpoint:`http://127.0.0.1:${grpcPort}`};
 };
 const counters=async(workerPort:number)=>(await (await fetch(`http://127.0.0.1:${workerPort}/status`)).json() as {counters:Record<string,number>}).counters;

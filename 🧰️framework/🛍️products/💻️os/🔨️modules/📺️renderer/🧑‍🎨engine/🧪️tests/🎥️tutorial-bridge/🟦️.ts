@@ -1,6 +1,6 @@
 
 import { Matrix3, Vector2 } from "three";
-import { dagWorldToScreen } from "@semio-tech/framework-os-node-graph-rs/index";
+import { dagWorldToScreen } from "../../🧱️elements/🕸️NodeGraph/🖼️dag-overlays/🟦️.tsx";
 import graphFixture from "../../🧱️elements/⚙️EngineCanvas/🧪️tests/🧫️fixtures/🕸️wgpu-node-graph/🔣️.json" with { type: "json" };
 import { applyPatch } from "fast-json-patch";
 import { describe, expect, it, vi } from "vitest";

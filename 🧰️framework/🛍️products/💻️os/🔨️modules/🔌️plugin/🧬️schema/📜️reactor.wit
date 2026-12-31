@@ -145,6 +145,7 @@ interface reactor {
   enum original-media-phase { begin, page, complete, cancel, custody-page, custody-ack }
   enum original-media-result { retry, pending, accepted, stale, refused }
   record original-media-commit { operation: u64, revision: u64 }
+  record original-media-preview { extent: u32, offset: u32, bytes: list<u8> }
   record original-media-ack {
     loan: original-media-loan,
     owner: u64,
@@ -155,6 +156,7 @@ interface reactor {
     page-index: option<u32>,
     commit: option<original-media-commit>,
     custody: option<picker-custody-identity>,
+    preview: option<original-media-preview>,
     %result: original-media-result,
   }
 

@@ -1,0 +1,72 @@
+/** 🌐 Exercises the isolated face panel through the packaged app and worker. */
+import {test,expect} from "bun:test";
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import {chromium,firefox} from "playwright";
+import {root} from "./ifc-straight-sectioned-solid-fixture.ts";
+
+const directory=resolve(process.env.IFC_POC_TEST_DIR!);
+const fixture=resolve(root,"🧪️fixtures/official/cube-advanced-brep.ifc");
+const {serveStaticSite,closeStaticSite}=await import(pathToFileURL(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts")).href);
+
+test("authenticated face preview stays separate, bilingual and preserves the native source",async()=>{
+ const source=await readFile(fixture),{origin,server}=await serveStaticSite(directory),browser=await (process.env.IFC_BROWSER==="firefox"?firefox:chromium).launch();
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:900},acceptDownloads:true});
+  page.setDefaultTimeout(20000);
+  const workers:string[]=[];page.on("worker",worker=>workers.push(worker.url()));
+  await page.goto(origin);await page.locator("#language").selectOption("en");await page.locator("#editor").waitFor({state:"visible"});
+  await page.locator("#file").setInputFiles(fixture);
+  await page.locator("#entity-search:enabled").fill("181");
+  await page.locator('#entity option[value="181"]').waitFor({state:"attached"});
+  await page.locator("#entity").selectOption("181");
+  await page.evaluate(()=>{(document.querySelector("#advanced-cap-show") as HTMLButtonElement).click();(document.querySelector("#advanced-cap-stop") as HTMLButtonElement).click();});
+  expect(await page.locator("#advanced-cap-status").textContent()).toContain("cancelled");
+  expect(await page.locator("#advanced-cap-canvas").isHidden()).toBe(true);
+  await page.locator("#advanced-cap-show").focus();
+  await page.keyboard.press("Enter");
+  await page.locator("#advanced-cap-canvas:visible").waitFor();
+  expect(await page.locator("#advanced-cap-status").textContent()).toContain("Authored face #115 in world coordinates");
+  const bounds=await page.locator("#advanced-cap-canvas").boundingBox();
+  expect(bounds&&bounds.x>=0&&bounds.x+bounds.width<=320).toBe(true);
+  expect(await page.locator("#focus-selection").isDisabled()).toBe(true);
+  await page.locator("#diagnostics summary").click();
+  await page.waitForFunction(()=>!!document.querySelector("#diagnostic-rows")?.textContent?.trim());
+  expect(await page.locator("#diagnostic-rows").textContent()).toContain("IFCADVANCEDBREP");
+  expect(workers.some(url=>url.includes("edition-worker.js"))).toBe(true);
+  const pixel=await page.locator("#advanced-cap-canvas").evaluate((node:HTMLCanvasElement)=>Array.from(node.getContext("2d")!.getImageData(120,120,1,1).data));
+  expect(pixel[3]).toBe(255);
+  const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#export").click()]);
+  expect(await readFile(await download.path())).toEqual(source);
+  await page.locator("#language").selectOption("de");
+  expect(await page.locator("#advanced-cap-canvas").isVisible()).toBe(true);
+  expect(await page.locator("#advanced-cap-status").textContent()).toContain("Originalfläche #115 in Weltkoordinaten");
+  expect(await page.locator("#advanced-cap-panel").getAttribute("lang")).toBe("de");
+  await page.locator("#entity-search").fill("21");
+  await page.locator('#entity option[value="21"]').waitFor({state:"attached"});
+  await page.locator("#entity").selectOption("21");
+  expect(await page.locator("#advanced-cap-panel").isHidden()).toBe(true);
+  const renumbered=source.toString().replace(/#(\d+)/gu,(_,id)=>"#"+(Number(id)+1000)).replaceAll("\r\n","\n");
+  await page.locator("#file").setInputFiles({name:"renumbered.ifc",mimeType:"application/octet-stream",buffer:Buffer.from(renumbered)});
+  await page.waitForFunction(()=>document.querySelector("#document-filename")?.textContent?.includes("renumbered.ifc"));
+  await page.locator("#entity-search:enabled").fill("1181");
+  await page.locator('#entity option[value="1181"]').waitFor({state:"attached"});
+  await page.locator("#entity").selectOption("1181");
+  await page.locator("#advanced-cap-show").click();
+  await page.locator("#advanced-cap-canvas:visible").waitFor();
+  expect(await page.locator("#advanced-cap-status").textContent()).toContain("Originalfläche #1115 in Weltkoordinaten");
+  const [renumberedDownload]=await Promise.all([page.waitForEvent("download"),page.locator("#export").click()]);
+  expect(await readFile(await renumberedDownload.path())).toEqual(Buffer.from(renumbered));
+  const invalid=source.toString().replace("#105= IFCORIENTEDEDGE(*,*,#65,.T.);","#105= IFCORIENTEDEDGE(*,*,#65,.F.);");
+  expect(invalid).not.toBe(source.toString());
+  await page.locator("#file").setInputFiles({name:"invalid.ifc",mimeType:"application/octet-stream",buffer:Buffer.from(invalid)});
+  await page.waitForFunction(()=>document.querySelector("#document-filename")?.textContent?.includes("invalid.ifc"));
+  await page.locator("#entity-search:enabled").fill("181");
+  await page.locator('#entity option[value="181"]').waitFor({state:"attached"});
+  await page.locator("#entity").selectOption("181");
+  await page.locator("#advanced-cap-show").click();
+  await page.waitForFunction(()=>document.querySelector("#advanced-cap-status")?.textContent?.includes("Keine geprüfte"));
+  expect(await page.locator("#advanced-cap-canvas").isHidden()).toBe(true);
+ }finally{await browser.close();await closeStaticSite(server);}
+},60000);

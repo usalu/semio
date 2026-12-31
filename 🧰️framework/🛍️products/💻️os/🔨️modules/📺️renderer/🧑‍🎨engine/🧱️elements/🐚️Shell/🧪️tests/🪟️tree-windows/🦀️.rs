@@ -97,4 +97,21 @@ fn closing_a_window_removes_its_resource_pages_and_keeps_shared_body_requests() 
     assert_eq!(scheduler.due(2), [body]);
     let (fields, _) = scheduler.view_state_fields();
     assert_eq!(fields.iter().map(|field| (field.node_key.as_str(), field.offset)).collect::<Vec<_>>(), [(live.as_str(), 1), ("ordinary-form", 3)]);
+    scheduler.settled(body);
+    scheduler.retire_window("ordinary-form");
+    assert_eq!(scheduler.due(3), [body]);
+    let (fields, _) = scheduler.view_state_fields();
+    assert_eq!(fields.iter().map(|field| (field.node_key.as_str(), field.offset)).collect::<Vec<_>>(), [(live.as_str(), 1)]);
+}
+#[test]
+fn primary_and_hosted_views_receive_only_owned_tree_requests() {
+    let mut scheduler = TreeWindowScheduler::default();
+    scheduler.set_form_page("shared", "primary-pane", 3);
+    scheduler.set_form_page("shared", "hosted::pane", 2);
+    scheduler.set_open("shared", "primary-tree", true);
+    scheduler.set_open("hosted::pane", "hosted-tree", true);
+    let primary = scheduler.view_state_fields_for(|id| id == "primary-pane", |body| body != "hosted::pane");
+    let hosted = scheduler.view_state_fields_for(|id| id == "hosted::pane", |_| false);
+    assert_eq!(primary.iter().map(|request| request.node_key.as_str()).collect::<Vec<_>>(), ["primary-pane", "primary-tree"]);
+    assert_eq!(hosted.iter().map(|request| request.node_key.as_str()).collect::<Vec<_>>(), ["hosted::pane"]);
 }

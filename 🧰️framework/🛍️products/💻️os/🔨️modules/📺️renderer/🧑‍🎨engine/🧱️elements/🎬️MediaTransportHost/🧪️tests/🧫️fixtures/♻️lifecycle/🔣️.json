@@ -6,6 +6,7 @@
     "windowId": "media:main",
     "revision": "42",
     "outputPort": "playback:out",
+    "variant": 2,
     "generation": "3"
   },
   "media": {

@@ -400,7 +400,7 @@
         "reference": "gkh-bamboo"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -410,12 +410,10 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.cultivated-china",
-      "regions.naturalised-eastern-usa",
-      "regions.cultivated-europe",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -451,6 +449,11 @@
       {
         "id": "wiki-phyllo",
         "citation": "Wikipedia, Phyllostachys aureosulcata",
+        "url": "https://en.wikipedia.org/wiki/Phyllostachys_aureosulcata"
+      },
+      {
+        "id": "wp-phyllostachys-range",
+        "citation": "Wikipedia, Phyllostachys aureosulcata. Read: grown in China, the United States and Europe; prohibited invasive in New York and Connecticut.",
         "url": "https://en.wikipedia.org/wiki/Phyllostachys_aureosulcata"
       }
     ]

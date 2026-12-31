@@ -158,12 +158,16 @@ export async function waitForImportedAsset(page: Page, key: string, changed = fa
   return imageKey;
 }
 
-export async function artifactLayer(page: Page, name: string) {
-  const row = page.getByRole("treeitem").filter({ has: page.getByText(name, { exact: true }), visible: true }).first();
-  const panel = page.getByRole("tab", { name: "Artifact", exact: true })
-    .or(page.getByRole("button", { name: "Artifact", exact: true })).filter({ visible: true }).first();
-  if (!(await row.isVisible())) await panel.press("Enter");
-  await row.waitFor({ state: "visible", timeout: 30_000 });
+export async function artifactLayer(page: Page, layer: string | Locator, panelName = "Artifact", timeout = 30_000) {
+  const row = typeof layer === "string"
+    ? page.getByRole("treeitem").filter({ has: page.getByText(layer, { exact: true }), visible: true }).first()
+    : layer.filter({ visible: true });
+  const panel = page.getByRole("tab", { name: panelName, exact: true })
+    .or(page.getByRole("button", { name: panelName, exact: true })).filter({ visible: true }).first();
+  if (!(await row.isVisible()) && !(await panel.evaluate(element =>
+    element.matches('[aria-selected="true"],[aria-pressed="true"],[aria-expanded="true"]')
+  ))) await panel.press("Enter");
+  await row.waitFor({ state: "visible", timeout });
   return { row, panel };
 }
 

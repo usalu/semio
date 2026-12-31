@@ -35,18 +35,22 @@ impl<'ctx> WindowActionsCtx<'ctx> {
 
     //#endregion 💡️InferencePort
     //#endregion 🔖️DirectoryAndIdentity
-    /// 🔁️ Steps the active mode one place along the app's declared order, wrapping — what the
-    /// `mod+alt+→`/`mod+alt+←` chords fire. Reuses the very same body as clicking a
-    /// `playground.navbar.modes.<id>` button, so keyboard and pointer cannot diverge.
+    /// 🔁️ Steps the focused program along its declared mode order, wrapping at either end.
     pub async fn apply_mode_step(&mut self, step: i32) -> Result<(), String> {
-        let Some(session) = self.docs.session.as_ref() else {
-            return Ok(());
+        let session = match self.windows.active_window_id.as_deref() {
+            Some(id) => self.dock.mounted_window(&self.docs, &self.plugins, id).map(|(session, _)| session),
+            None => self.docs.session.as_ref(),
         };
+        let Some(session) = session else { return Ok(()); };
         let mode_ids: Vec<String> = session.app.modes.iter().map(|mode| mode.id.clone()).collect();
-        let Some(next) = step_mode_id(&mode_ids, session.view_state.active_mode_id.as_deref(), step) else {
+        let active = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
+        let Some(next) = step_mode_id(&mode_ids, Some(active), step) else {
             return Ok(());
         };
-        self.apply_navbar_mode(&next).await
+        let plugin = session.plugin_id.clone();
+        let instance = session.instance_id;
+        let spawned = !self.docs.is_primary_session(session);
+        self.apply_instance_mode(&plugin, instance, spawned, &next).await
     }
 
     /// 🎛️ The ONE body behind a mode change, whether a navbar button or a chord asked for it.
@@ -63,10 +67,12 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     }
 
     /// 🪟️ Switches the mode of the named open instance; a spawned one keeps the primary arrangement.
-    pub async fn apply_instance_mode(&mut self, instance_id: u32, spawned: bool, mode_id: &str) -> Result<(), String> {
+    pub async fn apply_instance_mode(&mut self, plugin_id: &str, instance_id: u32, spawned: bool, mode_id: &str) -> Result<(), String> {
+        let owner = if spawned { &self.docs.spawned_session } else { &self.docs.session };
+        let session = owner.as_ref().filter(|session| session.plugin_id == plugin_id && session.instance_id == instance_id).cloned().ok_or("the instance is not open")?;
+        if !session.app.modes.iter().any(|mode| mode.id == mode_id) { return Err("the app does not declare this mode".into()); }
         if !spawned { return self.apply_navbar_mode(mode_id).await; }
-        let session = self.docs.spawned_session.as_mut().filter(|session| session.instance_id == instance_id).ok_or("the instance is not open")?;
-        session.view_state.active_mode_id = Some(mode_id.to_string());
+        self.dock.stage_hosted_mode(&self.docs, &session, mode_id)?;
         self.refresh_ui(UiDirtyScope::Full).await
     }
 

@@ -123,12 +123,13 @@ export const TREE_WINDOW_REPORT_DEBOUNCE_MS = 40;
 
 /** 🪟️ Rows a container the host has just opened asks for before the observer has measured it —
  * mirrors the SDK's own `TREE_WINDOW_DEFAULT_ROWS` (`🔌️plugin/🦀️.rs`, region `🔖️PanelPaging`). Only
- * ever the fallback: `treeViewportRows`, once any body has reported one, is the better number and wins. */
+ * ever the fallback: the owning surface's measured `treeViewportRows` is the better number and wins. */
 export const TREE_WINDOW_DEFAULT_ROWS = 48;
 
-/** 🪟️ One panel body's host-owned tree state. Keyed by AUTHORED node key throughout, so it survives a
+/** 🪟️ One surface's host-owned tree state. Keyed by AUTHORED node key throughout, so it survives a
  * body refresh, a `UiDocumentStore` re-mint and the DFS renumbering both of those cause. */
 type TreeWindowBodyState = {
+  viewportRows?: number;
   readonly open: Map<string, boolean>;
   readonly formPages: Map<string, number>;
   readonly windows: Map<string, { readonly offset: number; readonly rows: number }>;
@@ -156,7 +157,7 @@ export type TreeWindowSchedulerV1 = {
   readonly setOpen: (bodyKey: string, nodeKey: string, open: boolean) => void;
   readonly reportWindows: (bodyKey: string, requests: readonly { readonly nodeKey: string; readonly offset: number; readonly rows: number }[], viewportRows: number) => void;
   readonly openStatesFor: (bodyKey: string) => Readonly<Record<string, boolean>>;
-  readonly viewStateFields: () => { readonly treeWindows?: readonly ViewTreeWindowRequest[]; readonly treeViewportRows?: number };
+  readonly viewStateFields: (bodyKey?: string) => { readonly treeWindows?: readonly ViewTreeWindowRequest[]; readonly treeViewportRows?: number };
   readonly stamp: () => number;
   readonly markCovered: (bodyKeys: readonly string[], stamp: number) => void;
   readonly settled: (bodyKey: string) => void;
@@ -197,7 +198,6 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
   let resourceEpoch = 0;
   let resourceScheduled = false;
   const unsendable = new Set<string>();
-  let viewportRows: number | undefined;
   let timer: unknown = null;
 
   const bodyState = (bodyKey: string): TreeWindowBodyState => {
@@ -292,11 +292,12 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
         state.open.set(nodeKey, true);
         openedAny = true;
       }
-      const sameRows = viewportRows === Math.max(viewportRows ?? 0, rows);
+      const viewportRows = Math.max(0, Math.floor(rows)) || undefined;
+      const sameRows = state.viewportRows === viewportRows;
       if (sameWindows && sameRows && !openedAny) return;
       state.windows.clear();
       for (const [nodeKey, window] of next) state.windows.set(nodeKey, window);
-      viewportRows = Math.max(viewportRows ?? 0, rows) || undefined;
+      state.viewportRows = viewportRows;
       changed(bodyKey);
       const timer = resourceTimers.get(bodyKey);
       if (timer !== undefined) clearTimer(timer);
@@ -305,10 +306,12 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       arm();
     },
     openStatesFor: (bodyKey) => Object.fromEntries(bodies.get(bodyKey)?.open ?? []),
-    viewStateFields: () => {
+    viewStateFields: (ownerKey) => {
       const flattened: ViewTreeWindowRequest[] = [];
       const pages: ViewTreeWindowRequest[] = [];
-      for (const bodyKey of [...bodies.keys()].sort()) {
+      const selectedKeys = [...bodies.keys()].filter(key => ownerKey === undefined || key === ownerKey).sort();
+      const viewportRows = Math.max(0, ...selectedKeys.map(key => bodies.get(key)?.viewportRows ?? 0)) || undefined;
+      for (const bodyKey of selectedKeys) {
         const state = bodies.get(bodyKey)!;
         for (const [nodeKey, offset] of [...state.formPages].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
           pages.push({ bodyKey, nodeKey, offset, rows: 1 });
@@ -318,7 +321,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
         const isFresh = (nodeKey: string) => !state.windows.has(nodeKey) && state.open.get(nodeKey) !== false && !state.measured.has(nodeKey);
         const fresh = sendable.filter(isFresh).length;
         const spent = sendable.reduce((carry, nodeKey) => carry + (state.windows.has(nodeKey) ? 1 + state.windows.get(nodeKey)!.rows : 0), 0);
-        const freshRows = fresh === 0 ? 0 : Math.max(1, Math.min(viewportRows ?? TREE_WINDOW_DEFAULT_ROWS, Math.floor(Math.max(0, TREE_WINDOW_BODY_NODE_BUDGET - spent) / fresh) - 1));
+        const freshRows = fresh === 0 ? 0 : Math.max(1, Math.min(state.viewportRows ?? TREE_WINDOW_DEFAULT_ROWS, Math.floor(Math.max(0, TREE_WINDOW_BODY_NODE_BUDGET - spent) / fresh) - 1));
         for (const nodeKey of sendable) {
           const open = state.open.get(nodeKey);
           const window = state.windows.get(nodeKey);
@@ -381,7 +384,6 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       pending.clear();
       inFlight.clear();
       unsendable.clear();
-      viewportRows = undefined;
     },
   };
 }

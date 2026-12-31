@@ -36,7 +36,8 @@ test("checklist remains pending and verdict requires exact individual approvals"
     await assert.rejects(assemble({approvals:[approvals[0], {...approvals[1], result:"pending"}, ...approvals.slice(2)]}));
     await assert.rejects(assemble({approvals:[approvals[0], {...approvals[1], sha256:"f".repeat(64)}, ...approvals.slice(2)]}));
     assert.deepEqual((await assemble({approvals})).checks, approvals);
-    await writeFile(rows[0].screenshot, "tampered");
+    assert.equal(checklist.checks[0].screenshotPath, join(evidenceDir, rows[0].screenshot));
+    await writeFile(join(evidenceDir, rows[0].screenshot), "tampered");
     await assert.rejects(preparePagesVisualChecklistV1(args));
     await assert.rejects(assemble({approvals}));
   } finally { await rm(evidenceDir, {recursive:true, force:true}); }

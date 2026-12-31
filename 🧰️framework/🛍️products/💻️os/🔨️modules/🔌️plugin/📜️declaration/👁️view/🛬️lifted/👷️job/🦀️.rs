@@ -12,6 +12,12 @@ use semio_framework_value::retained_clone::RetainedCloneStep;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure;
 
+#[path = "🗃️published/🦀️.rs"]
+mod published;
+#[path = "🗃️published/📬️access/🦀️.rs"]
+mod published_access;
+pub use published_access::PublishedAccess;
+
 #[path = "../../../🛠️tool-machine/🦀️.rs"]
 pub mod gesture_contract;
 
@@ -74,6 +80,7 @@ impl<T:semio_framework_value::retirement::RetireOwned> OriginalInferenceSessionO
 #[derive(Default)]
 pub struct InstanceInferenceSessions {
  sessions:semio_framework_value_persistent::list::PagedList<(&'static str,Box<dyn OriginalInferenceSessionOwner>),{usize::MAX}>,
+ published:published::PublishedDirectory,
  closed:bool,
  closing:bool,
 }
@@ -160,6 +167,14 @@ impl ArtifactInstanceOperationOwnerHandle {
 
     /// 🔎️ Indicates that the mounted instance still owns the actual shared operation aliases.
     pub fn retains_aliases(&self)->bool{self.inner.is_some()}
+
+    /// 🪪️ Matches both original instance backings while neither alias has retired.
+    pub fn same_original_owner(&self,other:&Self)->bool{
+        match (&self.inner,&self.inference,&other.inner,&other.inference){
+            (Some(a),Some(b),Some(c),Some(d))=>std::sync::Arc::ptr_eq(a,c)&&std::sync::Arc::ptr_eq(b,d),
+            _=>false,
+        }
+    }
 
     /// 📦️ Transfers the actual aliases into the original bounded close frontier.
     pub fn take_aliases_for_retirement(&mut self)->Option<ArtifactInstanceOperationOwnerAliasRetirement>{

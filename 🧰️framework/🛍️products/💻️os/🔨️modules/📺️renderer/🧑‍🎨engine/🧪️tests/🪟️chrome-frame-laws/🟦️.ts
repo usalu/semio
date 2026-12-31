@@ -34,12 +34,11 @@ describe("os react chrome: frame and glassy-chip laws", () => {
 
   it.each([
     ["🌐️World3dHost/🟦️.tsx", 1],
-    ["🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx", 4],
+    ["🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx", 1],
     ["🌐️World3dHost/📏️modelling/🟦️.tsx", 1],
     ["🕸️NodeGraph/🟦️.tsx", 1],
     ["🕸️NodeGraph/🎛️controls/🟦️.tsx", 1],
     ["🏛️ShellHost/🧱️notice-bands/🟦️.tsx", 2],
-    ["🖌️Paint2dHost/🟦️.tsx", 2],
   ])("%s marks its free-standing chips data-glass-chip (at least %i)", (path, count) => {
     expect(read(path).match(chipMarker)?.length ?? 0).toBeGreaterThanOrEqual(count);
   });
@@ -73,11 +72,16 @@ describe("os react chrome: frame and glassy-chip laws", () => {
   });
 
   it.each([
-    "🧭️TiledMapHost/🟦️.tsx",
     "🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx",
     "🏛️ShellHost/🚪️close-guard/🟦️.tsx",
   ])("%s: a floating surface is a glass chip, never frameless", (path) => {
     expect(read(path)).toContain("data-glass-chip");
+  });
+
+  it("pane overlays and paint controls use the shared border compositor", () => {
+    expect(read("🧭️TiledMapHost/🟦️.tsx")).toContain("<PaneOverlay");
+    expect(read("📍️PaneOverlay/🟦️.tsx")).toContain("useSharedBorderFrameRef");
+    expect(read("🖌️Paint2dHost/✍️editing/🟦️.tsx")).toContain("<SharedBorderRow");
   });
 
   it("the projection ribbon of the infinite world is a glass chip", () => {

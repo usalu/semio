@@ -1,0 +1,6 @@
+- **What is broken on live:** the hub cannot load since 31 December, 18:41:58. Manifests on live name crates that are not there: acoustic `🚪️room`, `🪞️specular`, `✏️editor` (g1-m21), PSD `🌳️document` and `🖼️pixels` (g1-m18, named by raster and PSD). The sync holds new files back while changed ones leave.
+- **The mend:** five manifests and `🪞️specular/…/src/lib.rs` (176 bytes, because that manifest names no library and Cargo then refuses the crate), byte for byte as on the authors' machines, read 18:49 to 18:51, each quiet for more than five minutes; and the locks of the hub and raster that go with them, made by Cargo from live over this stage.
+- **Cargo's answer, 18:56:56, over live with this stage:** hub, acoustic and raster fit with `--locked`. PSD's own workspace is not judged: its lock names proc-macro2 1.0.113, which no index on this machine knows; the lock watcher may ask for that one.
+- **Not mended by it:** the crates' further sources. Until they arrive (change-sets, after 15 quiet minutes) these five crates load, but do not compile.
+- **Not run:** a compile, a dry run.
+- **Way back:** the rollback folder of apply-stage.py; the hub then stops loading again.

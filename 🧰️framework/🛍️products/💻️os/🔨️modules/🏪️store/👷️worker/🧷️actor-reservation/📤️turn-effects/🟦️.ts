@@ -83,6 +83,8 @@ export class ReservationTurnEffects {
       const body = browserActorRecord(effect.val, "document browser actor: invalid message effect"),
         target = browserActorRecord(body.target, "document browser actor: invalid message target"),
         payload = browserActorBytes(body.payload, "document browser actor: invalid message payload");
+      const origin = body.origin == null ? null : browserActorRecord(body.origin, "document browser actor: invalid backbone origin");
+      if (origin !== null && (target.tag !== "backbone" || typeof origin.operation !== "bigint" || typeof origin.admissionGeneration !== "bigint" || origin.operation < 0n || origin.operation > 0xffffffffffffffffn || origin.admissionGeneration < 0n || origin.admissionGeneration > 0xffffffffffffffffn || (origin.disposition !== "message" && origin.disposition !== "drained"))) throw new Error("document browser actor: invalid backbone origin");
       if (target.tag === "shell") {
         if (target.val !== 0) throw new Error("document browser actor: foreign shell effect");
         const page = typedOperationResult({ tag: "send-message", val: { target: { tag: "shell", val: target.val }, payload } });
@@ -153,6 +155,10 @@ export class ReservationTurnEffects {
         continue;
       }
       if (target.tag !== "backbone" || typeof target.val !== "string") throw new Error("document browser actor: unsupported message target");
+      if (origin?.disposition === "drained") {
+        if (payload.length !== 0 || this.session.documentBinding === null || target.val !== this.session.documentBinding.port.uri) throw new Error("actor-document-port.invalid-fence");
+        continue;
+      }
       if (mode === "control") {
         if (this.session.documentBinding === null || target.val !== this.session.documentBinding.port.uri) throw new Error("actor-document-port.foreign-uri");
         controlOutbound.push(payload);

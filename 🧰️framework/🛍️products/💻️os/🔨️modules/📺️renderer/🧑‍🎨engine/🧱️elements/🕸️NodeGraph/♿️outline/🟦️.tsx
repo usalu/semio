@@ -247,18 +247,18 @@ function useOutlinePage(total: number, anchor: number): OutlinePaging {
   return { first, total, show: (next) => setState({ first: next, anchor }) };
 }
 
-function OutlinePager({ paging, labels, visible = false }: { readonly visible?: boolean; readonly paging: OutlinePaging; readonly labels: Pick<GraphOutlineLabels, "previous" | "next" | "of"> }) {
+function OutlinePager({ paging, labels }: { readonly paging: OutlinePaging; readonly labels: Pick<GraphOutlineLabels, "previous" | "next" | "of"> }) {
   const { first, total, show } = paging;
   if (total <= OUTLINE_PAGE) return null;
   const earlier = first > 0;
   const later = first + OUTLINE_PAGE < total;
   return (
     <SharedBorderRow framed={false} wrap data-graph-outline-pager="">
-      <button type="button" data-shared-border-cell="" className="min-h-11 min-w-11 flex-auto px-2" tabIndex={visible ? 0 : -1} aria-disabled={!earlier} onClick={() => earlier && show(first - OUTLINE_PAGE)}>
+      <button type="button" data-shared-border-cell="" className="min-h-11 min-w-11 flex-auto px-2" aria-disabled={!earlier} onClick={() => earlier && show(first - OUTLINE_PAGE)}>
         {labels.previous}
       </button>
       <span data-shared-border-cell="" className="flex flex-auto items-center justify-center px-2">{`${first + 1}–${Math.min(total, first + OUTLINE_PAGE)} ${labels.of} ${total}`}</span>
-      <button type="button" data-shared-border-cell="" className="min-h-11 min-w-11 flex-auto px-2" tabIndex={visible ? 0 : -1} aria-disabled={!later} onClick={() => later && show(first + OUTLINE_PAGE)}>
+      <button type="button" data-shared-border-cell="" className="min-h-11 min-w-11 flex-auto px-2" aria-disabled={!later} onClick={() => later && show(first + OUTLINE_PAGE)}>
         {labels.next}
       </button>
     </SharedBorderRow>
@@ -272,7 +272,7 @@ type OutlineNodeRowProps = {
   readonly all: boolean;
   readonly labels: GraphOutlineLabels;
   readonly actions?: GraphOutlineActions;
-  readonly onFocusNode: (nodeId: string) => void;
+  readonly owner: { readonly current: { readonly actions?: GraphOutlineActions; readonly onFocusNode: (nodeId: string) => void } };
   readonly onExpand: (nodeId: string | null) => void;
 };
 
@@ -284,26 +284,22 @@ function sameOutlineRow(a: OutlineNodeRowProps, b: OutlineNodeRowProps): boolean
 /** 🧾️ One node of the outline; it renders again only when what it shows changed. */
 const OutlineNodeRow = React.memo(function OutlineNodeRow(props: OutlineNodeRowProps) {
   const { node, position, size, all, labels, actions, onExpand } = props;
-  const latest = React.useRef(props);
-  React.useLayoutEffect(() => {
-    latest.current = props;
-  });
   const ports = all ? node.ports : node.ports.slice(0, OUTLINE_PORTS);
   const clipped = node.ports.length > OUTLINE_PORTS || node.ports.some((port) => port.peers.length > OUTLINE_PEERS);
   return (
     <li data-graph-outline-node={node.id} aria-posinset={position} aria-setsize={size}>
-      <button type="button" tabIndex={-1} aria-pressed={node.selected} onClick={() => latest.current.onFocusNode(node.id)}>
+      <button type="button" aria-pressed={node.selected} onClick={() => props.owner.current.onFocusNode(node.id)}>
         {[node.name, (node.operator && !node.name.startsWith(node.operator) ? node.operator : null) ?? labels.kinds[node.kind] ?? labels.kinds.node, node.value === null ? null : `${labels.value} ${node.value}`, ...node.results.map((result) => `${labels.result} ${resultText(result, labels)}`), labels.states[node.state], node.message, node.mark].filter(Boolean).join(", ")}
       </button>
       {actions
         ? nodeButtons(node, actions).map((button, at) => (
-            <button key={button.label} type="button" tabIndex={-1} onClick={() => nodeButtons(node, latest.current.actions!)[at]?.run()}>
+            <button key={button.label} type="button" onClick={() => nodeButtons(node, props.owner.current.actions!)[at]?.run()}>
               {`${button.label}: ${node.name}`}
             </button>
           ))
         : null}
       {clipped ? (
-        <button type="button" tabIndex={-1} aria-expanded={all} onClick={() => onExpand(all ? null : node.id)}>
+        <button type="button" aria-expanded={all} onClick={() => onExpand(all ? null : node.id)}>
           {`${labels.all}: ${node.name}`}
         </button>
       ) : null}
@@ -319,6 +315,8 @@ const OutlineNodeRow = React.memo(function OutlineNodeRow(props: OutlineNodeRowP
 }, sameOutlineRow);
 
 export const GraphAccessibleOutline = React.memo(function GraphAccessibleOutline({ scene, texts, labels, actions, onFocusNode }: { readonly scene: NodeGraphScene; readonly texts?: GraphOutlineTexts; readonly labels: GraphOutlineLabels; readonly actions?: GraphOutlineActions; readonly onFocusNode: (nodeId: string) => void }) {
+  const owner = React.useRef({ actions, onFocusNode });
+  React.useLayoutEffect(() => { owner.current = { actions, onFocusNode }; }, [actions, onFocusNode]);
   const outline = React.useMemo(() => graphOutline(scene, texts), [scene, texts]);
   const problems = React.useMemo(() => outline.nodes.filter((node) => node.state === "error"), [outline]);
   const places = React.useMemo(() => new Map(outline.nodes.map((node, index) => [node.id, index])), [outline]);
@@ -329,16 +327,16 @@ export const GraphAccessibleOutline = React.memo(function GraphAccessibleOutline
   const announcement = useOutlineAnnouncement(outline, labels);
   return (
     <>
-      <div className="sr-only" data-graph-outline="">
+      <div className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:inset-0 focus-within:z-45 focus-within:overflow-auto focus-within:bg-background focus-within:text-foreground" data-graph-outline="">
         {actions?.editable && (scene.selection?.length ?? 0) > 1 ? (
-          <button type="button" tabIndex={-1} onClick={() => actions.onEdit([{ operation: "makeCluster", nodeIds: scene.selection, name: "" }])}>
+          <button type="button" onClick={() => actions.onEdit([{ operation: "makeCluster", nodeIds: scene.selection, name: "" }])}>
             {actions.labels.group}
           </button>
         ) : null}
         <OutlinePager paging={nodePage} labels={labels} />
         <ul aria-label={labels.nodes}>
           {outline.nodes.slice(nodePage.first, nodePage.first + OUTLINE_PAGE).map((node, index) => (
-            <OutlineNodeRow key={node.id} node={node} position={nodePage.first + index + 1} size={outline.nodes.length} all={expanded === node.id} labels={labels} actions={actions} onFocusNode={onFocusNode} onExpand={setExpanded} />
+            <OutlineNodeRow key={node.id} node={node} position={nodePage.first + index + 1} size={outline.nodes.length} all={expanded === node.id} labels={labels} actions={actions} owner={owner} onExpand={setExpanded} />
           ))}
         </ul>
         <OutlinePager paging={wirePage} labels={labels} />
@@ -365,7 +363,7 @@ export const GraphAccessibleOutline = React.memo(function GraphAccessibleOutline
                 </li>
               ))}
             </ul>
-            <OutlinePager visible paging={problemPage} labels={labels} />
+            <OutlinePager paging={problemPage} labels={labels} />
           </div>
         </SharedBorderRow>
       ) : null}

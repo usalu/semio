@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Icon render diagnostic",
+  "type": "object",
+  "properties": {
+    "code": {
+      "enum": ["source-mesh-approximation", "native-bore-fallback"]
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}

@@ -430,7 +430,7 @@ pub fn tree_pointer_record(id: u64, key: &str, component: ui_contract::Component
 pub fn retire_shell_documents(shell: &mut ShellState) {
     shell.docs.retire_documents_outside(&[], true, &mut shell.chrome).expect("window documents retire");
     shell.docs.retire_documents_outside(&[], false, &mut shell.chrome).expect("panel documents retire");
-    let auxiliary = std::mem::take(&mut shell.docs.window_actions_documents).into_values().chain(std::mem::take(&mut shell.docs.window_search_documents).into_values()).chain(std::mem::take(&mut shell.docs.window_projection_documents).into_values()).chain(std::mem::take(&mut shell.docs.window_measures_documents).into_values()).chain(shell.docs.spawned_ui.take()).collect::<Vec<_>>();
+    let auxiliary = std::mem::take(&mut shell.docs.window_actions_documents).into_values().chain(std::mem::take(&mut shell.docs.window_search_documents).into_values()).chain(std::mem::take(&mut shell.docs.window_projection_documents).into_values()).chain(std::mem::take(&mut shell.docs.window_measures_documents).into_values()).collect::<Vec<_>>();
     for document in auxiliary {
         shell.docs.retire_one_surface_document(Some(document)).expect("auxiliary document retires");
     }

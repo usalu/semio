@@ -4,7 +4,9 @@ import fixture from "../🧬️schema/ack.fixture.json";
 import schema from "../🧬️schema/ack.schema.json";
 import { readSignedOriginalMediaAck } from "../ack.ts";
 
-const ack = { ...fixture, owner: BigInt(fixture.owner), seq: BigInt(fixture.seq) };
+const { instanceId } = fixture.loan;
+if (instanceId !== 0) throw new Error("signed original media fixture must name the actor root instance");
+const ack = { ...fixture, loan: { ...fixture.loan, instanceId }, owner: BigInt(fixture.owner), seq: BigInt(fixture.seq) } as const;
 const expected = { ...ack, phase: "page" as const };
 const ingress = (originalMediaAck: unknown) => ({ kind: 1, originalMediaAck });
 
@@ -39,4 +41,21 @@ describe("signed guest original media acknowledgement", () => {
     expect(readSignedOriginalMediaAck(ingress({ ...completion, commit }), exactCompletion)).toEqual({ result: "accepted", commit: { operation: "8", revision: "9" } });
 
   });
+});
+
+it("accepts only bounded pending completion preview pages", () => {
+  const complete = { ...ack, phase: "complete", pageIndex: null, result: "pending" };
+  const identity = { ...expected, phase: "complete", pageIndex: undefined } as const;
+  const preview = { extent: 4097, offset: 0, bytes: new Uint8Array(4096) };
+  const validate = new Ajv().compile(schema);
+  const neutral = { ...fixture, phase: "complete", result: "pending", preview: { ...preview, bytes: Array.from(preview.bytes) } };
+  expect(validate(neutral)).toBe(true);
+  expect(validate({ ...neutral, result: "accepted" })).toBe(false);
+  expect(validate({ ...neutral, preview: { ...neutral.preview, offset: 1 } })).toBe(false);
+  expect(readSignedOriginalMediaAck(ingress({ ...complete, preview }), identity)).toEqual({ result: "pending", preview: { ...preview, bytes: Array(4096).fill(0) } });
+  for (const bad of [{ ...preview, extent: 0 }, { ...preview, extent: 4194305 }, { ...preview, offset: 1 }, { ...preview, bytes: new Uint8Array(4095) }, { ...preview, bytes: Array(4096).fill(0) }])
+    expect(() => readSignedOriginalMediaAck(ingress({ ...complete, preview: bad }), identity)).toThrow();
+  expect(() => readSignedOriginalMediaAck(ingress({ ...complete, result: "accepted", preview }), identity)).toThrow();
+  expect(() => readSignedOriginalMediaAck(ingress({ ...complete, commit: { operation: 1n, revision: 1n }, preview }), identity)).toThrow();
+  expect(() => readSignedOriginalMediaAck(ingress({ ...ack, result: "pending", preview }), expected)).toThrow();
 });

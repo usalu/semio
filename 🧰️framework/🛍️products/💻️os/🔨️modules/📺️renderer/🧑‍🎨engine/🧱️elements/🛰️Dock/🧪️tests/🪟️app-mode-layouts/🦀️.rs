@@ -305,3 +305,40 @@ fn the_shared_fixture_declares_a_closed_layout_for_every_case() {
     }
 }
 //#endregion 🧪️Laws
+
+/// 🪟️ A hosted split uses the same solved borders without changing the primary dock.
+#[test]
+fn hosted_split_keeps_primary_layout_and_tiles_its_own_canvas() {
+    use semio_ui_layout::layout::WindowLayoutNode as Node;
+    let fixture = fixture();
+    let case = fixture.cases.iter().find(|case| case.id == "generation3d-edit-is-a-row-split").unwrap();
+    let app = fixture_app(&case.app);
+    let primary = DockState::from_app(&app, None);
+    let before = primary.window_instances();
+    let pane = |kind: &str, id: &str| Node::Window { window_kind_id: kind.into(), title: None, instance_id: Some(id.into()), template_id: None, corner: None };
+    let mut hosted = DockState::default();
+    hosted.apply_layout_diff(&WindowLayout { root: pane("procedural-main", "hosted-main") });
+    let root = semio_ui_contract::window_layout_ops::open_window_to_right(hosted.to_window_layout().root, &pane("procedural-preview", "hosted-preview"), app.default_layout.as_ref().map(|layout| &layout.root));
+    hosted.apply_layout_diff(&WindowLayout { root });
+    hosted.sync_active_window("hosted-preview");
+    assert_eq!(primary.window_instances(), before);
+    assert_eq!(hosted.window_instances(), vec![("hosted-main".into(), "procedural-main".into()), ("hosted-preview".into(), "procedural-preview".into())]);
+    assert_eq!(hosted.active_window_id.as_deref(), Some("hosted-preview"));
+    let canvas = Rect::new(0.0, 0.0, 1000.0, 600.0);
+    let frames = hosted.stack_frame_rects(canvas);
+    assert_eq!(frames.len(), 2);
+    let first = frames[0].1;
+    let second = frames[1].1;
+    assert!((first.x + first.w - second.x).abs() < 0.01);
+    assert!((first.w + second.w - canvas.w).abs() < 0.01);
+    assert!((first.h - canvas.h).abs() < 0.01 && (second.h - canvas.h).abs() < 0.01);
+    let origin = hosted.begin_split_drag(&vec![]);
+    hosted.apply_split_drag_with_origin(&vec![], 0, 100.0, canvas.w, &origin);
+    let resized = hosted.stack_frame_rects(canvas);
+    assert!((resized[0].1.w - first.w).abs() > 0.01);
+    assert!((resized[0].1.x + resized[0].1.w - resized[1].1.x).abs() < 0.01);
+    let drag = DockDragPayload { kind: DockDragKind::Tab, window_id: "hosted-preview".into(), window_kind_id: "procedural-preview".into(), template_id: None, source_path: vec![1], tab_index: 0, ghost_label: "Preview".into() };
+    assert!(hosted.apply_drop(&drag, &DockDropZone::RootSplit { side: DockSide::Left }));
+    assert_eq!(hosted.window_instances().len(), 2);
+    assert_eq!(primary.window_instances(), before);
+}

@@ -141,7 +141,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 let evaluation = semio_renderer_wgpu_engine_graph::node_graph::node_graph_evaluation(host_id);
                 let target = self.surfaces.node_graph_states.get(host_id).and_then(|surface| {
                     if !self.dock.live_window_ids(self.docs).contains(&surface.window_id) { return None; }
-                    let owner = self.docs.mounted_window_action_owner(&surface.window_id, &surface.controller_id, self.plugins)?;
+                    let owner = self.dock.mounted_window_action_owner(self.docs, self.plugins, &surface.window_id, &surface.controller_id)?;
                     Some((surface.controller_id.clone(), surface.surface_id.clone(), surface.window_id.clone(), owner))
                 });
                 if let (Some(action), Some((controller_id, surface_id, window_id, owner))) = (evaluation.as_ref().and_then(|evaluation| evaluation.action()), target) {
@@ -156,7 +156,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 let target = self.surfaces.world3d_states.get(&host_id).and_then(|world| {
                     let window_id = self.surfaces.world3d_window_ids.get(&host_id)?;
                     if !self.dock.live_window_ids(self.docs).contains(window_id) { return None; }
-                    let owner = self.docs.mounted_window_action_owner(window_id, &world.session.controller_id, self.plugins)?;
+                    let owner = self.dock.mounted_window_action_owner(self.docs, self.plugins, window_id, &world.session.controller_id)?;
                     Some((world.session.controller_id.clone(), world.session.surface_id.clone(), window_id.clone(), owner))
                 });
                 if let (true, Some((controller_id, surface_id, window_id, owner))) = (action.cancellable, target) {
@@ -267,12 +267,15 @@ impl<'ctx> PointerCtx<'ctx> {
             }
             id if id.starts_with("dock.tab.") && id.ends_with(".focus") => {
                 if let Some((path, window_id)) = parse_dock_tab_action_id(id, "focus") {
-                    self.dock.dock.set_stack_active(&path, window_id);
-                    self.windows.active_window_id = Some(window_id.to_string());
-                    let mut order = Vec::new();
-                    dock_window_order(&self.dock.dock.root, &mut Vec::new(), &mut order);
-                    if order.len() > 1 {
-                        self.dock.dock.toggle_maximize(&path);
+                    let hosted = self.dock.hosted_workspace.as_ref().is_some_and(|workspace| workspace.dock.window_kind_id(window_id).is_some());
+                    if hosted {
+                        if self.dock.sync_window_focus(window_id) { self.windows.active_window_id = Some(window_id.to_string()); }
+                    } else if self.dock.dock.window_kind_id(window_id).is_some() {
+                        self.dock.dock.set_stack_active(&path, window_id);
+                        self.windows.active_window_id = Some(window_id.to_string());
+                        let mut order = Vec::new();
+                        dock_window_order(&self.dock.dock.root, &mut Vec::new(), &mut order);
+                        if order.len() > 1 { self.dock.dock.toggle_maximize(&path); }
                     }
                 }
                 return Ok(true);

@@ -1,0 +1,16 @@
+/** 🔎️ Names the fact that makes each stale node of this machine's import graph stale: its own file, a folder, another path, a type row, a live row or a parser revision. Reads only. Run from the checkout root. */
+import{statSync}from"node:fs";import{join}from"node:path";
+const D=process.cwd()+"/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/";
+const inference=await import(D+"🕸️graph/📥️inference/🟨️.mjs") as any;await inference.libraryBootstrap;
+const scripts=await import(D+"🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs") as any,store=await import(D+"🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🟨️.mjs") as any,watch=await import(D+"👁️observation/🟨️.mjs") as any;
+const graph=await store.loadClosureGraphV1(scripts.closureGraphDirectoryV1(process.cwd())),trusted=await scripts.closureGraphWitnessedV1(graph);
+const now=new Map<string,string>(),stamp=(p:string)=>{let v=now.get(p);if(v===undefined){try{const s=statSync(p);v=[s.size,s.mtimeMs,s.ctimeMs,s.ino,s.mode].join(":")+(s.isDirectory()?"|d":"");}catch(e:any){v="!"+(e?.code??"E");}now.set(p,v);}return v;};
+const memos={tuples:new Map(),verdicts:new Map()},judged=new Map<any,string[]>(),holds=(w:any)=>watch.observationWitnessHoldsV1(w,memos),only=(w:any,part:string)=>{const e={paths:[],tuples:[],typed:[],code:[],live:[]} as any;if(part==="paths"){e.paths=w.paths;e.tuples=w.tuples;}else e[part]=w[part];return e;};
+const kinds:Record<string,number>={},culprits=new Map<string,number>(),fields:Record<string,number>={},sample:Record<string,string[]>={};
+for(const r of graph.records() as any){if(trusted.has(r.key))continue;const w=r.extra?.witness,found=new Set<string>();if(!w){kinds["no witness"]=(kinds["no witness"]??0)+1;continue;}
+ for(const layer of [w,w.base]){if(!layer)continue;const at=layer===w?"own ":"shared ";if(judged.has(layer)){for(const k of judged.get(layer)!)found.add(k);continue;}const before=new Set(found);
+  for(let i=0;i<layer.paths.length;i++){const p=layer.paths.at(i),s=stamp(p),was=layer.tuples.at(i);if(s.split("|")[0]===was)continue;const self=p===join(process.cwd(),r.name.replace("{workspaceRoot}/","")),dir=s.endsWith("|d"),a=was.split(":"),b=s.split("|")[0].split(":"),moved=a.length===5&&b.length===5?["size","mtime","ctime","inode","mode"].filter((_,k)=>a[k]!==b[k]).join("+"):was.slice(0,8)+"->"+s.slice(0,8);const k=at+(self?"own file":dir?"folder":"other file")+": "+moved;found.add(k);culprits.set(p,(culprits.get(p)??0)+1);}
+  for(const part of["typed","code","live"])if(!await holds(only(layer,part))){found.add(at+part);(sample[at+part]??=[]).length<3&&sample[at+part]!.push(String(JSON.stringify([...layer[part]].slice(0,3))).slice(0,400));}if(layer!==w)judged.set(layer,[...found].filter(k=>!before.has(k)||k.startsWith("shared")));}
+ for(const k of found)kinds[k]=(kinds[k]??0)+1;const set=[...found].sort().join(" & ");fields[set]=(fields[set]??0)+1;}
+console.log("reasons (a node may have several)",kinds);console.log("combinations",Object.entries(fields).sort((a,b)=>b[1]-a[1]).slice(0,10));
+console.log("paths behind most nodes");for(const[p,n]of[...culprits].sort((a,b)=>b[1]-a[1]).slice(0,14))console.log(" ",n,p.replace(process.cwd(),"").slice(-150));console.log(sample);process.exit(0);

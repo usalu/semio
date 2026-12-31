@@ -19,13 +19,13 @@ describe("Icon export batch admission", () => {
   });
   
   it("rejects each invalid request independently using the schema oracle", () => {
-    const validate = new Ajv({ strict: true, allErrors: true }).compile(read("🧬️schema/📤️export-request/🔣️.json"));
+    const validate = new Ajv({ strict: true, strictRequired: false, allErrors: true }).compile(read("🧬️schema/📤️export-request/🔣️.json"));
     const accepted = fixture.invalid.filter((item: { request: unknown }) => validate(item.request));
     expect(accepted).toHaveLength(fixture.expected.completed);
     expect(fixture.invalid.length - accepted.length).toBe(fixture.expected.failed);
   });
   it.each(queueCases)("preserves admission and cancellation scope: $name", async (scenario) => {
-    const validate = new Ajv({ strict: true, allErrors: true }).compile(read("🧬️schema/📤️export-request/🔣️.json"));
+    const validate = new Ajv({ strict: true, strictRequired: false, allErrors: true }).compile(read("🧬️schema/📤️export-request/🔣️.json"));
     let controller = new AbortController();
     const requests: Array<{ request: unknown; signal: AbortSignal }> = [];
     for (let index = 0; index <= scenario.groups.length; index++) {

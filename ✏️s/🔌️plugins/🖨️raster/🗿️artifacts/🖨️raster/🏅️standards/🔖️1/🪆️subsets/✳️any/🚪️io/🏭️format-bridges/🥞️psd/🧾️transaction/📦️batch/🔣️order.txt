@@ -1,0 +1,2 @@
+canvas|asset:0|asset:2|mask:2|group:3|pixel:2|pixel:0
+asset:0|asset:2|mask:2|group:3|pixel:2|pixel:0

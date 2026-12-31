@@ -16,8 +16,13 @@ pub const OPEN_EXTENSIONS: &[&str] = &[".epjson", ".gbxml", ".xml", ".json", ".t
 pub const PAGED_MAXIMUM_BYTES: u32 = 64 * 1024 * 1024;
 /// 🔑️ The fault-notice code of an import that skipped or approximated something.
 pub const REPORT_CODE: &str = "energy.import.report";
+/// 🪟️ The natural-file notice for omitted or approximated openings.
+pub const OPENING_REPORT_CODE: &str = "energy.import.openings";
 /// 🚫️ The fault-notice code of an XML file that is not gbXML.
 pub const NOT_GBXML_CODE: &str = "energy.import.not-gbxml";
+const NOT_ENERGY_JSON_CODE: &str = "energy.import.not-energy-json";
+const MALFORMED_JSON_CODE: &str = "energy.import.malformed-json";
+const INVALID_JSON_MODEL_CODE: &str = "energy.import.invalid-json-model";
 const MALFORMED_GBXML_CODE: &str = "energy.import.malformed-gbxml";
 const NOT_UTF8_CODE: &str = "energy.import.not-utf8";
 
@@ -27,7 +32,11 @@ pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         vec![
             (FAN_EFFICIENCY_CODE, LocalizedLabel::native(FAN_EFFICIENCY_EN, FAN_EFFICIENCY_DE)),
             (REPORT_CODE, LocalizedLabel::native("Opened with {count} skipped or approximated entries: {objects}", "Geöffnet mit {count} übersprungenen oder angenäherten Einträgen: {objects}")),
+            (OPENING_REPORT_CODE, LocalizedLabel::native("Opened with {count} import warnings, including {openingCount} about openings. Warnings about skipped openings: {omissionCount}. {objects}", "Geöffnet mit {count} Importwarnungen, davon {openingCount} zu Öffnungen. Warnungen zu übersprungenen Öffnungen: {omissionCount}. {objects}")),
             (NOT_GBXML_CODE, LocalizedLabel::native("Nothing was imported: this XML file is not a gbXML building model.", "Nichts wurde importiert: Diese XML-Datei ist kein gbXML-Gebäudemodell.")),
+            (NOT_ENERGY_JSON_CODE, LocalizedLabel::native("Nothing was imported: this JSON file does not declare an Energy model.", "Nichts wurde importiert: Diese JSON-Datei deklariert kein Energiemodell.")),
+            (MALFORMED_JSON_CODE, LocalizedLabel::native("This JSON file could not be read. Check the syntax and remove any duplicate field names.", "Diese JSON-Datei konnte nicht gelesen werden. Prüfen Sie die Syntax und entfernen Sie doppelte Feldnamen.")),
+            (INVALID_JSON_MODEL_CODE, LocalizedLabel::native("This Energy JSON model could not be opened. Check that all required fields have valid values.", "Dieses Energiemodell im JSON-Format konnte nicht geöffnet werden. Prüfen Sie, ob alle Pflichtfelder gültige Werte enthalten.")),
             (MALFORMED_GBXML_CODE, LocalizedLabel::native("The XML file could not be opened as an Energy model. Check the encoding and structure of the file.", "Die XML-Datei konnte nicht als Energiemodell geöffnet werden. Prüfen Sie die Kodierung und die Struktur der Datei.")),
             (NOT_UTF8_CODE, LocalizedLabel::native("This text file is not valid UTF-8. Save it as UTF-8 and open it again.", "Diese Textdatei ist kein gültiges UTF-8. Speichern Sie sie als UTF-8 und öffnen Sie sie erneut.")),
             (IdfImportError::NOT_UTF8_CODE, LocalizedLabel::native("The IDF file is not valid UTF-8.", "Die IDF-Datei ist kein gültiges UTF-8.")),
@@ -55,9 +64,18 @@ pub fn decode(bytes: &[u8]) -> Result<(EnergyModelSnapshot, Option<NaturalFileNo
 
 fn decode_with_notice(bytes: &[u8]) -> Result<(EnergyModelSnapshot, Option<NaturalFileNotice>), (MediaError, NaturalFileNotice)> {
     let imported = deserialize_bytes(bytes).map_err(|error| {
-        let media = if matches!(error, ImportError::NotGbxml) { refused(NOT_GBXML_CODE) } else { refused(&error) };
+        let media = match &error {
+            ImportError::NotGbxml => refused(NOT_GBXML_CODE),
+            ImportError::NotEnergyJson => refused(NOT_ENERGY_JSON_CODE),
+            ImportError::MalformedJson(error) => refused(format_args!("{MALFORMED_JSON_CODE}: {error}")),
+            ImportError::InvalidJsonModel(error) => refused(format_args!("{INVALID_JSON_MODEL_CODE}: {error}")),
+            _ => refused(&error),
+        };
         let notice = match error {
             ImportError::NotGbxml => NaturalFileNotice::of(NOT_GBXML_CODE),
+            ImportError::NotEnergyJson => NaturalFileNotice::of(NOT_ENERGY_JSON_CODE),
+            ImportError::MalformedJson(_) => NaturalFileNotice::of(MALFORMED_JSON_CODE),
+            ImportError::InvalidJsonModel(_) => NaturalFileNotice::of(INVALID_JSON_MODEL_CODE),
             ImportError::Gbxml(_) => NaturalFileNotice::of(MALFORMED_GBXML_CODE),
             ImportError::NotUtf8(_) => NaturalFileNotice::of(NOT_UTF8_CODE),
             ImportError::Idf(error) => NaturalFileNotice::new(error.code(), Severity::Error)
@@ -72,8 +90,45 @@ fn decode_with_notice(bytes: &[u8]) -> Result<(EnergyModelSnapshot, Option<Natur
 
 /// 📣️ The notice of what an import lost: how many entries, and each with its reason in both languages for the shell to pick from.
 pub fn report_notice(notices: &[semio_framework_diagnostic::notice::Notice]) -> Option<NaturalFileNotice> {
-    use semio_s_artifact_energy_model_export::report::summary;
-    (!notices.is_empty()).then(|| NaturalFileNotice::new(REPORT_CODE, Severity::Warning).with("count", &notices.len().to_string()).with("objects.en", &summary(notices, false)).with("objects.de", &summary(notices, true)))
+    use semio_s_artifact_energy_model_export::report::summary_in_order;
+    let maximum = NaturalFileNotice::MAXIMUM_VALUE_BYTES;
+
+    if notices.is_empty() {
+        return None;
+    }
+    let mut omissions = 0;
+    let mut openings = 0;
+    for notice in notices {
+        let priority = opening_priority(notice);
+        omissions += usize::from(priority == 0);
+        openings += usize::from(priority < 2);
+    }
+    let count = notices.len().to_string();
+    if openings == 0 {
+        return Some(NaturalFileNotice::new(REPORT_CODE, Severity::Warning).with("count", &count)
+            .with("objects.en", &summary_in_order(notices.iter(), notices.len(), false, maximum)).with("objects.de", &summary_in_order(notices.iter(), notices.len(), true, maximum)));
+    }
+    let ordered = || (0..3).flat_map(|priority| notices.iter().filter(move |notice| opening_priority(notice) == priority));
+    Some(NaturalFileNotice::new(OPENING_REPORT_CODE, Severity::Warning)
+        .with("count", &count)
+        .with("openingCount", &openings.to_string())
+        .with("omissionCount", &omissions.to_string())
+        .with("objects.en", &summary_in_order(ordered(), notices.len(), false, maximum))
+        .with("objects.de", &summary_in_order(ordered(), notices.len(), true, maximum)))
+}
+
+fn opening_priority(notice: &semio_framework_diagnostic::notice::Notice) -> u8 {
+    match notice.code.as_str() {
+        "gbxml.opening.skipped" | "gbxml.opening.no-geometry" => 0,
+        "epjson.door.unknown-construction" | "epjson.door.invalid-construction"
+        | "epjson.fenestration.unknown-host" | "epjson.fenestration.unknown-glazing"
+        | "epjson.fenestration.degenerate" | "epjson.fenestration.other-side" => 0,
+        code if code.starts_with("gbxml.")
+            && semio_s_artifact_energy_model_export::report::object_of(notice).0 == "Opening" => 1,
+        code if code.starts_with("epjson.")
+            && semio_s_artifact_energy_model_export::report::object_of(notice).0 == "FenestrationSurface:Detailed" => 1,
+        _ => 2,
+    }
 }
 
 /// 🌊️ The natural decoder: it takes the file in chunks and decodes it after the last one.

@@ -28,15 +28,11 @@
   max-inline-size: 100%;
 }
 
-[data-ui-node-key="forms-responses"] :is([data-slot="tree-label"], [data-slot="inline-label"], [data-ui-node-key="forms-responses.empty"]) {
+[data-ui-node-key="forms-responses"] :is([data-slot="tree-label"], [data-slot="inline-label"]) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 [data-ui-node-key="forms-responses"] [data-tree-group="true"] [data-slot="tree-label"] {
   font-weight: 700;
-}
-
-[data-ui-node-key="forms-responses"]:has([data-ui-node-key="forms-responses.export-csv"]:disabled) :is([data-ui-node-key="forms-responses.query"], [data-ui-node-key="forms-responses.exports"]) {
-  display: none !important;
 }

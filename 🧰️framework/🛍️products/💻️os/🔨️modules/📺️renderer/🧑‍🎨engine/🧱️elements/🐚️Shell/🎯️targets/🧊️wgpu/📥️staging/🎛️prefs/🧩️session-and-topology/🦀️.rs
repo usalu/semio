@@ -43,16 +43,13 @@ impl PrefsState {
     /// 🧭️ Resolves the shared surface context for a window action or an app command.
     pub fn session_surface_invocation(&self, session: &ActiveSession, action: &ActionDescriptor, view: &ViewModel) -> Result<semio_framework::manifest::ActionInvocation, String> {
         let supplied_window = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str);
-        let requested_window = if supplied_window == Some("spawned") { session.view_state.window_id.as_deref() } else { supplied_window };
+        let requested_window = supplied_window;
         let panel_leaves: Vec<&str> = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().map(|tab| tab.id()).collect();
         let view_window = if action.action == semio_framework::SET_ACTIVE_TOOL_ACTION_ID { &view.window_id } else { &session.view_state.window_id };
         let window_instance_id = action_window_instance_id(requested_window, &panel_leaves, view_window.as_deref(), view.focused_window_id.as_deref(), &session.app.window_kinds.first().id);
         let window_kind_id = view.window_instances.iter().find(|instance| instance.id == window_instance_id).map(|instance| instance.window_kind_id.clone()).or_else(|| session.app.window_kinds.iter().find(|kind| kind.id == window_instance_id).map(|kind| kind.id.clone())).ok_or_else(|| format!("action window instance {window_instance_id} has no declared kind"))?;
         let panel_origin = requested_window.is_some_and(|id| panel_leaves.contains(&id));
-        let mut arguments: std::collections::BTreeMap<String, DslValue> = action.args.as_ref().and_then(semio_framework_value::DslValue::as_object).map(|entries| entries.iter().filter(|(key, _)| !(panel_origin && key == "windowId")).cloned().collect()).unwrap_or_default();
-        if supplied_window == Some("spawned") {
-            arguments.insert("windowId".into(), semio_framework_value::DslValue::from(serde_json::json!(window_instance_id)));
-        }
+        let arguments: std::collections::BTreeMap<String, DslValue> = action.args.as_ref().and_then(semio_framework_value::DslValue::as_object).map(|entries| entries.iter().filter(|(key, _)| !(panel_origin && key == "windowId")).cloned().collect()).unwrap_or_default();
         Ok(semio_framework::manifest::ActionInvocation { expected_document_revision:None,
             address: semio_framework::manifest::ActionAddress { plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), mode_id: session.view_state.active_mode_id.clone().unwrap_or_else(|| session.app.default_mode_id.clone()), window_kind_id, window_instance_id, action_id: action.action.clone() },
             arguments,

@@ -1,6 +1,7 @@
 /** 🛡️ The guard of direct edits: own edits are held at once and leave as closed sets (what refers to each other, referenced files first) after a quiet time, so a change made by hand or by a tool that knows nothing of groups leaves whole.
  * A received file is not looked at, and only shared source can be half. A set that lacks something, or that the tool check has not passed, stays held, whoever dies and however long it takes; only its author releases it. One turn is pure over the tree; the loop around it watches the worktree.
  * @see ../🧳️closure/🟦️.ts
+ * @see ../🚦️gate/🚪️release/🟦️.ts
  * @see ../🧬️schema/🔣️.json `GroupEvent` */
 import {guardMachineV1,guardModeV1} from "./🎚️switch/🟦️.ts";
 import {appendFileSync,mkdirSync,statSync,renameSync,watch} from "node:fs";
@@ -9,8 +10,9 @@ import {openConflictsV1,repairTornRowsV1} from "../../🔁️replica/📣️conf
 import {compileIgnoreV1,sharedV1,type FleetIgnoreV1} from "../../🚧️boundary/🟦️.ts";
 import {excludedPathV1,referencesV1,type SourceFactsV1,type TreeViewV1} from "../../🧩️missing-half/🟦️.ts";
 import {closedSetsV1} from "../🧳️closure/🟦️.ts";
+import {compileHowV1,type CompileGateV1,type CompileStateV1} from "../🚦️gate/🚪️release/🟦️.ts";
 import type {ToolGateV1,ToolStateV1} from "../🧰️tool-gate/🟦️.ts";
-import {aliveV1,appendGroupEventV1,CHANGE_GROUP_POLICY_V1,CHANGE_GROUP_REASON_V1,groupEventsV1,groupHashV1,groupTextV1,holdSetsV1,judgeGroupV1,liveBytesV1,openGroupsV1,quietMillisecondsV1,reassertGroupsV1,recoverGroupsV1,releasableV1,releaseGroupV1,dropMembersV1,forgetGroupContentV1,saveGroupContentV1,shrinkGroupV1,type GroupClockV1,type GroupEventV1,type GroupProblemV1,type GroupRowV1,type GroupTextKeyV1,type OpenGroupV1} from "../🟦️.ts";
+import {aliveV1,appendGroupEventV1,CHANGE_GROUP_POLICY_V1,CHANGE_GROUP_REASON_V1,groupEventsV1,groupHashV1,groupTextV1,holdSetsV1,judgeGroupV1,liveBytesV1,openGroupsV1,quietMillisecondsV1,reassertGroupsV1,recoverGroupsV1,releasableV1,releaseGroupV1,dropMembersV1,forgetGroupContentV1,saveGroupContentV1,shrinkGroupV1,type GroupHowV1,type GroupClockV1,type GroupEventV1,type GroupProblemV1,type GroupRowV1,type GroupTextKeyV1,type OpenGroupV1} from "../🟦️.ts";
 
 export {GUARD_SWITCH_PATH_V1,guardMachineV1,guardModeV1,type GuardSwitchV1} from "./🎚️switch/🟦️.ts";
 
@@ -27,7 +29,9 @@ export type GuardReceivedV1=(path:string,sha256:string)=>boolean|undefined;
 export type GuardNewV1=Readonly<{named?:(path:string,sha256:string)=>"bytes"|"other"|"never";tracked?:(paths:readonly string[])=>ReadonlySet<string>;refused?:(path:string,sha256:string)=>string|undefined}>;
 export type GuardJournalV1=Readonly<{refresh(signal?:AbortSignal):Promise<unknown>;received:GuardReceivedV1}>&GuardNewV1;
 export type GuardIndexV1=Readonly<{refresh(signal?:AbortSignal):Promise<Readonly<{complete:boolean}>>;history(path:string):readonly Readonly<{origin:string;sha256:string|null}>[]}>;
-export type GuardTurnOptionsV1=GroupClockV1&Readonly<{holds?:boolean;received?:GuardReceivedV1;stale?:(path:string)=>boolean;spent?:()=>number;tools?:ToolGateV1}>&GuardNewV1;
+export type GuardTurnOptionsV1=GroupClockV1&Readonly<{holds?:boolean;received?:GuardReceivedV1;stale?:(path:string)=>boolean;spent?:()=>number;tools?:ToolGateV1;compile?:CompileGateV1}>&GuardNewV1;
+/** 🔌️ What the running guard has of its machine: the journal and the compile gate. */
+export type GuardWiringV1=GuardJournalV1&Readonly<{compile?:CompileGateV1}>;
 
 /** 🗞️ The guard's question answered by a journal index (`📇️journal-index`): a content belongs to the origin that first published it, never to a machine that holds its bytes; received are those of another origin. An own edit stays one after the daemon published it. */
 export function guardJournalV1(index:GuardIndexV1,origin:string):GuardJournalV1{
@@ -49,16 +53,19 @@ export function guardSharedV1(root:string):(path:string)=>boolean{
 }
 
 export type GuardEventV1="held"|"completed"|"still-held"|"switched"|"displaced"|"would-hold"|"would-leave"|"would-complete"|"would-still-hold";
-/** 🧾️ One missing name of a notice and why: `absent`, `missing-export`, `missing-feature`, `waits-for`, `too-large`, `tool-finding`, `check-unavailable` or `old-version`. */
+/** 🧾️ One missing name of a notice and why: `absent`, `missing-export`, `missing-feature`, `waits-for`, `too-large`, `tool-finding`, `check-unavailable`, `old-version` or `compile-error`. */
 export type GuardCauseV1=Readonly<{name:string;reason:string}>;
 export type GuardNoticeV1=Readonly<{event:GuardEventV1;path:string;members:number;missing:readonly string[];heldMs:number;line:Readonly<{en:string;de:string}>;set?:string;machine?:string;files?:readonly string[];causes?:readonly GuardCauseV1[]}>;
 export const guardLogPathV1=(machine:string):string=>`🗑️generated/change-guard/${machine}.jsonl`;
 const LINES:Readonly<Record<GuardEventV1,GroupTextKeyV1>>={held:"guardHeld",completed:"guardCompleted","still-held":"guardStillHeld",switched:"guardSwitched",displaced:"guardDisplaced","would-hold":"guardWouldHold","would-leave":"guardWouldLeave","would-complete":"guardWouldComplete","would-still-hold":"guardWouldStillHold"};
 
-const CAUSE_LINES:Partial<Record<GuardEventV1,Readonly<Partial<Record<string,GroupTextKeyV1>>>>>={held:{"tool-finding":"guardToolHeld","check-unavailable":"guardUnchecked","new-file-not-sent":"guardNotSent"},"would-hold":{"tool-finding":"guardWouldToolHold","check-unavailable":"guardWouldUnchecked","new-file-not-sent":"guardWouldNotSend"},"still-held":{"new-file-not-sent":"guardStillNotSent"}};
+const CAUSE_LINES:Partial<Record<GuardEventV1,Readonly<Partial<Record<string,GroupTextKeyV1>>>>>={held:{"compile-error":"guardCompileHeld","lock-unfit":"guardLockUnfit","tool-finding":"guardToolHeld","check-unavailable":"guardUnchecked","new-file-not-sent":"guardNotSent"},"would-hold":{"tool-finding":"guardWouldToolHold","check-unavailable":"guardWouldUnchecked","new-file-not-sent":"guardWouldNotSend"},"still-held":{"new-file-not-sent":"guardStillNotSent"}};
 
 /** 🎚️ Whether this machine holds, from the switch file of the live tree. */
 export function guardHoldsV1(root:string,machine:string=guardMachineV1()):boolean{return guardModeV1(root,machine)==="hold";}
+
+/** 👁️ Whether this machine has a resident guard; `asked` checks only the sets named with `repo land change` and keeps nothing running. */
+export function guardWatchesV1(root:string,machine:string=guardMachineV1()):boolean{const mode=guardModeV1(root,machine);return mode==="observe"||mode==="hold";}
 
 /** 📒️ Appends one notice to the guard log of this machine, outside `.cache` so `repo fleet mesh call <machine> read` can fetch it; a log past four megabytes starts over beside its predecessor. */
 function logV1(root:string,notice:GuardNoticeV1,atMs:number):void{
@@ -98,14 +105,14 @@ function memoV1(facts:SourceFactsV1,cache:Map<string,ParsedV1>){
  return{facts:kept,prime};
 }
 
-export type GuardBinV1=Readonly<{paths:readonly string[];missing:readonly GroupProblemV1[];stale:readonly GroupProblemV1[];quietAtMs:number;tool?:ToolStateV1}>;
+export type GuardBinV1=Readonly<{paths:readonly string[];missing:readonly GroupProblemV1[];stale:readonly GroupProblemV1[];quietAtMs:number;tool?:ToolStateV1;compile?:CompileStateV1;alone?:boolean}>;
 
-/** 📥️ The held sets that carry closed sets: an incomplete one is its own; complete ones that fall quiet at the same moment share one, up to the maximum, since together they are closed too. A set the tool check has not passed stays its own, and one above the maximum is held in parts. */
+/** 📥️ The held sets that carry closed sets: an incomplete one is its own; complete ones that fall quiet at the same moment share one, up to the maximum, since together they are closed too. A set the tool check or the compile gate has not passed, or one marked `alone`, stays its own, and one above the maximum is held in parts. */
 export function guardBinsV1(sets:readonly GuardBinV1[],maximum:number=CHANGE_GROUP_POLICY_V1.maximumMembers):readonly GuardBinV1[]{
  const bins:GuardBinV1[]=[],open=new Map<number,number>();
  for(const set of sets){
   if(set.paths.length>maximum){for(let at=0;at<set.paths.length;at+=maximum)bins.push({...set,paths:set.paths.slice(at,at+maximum)});continue;}
-  if(set.missing.length>0||set.stale.length>0||set.tool!==undefined){bins.push(set);continue;}
+  if(set.missing.length>0||set.stale.length>0||set.tool!==undefined||set.compile!==undefined||set.alone){bins.push(set);continue;}
   const at=open.get(set.quietAtMs);
   if(at!==undefined&&bins[at]!.paths.length+set.paths.length<=maximum)bins[at]={...bins[at]!,paths:[...bins[at]!.paths,...set.paths]};
   else{open.set(set.quietAtMs,bins.length);bins.push(set);}
@@ -114,7 +121,7 @@ export function guardBinsV1(sets:readonly GuardBinV1[],maximum:number=CHANGE_GRO
 }
 
 const problemName=(row:GroupProblemV1):string=>{const[what]=row.reason.split(" <- "),names=what!.split(" ").slice(1).join(" ").trim();return names===""?row.path:`${row.path} (${names.replaceAll(",",", ")})`;};
-const causeOf=(row:GroupProblemV1):string=>{const kind=row.reason.split(" <- ")[0]!.split(" ")[0]!;return kind==="missing-file"||kind==="workspace-load"?"absent":kind==="base-moved"?"old-version":kind.startsWith("tool:")?"tool-finding":kind;};
+const causeOf=(row:GroupProblemV1):string=>{const kind=row.reason.split(" <- ")[0]!.split(" ")[0]!;return kind==="missing-file"||kind==="workspace-load"?"absent":kind==="base-moved"?"old-version":kind.startsWith("tool:")?"tool-finding":kind.startsWith("compile:")?"compile-error":kind.startsWith("lock:")?"lock-unfit":kind;};
 const importerOf=(row:GroupProblemV1,members:readonly string[]):string=>row.reason.split(" <- ")[1]??(members.includes(row.path)?row.path:members.at(-1)!);
 const idV1=(now:number):string=>`guard-${now}-${Math.random().toString(36).slice(2,8)}`;
 
@@ -155,6 +162,12 @@ function stagedV1(sets:readonly GuardBinV1[],view:TreeViewV1,facts:SourceFactsV1
  });
 }
 
+/** 🚏️ Whether a held set may leave now: past the compile gate, which also says how it is counted. A machine that only observes keeps nothing. */
+function mayLeaveV1(group:OpenGroupV1,holds:boolean,compile:CompileGateV1|undefined):boolean|Readonly<{how:GroupHowV1;reason:string}>{
+ if(!holds||compile===undefined)return true;
+ return compileHowV1(compile.peek(group.members.map(row=>row.path)))??false;
+}
+
 /** 🤝️ Makes the held sets equal to the bins: holds what is new, takes members out of sets that no longer carry them, records the verdict and releases what is complete and quiet. */
 function applyBinsV1(root:string,bins:readonly GuardBinV1[],options:GuardTurnOptionsV1,now:number,notice:NoticeV1):void{
  const guards=openGroupsV1(groupEventsV1(root)).filter(group=>group.guard),conflicts=openConflictsV1(root),taken=new Set<string>();
@@ -171,12 +184,12 @@ function applyBinsV1(root:string,bins:readonly GuardBinV1[],options:GuardTurnOpt
  for(const{bin,group:id}of plan){
   const group=held.get(id);
   if(group===undefined)continue;
-  const problems=[...bin.missing,...bin.stale,...bin.tool?.problems??[]],lacks=problems.length>0,pending=!lacks&&bin.tool?.state==="pending",quiet=now>=bin.quietAtMs,waited=group.state==="held",members=group.members.map(row=>row.path);
+  const problems=[...bin.missing,...bin.stale,...bin.tool?.problems??[],...bin.compile?.problems??[]],lacks=problems.length>0,pending=!lacks&&(bin.tool?.state==="pending"||bin.compile?.state==="pending"),quiet=now>=bin.quietAtMs,waited=group.state==="held",members=group.members.map(row=>row.path);
   if(!quiet&&(waited?!lacks:lacks)){if(lacks&&group.checked)appendGroupEventV1(root,{event:"group-checking",group:id,atMs:now});continue;}
   judgeGroupV1(root,group,bin,now);
   if(lacks){if(!waited)notice("held",id,members,problems,now);continue;}
   if(!quiet||pending)continue;
-  releaseGroupV1(root,{...group,missing:[],stale:[],tool:[]},"group-released",{how:"unchecked",reason:"complete"},options);
+  if(!releaseGroupV1(root,{...group,missing:[],stale:[],tool:[],broken:[]},"group-released",{how:"unchecked",reason:"complete"},options))continue;
   if(waited)notice("completed",id,members,[],group.heldSinceMs!);
  }
 }
@@ -267,9 +280,11 @@ export function guardTurnV1(root:string,state:GuardStateV1,changed:readonly stri
  for(const group of groups){
   if(group.pid!==0||group.checked||now<group.deadlineMs)continue;
   const members=group.members.map(row=>row.path);
-  judgeGroupV1(root,group,{missing:closedSetsV1(members.map(path=>({path})),{view:liveViewV1(root),facts:parser.facts,shared}).flatMap(set=>set.missing),tool:options.tools?.peek(members)},now);
+  const missing=closedSetsV1(members.map(path=>({path})),{view:liveViewV1(root),facts:parser.facts,shared}).flatMap(set=>set.missing),tool=options.tools?.peek(members);
+  judgeGroupV1(root,group,{missing,tool,compile:holds&&missing.length===0&&(tool===undefined||tool.state==="passed")?options.compile?.peek(members):undefined},now);
  }
- recoverGroupsV1(root,{...options,alive:pid=>pid===process.pid||aliveV1(pid)});
+ const clock={...options,mayLeave:(group:OpenGroupV1)=>mayLeaveV1(group,holds,options.compile)};
+ recoverGroupsV1(root,{...clock,alive:pid=>pid===process.pid||aliveV1(pid)});
  if(options.received!==undefined&&(state.dirty||now>=state.dueMs))disownV1(root,state,options.received,now,notice);
  const universe=new Set([...state.pending.keys(),...guards().flatMap(group=>group.members.map(row=>row.path))].filter(path=>owner.get(path)?.guard!==false));
  if(universe.size===0){state.dirty=false;state.would.clear();reassertGroupsV1(root,now);return notices;}
@@ -297,13 +312,18 @@ export function guardTurnV1(root:string,state:GuardStateV1,changed:readonly stri
    const found:ToolStateV1|undefined=now>=set.quietAtMs?options.tools.peek(set.paths):options.tools.reaches(set.paths)?{state:"pending",problems:[]}:undefined;
    return found?.state==="passed"?undefined:found;
   };
-  const sets=stagedV1(wholeV1(closedSetsV1([...universe].sort().map(path=>({path,deleted:view.text(path)===undefined})),{view,facts:parser.facts,shared}).map(set=>({paths:set.members,missing:set.missing,stale:set.members.filter(path=>options.stale?.(path)===true||displaced.has(path)&&!state.pending.has(path)).map(path=>({path,reason:"base-moved"})),quietAtMs:quietAt(set.members)})),guards()),view,parser.facts,shared,unsent,path=>options.refused?.(path,liveSha(path)!)).map(set=>{const tool=toolOf(set);return tool===undefined?set:{...set,tool};});
+  const compileOf=(set:GuardBinV1):CompileStateV1|undefined=>{
+   if(!holds||options.compile===undefined||set.missing.length>0||set.stale.length>0||set.tool!==undefined||now<set.quietAtMs)return undefined;
+   const found=options.compile.peek(set.paths);
+   return found.state==="passed"||found.state==="unchecked"?undefined:found;
+  };
+  const sets=stagedV1(wholeV1(closedSetsV1([...universe].sort().map(path=>({path,deleted:view.text(path)===undefined})),{view,facts:parser.facts,shared}).map(set=>({paths:set.members,missing:set.missing,stale:set.members.filter(path=>options.stale?.(path)===true||displaced.has(path)&&!state.pending.has(path)).map(path=>({path,reason:"base-moved"})),quietAtMs:quietAt(set.members)})),guards()),view,parser.facts,shared,unsent,path=>options.refused?.(path,liveSha(path)!)).map(set=>{const tool=toolOf(set),checked=tool===undefined?set:{...set,tool},compile=compileOf(checked);return compile===undefined?checked:{...checked,compile};});
   state.awaited=new Set(sets.flatMap(set=>set.missing.map(row=>row.path)));
   for(const set of sets){
    if(now<set.quietAtMs)state.dueMs=Math.min(state.dueMs,set.quietAtMs);
-   if(set.missing.length>0||set.tool!==undefined)state.dueMs=Math.min(state.dueMs,now+CHANGE_GROUP_POLICY_V1.recheckMilliseconds);
+   if(set.missing.length>0||set.tool!==undefined||set.compile!==undefined)state.dueMs=Math.min(state.dueMs,now+CHANGE_GROUP_POLICY_V1.recheckMilliseconds);
   }
-  if(holds)applyBinsV1(root,guardBinsV1(sets),options,now,notice);
+  if(holds)applyBinsV1(root,guardBinsV1(options.compile===undefined?sets:sets.map(set=>({...set,alone:true}))),clock,now,notice);
   else{
    observeSetsV1(state,sets,now,notice);
    const complete=new Set(sets.filter(set=>set.missing.length===0&&set.stale.length===0).flatMap(set=>set.paths));
@@ -322,7 +342,7 @@ export function guardTurnV1(root:string,state:GuardStateV1,changed:readonly stri
   }
   if(group.state==="held"&&!group.noticed&&now-group.heldSinceMs!>=CHANGE_GROUP_POLICY_V1.noticeMilliseconds){
    appendGroupEventV1(root,{event:"group-noticed",group:group.group,atMs:now});
-   notice("still-held",group.group,group.members.map(row=>row.path),[...group.missing,...group.stale,...group.tool??[]],group.heldSinceMs!);
+   notice("still-held",group.group,group.members.map(row=>row.path),[...group.missing,...group.stale,...group.tool??[],...group.broken??[]],group.heldSinceMs!);
   }
  }
  reassertGroupsV1(root,now);
@@ -341,9 +361,10 @@ export function guardWindowV1(root:string,window:Readonly<{changes:number;deferr
  appendFileSync(file,`${JSON.stringify({version:1,atMs,event:"window",...window,openPaths:openConflictsV1(root).size})}\n`);
 }
 
-/** 📴️ All the guard does while it is off: the sets a former version left held are released once, as when the switch is turned to observe. Nothing is watched, indexed or looked at. */
+/** 📴️ All the guard does while it is off or only asked: the sets a former version left held are released once, as when the switch is turned to observe. Nothing is watched, indexed or looked at. */
 export function guardOffV1(root:string,say:(notice:GuardNoticeV1)=>void,options:GroupClockV1=Object.freeze({})):void{
  const now=(options.now??Date.now)();
+ for(const group of openGroupsV1(groupEventsV1(root)))if(group.guard&&group.broken?.length&&group.missing.length===0&&group.stale.length===0&&!group.tool?.length)judgeGroupV1(root,group,{missing:[]},now);
  for(const group of openGroupsV1(groupEventsV1(root)))if(group.guard&&group.checked&&releasableV1(group,"unchecked")){
   releaseGroupV1(root,group,"group-released",{how:"unchecked",reason:"switched"},options);
   const files=group.members.map(row=>row.path),path=files.at(-1)!;
@@ -353,19 +374,20 @@ export function guardOffV1(root:string,say:(notice:GuardNoticeV1)=>void,options:
 }
 
 /** ♾️ Watches the worktree and runs a turn for what changed, until the signal aborts; on abort every complete set is released and every other stays held. With a journal it is brought up to date before the turn; the processor time of that is reported apart from the turns' budget. */
-export async function runGuardV1(root:string,facts:SourceFactsV1,signal:AbortSignal,say:(notice:GuardNoticeV1)=>void,journal?:GuardJournalV1,tools?:ToolGateV1):Promise<void>{
- if(guardModeV1(root)==="off"){guardOffV1(root,say);return;}
+export async function runGuardV1(root:string,facts:SourceFactsV1,signal:AbortSignal,say:(notice:GuardNoticeV1)=>void,journal?:GuardWiringV1,tools?:ToolGateV1):Promise<void>{
+ if(!guardWatchesV1(root)){guardOffV1(root,say);return;}
  const state=guardStateV1(),changed=new Set<string>();
  let wake=():void=>{},since=Date.now(),seen=0,deferred=0,cpu=0,indexCpu=0;
  const watcher=watch(root,{recursive:true},(_,name)=>{const path=String(name??"").replaceAll("\\","/");if(guardedPathV1(path)){changed.add(path);wake();}});
  const stop=():void=>wake();
  signal.addEventListener("abort",stop);
  tools?.changed(()=>{state.dirty=true;wake();});
+ journal?.compile?.changed(()=>{state.dirty=true;wake();});
  try{
   while(!signal.aborted){
    await new Promise<void>(done=>{if(changed.size>0){done();return;}const timer=setTimeout(done,CHANGE_GROUP_POLICY_V1.guardTickMilliseconds);wake=()=>{clearTimeout(timer);done();};});
    if(signal.aborted)break;
-   if(guardModeV1(root)==="off"){guardOffV1(root,say);break;}
+   if(!guardWatchesV1(root)){guardOffV1(root,say);break;}
    const batch=[...changed];changed.clear();
    if(journal!==undefined&&(batch.length>0||Date.now()>=state.dueMs)){
     const indexed=process.cpuUsage();
@@ -374,13 +396,14 @@ export async function runGuardV1(root:string,facts:SourceFactsV1,signal:AbortSig
    }
    const before=process.cpuUsage();
    const spent=():number=>{const used=process.cpuUsage(before);return cpu+(used.user+used.system)/1000;};
-   try{const turn=guardBudgetedTurnV1(root,state,batch,facts,spent,{received:journal?.received,named:journal?.named,tracked:journal?.tracked,refused:journal?.refused,tools});deferred=turn.deferred;for(const notice of turn.notices)say(notice);}
+   try{const turn=guardBudgetedTurnV1(root,state,batch,facts,spent,{received:journal?.received,named:journal?.named,tracked:journal?.tracked,refused:journal?.refused,tools,compile:journal?.compile});deferred=turn.deferred;for(const notice of turn.notices)say(notice);}
    catch(error){say({event:"still-held",path:batch[0]??"",members:0,missing:[],heldMs:0,line:groupTextV1("guardFailed",{reason:(error as Error).message})});}
    seen+=batch.length;cpu=spent();
    if(Date.now()-since>=CHANGE_GROUP_POLICY_V1.guardWindowMilliseconds){guardWindowV1(root,{changes:seen,deferred,...(journal===undefined?{}:{...state.seen,indexCpuMs:Math.round(indexCpu)}),cpuMs:Math.round(cpu),windowMs:Date.now()-since,holds:guardHoldsV1(root)});since=Date.now();seen=0;deferred=0;cpu=0;indexCpu=0;state.seen={received:0,unindexed:0};}
   }
  }finally{
   signal.removeEventListener("abort",stop);watcher.close();tools?.stop();
-  for(const group of openGroupsV1(groupEventsV1(root)))if(group.guard&&group.checked&&releasableV1(group,"unchecked"))releaseGroupV1(root,group,"group-released",{how:"unchecked",reason:"stopped"});
+  for(const group of openGroupsV1(groupEventsV1(root)))if(group.guard&&group.checked&&releasableV1(group,"unchecked"))releaseGroupV1(root,group,"group-released",{how:"unchecked",reason:"stopped"},{mayLeave:found=>mayLeaveV1(found,guardHoldsV1(root),journal?.compile&&{...journal.compile,peek:journal.compile.known})});
+  journal?.compile?.stop();
  }
 }

@@ -1,0 +1,4 @@
+- **What it changes:** five workspaces that matter most: `🌎️hub`, the root, wfc, energy and the config bridge. They refuse `--locked` since today's splits and the ten manifest lines of 14:17 and 14:27. Outside packages: 0 added, 0 removed, 0 changed (`🗑️generated/portion-11-versions.txt`).
+- **Cargo's answer:** all five fit (`cargo metadata --locked --offline`, 31 December, 14:46, over a folder of links to live with these files, `judge-stage.py`; the root also in relock's own run).
+- **By hand:** the hub's lock, because relock.py cannot load the hub (its copy lacks the acoustic component's source). One package entry comes from the new `✏️s` lock, 14 edges follow the manifests.
+- **No sample:** waived. **Not run:** any build.

@@ -38,7 +38,7 @@
       ],
       "elevationM": [
         0,
-        2400
+        2300
       ],
       "spacingM": 6,
       "notes": {
@@ -829,7 +829,7 @@
         "reference": "wikipedia-sorbus-aucuparia"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -840,7 +840,6 @@
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
       "regions.east-north-america-cultivated",

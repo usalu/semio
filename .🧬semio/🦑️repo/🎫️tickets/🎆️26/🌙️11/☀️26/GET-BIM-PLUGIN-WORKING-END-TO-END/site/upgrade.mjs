@@ -1,7 +1,7 @@
 /** ⬆️ A visitor's drawing over an update of the published site: a wall drawn on the first deployment is still there on the second, or, where its stored file cannot be read there, the visitor keeps and downloads that file and goes on, with no failed request and no console error
  * after the first reload. The old folder must match the selected pinned tree cohort. usage from the repository root: bun upgrade.mjs <first deploy folder> <second deploy folder> <work folder> [en,de]; exit 1 names every failed check. */
 import { spawn } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { editedDocuments, matchesEditedDocument } from "./retained.mjs";
@@ -12,6 +12,39 @@ import { createDriver } from "../bim-editor-driver.ts";
 import { browserRuntime } from "./lib-1229.mjs";
 import { candidateResourceLoadedV1, readUpgradeReleaseV1 } from "./upgrade-release.mjs";
 
+/** 🟢 Starts the union host and trusts only readiness from its own IPC channel. */
+export async function startUpgradeHostV1(script, args, { timeout = 300000, env = process.env } = {}) {
+ const child = spawn(process.execPath, [script, ...args], { env, stdio: ["ignore", "pipe", "pipe", "ipc"] });
+ const ended = new Promise(resolve => child.once("close", resolve));
+ child.stdout.on("data", chunk => process.stdout.write(chunk));
+ child.stderr.on("data", chunk => process.stderr.write(chunk));
+ child.on("error", error => process.stderr.write(String(error) + "\n"));
+ const host = { child, ended };
+ try {
+  const port = await new Promise((resolve, reject) => {
+   const timer = setTimeout(() => reject(new Error("union host startup timed out")), timeout);
+   const finish = fn => value => { clearTimeout(timer); child.off("message", message); child.off("error", failed); child.off("close", closed); fn(value); };
+   const ready = finish(resolve), failed = finish(reject), closed = finish(code => reject(new Error("union host exited " + code)));
+   const message = value => {
+    if (!value || value.schema !== "semio.pages-host-ready/v1" || value.pid !== child.pid || value.root !== args[0] || value.host !== "127.0.0.1" || !Number.isInteger(value.port) || value.port < 1 || value.port > 65535) return failed(new Error("Invalid union host readiness"));
+    ready(value.port);
+   };
+   child.on("message", message); child.once("error", failed); child.once("close", closed);
+  });
+  return { ...host, url: `http://127.0.0.1:${port}/` };
+ } catch (error) {
+  await stopUpgradeHostV1(host);
+  throw error;
+ }
+}
+
+/** 🛑 Stops the exact owned host and waits for its process to close. */
+export async function stopUpgradeHostV1(host) {
+ if (host.child.pid && host.child.exitCode === null && host.child.signalCode === null) host.child.kill();
+ await host.ended;
+}
+
+async function main() {
 const [first, second, work] = process.argv.slice(2, 5).map((path) => resolve(path)), languages = (process.argv[5] ?? "en,de").split(",");
 const baselinePath = resolve(process.env.SEMIO_OLD_BASELINE ?? join(import.meta.dir, "..", "🗑️generated", "pages-resume-baseline-1229.json"));
 const cohort = process.env.SEMIO_OLD_COHORT ?? "committed";
@@ -26,24 +59,19 @@ const rootPins = strict ? await oldRootPinsV1(baseline, cohort) : null;
 const results = [];
 const { chromium, browserLaunchOptionsV1 } = await browserRuntime();
 mkdirSync(work, { recursive: true });
-const link = join(work, "current"), log = join(work, "requests.jsonl"), port = 6363, url = `http://127.0.0.1:${port}/`;
+const link = join(work, "current"), log = join(work, "requests.jsonl");
 const point = (to) => { rmSync(link, { force: true }); symlinkSync(to, link); };
 let failures = 0;
 for (const language of languages) {
   const checks = [];
   const check = (name, holds, detail = "") => { checks.push({ name, pass: Boolean(holds) }); if (!holds) failures += 1; console.log(`${language} ${holds ? "ok" : "FAILED"} ${name}${detail ? ` ${detail}` : ""}`); };
-  const profile = join(work, `profile-${language}`), errors = [], refused = [];
-  rmSync(profile, { recursive: true, force: true }); writeFileSync(log, ""); point(first);
-  const server = spawn(process.execPath, [join(import.meta.dir, "pages-server.mjs"), link, String(port), log, "0", "0", "600", first, second, baselinePath, baselinePin, cohort, ...(process.env.SEMIO_CANDIDATE_RECEIPT_SHA256 ? [process.env.SEMIO_CANDIDATE_RECEIPT_SHA256] : [])], { stdio: ["ignore", "pipe", "pipe"] });
-  await new Promise((ready, reject) => {
-    let output = ""; const timer = setTimeout(() => { server.kill(); reject(new Error("union host startup timed out")); }, 300000);
-    server.stdout.on("data", chunk => { const text = chunk.toString(); process.stdout.write(text); output += text; if (output.includes("pages " + link + " on ")) { clearTimeout(timer); ready(); } });
-    server.stderr.on("data", chunk => process.stderr.write(chunk));
-    server.once("error", error => { clearTimeout(timer); reject(error); });
-    server.once("exit", code => { clearTimeout(timer); reject(new Error("union host exited " + code)); });
-  });
-  let context, ownedAsset;
+  const profile = join(work, `p-${language}`), errors = [], refused = [];
+  rmSync(profile, { recursive: true, force: true }); writeFileSync(log, "");
+  let context, ownedAsset, host;
   try {
+    point(first);
+    host = await startUpgradeHostV1(join(import.meta.dir, "pages-server.mjs"), [link, "0", log, "0", "0", "600", first, second, baselinePath, baselinePin, cohort, ...(process.env.SEMIO_CANDIDATE_RECEIPT_SHA256 ? [process.env.SEMIO_CANDIDATE_RECEIPT_SHA256] : [])]);
+    const url = host.url;
     context = await chromium.launchPersistentContext(profile, { ...browserLaunchOptionsV1(), channel: "chromium", viewport: { width: 1600, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
     const page = context.pages()[0] ?? (await context.newPage()); page.setDefaultTimeout(15000);
     page.on("pageerror", (error) => errors.push(String(error).slice(0, 1200)));
@@ -142,11 +170,17 @@ for (const language of languages) {
     console.log(`${language} documents at the end ${await kept()}`);
     await page.screenshot({ path: join(work, `upgrade-${language}.png`) });
   } catch (error) { check("run", false, String(error.message).split("\n")[0].slice(0, 220)); }
-  if (strict && ownedAsset) appendUpgradeResultV1(results, language, ownedAsset, checks);
-  try { await context?.close(); } finally {
-    await new Promise(resolve => { if (server.exitCode !== null || server.signalCode !== null) return resolve(); server.once("exit", resolve); server.kill(); });
-    rmSync(profile, { recursive: true, force: true }); unlinkSync(link);
+  try {
+    if (strict && ownedAsset) appendUpgradeResultV1(results, language, ownedAsset, checks);
+  } finally {
+    try { await context?.close(); } finally {
+      if (host) await stopUpgradeHostV1(host);
+      rmSync(profile, { recursive: true, force: true }); rmSync(link, { force: true });
+    }
   }
 }
 if (strict && !failures && results.length === 2) writeFileSync(resultPath, JSON.stringify({ cohort, oldReleaseSha256: rootPins.get("release.json").sha256, results }) + "\n", { flag: "wx" });
 process.exit(failures ? 1 : 0);
+
+}
+if (import.meta.main) await main();

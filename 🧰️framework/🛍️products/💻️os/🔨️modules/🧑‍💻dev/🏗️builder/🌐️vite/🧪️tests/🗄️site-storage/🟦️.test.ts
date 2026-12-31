@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import fixture from "./🔣️.json";
-import { siteStorageDefinesV1 } from "../../🟦️.ts";
+import { siteStorageDefinesV1 } from "../../../../🚚️distribution/🐚️shell-environment/🟦️.ts";
 
 test("static local-storage sites emit the browser store and its reserved location together", () => {
   const db = new Database(":memory:");

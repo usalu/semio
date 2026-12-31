@@ -1,10 +1,12 @@
 import { expect,test } from "bun:test";
 import { Database } from "bun:sqlite";
+import { randomUUID } from "node:crypto";
 import { join,resolve } from "node:path";
-import { mkdir,mkdtemp,rm,writeFile } from "node:fs/promises";
+import { lstat,mkdir,mkdtemp,readFile,rm,writeFile } from "node:fs/promises";
 import { observeStoreContentV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
 import { bindBimRawExportV1, verifyBimRawStoreV1 } from "./bim-candidate-package.ts";
 import vectors from "./bim-raw-binding.vectors.json";
+import { openCandidate, writeCandidate } from "./site/compact-candidate.mjs";
 
 for(const row of vectors) test("raw export binding "+row.name,()=>{
   const workspace="/held",source=row.source??"/held/compiler",output=row.output??"/held/export";
@@ -53,4 +55,33 @@ test("raw package verification requires the recorded product digest, even for sa
     await expect(verifyBimRawStoreV1(workspace, path, record, signal)).rejects.toThrow("browser product changed");
     await expect(verifyBimRawStoreV1(workspace, path, record, AbortSignal.abort(new Error("cancelled")))).rejects.toThrow("cancelled");
   } finally { await rm(workspace, { recursive: true, force: true }); }
+});
+
+test("completed Pages packaging keeps the raw receipt and reclaims the duplicate raw bundle", async () => {
+  const generated=join(import.meta.dirname,"🗑️generated");
+  const workspace=await mkdtemp(join(generated,"rs-")), candidate=join(generated,"rc-"+randomUUID().slice(0,8));
+  const file = (name:string) => join(workspace,name);
+  try {
+    const { finalizeBimRawScratchV1 } = await import("./bim-candidate-package.ts");
+    for (const [mode, complete] of [["accepted",true],["failed",false]] as const) {
+      const scratch=file(mode), raw=join(scratch,"raw"), receipt=join(scratch,"raw.json");
+      await mkdir(raw,{recursive:true});
+      await writeFile(join(raw,"index.html"),"raw page");
+      await writeFile(receipt,"native receipt");
+      if(complete)await writeCandidate(candidate,[{path:"index.html",source:join(raw,"index.html")}]);
+      await finalizeBimRawScratchV1(scratch,await lstat(scratch,{bigint:true}),complete);
+      await expect(lstat(raw)).rejects.toMatchObject({code:"ENOENT"});
+      if(complete){
+        expect(await readFile(receipt,"utf8")).toBe("native receipt");
+        const compact=await openCandidate(candidate);
+        expect((await compact.readFile("index.html")).toString()).toBe("raw page");
+      }else await expect(lstat(receipt)).rejects.toMatchObject({code:"ENOENT"});
+    }
+    const scratch=file("moved"), other=file("owned");
+    await mkdir(scratch);await mkdir(other);
+    await expect(finalizeBimRawScratchV1(scratch,await lstat(other,{bigint:true}),false)).rejects.toThrow("Raw export scratch changed");
+    expect((await lstat(scratch)).isDirectory()).toBe(true);
+  } finally {
+    await Promise.all([workspace,candidate].map(path=>rm(path,{recursive:true,force:true})));
+  }
 });

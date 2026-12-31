@@ -112,7 +112,7 @@ export class MapRenderer {
   }
 
   syncInteraction(selectionJson: string, hoverJson: string): void {
-    syncMapInteraction(this.session, selectionJson, hoverJson, this.overlayLayers);
+    syncMapInteraction(this.session, selectionJson, hoverJson);
     this.invalidate();
   }
 

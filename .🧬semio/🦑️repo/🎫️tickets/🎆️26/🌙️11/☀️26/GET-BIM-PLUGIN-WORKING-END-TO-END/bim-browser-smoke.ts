@@ -13,6 +13,7 @@ import { staticAutosaveDocumentV1, staticDocumentKeysV1 } from "./bim-static-arc
 import { browserReceiptUrlV1 } from "./bim-site-route.mjs";
 import { browserCoreNamesV1, browserResourcePathsV1, requireBrowserResourcesV1 } from "./bim-browser-routes.mjs";
 import { loadDocumentArchiveDecoderV1 } from "./bim-archive-source.mjs";
+import { pagesWindowSurface, pagesWorldDrawReceipt } from "./site/window-surface.mjs";
 
 const viewerOnly = viewerOnlyMode(process.env);
 const workspace = process.cwd();
@@ -145,6 +146,11 @@ console.error = (...args) => {
       }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["value", "max"] });
     });
   }
+  const actorFault = Promise.withResolvers<string>();
+  const guarded = async <T>(action: Promise<T>): Promise<T> => Promise.race([
+    action,
+    actorFault.promise.then(message => { throw new Error(message); }),
+  ]);
   page.on("pageerror", error => errors.push(`page: ${error.message}`));
   page.on("console", message => {
     const body = message.text();
@@ -156,6 +162,7 @@ console.error = (...args) => {
     }
     const now = performance.now();
     if (message.type() === "error") {
+      if (body.includes("original-turn.semantic") || body.includes("PluginRuntime: plugin.actor-trapped — bim (")) actorFault.resolve(body);
       errors.push(`console: ${body}`);
       if (trace) traceLines.push(`${Math.round(now)}ms browser console error: ${body.slice(0, 1000)}`);
     }
@@ -230,22 +237,14 @@ console.error = (...args) => {
   }
   const drawingCanvases = async (windowIds: readonly string[]) => {
     await Promise.all(windowIds.map(async id => {
-      const selector = `[data-surface-id^="window:"][data-surface-id$='"${id}"]']`;
+      const selector = pagesWindowSurface(id);
       const canvas = page.locator(selector).first().locator("canvas").first().waitFor({ timeout: 180000 });
       if (id.endsWith("-world")) {
-        const [geometry] = await Promise.all([page.waitForFunction(({ selector, worldMesh }) => {
-          const element = document.querySelector(selector);
-          if (!element?.querySelector("canvas")) return false;
-          const meshes = element.getAttribute("data-meshes-json") ?? "";
-          const instances = element.getAttribute("data-instances-json") || "[]";
-          const sceneInstances = JSON.parse(instances) as { meshId?: string }[];
-          return sceneInstances.some(instance => instance.meshId === worldMesh) && /"indices"\s*:\s*\[\s*\d/u.test(meshes)
-            ? meshes.length
-            : false;
-        }, { selector, worldMesh: expected.worldMesh }, { polling: 500, timeout: 180000 }).catch(error => {
-          throw new Error(`${id} did not render indexed ${expected.name} mesh ${expected.worldMesh}`, { cause: error });
+        const expression = `(${pagesWorldDrawReceipt})(${JSON.stringify(selector)}, ${JSON.stringify(expected.worldMesh)})`;
+        const [geometry] = await Promise.all([page.waitForFunction(expression, undefined, { polling: 500, timeout: 180000 }).catch(error => {
+          throw new Error(`${id} did not draw after receiving the ${expected.name} mesh ${expected.worldMesh}`, { cause: error });
         }), canvas]);
-        console.log(`BIM World received ${await geometry.jsonValue()} characters of mesh data in ${id}`);
+        console.log(`BIM World drew ${id} with ${await geometry.jsonValue()} characters of published mesh data`);
         await geometry.dispose();
       } else {
         await canvas;
@@ -288,22 +287,20 @@ console.error = (...args) => {
     verifyFolderWriteTrial?.();
   };
   if (viewerOnly) {
-    const actorFault = page.waitForEvent("console", {
-      predicate: message => message.type() === "error" && message.text().includes("original-turn.semantic"),
-      timeout: 0,
-    });
-    await Promise.race([checkViewer(), actorFault.then(message => { throw new Error(message.text()); })]);
+    await guarded(checkViewer());
     console.log(`BIM viewer-only geometry passed: ${expected.name}`);
   } else {
-  const result = await page.goto(`${home}/?example=${example}`, { waitUntil: "domcontentloaded", timeout: 120000 });
-  assert.equal(result?.status(), 200);
-  assert.equal(new URL(page.url()).searchParams.get("example"), example);
-  const editor = page.locator('button[data-app-id="s.bim.model@1/*#editor"][data-role="editor"][aria-pressed="true"]');
-  await editor.waitFor({ timeout: 180000 });
-  await Promise.all([
-    drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]),
-    page.locator(`[data-surface-id^="window:"][data-surface-id$='"bim-edit-schedule"]']`).first().waitFor({ timeout: 180000 }),
-  ]);
+  await guarded((async () => {
+    const result = await page.goto(`${home}/?example=${example}`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    assert.equal(result?.status(), 200);
+    assert.equal(new URL(page.url()).searchParams.get("example"), example);
+    const editor = page.locator('button[data-app-id="s.bim.model@1/*#editor"][data-role="editor"][aria-pressed="true"]');
+    await editor.waitFor({ timeout: 180000 });
+    await Promise.all([
+      drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]),
+      page.locator(pagesWindowSurface("bim-edit-schedule")).first().waitFor({ timeout: 180000 }),
+    ]);
+  })());
   await checkResourceProgress("edit");
   if (example === "office") {
     const progress = await page.evaluate(() => (performance.getEntriesByName("bim-scene-resource:bim.edit.section2d/section", "mark").at(-1) as PerformanceMark | undefined)?.detail as { received: number; total: number } | undefined);
@@ -312,7 +309,7 @@ console.error = (...args) => {
   }
   if (example === "house" || example === "office") {
     const expectedRow = scheduleRows[example];
-    const schedule = page.locator(`[data-surface-id^="window:"][data-surface-id$='"bim-edit-schedule"]']`).first();
+    const schedule = page.locator(pagesWindowSurface("bim-edit-schedule")).first();
     const listRow = schedule.locator(`[data-row-id=${JSON.stringify(expectedRow.scheduleId)}]`);
     await listRow.waitFor({ timeout: 180000 });
     assert.ok((await listRow.innerText()).includes(expectedRow.scheduleName), `Missing authored schedule ${expectedRow.scheduleName}`);
@@ -538,7 +535,7 @@ console.error = (...args) => {
   const descriptorRoute = browserPaths.module + "🛂️.descriptor.semio";
   const descriptor = await page.request.get(new URL(descriptorRoute, home).href);
   assert.equal(descriptor.status(), 200, "The BIM descriptor must be served from the same package");
-  if (checkViewerAfterExportV1(houseFormat)) await checkViewer();
+  if (checkViewerAfterExportV1(houseFormat)) await guarded(checkViewer());
   else { assert.deepEqual(errors, [], errors.join("\n")); verifyScenePagingTrial?.(); verifyFolderWriteTrial?.(); }
   console.log(`BIM editor and ${houseFormat ?? "IFC"} export passed${houseFormat ? "" : "; viewer passed"}`);
   }

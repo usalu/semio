@@ -2,6 +2,7 @@ import { ephemeralBox, ephemeralSet } from "@semio-tech/framework-transient";
 
 interface ShellPage {
   readonly roots: Map<HTMLElement, number>;
+  readonly ancestors: Map<HTMLElement, readonly HTMLElement[]>;
   active: HTMLElement | null;
 }
 
@@ -32,10 +33,16 @@ function resolveActiveShellRoot(target: EventTarget | null, state: ShellPage | u
   return null;
 }
 
+function ancestorsOf(root: HTMLElement): HTMLElement[] {
+  const ancestors: HTMLElement[] = [];
+  for (let node = root.parentElement; node; node = node.parentElement) ancestors.push(node);
+  return ancestors;
+}
+
 function onActivity(event: Event): void {
   const state = pages.current.get(event.currentTarget as Document);
   const root = resolveActiveShellRoot(event.target, state);
-  if (state && root) setActiveShellRoot(state, root);
+  if (state && root) { state.ancestors.set(root, ancestorsOf(root)); setActiveShellRoot(state, root); }
 }
 
 /** 📌️ Keep one pair of activity listeners per document while its shells are mounted. */
@@ -43,13 +50,14 @@ export function registerShellActivityRoot(root: HTMLElement): () => void {
   const page = root.ownerDocument;
   let state = pages.current.get(page);
   if (!state) {
-    state = { roots: new Map(), active: null };
+    state = { roots: new Map(), ancestors: new Map(), active: null };
     pages.current.set(page, state);
     page.addEventListener("pointerdown", onActivity, true);
     page.addEventListener("focusin", onActivity, true);
   }
   const { roots } = state;
   roots.set(root, (roots.get(root) ?? 0) + 1);
+  state.ancestors.set(root, ancestorsOf(root));
   if (!state.active) setActiveShellRoot(state, root);
   let registered = true;
   return () => {
@@ -60,13 +68,15 @@ export function registerShellActivityRoot(root: HTMLElement): () => void {
       roots.set(root, count - 1);
       return;
     }
+    const ancestors = root.parentElement ? ancestorsOf(root) : state.ancestors.get(root) ?? [];
     roots.delete(root);
+    state.ancestors.delete(root);
     if (!roots.size) {
       page.removeEventListener("pointerdown", onActivity, true);
       page.removeEventListener("focusin", onActivity, true);
       pages.current.delete(page);
     }
-    if (state.active === root) setActiveShellRoot(state, roots.keys().next().value ?? null);
+    if (state.active === root) setActiveShellRoot(state, ancestors.find(candidate => candidate.isConnected && roots.has(candidate)) ?? [...roots.keys()].find(candidate => candidate.isConnected) ?? null);
   };
 }
 

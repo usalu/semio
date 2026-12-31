@@ -1,0 +1,51 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "ChangeRequest",
+ "description": "EN: `publish.json` of an open set: who asked for it to leave, when, with which contents, by which process, and whether the author heard of the wait. DE: `publish.json` eines offenen Satzes: wer ihn hinausgeben wollte, wann, mit welchen Inhalten, durch welchen Prozess und ob der Autor vom Warten weiß.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "author",
+  "language",
+  "atMs",
+  "pid",
+  "told",
+  "contents"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "author": {
+   "type": "string",
+   "minLength": 1
+  },
+  "language": {
+   "enum": [
+    "en",
+    "de"
+   ]
+  },
+  "atMs": {
+   "type": "number"
+  },
+  "pid": {
+   "type": "integer"
+  },
+  "told": {
+   "type": "boolean"
+  },
+  "contents": {
+   "type": "object",
+   "additionalProperties": {
+    "type": [
+     "string",
+     "null"
+    ],
+    "pattern": "^[0-9a-f]{64}$"
+   }
+  }
+ }
+}
+

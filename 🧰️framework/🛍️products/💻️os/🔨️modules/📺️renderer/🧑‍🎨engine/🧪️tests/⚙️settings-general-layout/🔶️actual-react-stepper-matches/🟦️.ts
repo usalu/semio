@@ -69,7 +69,7 @@ export function registerActualReactStepperMatchesTests(): void {
     const bounded = render(h(Stepper, { id: "stepper.bounded", value: pointerCase.value, min: uniform.min, max: uniform.max, step: uniform.step, onChange: (value: number) => boundedActions.push(value) }));
     const boundedSide = bounded.container.querySelector<HTMLButtonElement>(`[data-slot='stepper-${pointerCase.side}']`)!;
     expect(boundedSide.disabled).toBe(pointerCase.disabled);
-    fireEvent.mouseDown(boundedSide);
+    fireEvent.pointerDown(boundedSide, { pointerId: 1, button: 0, isPrimary: true });
     expect(boundedActions).toHaveLength(pointerCase.actionCount);
     bounded.unmount();
 
@@ -80,7 +80,7 @@ export function registerActualReactStepperMatchesTests(): void {
       const held = render(h(Stepper, { id: "stepper.hold", value: hold.start, min: uniform.min, max: uniform.max, step: uniform.step, onChange: (value: number) => heldActions.push(value) }));
       const heldInput = held.container.querySelector<HTMLInputElement>("[data-stepper-input='true']")!;
       const plus = held.container.querySelector<HTMLButtonElement>("[data-slot='stepper-plus']")!;
-      fireEvent.mouseDown(plus);
+      fireEvent.pointerDown(plus, { pointerId: 1, button: 0, isPrimary: true });
       expect(heldInput.value).toBe(String(hold.atDelay));
       act(() => vi.advanceTimersByTime(hold.delayMs));
       expect(heldInput.value).toBe(String(hold.atDelay));
@@ -88,8 +88,8 @@ export function registerActualReactStepperMatchesTests(): void {
       expect(heldInput.value).toBe(String(hold.atFirstInterval));
       act(() => vi.advanceTimersByTime(hold.intervalMs));
       expect(heldInput.value).toBe(String(hold.atSecondInterval));
-      expect(heldActions).toHaveLength(hold.actionCount);
-      fireEvent.mouseUp(plus);
+      expect(heldActions).toEqual([hold.atDelay, hold.atFirstInterval, hold.atSecondInterval]);
+      fireEvent.pointerUp(plus, { pointerId: 1, button: 0, isPrimary: true });
       act(() => vi.advanceTimersByTime(hold.intervalMs * 4));
       expect(heldInput.value).toBe(String(hold.atSecondInterval));
       held.unmount();

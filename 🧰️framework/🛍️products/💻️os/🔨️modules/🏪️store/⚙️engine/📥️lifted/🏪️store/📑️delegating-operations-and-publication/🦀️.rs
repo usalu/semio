@@ -87,6 +87,19 @@ where
     /// 📤️ Borrows the original queued causal bytes through the Store's actual live ownership.
     pub fn original_outbound_message(&self)->Option<&dyn semio_framework_value::ByteReadSource>{self.wire.original_outbox.front().map(|bytes|bytes as &dyn semio_framework_value::ByteReadSource)}
 
+    /// 🪪️ Borrows the active actor Port identity for one original operation admission.
+    pub fn original_actor_binding(&self) -> Result<Option<[u8; 32]>, ValueError> {
+        self.wire.backbone.as_ref().map(Backbones::actor_binding_witness).transpose().map(Option::flatten)
+    }
+
+    /// 🏁️ Places the completed picker's exact caller behind its already-authored document records.
+    pub fn admit_original_backbone_drained(&mut self, operation: u64, admission_generation: u64, binding: [u8; 32], effect: &mut RetainedAllocationEffect<'_>) -> Result<(bool, RetainedCloneProgress), ValueError> {
+        let bound = matches!(self.wire.backbone.as_ref(), Some(Backbones::Port(port)) if matches!(port.channel.as_deref(), Some(semio_os_store_backbone::BackboneChannelPorts::Actor(_))));
+        if !bound { return Ok((true, RetainedCloneProgress::default())); }
+        if self.wire.backbone.as_ref().expect("bound Port exists").actor_binding_witness()? != Some(binding) { return Err(ValueError::invariant("picker fence binding changed")); }
+        self.wire.original_outbox.admit_drained(operation, admission_generation, binding, effect)
+    }
+
     /// 📮️ Reports pending document deliveries and the retained outbox pages awaiting release.
     pub fn original_document_outbound_pending(&self) -> bool {
         self.wire.backbone.is_some() && !self.wire.original_outbox.terminal_is_empty()
@@ -101,12 +114,16 @@ where
         if self.wire.original_outbox.has_delivered_retirement() {
             return settled_exit(self.wire.original_outbox.close_delivered_step(effect)).map(Some).map_err(VcsError::InverseRefused);
         }
-        let Some(original) = self.wire.original_outbox.front() else {
+        let Some(record) = self.wire.original_outbox.front_record() else {
             if delivery.is_some() {
                 return Err(VcsError::InverseRefused(ValueError::invariant("original document delivery lost its queued body")));
             }
             return self.advance_original_outbound(effect).map(|step| step.map(|(_, receipt)| receipt)).map_err(VcsError::InverseRefused);
         };
+        let current = self.wire.backbone.as_ref().map(Backbones::actor_binding_witness).transpose().map_err(VcsError::InverseRefused)?.flatten();
+        if current.is_some() && current != Some(binding) { return Err(VcsError::InverseRefused(ValueError::invariant("original outbound delivery binding changed"))); }
+        if !record.origin().admits_binding(current) { return Err(VcsError::InverseRefused(ValueError::invariant("original outbound actor binding changed"))); }
+        let original = record.bytes();
         if semio_os_spr::atomic_group::AtomicBackboneSender::matches_prepared(original) {
             return self.advance_bound_atomic_outbound(binding, delivery, effect);
         }
@@ -120,10 +137,11 @@ where
                 {
                     return Ok(Some(Default::default()));
                 }
-                *delivery = Some(AtomicBackboneDelivery::begin_actor_message(binding));
+                *delivery = Some(AtomicBackboneDelivery::begin_actor_message(binding, record.origin()));
                 return Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() }));
             };
             owner.check_binding(&binding).map_err(VcsError::InverseRefused)?;
+            owner.check_origin(record.origin()).map_err(VcsError::InverseRefused)?;
             if owner.actor_message_sent() {
                 return self.acknowledge_bound_document_outbound(delivery, effect).map_err(VcsError::InverseRefused);
             }
@@ -136,6 +154,8 @@ where
 
     /// 🚇️ Transfers retained intent to the actual attached actor queue without encoding or gathering bytes.
     pub fn advance_original_outbound(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<(bool,RetainedCloneProgress)>,ValueError>{
+        let current = self.wire.backbone.as_ref().map(Backbones::actor_binding_witness).transpose()?.flatten();
+        if self.wire.original_outbox.front_record().is_some_and(|record| !record.origin().admits_binding(current)) { return Err(ValueError::invariant("original outbound actor binding changed")); }
         if self.wire.original_outbox.front().is_none(){if self.wire.original_outbox.terminal_is_empty(){return Ok(None)}let p=settled_exit(self.wire.original_outbox.recycle_step(effect))?;return Ok((p!=Default::default()).then_some((false,p)))}
         if self.wire.original_outbox.front().is_some_and(semio_os_spr::atomic_group::AtomicBackboneSender::matches_prepared) {
             return Ok(None);
@@ -151,7 +171,8 @@ where
     ) -> Result<Option<RetainedCloneProgress>, ValueError> {
         use semio_os_store_backbone::atomic_transport::AtomicBackboneDelivery;
         use semio_os_spr::atomic_group::AtomicBackboneSender;
-        let Some(original) = self.wire.original_outbox.front() else { return Ok(None); };
+        let Some(record) = self.wire.original_outbox.front_record() else { return Ok(None); };
+        let original = record.bytes();
         if !AtomicBackboneSender::matches_prepared(original) { return Ok(None); }
         let grant = effect.grant();
         let admits = semio_framework_value::retained_clone::retained_clone_grant_admits;
@@ -159,10 +180,11 @@ where
         let Some(owner) = delivery.as_mut() else {
             let demand = semio_framework_value::RetirementDemand { copy_bytes: header, depth: 1, ..Default::default() };
             if !admits(grant, demand) || !effect.performed(1)? { return Ok(Some(Default::default())); }
-            *delivery = Some(AtomicBackboneDelivery::begin(original, binding)?);
+            *delivery = Some(AtomicBackboneDelivery::begin(original, binding, record.origin())?);
             return Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: header, ..Default::default() }));
         };
         owner.check_binding(&binding)?;
+        owner.check_origin(record.origin())?;
         if !owner.terminal_is_empty() { return owner.advance(original, effect).map(Some); }
         self.acknowledge_bound_document_outbound(delivery, effect)
     }
@@ -191,6 +213,9 @@ where
     ) -> Result<Option<RetainedCloneProgress>, VcsError> {
         if let (Some(port), Some(owner)) = (self.wire.backbone.as_ref(), delivery.as_mut().filter(|owner| owner.needs_actor_wire())) {
             owner.check_binding(&binding).map_err(VcsError::InverseRefused)?;
+            let record = self.wire.original_outbox.front_record()
+                .ok_or_else(|| VcsError::InverseRefused(ValueError::invariant("original atomic delivery lost its queued body")))?;
+            owner.check_origin(record.origin()).map_err(VcsError::InverseRefused)?;
             return owner.advance_actor_wire(port, effect).map(Some);
         }
         self.advance_atomic_outbound(binding, delivery, effect).map_err(VcsError::InverseRefused)

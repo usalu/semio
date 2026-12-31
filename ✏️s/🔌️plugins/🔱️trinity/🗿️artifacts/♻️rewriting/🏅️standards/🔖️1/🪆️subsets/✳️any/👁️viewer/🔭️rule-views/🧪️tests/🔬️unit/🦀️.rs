@@ -54,7 +54,7 @@ fn every_sentence_exists_in_both_languages_with_the_same_placeholders() {
 
 #[test]
 fn a_port_and_a_kind_show_what_the_step_does_to_them() {
-    let port = |id: &str| RulePort { id: id.into(), ..RulePort::default() };
+    let port = |id: &str| RulePort { id: id.into(), direction: Some(RulePortDirection::Out), ..RulePort::default() };
     let ports = vec![RulePort { role: Some(RulePortRole::Delete), ..port("x") }, RulePort { role: Some(RulePortRole::Create), ..port("y") }, RulePort { any: Some(true), free: Some(true), ..port("z") }];
     let rule = Rule { nodes: vec![RuleNode { var: "a".into(), kind: Some("Piece".into()), new_kind: Some("Core".into()), ports, ..RuleNode::default() }], ..Rule::default() };
     let drawn = |side| {
@@ -64,4 +64,17 @@ fn a_port_and_a_kind_show_what_the_step_does_to_them() {
     };
     assert_eq!(drawn(RuleSide::Left), ("a: Piece".to_owned(), vec!["− x".to_owned(), "z (any, free)".to_owned()]));
     assert_eq!(drawn(RuleSide::Right), ("a: Piece → Core".to_owned(), vec!["+ y".to_owned(), "z".to_owned()]));
+}
+
+#[test]
+fn undirected_and_unconstrained_ports_appear_on_both_rule_sides() {
+    let ports = [("both", Some(RulePortDirection::Undirected)), ("any", None), ("in", Some(RulePortDirection::In)), ("out", Some(RulePortDirection::Out))].into_iter().map(|(id, direction)| RulePort { id: id.into(), direction, ..RulePort::default() }).collect();
+    let rule = Rule { nodes: vec![RuleNode { var: "a".into(), ports, ..RuleNode::default() }], ..Rule::default() };
+    for side in [RuleSide::Left, RuleSide::Right] {
+        let view = rule_view(&rule, &RuleLayout::new(), side, Locale::En);
+        let node = &view.nodes[0];
+        let ids = |ports: &[NodeGraphPortRecord]| ports.iter().map(|port| port.id.clone()).collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(ids(&node.inputs), ["a@", "a@any", "a@both", "a@in"].into_iter().map(str::to_owned).collect());
+        assert_eq!(ids(&node.outputs), ["a@", "a@any", "a@both", "a@out"].into_iter().map(str::to_owned).collect());
+    }
 }

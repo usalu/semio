@@ -19,6 +19,7 @@ async function run(test: (typeof fixture.cases)[number]) {
   const dispatched: { action: string; args: unknown }[] = [];
   const state = { layout: { shellLayout: layout }, uiPrefs: { uiLayout: "desktop" }, windowUi: { appLabelsOverlay: {} } };
   const core = {
+    scope: { rootRef: { current: null } },
     hostMode: false,
     panel: undefined,
     sessionRef: { current: session },

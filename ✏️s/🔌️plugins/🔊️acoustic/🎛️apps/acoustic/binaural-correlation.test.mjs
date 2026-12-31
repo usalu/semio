@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { analyzeBinauralCorrelation } from "./binaural-correlation.mjs";
+import { csvParse } from "d3-dsv";
+import { binauralCorrelationCsv } from "./spectrum.mjs";
 
 const require = createRequire(import.meta.url);
 const math = require("mathjs");
@@ -69,4 +71,17 @@ test("correlation validates sample shape, rate and modeled onset", () => {
   const exact = analyzeBinauralCorrelation([0,1], [1,0], 8000, 0).bands[0];
   assert.deepEqual(exact.early,{coefficient:1,lagSeconds:-1/8000});
   assert.equal(exact.late,null);
+});
+
+test("correlation CSV identifies its broadband row independently of frequency", () => {
+  const result = analyzeBinauralCorrelation([0, 1], [1, 0], 8000, 0);
+  const rows = csvParse(binauralCorrelationCsv(result));
+  assert.equal(rows.length, result.bands.length);
+  assert.equal(rows[0].band, "broadband");
+  assert.equal(rows[0].frequency_hz, "");
+  assert.equal(rows[0].early_iacc, "1");
+  assert.equal(rows[0].early_lag_ms, "-0.125");
+  assert.equal(rows[0].late_iacc, "");
+  assert.equal(rows[0].late_lag_ms, "");
+  assert.deepEqual(rows.slice(1).map(row => [row.band, Number(row.frequency_hz)]), result.bands.slice(1).map(band => ["octave", band.frequencyHz]));
 });

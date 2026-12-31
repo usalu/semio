@@ -1,0 +1,62 @@
+{
+  "files": [
+    [
+      "✏️s/picker.rs",
+      "picker source\n"
+    ],
+    [
+      "🧰️framework/📜️events.wit",
+      "preview flag\n"
+    ]
+  ],
+  "rows": [
+    [
+      "✏️s/picker.rs",
+      "225d1a0dff06017c562f396435016648d77b75197c3e1183719c053992bb5e63"
+    ],
+    [
+      "🧰️framework/📜️events.wit",
+      "265730b9c301d084e8b7bc2db72dd9afb7442d07fc89210a03424eaf7af1ceb1"
+    ],
+    [
+      ".cache/generated.rs",
+      "9f5936ff15d3a2ba7d3d8f21858338a6c1e2adc9fe34c685c7de5b4a00caa29a"
+    ],
+    [
+      ".cargo/config",
+      null
+    ]
+  ],
+  "sourceTreeDigest": "4abb7e56fdc39bae48b7c2786705a7e777f69ec969c3421025bac90b1e89b5e5",
+  "cases": [
+    {
+      "name": "same source",
+      "expected": null
+    },
+    {
+      "name": "stale implementation",
+      "edit": "✏️s/picker.rs",
+      "expected": "changed"
+    },
+    {
+      "name": "missing authored dependency",
+      "drop": "🧰️framework/📜️events.wit",
+      "expected": "absent"
+    },
+    {
+      "name": "tampered source list",
+      "tamper": true,
+      "expected": "digest"
+    },
+    {
+      "name": "duplicated source name",
+      "duplicate": true,
+      "expected": "duplicate"
+    },
+    {
+      "name": "absent declaration cannot cover a required file",
+      "unknown": "✏️s/picker.rs",
+      "expected": "absent"
+    }
+  ]
+}

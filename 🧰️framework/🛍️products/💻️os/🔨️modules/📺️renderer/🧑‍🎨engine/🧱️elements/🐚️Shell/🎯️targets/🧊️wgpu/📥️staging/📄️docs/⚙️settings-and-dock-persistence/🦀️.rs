@@ -21,19 +21,11 @@ impl DocumentState {
     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️wgpu-blank-paint-2026-09-12.md`). Moving the one
     /// owner instead of aliasing it needs no credit at all, which is why it cannot run out.
     pub fn take_window_document(&mut self, window_id: &str) -> Option<UiDocumentLease> {
-        if window_id == "spawned" {
-            self.spawned_ui.take()
-        } else {
-            self.window_ui.remove(window_id)
-        }
+        self.window_ui.remove(window_id)
     }
 
     pub fn restore_window_document(&mut self, window_id: &str, document: UiDocumentLease) {
-        if window_id == "spawned" {
-            self.spawned_ui = Some(document);
-        } else {
-            self.window_ui.insert(window_id.to_string(), document);
-        }
+        self.window_ui.insert(window_id.to_string(), document);
     }
 
     /// ♻️ Drives the retained-document retirement registry AND the `UiValue` arena it feeds to idle.

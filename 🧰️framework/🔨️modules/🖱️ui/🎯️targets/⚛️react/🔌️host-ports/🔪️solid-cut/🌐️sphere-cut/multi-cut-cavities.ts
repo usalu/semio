@@ -41,7 +41,7 @@ export function* appendCutCavities(subject: SphereCutSphere, cutters: readonly S
     const nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u;
     for (let j = start; j < points.length; j++) {
       const point = points[j];
-      if (nx * (point[0] - a[0]) + ny * (point[1] - a[1]) + nz * (point[2] - a[2]) >= 0n) throw new RangeError("Cavity crosses Float32 stock boundary");
+      if (nx * (point[0] - a[0]) + ny * (point[1] - a[1]) + nz * (point[2] - a[2]) >= 0n) throw new RangeError("Float32 cavity crosses stock face");
       if (++completed % 512 === 0) yield 0.5 + 0.5 * completed / (vertexCount * faces);
     }
   }

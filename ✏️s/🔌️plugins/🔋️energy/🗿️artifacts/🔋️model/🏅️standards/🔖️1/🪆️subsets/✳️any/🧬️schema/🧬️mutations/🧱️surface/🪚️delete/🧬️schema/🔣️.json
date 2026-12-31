@@ -68,7 +68,7 @@
       "referenced": {
         "level": "error",
         "code": "mutation.target-referenced",
-        "message": "A live source references the original fenestration."
+        "message": "A surface used as an interzone partner or hosting a door cannot be deleted."
       },
       "missing": {
         "level": "error",

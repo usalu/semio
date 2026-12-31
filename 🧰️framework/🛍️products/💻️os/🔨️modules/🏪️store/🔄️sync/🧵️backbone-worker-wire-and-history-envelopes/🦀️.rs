@@ -334,6 +334,7 @@ pub fn envelopes_from_history_edit(edit: &semio_os_spr::HistoryEdit, document_id
         let dependencies = meta.map(|m| m.dependencies.iter().cloned().map(MutationId).collect()).unwrap_or_default();
         let original_actor=meta.and_then(|meta|meta.author_id.as_ref()).or(edit.actor.as_ref()).expect("original actor presence validated before envelope birth");
         let(actor,_)=original_actor.admit_clone(effect).result.map_err(ValueError::into_message)?;
+        let references = meta.and_then(|meta| meta.references.clone());
         let timestamp = match meta.and_then(|meta| meta.hlt) {
             Some((actor, physical_ms, logical)) => semio_os_spr::HybridLogicalTimestamp { actor, physical_ms: u64::try_from(physical_ms).map_err(|_| format!("edit {} op {index} has a negative hybrid-clock physical time", edit.id))?, logical },
             None => semio_os_spr::HybridLogicalTimestamp::new(0, 0),
@@ -348,8 +349,8 @@ pub fn envelopes_from_history_edit(edit: &semio_os_spr::HistoryEdit, document_id
             diff: semio_os_spr::ArtifactDiff { schema: semio_os_spr::SchemaId(schema.to_string()), payload },
             inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId(schema.to_string()), payload: Default::default() },
             timestamp,
-            transaction: None, verb: edit.verb.clone(), line: edit.line.clone(),
-            references: None,
+            transaction: meta.and_then(|meta| meta.transaction.clone()), verb: edit.verb.clone(), line: edit.line.clone(),
+            references,
         });
     }
     Ok(envelopes)

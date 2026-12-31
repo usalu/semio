@@ -34,6 +34,11 @@ use store_sync::sync::{ArtifactDocumentKey, PersistenceBinding};
 use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_declaration::ui::{UiButtonNode, UiNode, UiPresence, UiStackNode};
 
+#[path = "../../../🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🦀️.rs"]
+pub mod natural_file_plan;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/📎️natural-action/🦀️.rs"]
+pub mod natural_action;
+
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs"]
 mod staged_doc_open__component;
 pub use staged_doc_open__component::*;
@@ -46,7 +51,7 @@ mod staged_doc_open__theme_file_import_and_accessibility;
 pub use staged_doc_open__theme_file_import_and_accessibility::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧵️task-manager-runtime/🦀️.rs"]
 mod staged_doc_open__task_manager_runtime;
-pub use staged_doc_open__task_manager_runtime::*;
+pub use semio_renderer_wgpu_shell_task_manager::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧭️route-not-found/🦀️.rs"]
 mod staged_doc_open__route_not_found;
 pub use staged_doc_open__route_not_found::*;

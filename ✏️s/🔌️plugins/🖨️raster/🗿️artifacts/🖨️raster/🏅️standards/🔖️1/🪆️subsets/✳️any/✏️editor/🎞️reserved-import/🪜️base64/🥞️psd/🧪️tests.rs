@@ -109,3 +109,73 @@ fn dispatcher_decodes_neutral_zip_and_refuses_invalid_trailers() {
         }
     }
 }
+
+#[test]
+fn dispatcher_decodes_rgb16_raw_rle_and_zip() {
+    let cases: [(&[u8], Option<&str>); 4] = [
+        (include_bytes!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/imageio-rgb16.psd"), None),
+        (include_bytes!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/rgb16-zip-prediction.psd"), Some(include_str!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/rgb16-zip-prediction.json"))),
+        (include_bytes!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/psb-rgb16-zip.psb"), Some(include_str!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/psb-rgb16-zip.json"))),
+        (include_bytes!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/psb-rgb16-zip-composite.psb"), Some(include_str!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/psb-rgb16-zip-composite.json"))),
+    ];
+    for (case, (source, expected)) in cases.into_iter().enumerate() {
+        let mut bytes = Some(source.to_vec()); let mut ingress = PngIngress::default(); let mut caller = OriginalWorkFixture::new(); let grant = OriginalWorkFixture::stock();
+        let mut decode_grant = grant; if case == 1 { decode_grant.maximum_items = 1; }
+        for _ in 0..100000 { if ingress.ready() { break } caller.work_turn(decode_grant, 4096, |cx| { ingress.step(&mut bytes, cx)?; Ok(()) }).unwrap(); }
+        let image = ingress.image.as_ref().expect("16-bit composite must decode");
+        if let Some(expected) = expected {
+            let document: serde_json::Value = serde_json::from_str(expected).unwrap();
+            for (pixel, rgba) in image.pixels.chunks_exact(4).enumerate() {
+                for channel in 0..3 {
+                    let plane = document["composite"][channel].as_str().unwrap();
+                    let sample = u32::from_str_radix(&plane[pixel * 4..pixel * 4 + 4], 16).unwrap();
+                    assert_eq!(rgba[channel], ((sample * 255 + 32767) / 65535) as u8);
+                }
+                assert_eq!(rgba[3], 255);
+            }
+        } else {
+            assert_eq!((image.width, image.height), (5, 3));
+            assert_eq!(&image.pixels[..4], &[0, 51, 101, 255]);
+        }
+        for _ in 0..10000 { if ingress.empty() && ingress.construction.terminal_is_empty() { break } caller.work_turn(grant, 4096, |cx| { if !ingress.construction.terminal_is_empty() { ingress.construction.close_step(cx)?; return Ok(()) } let demand = ingress.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_effect_step(cx, demand, |effect| ingress.close_step(effect.grant().maximum_copy_bytes, effect))?; Ok(()) }).unwrap(); }
+        assert!(ingress.empty()); caller.finish();
+    }
+}
+
+#[test]
+fn dispatcher_preserves_rgb16_raw_alpha() {
+    let mut source = include_bytes!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/imageio-rgb16.psd").to_vec();
+    source[12..14].copy_from_slice(&4_u16.to_be_bytes());
+    for index in 0..15_u16 { source.extend_from_slice(&(index * 4000).to_be_bytes()); }
+    let mut bytes = Some(source); let mut ingress = PngIngress::default(); let mut caller = OriginalWorkFixture::new(); let grant = OriginalWorkFixture::stock();
+    for _ in 0..100000 { if ingress.ready() { break } caller.work_turn(grant, 4096, |cx| { ingress.step(&mut bytes, cx)?; Ok(()) }).unwrap(); }
+    let image = ingress.image.as_ref().expect("16-bit alpha composite must decode");
+    for (index, rgba) in image.pixels.chunks_exact(4).enumerate() { assert_eq!(rgba[3], ((index as u32 * 4000 * 255 + 32767) / 65535) as u8); }
+    for _ in 0..10000 { if ingress.empty() && ingress.construction.terminal_is_empty() { break } caller.work_turn(grant, 4096, |cx| { if !ingress.construction.terminal_is_empty() { ingress.construction.close_step(cx)?; return Ok(()) } let demand = ingress.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_effect_step(cx, demand, |effect| ingress.close_step(effect.grant().maximum_copy_bytes, effect))?; Ok(()) }).unwrap(); }
+    assert!(ingress.empty()); caller.finish();
+}
+
+#[test]
+fn rgb16_transparent_composite_preserves_source_but_renders_black() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️transparent.json")).unwrap();
+    let mut source = include_bytes!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/imageio-rgb16.psd").to_vec();
+    source[12..14].copy_from_slice(&4_u16.to_be_bytes());
+    for index in 0..15 { source.extend_from_slice(&(if index == 0 { 0_u16 } else { u16::MAX }).to_be_bytes()); }
+    let mut bytes=Some(source);let mut ingress=PngIngress::default();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();
+    for _ in 0..100_000 { if ingress.ready() {break} caller.work_turn(grant,4096,|cx| {ingress.step(&mut bytes,cx)?;Ok(())}).unwrap(); }
+    let decoded: Vec<u8>=serde_json::from_value(fixture["decoded"].clone()).unwrap();
+    assert_eq!(&ingress.image.as_ref().unwrap().pixels[..8],decoded.as_slice());
+    let mut builder=RasterCandidateBuilder::default();let mut candidate=None;
+    for _ in 0..10_000 { if candidate.is_some(){break} caller.work_turn(grant,4096,|cx| {builder.step(&mut ingress,&mut candidate,cx)?;Ok(())}).unwrap(); }
+    let mut candidate=candidate.expect("decoded PSD candidate");
+    let image=candidate.1.take().expect("candidate image");
+    let document=semio_s_artifact_raster_raster_io::raster_document_from_semio_image(image,"rgb16-alpha","RGB16 alpha").unwrap();
+    let composed=semio_s_artifact_raster_raster_io::raster_composite_image_with(&document,&mut ||Ok(())).unwrap();
+    let expected: Vec<u8>=serde_json::from_value(fixture["composited"].clone()).unwrap();
+    assert_eq!(&composed.frames[0].rgba8[..8],expected.as_slice());
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+    caller.retire_owned(composed,grant);caller.retire_owned(candidate,grant);
+    for _ in 0..10_000 { if builder.empty() && builder.construction.terminal_is_empty(){break} caller.work_turn(grant,4096,|cx| {if !builder.construction.terminal_is_empty(){builder.construction.close_step(cx)?;return Ok(())}let demand=builder.close_demands(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|builder.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap(); }
+    for _ in 0..10_000 { if ingress.empty() && ingress.construction.terminal_is_empty(){break} caller.work_turn(grant,4096,|cx| {if !ingress.construction.terminal_is_empty(){ingress.construction.close_step(cx)?;return Ok(())}let demand=ingress.close_demands(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|ingress.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap(); }
+    assert!(builder.empty() && ingress.empty());caller.finish();
+}

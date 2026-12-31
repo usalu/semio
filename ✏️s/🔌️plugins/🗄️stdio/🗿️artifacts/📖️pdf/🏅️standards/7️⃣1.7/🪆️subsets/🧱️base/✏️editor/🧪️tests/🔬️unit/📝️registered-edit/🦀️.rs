@@ -878,7 +878,7 @@ async fn registered_pdf_picker_cancel_after_worker_completion_rejects_publicatio
         let live = host.app.original_media_live_document();
         let mut lifetimes = runtime.guest_lifetimes.borrow_mut();
         let slot = lifetimes.get_mut(instance).unwrap();
-        let ack = slot.raw_media.control(&control(Control::Complete), live.as_ref(), scope.cx()).unwrap().unwrap();
+        let ack = slot.raw_media.control(&control(Control::Complete { preview: false }), live.as_ref(), scope.cx()).unwrap().unwrap();
         assert_eq!(ack.result, ResultCode::Pending);
     }
     let mut mounted_id = None;
@@ -1332,7 +1332,7 @@ async fn ingress_turn(shell: &mut ShellSide, runtime: &semio_plugin::plugin_runt
     }
     for effect in std::mem::take(&mut result.effects) {
         match effect {
-            Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload } if shell_ack_of(payload).is_some() => {
+            Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload  , .. } if shell_ack_of(payload).is_some() => {
                 let payload = shell_ack_of(payload).expect("typed-operation page");
                 shell.events.push_back(Event::Message { source: MessageEndpoint::Shell { instance: PluginInstanceId(shell.instance.to_string()) }, payload });
             }

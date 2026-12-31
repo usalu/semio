@@ -1,4 +1,5 @@
 import sessionSchema from "./🧬️schema/🔣️.json";
+import { isExactPreviewLabel, MAX_EXACT_CUTTERS, type ExactCutWorkerResult, type ExactPreviewLabel } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🔌️exact-worker/🟦️.ts";
 
 /** 🌐️ One CAD engine owns one concrete Rust geometry session and its bounded retirement cursor. */
 export interface BrowserGeometrySession {
@@ -25,11 +26,7 @@ function isBrowserGeometrySessionV1(value:unknown):value is BrowserGeometrySessi
 }
 export interface ExactSolidProgress { readonly phase: "working" | "retiring"; readonly turns: number; readonly completed?: number; readonly total?: number; }
 export interface ExactSolidOptions { readonly signal?: AbortSignal; readonly onProgress?: (progress: ExactSolidProgress) => void; }
-export interface ExactPreviewMesh {
-  readonly positions: Float32Array; readonly normals: Float32Array; readonly indices: Uint32Array;
-  readonly faceIds: Uint32Array; readonly triangleRoles: Uint8Array; readonly edgePositions: Float32Array;
-  readonly edgeIds: Uint32Array; readonly edgeSeams: Uint8Array; readonly vertexIds: Uint32Array;
-}
+export type ExactPreviewMesh = ExactCutWorkerResult;
 type ExactSolidRequest = { readonly kind: "difference"; readonly stock: string; readonly cutter: string }
   | { readonly kind: "placement"; readonly source: string; readonly affine: Float64Array };
 export interface GeometryCloseReceipt { phase:"blocked" | "pending" | "complete"; items:number; copyBytes:number; capacityBytes:number; releaseBytes:number; }
@@ -73,6 +70,8 @@ export class SemioGeometrySession {
   private exactJob: { readonly stop: AbortController; readonly completion: Promise<unknown> } | undefined;
   constructor(factory:() => Promise<BrowserGeometrySession> = openSession) { this.session=factory(); }
   private readonly lifecycle: { closed:boolean; terminal:boolean; closing:Promise<void> | null } = { closed:false,terminal:false,closing:null };
+  /** 🌱️ Awaits the owned browser session before geometry admission begins. */
+  async ready(): Promise<void> { await this.session; if (this.lifecycle.closed) throw new Error("geometry.session-closed"); }
   async invoke<T = unknown>(method: string, args: Record<string, unknown>): Promise<T> {
     const session = await this.session;
     if (this.lifecycle.closed) throw new Error("geometry.session-closed");
@@ -187,7 +186,9 @@ export class SemioGeometrySession {
     };
     const begin = binding("begin_exact_preview"), step = binding("step_exact_preview"), close = binding("close_exact_preview");
     const float = binding("exact_preview_floats"), index = binding("exact_preview_indices");
-    const role = binding("exact_preview_face_role"), seam = binding("exact_preview_edge_seam");
+    const readFaceSource = binding("exact_preview_face_source"), seam = binding("exact_preview_edge_seam");
+    const previewFamily = binding("exact_preview_family"), previewSourceLabel = binding("exact_preview_source_label");
+    const componentLabel = binding("exact_preview_component_label"), previewCutterCount = binding("exact_preview_cutter_count");
     const drain = async (closing: boolean) => {
       let sliceStart = performance.now(), turns = 0;
       for (;;) {
@@ -212,29 +213,81 @@ export class SemioGeometrySession {
       begin(handle, tolerance);
       started = true;
       await drain(false);
+      let readSliceStarted = performance.now();
+      const yieldRead = () => {
+        if (performance.now() - readSliceStarted < CLOSE_SLICE_MILLISECONDS) return;
+        return new Promise<void>(resolve => setTimeout(resolve, 0)).then(() => {
+          check();
+          readSliceStarted = performance.now();
+        });
+      };
       const floats = (key: string) => readPreviewStream((offset, count) => float(key, offset, count), Float32Array, check);
       const uints = (key: string) => readPreviewStream((offset, count) => index(key, offset, count), Uint32Array, check);
       const positions = floats("positions"), normals = floats("normals"), edgePositions = floats("edgePositions");
       const indices = uints("indices"), faceIds = uints("faceIds"), edgeIds = uints("edgeIds"), vertexIds = uints("vertexIds");
       if (positions.length !== normals.length || positions.length !== vertexIds.length * 3 || indices.length !== faceIds.length * 3
         || edgePositions.length !== edgeIds.length * 6 || indices.some(point => point >= vertexIds.length)) throw new Error("geometry.exact-preview-layout");
-      const roles = new Map<number, number>();
-      const triangleRoles = new Uint8Array(faceIds.length);
+      const family = previewFamily(), solidLabel = previewSourceLabel(), cutterCount = previewCutterCount();
+      if ((family !== "bore" && family !== "orthogonal") || !isExactPreviewLabel(solidLabel)
+        || typeof cutterCount !== "number" || !Number.isInteger(cutterCount) || cutterCount < 1 || cutterCount > MAX_EXACT_CUTTERS
+        || (family === "bore" && cutterCount !== 1)) {
+        throw new Error("geometry.exact-preview-certificate");
+      }
+      const readLabel = (domain: "face" | "edge", id: number): ExactPreviewLabel => {
+        check();
+        const label = componentLabel(domain, id);
+        if (!isExactPreviewLabel(label)) throw new Error("geometry.exact-preview-labels");
+        return { id, label };
+      };
+      const faces: ExactPreviewLabel[] = [], edges: ExactPreviewLabel[] = [];
+      const sources = new Map<number, number>();
+      const validSource = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= cutterCount;
+      const triangleSources = new Uint8Array(faceIds.length);
       for (const [at, face] of faceIds.entries()) {
-        let value: unknown = roles.get(face);
-        if (value === undefined) { value = role(face); if (value === 0 || value === 1) roles.set(face, value); }
-        if (value !== 0 && value !== 1) throw new Error("geometry.exact-preview-face-role");
-        triangleRoles[at] = value;
+        let value = sources.get(face);
+        if (value === undefined) {
+          const nativeSource = readFaceSource(face);
+          if (!validSource(nativeSource)) throw new Error("geometry.exact-preview-face-source");
+          value = nativeSource;
+          sources.set(face, value);
+          faces.push(readLabel("face", face));
+          const pending = yieldRead();
+          if (pending) await pending;
+        }
+        triangleSources[at] = value;
       }
-      const seams = new Map<number, boolean>();
+      const readEdgeSource = family === "orthogonal" ? binding("exact_preview_edge_source") : undefined;
+      const readEdgeFeature = family === "orthogonal" ? binding("exact_preview_edge_feature") : undefined;
+      const edgeSources = readEdgeSource ? new Uint8Array(edgeIds.length) : undefined;
+      const edgeFeatures = readEdgeFeature ? new Uint8Array(edgeIds.length) : undefined;
       const edgeSeams = new Uint8Array(edgeIds.length);
+      const edgeProof = new Map<number, { seam: number; source: number; feature: number }>();
       for (const [at, edge] of edgeIds.entries()) {
-        let value: unknown = seams.get(edge);
-        if (value === undefined) { value = seam(edge); if (typeof value === "boolean") seams.set(edge, value); }
-        if (typeof value !== "boolean") throw new Error("geometry.exact-preview-edge-role");
-        edgeSeams[at] = Number(value);
+        let proof = edgeProof.get(edge);
+        if (!proof) {
+          const nativeSeam = seam(edge);
+          const nativeSource = readEdgeSource ? readEdgeSource(edge) : 0;
+          const nativeFeature = readEdgeFeature ? readEdgeFeature(edge) : false;
+          if (typeof nativeSeam !== "boolean" || !validSource(nativeSource) || typeof nativeFeature !== "boolean") {
+            throw new Error("geometry.exact-preview-edge-source");
+          }
+          proof = { seam: Number(nativeSeam), source: nativeSource, feature: Number(nativeFeature) };
+          edgeProof.set(edge, proof);
+          edges.push(readLabel("edge", edge));
+          const pending = yieldRead();
+          if (pending) await pending;
+        }
+        edgeSeams[at] = proof.seam;
+        if (edgeSources && edgeFeatures) {
+          edgeSources[at] = proof.source;
+          edgeFeatures[at] = proof.feature;
+        }
       }
-      return { positions, normals, indices, faceIds, triangleRoles, edgePositions, edgeIds, edgeSeams, vertexIds };
+      return {
+        positions, normals, indices, faceIds, triangleSources, edgePositions, edgeIds, edgeSeams, vertexIds,
+        certificate: { family, solidLabel, cutterCount }, labels: { faces, edges },
+        ...(edgeSources && edgeFeatures ? { edgeSources, edgeFeatures } : {}),
+      };
     } catch (error) {
       throw error instanceof Error ? error : new Error(String(error));
     } finally {

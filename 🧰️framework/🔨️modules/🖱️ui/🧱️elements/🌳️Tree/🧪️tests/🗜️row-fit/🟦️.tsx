@@ -10,6 +10,7 @@ import { Tree } from "../../🟦️.tsx";
 import { Input } from "../../../✏️Input/🟦️.tsx";
 import { Toggle } from "../../../🔀️Toggle/🟦️.tsx";
 import fixture from "../🧫️fixtures/🗜️row-fit/🔣️.json";
+import description from "./description.json";
 
 const ui = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const cssPath = resolve(ui, "🎨️styling/🖌️ui/🎨️.css");
@@ -58,6 +59,28 @@ describe("Tree property row fit", () => {
       await browser.close();
     }
   });
+
+  it("keeps a label readable while its secondary description yields space", async () => {
+    const markup = renderToStaticMarkup(<section style={{ width: description.width }}><Tree sections={[{ id: "s", label: "Fields", defaultOpen: true, items: [{ id: "described", label: description.label, description: description.description }] }]} /></section>);
+    const compiler = await compile(readFileSync(cssPath, "utf8"), { base: dirname(cssPath), onDependency: () => {} });
+    const shell = markup.matchAll(/class="([^"]*)"/g);
+    const classes = [...shell].flatMap((match) => match[1].split(" "));
+    const browser = await launchChromium();
+    try {
+      const page = await browser.newPage();
+      await page.setContent(markup);
+      await page.addStyleTag({ content: compiler.build(classes) + readFileSync(resolve(ui, "🌐️globals/🎨️.css"), "utf8") });
+      const result = await page.locator("#described").evaluate((row) => {
+        const label = row.querySelector<HTMLElement>('[data-slot="tree-label"]')!;
+        const secondary = row.querySelector<HTMLElement>('[data-slot="tree-description"]')!;
+        const text = document.createRange(); text.selectNodeContents(label);
+        return { clipping: text.getBoundingClientRect().right - label.getBoundingClientRect().right, title: secondary.title, shrink: getComputedStyle(secondary).flexShrink };
+      });
+      expect(result.clipping).toBeLessThanOrEqual(1);
+      expect(result.title).toBe(description.description);
+      expect(Number(result.shrink)).toBeGreaterThan(1);
+    } finally { await browser.close(); }
+  }, 30_000);
 
   it("marks a pressed toggle that has no icon and no words of its own, and keeps the unpressed one the same size", () => {
     const markup = renderToStaticMarkup(<><Toggle pressed aria-label="Visible" /><Toggle pressed={false} aria-label="Locked" /></>);

@@ -15,3 +15,5 @@ export const added = (before, after) => {
   }
   return remaining;
 };
+
+export const selectedCount = (text, count) => new RegExp(`(?:^|\\D)${count} features selected\\b`).test(text);

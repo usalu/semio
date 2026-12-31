@@ -21,15 +21,32 @@ def run(*args, env=None):
 def json_file(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
+def completed_distribution(contents: str) -> str | None:
+    """🚦 Wait for the registered site owner to finish after announcing its output."""
+    distribution = None
+    finished = None
+    for line in contents.splitlines():
+        if re.fullmatch(r"Bun v[0-9].+", line) or re.match(r"^Run .+ ended with exit code [1-9]", line):
+            raise SystemExit("The official Raster site build failed")
+        if line.startswith("Local site raster: "):
+            distribution = line.removeprefix("Local site raster: ").strip()
+            finished = None
+        if distribution and line.startswith("[script] {") and line.endswith("}"):
+            try:
+                event = json.loads(line.removeprefix("[script] "))
+            except json.JSONDecodeError:
+                continue
+            if (event.get("owner"), event.get("command"), event.get("stage")) == ("workspace-root", "dev", "complete"):
+                finished = distribution
+    return finished
+
 deadline = time.monotonic() + 1800
 while time.monotonic() < deadline:
-    lines = log.read_text(encoding="utf-8", errors="replace")
-    matches = re.findall(r"^Local site raster: (.+)$", lines, re.MULTILINE)
-    if matches:
-        distribution = Path(matches[-1]).resolve(strict=True)
+    contents = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    completed = completed_distribution(contents)
+    if completed is not None:
+        distribution = Path(completed).resolve(strict=True)
         break
-    if re.search(r"^Bun v[0-9].+$", lines, re.MULTILINE) or re.search(r"^Run .+ ended with exit code [1-9]", lines, re.MULTILINE):
-        raise SystemExit("The official Raster site build terminated before producing a distribution")
     time.sleep(5)
 else:
     raise SystemExit("No completed Raster site distribution appeared during observation")
@@ -39,13 +56,17 @@ run("tools", "exec", "--light", "bun", "--", ticket / "site/source-parity.ts", "
 run("tools", "exec", "--light", "python", "--", ticket / "site/verify-raster-component-cut.py", source, cache, cut)
 module = distribution / "🔌️plugin-modules/🖨️raster"
 authority = json_file(cache / "modules/🖨️raster/🧾️receipt.json")
-assert authority["wasmSha256"] == wasm
-assert json_file(module / "🧾️receipt.json") == authority
-assert json_file(module / "🧾️transpile.json")["optimization"] == "applied"
+if authority.get("wasmSha256") != wasm:
+    raise SystemExit("Native Raster receipt has a different Wasm digest")
+if json_file(module / "🧾️receipt.json") != authority:
+    raise SystemExit("Raster distribution receipt differs from the native receipt")
+if json_file(module / "🧾️transpile.json").get("optimization") != "applied":
+    raise SystemExit("Raster distribution does not attest Wasm optimization")
 
 capture_name = stamp.name.replace("raster-interface-", "raster-provenance-", 1)
 capture = (generated / capture_name).read_bytes()
-assert json.loads(capture)["componentSource"] == cut
+if json.loads(capture).get("componentSource") != cut:
+    raise SystemExit("Raster frontend stamp identifies a different component source")
 pending = generated / "raster-provenance.pending.json"
 pending.write_bytes(capture)
 pending.replace(generated / "raster-provenance.json")

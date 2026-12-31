@@ -49,7 +49,7 @@ export function TextView({ record }: { readonly record: UiNodeRecord }) {
     if (focusToken !== undefined) element.current?.focus();
   }, [focusToken]);
   return (
-    <Element ref={element} tabIndex={focusToken === undefined ? undefined : -1} className={cn("text-foreground", component.emphasize || level !== null ? "font-semibold" : "text-sm", component.dataAttributes?.visuallyHidden === "true" && "sr-only")} data-ui-node-id={record.id} data-ui-node-key={record.key} {...aria}>
+    <Element ref={element} tabIndex={focusToken === undefined ? undefined : -1} className={cn("min-w-0 max-w-full text-foreground [overflow-wrap:anywhere]", component.emphasize || level !== null ? "font-semibold" : "text-sm", component.dataAttributes?.visuallyHidden === "true" && "sr-only")} data-ui-node-id={record.id} data-ui-node-key={record.key} {...aria}>
       {describedBy}
       {component.value}
     </Element>

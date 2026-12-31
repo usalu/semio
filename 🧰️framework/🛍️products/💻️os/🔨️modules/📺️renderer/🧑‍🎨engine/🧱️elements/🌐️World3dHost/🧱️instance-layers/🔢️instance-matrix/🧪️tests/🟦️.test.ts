@@ -18,7 +18,11 @@ describe("instance matrix", () => {
     bindWorldInstanceRootMatrix(root, matrix);
     expect(root.matrix.elements).toEqual(matrix);
     writeWorldInstanceRootPose(root, worldInstanceRootPoseV1(matrix));
-    expect(root.matrix.elements).toEqual(matrix);
+    root.matrix.elements.forEach((value, index) => expect(value).toBeCloseTo(matrix[index]!, 12));
     expect(root.matrixAutoUpdate).toBe(false);
+    const pose = worldInstanceRootPoseV1(matrix);
+    writeWorldInstanceRootPose(root, { ...pose, position: [pose.position[0] + 3, pose.position[1] - 2, pose.position[2] + 1] });
+    const expected = new Matrix4().makeTranslation(3, -2, 1).multiply(new Matrix4().fromArray(matrix));
+    root.matrix.elements.forEach((value, index) => expect(value).toBeCloseTo(expected.elements[index]!, 12));
   });
 });

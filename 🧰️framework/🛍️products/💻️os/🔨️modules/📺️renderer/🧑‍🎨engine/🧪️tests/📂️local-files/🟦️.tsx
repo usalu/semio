@@ -6,7 +6,7 @@ import type { LocalDocument } from "@semio-tech/framework/config/mutations";
 import { LocalFilesV1 } from "../../🧱️elements/🏛️ShellHost/🗂️local-catalog/📂️files/🟦️.tsx";
 import fixture from "./🔣️.json";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const doc = (id: string, time = 1, generic = true): LocalDocument => ({ documentId: id, schema: "stdio.txt", name: id + ".txt", storage: "folder", target: "/data/" + id, admittedAtMs: time, ...(generic ? { surface: { pluginId: "stdio-text", appId: "s.stdio.txt@utf-8/*#editor" } } : {}) });
 const props = () => ({ documents: [doc("z"), doc("a"), doc("new", 2), doc("studio", 3, false)], locale: "en", activeDocumentId: "a", persisted: new Set(["a"]), onOpen: vi.fn(async () => {}) });
 it("validates the neutral locale corpus independently", () => { expect(new Ajv().validate(fixture.schema, fixture.cases)).toBe(true); });
@@ -50,12 +50,14 @@ it("shows opening failures and permits retry", async () => {
 });
 
 it("bounds a long list of kept files in a focusable scroll region so it cannot squeeze the program windows", () => {
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(2000);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
   const many = Array.from({ length: 200 }, (_, index) => doc("kept-" + index, index));
   render(<LocalFilesV1 {...props()} documents={many} />);
   const region = screen.getByRole("region");
   expect(region.getAttribute("tabindex")).toBe("0");
-  expect(region.className).toContain("max-h-[30vh]");
+  expect(region.parentElement?.className).toContain("max-h-[30vh]");
   expect(region.className).toContain("overflow-y-auto");
-  expect(region.className).toContain("shrink-0");
+  expect(region.parentElement?.className).toContain("shrink-0");
   expect(screen.getAllByRole("button")).toHaveLength(200);
 });

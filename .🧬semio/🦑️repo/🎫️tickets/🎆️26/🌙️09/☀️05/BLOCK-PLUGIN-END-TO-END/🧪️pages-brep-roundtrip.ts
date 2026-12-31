@@ -10,6 +10,7 @@ import { verifyWindowBrepLines } from "./🧪️brep-window-linework-oracle.mjs"
 import { verifyExactSimplexBrepLines, verifyTetrahedronTriangles } from "./🧪️brep-tetrahedron-oracle.mjs";
 import { catalogBrep3dKind } from "./🧪️puzzle3d-brep-catalog.ts";
 import { verifyBrepOffline } from "./🧪️browser-raw-brep-offline.ts";
+import { watchRawBrepPreview } from "./🧪️browser-brep-pending.ts";
 
 const origin = new URL(process.argv[2] ?? "");
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname));
@@ -334,6 +335,9 @@ try {
       assert.deepEqual(before.instances, [], "the new Block document must have no drawable instances before BRep import");
       assert.deepEqual(before.meshes, [], "the new Block document must have no preview meshes before BRep import");
     }
+    const finishPending = process.env.SEMIO_EXPECT_RAW_BREP_PENDING_PREVIEW === "1" && !importedGlb
+      ? await watchRawBrepPreview(world, before.instances.map(row => row.id))
+      : undefined;
     let pickerCount = 0;
     const countPicker = () => { pickerCount++; };
     if (dropOriginal) {
@@ -354,6 +358,7 @@ try {
       return meshes.some(mesh => !old.includes(mesh.url) && mesh.url.startsWith("data:model/gltf-binary;base64,") &&
         instances.some(instance => instance.meshId === mesh.id));
     }, { selector: worldSelector, old: before.meshes.map(mesh => mesh.url) }, { timeout: 45_000 });
+    await finishPending?.();
     const after = await scene(world);
     const added = after.meshes.filter(mesh => !before.meshes.some(item => item.url === mesh.url));
     assert.equal(added.length, 1);

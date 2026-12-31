@@ -15,7 +15,7 @@ export const BROWSER_SUITE_FILES_V1 = Object.freeze([
   "bim-house-exports-oracle.py", "bim-house-pair-evidence.mjs", "bim-house-paired-oracle.py",
   "bim-house-single-format-oracle.py", "bim-ifc-oracle.py", "bim-large-ifc.ts", "bim-library-two-tab.ts",
   "bim-model-from-scratch-ifc.py", "bim-model-from-scratch-plan.ts", "bim-model-from-scratch.ts",
-  "bim-narrow-accessibility.ts", "bim-narrow-accessibility.vectors.json", "bim-pages-acceptance-bundle.mjs",
+  "bim-narrow-accessibility.ts", "bim-narrow-accessibility.vectors.json", "bim-plan-outline-acceptance.ts", "bim-plan-outline-acceptance.vectors.json", "bim-section-outline-acceptance.ts", "bim-pages-acceptance-bundle.mjs",
   "bim-pages-visual-verdict.mjs", "bim-png-evidence.mjs", "bim-proof-publication.mjs", "bim-quarantined-build.schema.json", "bim-replay-hook.mjs",
   "bim-scene-paging-trial.mjs", "bim-schedule-rows.json", "bim-site-route.mjs", "bim-small-house-ifc.py",
   "bim-small-house-plan.ts", "bim-small-house.ts", "bim-smoke-mode.mjs", "bim-speed-models.json", "bim-speed-proof.ts", "bim-speed-run.ts",
@@ -25,7 +25,7 @@ export const BROWSER_SUITE_FILES_V1 = Object.freeze([
   "site/compact-candidate.mjs", "site/compact-host.mjs", "site/range.mjs", "site/release.mjs",
   "site/upgrade.mjs", "site/upgrade-proof-run.mjs", "site/upgrade-wall.mjs", "site/upgrade-release.mjs",
   "site/pages-server.mjs", "site/retained.mjs", "site/lib-1229.mjs", "site/import-large-1228.mjs",
-  "site/upgrade-custody.mjs", "site/upgrade-owned.mjs", "site/upgrade-proof.mjs", "verify-bim-publication.ts",
+  "site/upgrade-custody.mjs", "site/upgrade-owned.mjs", "site/upgrade-proof.mjs", "site/window-surface.mjs", "verify-bim-publication.ts",
 ]);
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const serial = manifest => Buffer.from(JSON.stringify(manifest, null, 2) + "\n");

@@ -2,10 +2,12 @@
 
 use super::{
     bridge::OriginalMediaCommandBinding,
-    guest::{OriginalGuestMediaInput, OriginalMediaGuest, OriginalMediaPickerIntent},
+    guest::{OriginalGuestMediaInput, OriginalMediaGuest, OriginalMediaPickerIntent, PreviewSlot, PreviewPage, run},
     ingress::{OriginalMediaLoan, ORIGINAL_MEDIA_PAGE_BYTES, media_type_valid},
 };
-use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext};
+use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
+use semio_framework_value::{retained_clone::{RetainedCloneClose, RetainedCloneStep}, RetainedWorkPoll, RetainedWorkOutcome};
+use std::mem::ManuallyDrop;
 use semio_framework_replication_command_ingress::{COMMAND_MAXIMUM_BYTES, CommandPageCursor, FixedCommandPage};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 
@@ -37,13 +39,13 @@ pub struct Ack<'a> {
 #[derive(Clone, Copy)]
 pub enum Control<'a> {
     Begin { name: &'a str, media_type: &'a str },
-    Complete,
+    Complete { preview: bool },
     Cancel,
 }
 
 impl Control<'_> {
     fn phase(self) -> Phase {
-        match self { Self::Begin { .. } => Phase::Begin, Self::Complete => Phase::Complete, Self::Cancel => Phase::Cancel }
+        match self { Self::Begin { .. } => Phase::Begin, Self::Complete { .. } => Phase::Complete, Self::Cancel => Phase::Cancel }
     }
 }
 
@@ -79,12 +81,22 @@ pub struct RawPicker<T, const N: usize> {
     superseding: bool,
     format_result: Option<FormatResult>,
     format_pending: bool,
+    preview: bool,
+    preview_slot: ManuallyDrop<Option<PreviewSlot>>,
+    preview_retirement: RetainedCloneClose,
 }
 
 impl<T: Copy, const N: usize> RawPicker<T, N> {
+    pub fn preview_requested(&self) -> bool { self.preview && self.waiting == Some(Phase::Complete) && !self.invalidated && self.format_result.is_none() }
+
+    /// 📄️ Whether an opted-in picker has a complete page ready for a pure turn.
+    pub fn preview_ready(&self) -> bool {
+        self.preview_requested() && self.preview_slot.as_ref().is_some_and(|slot| slot.0.try_lock().is_ok_and(|page| page.as_ref().is_some_and(|page| page.complete)))
+    }
+
     pub fn empty() -> Self {
         Self { intent: None, source: None, ingress: None, output: None, active: None,
-            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_pending: false }
+            waiting: None, last: None, next_page: 0, kind: 0, maximum: 0, invalidated: false, superseding: false, format_result: None, format_pending: false, preview: false, preview_slot: ManuallyDrop::new(None), preview_retirement: RetainedCloneClose::default() }
     }
 
     pub fn issue(
@@ -234,12 +246,13 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
                 self.active = Some(transport);
                 Ok(self.record(transport, phase, ResultCode::Accepted))
             }
-            Control::Complete => {
+            Control::Complete { preview } => {
                 let Some(ingress) = self.ingress.as_mut() else { return Ok(reject(ResultCode::Refused)); };
                 if self.waiting.is_some() || self.next_page != transport.extent.div_ceil(ORIGINAL_MEDIA_PAGE_BYTES as u32) {
                     return Ok(reject(ResultCode::Refused));
                 }
                 if !ingress.complete(current, &mut self.output, cx)? { return Ok(reject(ResultCode::Retry)); }
+                self.preview = preview;
                 self.waiting = Some(phase);
                 Ok(self.record(transport, phase, ResultCode::Pending))
             }
@@ -321,6 +334,30 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
         Ok(Some(self.record(transport, phase, result)))
     }
 
+    /// 🪪️ Matches the exact control crossing before a preview page can leave.
+    pub fn preview_matches(&self, offered: OriginalMediaLoan<'_>, transport: Transport) -> bool {
+        self.issued_loan() == Some(offered) && self.active == Some(transport) && self.preview_ready()
+    }
+
+    /// 📤️ Moves one page only from the still-current pending completion owner.
+    pub fn take_preview(&mut self, current: OriginalMediaLoan<'_>, cx: &mut StepContext<'_>) -> Result<Option<(Transport, semio_framework::kernel::OriginalMediaWirePreview)>, OriginalTurnFailure> {
+        self.validate_source(cx)?;
+        if !self.preview_requested() || self.issued_loan() != Some(current) || cx.is_cancelled() || cx.should_yield() { return Ok(None); }
+        let Some(transport) = self.active else { return Ok(None); };
+        let Some(slot) = self.preview_slot.as_ref() else { return Ok(None); };
+        let mut page = match slot.0.try_lock() {
+            Ok(page) => page,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(None),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(ValueError::invariant("Original preview slot poisoned").into()),
+        };
+        if !page.as_ref().is_some_and(|page| page.complete) { return Ok(None); }
+        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<PreviewPage>>() + size_of::<semio_framework::kernel::OriginalMediaWirePreview>(), ..Default::default() };
+        if cx.retained_grant().maximum_depth == 0 || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(None); }
+        cx.consume_retained(progress)?;
+        cx.consume_fuel(1);
+        Ok(page.take().map(|page| (transport, semio_framework::kernel::OriginalMediaWirePreview { extent: page.extent, offset: page.offset, bytes: page.bytes })))
+    }
+
     pub fn format_input(&mut self) -> Option<&mut OriginalGuestMediaInput<T, N>> {
         if self.invalidated || self.waiting != Some(Phase::Complete) || self.format_result.is_some() {
             None
@@ -337,17 +374,32 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
         if output.is_some() || self.issued_loan() != Some(current) || self.format_input().is_none() {
             return Ok(false);
         }
-        let progress = RetainedCloneProgress {
-            copied_items: 1, copied_bytes: size_of::<Option<OriginalGuestMediaInput<T, N>>>() + size_of::<Option<Box<OriginalGuestMediaInput<T, N>>>>() + size_of::<bool>(),
-            retained_capacity_bytes: size_of::<OriginalGuestMediaInput<T, N>>(),
-            ..Default::default()
-        };
+        let preview = self.preview_requested();
         let grant = cx.retained_grant();
-        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || grant.maximum_depth == 0 || !progress.fits(grant) {
+        if preview && self.preview_slot.is_none() {
+            type Slot = std::sync::Mutex<Option<PreviewPage>>;
+            run(cx, |effect| {
+                use semio_framework_value::retirement::arc_custody::{admit_shared_allocation, shared_allocation_value_demand, shared_allocation_work_demand};
+                let mut demand = shared_allocation_value_demand::<Slot>()?;
+                demand.copy_bytes = demand.copy_bytes.checked_add(size_of::<Option<PreviewSlot>>()).ok_or_else(|| ValueError::invariant("Original preview slot quote overflow"))?;
+                let work = shared_allocation_work_demand();
+                if effect.grant().maximum_items == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < work || !effect.performed(work)? { return Ok((false, Default::default())); }
+                let turn = admit_shared_allocation(Slot::new(None), effect.grant(), effect.actual());
+                let (owner, mut progress) = turn.result.map_err(|(error, _)| error)?;
+                progress.copied_bytes = demand.copy_bytes;
+                *self.preview_slot = Some(PreviewSlot(owner));
+                Ok((true, progress))
+            })?;
             return Ok(false);
         }
+        let progress = RetainedCloneProgress {
+            copied_items: if preview { 2 } else { 1 }, copied_bytes: size_of::<Option<OriginalGuestMediaInput<T, N>>>() + size_of::<Option<Box<OriginalGuestMediaInput<T, N>>>>() + size_of::<bool>() + if preview { size_of::<Option<PreviewSlot>>() + size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<PreviewSlot>>() } else { 0 },
+            retained_capacity_bytes: size_of::<OriginalGuestMediaInput<T, N>>(), ..Default::default()
+        };
+        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || grant.maximum_depth == 0 || !progress.fits(grant) { return Ok(false); }
         cx.consume_retained(progress)?;
         cx.consume_fuel(1);
+        if preview { self.output.as_mut().expect("verified preview source").preview = semio_framework_value::retirement::controlled::ControlledRetirement::retain(self.preview_slot.as_ref().expect("admitted preview slot").clone()); }
         *output = self.output.take().map(Box::new);
         self.format_pending = true;
         Ok(true)
@@ -438,6 +490,16 @@ impl<T: Copy, const N: usize> RawPicker<T, N> {
             }
             if let Some(output) = self.output.as_mut() {
                 if !matches!(output.close(cx)?, InteractiveJobCloseStep::Complete { .. }) { return Ok(false); }
+            }
+            if self.preview_slot.is_some() || !self.preview_retirement.is_empty() {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let demand = self.preview_retirement.next_owner_demands::<PreviewSlot>(self.preview_slot.is_some(), &None, body)?;
+                close_original_effect_step(cx, demand, |effect| {
+                    if !self.preview_retirement.is_empty() { return self.preview_retirement.step_granted(body, effect); }
+                    let turn = self.preview_retirement.begin_granted(&mut self.preview_slot, effect);
+                    RetainedWorkPoll::Complete(RetainedWorkOutcome { result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into), work: turn.work })
+                })?;
+                return Ok(false);
             }
             Ok(true)
         })

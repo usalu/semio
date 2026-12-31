@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Group, Line3, Matrix4, Mesh, OrthographicCamera, Plane, Vector3 } from "three";
 import tetrahedron from "../../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-tetrahedron.json";
-import { readTopology } from "../../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import { readTopology } from "../../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 import { recognizeConvexPolyhedron } from "../../../../../../🎬️scene/📐️math/🧊️brep/🔷️polyhedron/🟦️.ts";
 import { cutSection, sectionFrame } from "../../../✂️section-cut/🟦️.ts";
 import { analyticSectionBodies } from "../📐️analytic/🟦️.ts";

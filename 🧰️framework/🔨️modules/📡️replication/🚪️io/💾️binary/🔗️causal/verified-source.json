@@ -1,1 +1,16 @@
-{"payload":[0,1,127,128,254,255]}
+{
+  "payload": [
+    0,
+    1,
+    127,
+    128,
+    254,
+    255
+  ],
+  "ownerGenerations": [
+    1,
+    2
+  ],
+  "moveKeepsIdentity": true,
+  "replacementChangesIdentity": true
+}

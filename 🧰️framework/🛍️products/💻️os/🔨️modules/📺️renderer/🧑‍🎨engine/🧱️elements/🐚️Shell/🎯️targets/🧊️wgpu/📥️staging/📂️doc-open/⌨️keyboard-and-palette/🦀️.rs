@@ -31,7 +31,7 @@ impl OpeningState {
                 settle.submit_shell_io_future(async move {
                     let FileOpenAnswer { opened, refusal } = request_file_open_answer_with_vector(&accept, read_as.as_deref(), multiple, max_file_bytes, vector_picture_maximum_pixels).await;
                     debug_log(&format!("[TRACE] wgpu-shell file open accept={accept} action={import_action} files={} bytes={}", opened.len(), opened.iter().map(|file| file.contents.len()).sum::<usize>()));
-                    ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal })
+                    ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal, #[cfg(not(target_arch = "wasm32"))] native_catalog: None })
                 });
             }
         }

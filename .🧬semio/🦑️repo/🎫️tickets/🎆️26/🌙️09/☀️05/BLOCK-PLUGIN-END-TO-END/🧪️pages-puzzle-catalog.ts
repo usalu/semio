@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { exportCatalogFromTransfer } from "./🧪️catalog-transfer-download.ts";
+import { savedDocumentReceipt } from "./🧪️browser-saved-document.ts";
 import { chromium, type Locator, type Page } from "playwright";
 import { unzipSync, zipSync } from "fflate";
-import { validateBytes } from "gltf-validator";
+import validator from "gltf-validator";
 import { blake3 } from "@noble/hashes/blake3.js";
 
 const origin = new URL(process.argv[2] ?? "");
@@ -78,7 +79,7 @@ let meshUrl: string | undefined;
 if (archiveMode) {
   const addMesh = async (target: CatalogAttachment, shape: Triangle) => {
     const mesh = triangleGlb(shape);
-    const validation = await validateBytes(new Uint8Array(mesh));
+    const validation = await validator.validateBytes(new Uint8Array(mesh));
     assert.equal(validation.issues.numErrors, 0);
     attachments.set(target.member, mesh);
     raw.representations[target.index].meshUrl = asMeshUrl(mesh);
@@ -157,7 +158,7 @@ async function command(page: Page, world: Locator, id: string, search: string) {
     await page.keyboard.press("ControlOrMeta+P");
   }
   await input.fill(search, { timeout: 8000 });
-  return dialog.locator(`[data-command-item-id$=".${id}"]`);
+  return dialog.locator(`[data-command-item-id="${id}"], [data-command-item-id$=".${id}"]`);
 }
 
 async function pickFile(page: Page, item: Locator, file: { name: string; mimeType: string; buffer: Buffer }) {
@@ -172,22 +173,28 @@ async function pickFile(page: Page, item: Locator, file: { name: string; mimeTyp
 
 async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: string; mimeType: string; buffer: Buffer }, mesh: Buffer) {
   assert.ok(mesh.byteLength <= 65_536);
-  const primaryMesh = asMeshUrl(mesh);
-  const retainedMesh = `semio-blob:${Buffer.from(blake3(mesh)).toString("hex")}:${mesh.byteLength}b`;
+  const meshRoot = Buffer.from(blake3(mesh)).toString("hex");
+  const retainedMesh = `semio-blob:${meshRoot}:${mesh.byteLength}b`;
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   const destination = new URL(candidate.href);
   destination.searchParams.set("plugin", "puzzle5d");
   assert.ok((await page.goto(destination.href))?.ok());
-  await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
-  await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+  const ready = async () => {
+    await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
+    await Promise.all(["[data-semio-document-switch]", "[data-semio-document-opening]"].map(selector =>
+      page.locator(selector).waitFor({ state: "hidden", timeout: 45_000 })));
+  };
+  await ready();
   const worldSelector = '[data-slot="window"][id="puzzle5d-3d"] [data-instances-json]';
   const boardSelector = '[data-slot="window"][id="puzzle5d-2d"] [data-board-positions-json]';
   const world = page.locator(worldSelector).first();
   const board = page.locator(boardSelector).first();
   await world.locator("canvas").first().waitFor({ timeout: 45_000 });
   await board.waitFor({ timeout: 45_000 });
-  const baseline = Object.keys(JSON.parse((await board.getAttribute("data-board-positions-json")) ?? "{}"));
+  const positions = async () => JSON.parse((await board.getAttribute("data-board-positions-json")) ?? "{}");
+  const baseline = await positions();
+  const baselineIds = Object.keys(baseline);
   const importItem = await command(page, world, "openImportSnapshot", "Import");
   await importItem.waitFor({ timeout: 15_000 });
   await pickFile(page, importItem, file);
@@ -198,34 +205,102 @@ async function verifyPuzzleImport(page: Page, candidate: URL, file: { name: stri
     await page.locator('button[data-slot="panel-tab-button"][id="framework.panel.catalogue"]:visible').first().click({ timeout: 15_000 });
   }
   await row.waitFor({ timeout: 30_000 });
-  const afterImport = Object.keys(JSON.parse((await board.getAttribute("data-board-positions-json")) ?? "{}"));
-  assert.deepEqual(afterImport.sort(), baseline.slice().sort(), "The catalog import must preserve the board");
+  assert.deepEqual(await positions(), baseline, "The catalog import must preserve the board");
+  const imported = await savedDocumentReceipt(page, [meshRoot]);
+  const waitForPlacement = async (id?: string) => {
+    const placed = await page.waitForFunction(({ id, baselineIds, boardSelector, worldSelector, retainedMesh }) => {
+      const world = document.querySelector(worldSelector);
+      const board = document.querySelector(boardSelector);
+      const positions = JSON.parse(board?.getAttribute("data-board-positions-json") ?? "{}");
+      const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]") as {
+        id: string; meshId: string; scale: number[]; rotation: number[]; provisional?: boolean;
+      }[];
+      const meshes = JSON.parse(world?.getAttribute("data-meshes-json") ?? "[]") as { id: string; url?: string }[];
+      const part = instances.find(part => (id ? part.id === id : !baselineIds.includes(part.id)) &&
+        part.id in positions && !part.provisional &&
+        meshes.some(entry => entry.id === part.meshId && entry.url === retainedMesh));
+      return part && { id: part.id, scale: part.scale, rotation: part.rotation, position: positions[part.id] };
+    }, { id, baselineIds, boardSelector, worldSelector, retainedMesh }, { timeout: 30_000 });
+    try {
+      const result = await placed.jsonValue();
+      assert.ok(result);
+      const current = await positions();
+      const { [result.id]: inserted, ...unchanged } = current;
+      assert.deepEqual(inserted, result.position);
+      assert.deepEqual(unchanged, baseline);
+      return result;
+    } finally {
+      await placed.dispose();
+    }
+  };
+  const rendered = async () => {
+    const failure = world.locator('[data-slot="world-mesh-failed"]');
+    await failure.waitFor({ state: "attached", timeout: 20_000 });
+    await world.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
+    assert.equal(await failure.getAttribute("data-failed-meshes"), "0");
+  };
   await row.click();
-  const placed = await page.waitForFunction(({ baseline, boardSelector, worldSelector, primaryMesh, retainedMesh }) => {
+  const instance = await waitForPlacement();
+  assert.deepEqual(instance.scale, fixture.placement.scale);
+  for (const [index, target] of [0, 0, Math.SQRT1_2, Math.SQRT1_2].entries()) {
+    assert.ok(Math.abs(instance.rotation[index] - target) < 1e-12, "Puzzle must place the authored rotation");
+  }
+  await rendered();
+  const placed = await savedDocumentReceipt(page, [meshRoot], imported);
+
+  await world.focus();
+  await page.keyboard.press("ControlOrMeta+Z");
+  await page.waitForFunction(({ id, worldSelector, boardSelector }) => {
     const world = document.querySelector(worldSelector);
     const board = document.querySelector(boardSelector);
-    const positions = JSON.parse(board?.getAttribute("data-board-positions-json") ?? "{}");
-    const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]") as {
-      id: string; meshId: string; scale: number[]; rotation: number[]; provisional?: boolean;
-    }[];
-    const meshes = JSON.parse(world?.getAttribute("data-meshes-json") ?? "[]") as { id: string; url?: string }[];
-    return instances.find(part => !baseline.includes(part.id) && part.id in positions && !part.provisional &&
-      meshes.some(entry => entry.id === part.meshId && (entry.url === primaryMesh || entry.url === retainedMesh)));
-  }, { baseline, boardSelector, worldSelector, primaryMesh, retainedMesh }, { timeout: 30_000 });
-  const instance = await placed.jsonValue();
-  assert.ok(instance);
-  const { scale, rotation } = instance;
-  assert.deepEqual(scale, fixture.placement.scale);
-  const component = Math.SQRT1_2;
-  for (const [index, target] of [0, 0, component, component].entries()) {
-    assert.ok(Math.abs(rotation[index] - target) < 1e-12, "Puzzle must place the authored rotation");
+    if (!world || !board) return false;
+    const instances = JSON.parse(world.getAttribute("data-instances-json") ?? "[]") as { id: string }[];
+    const positions = JSON.parse(board.getAttribute("data-board-positions-json") ?? "{}");
+    return !(id in positions) && !instances.some(part => part.id === id);
+  }, { id: instance.id, worldSelector, boardSelector }, { timeout: 30_000 });
+  assert.deepEqual(await positions(), baseline);
+  const undone = await savedDocumentReceipt(page, [meshRoot], placed);
+
+  await world.focus();
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
+  assert.deepEqual(await waitForPlacement(instance.id), instance);
+  const saved = await savedDocumentReceipt(page, [meshRoot], undone);
+
+  const library = async () => {
+    await (await command(page, world, "documents.show", "Documents")).click({ timeout: 15_000 });
+    const panel = page.locator("[data-semio-document-library]");
+    await panel.waitFor({ timeout: 30_000 });
+    return panel;
+  };
+  const documents = await library();
+  await documents.locator('[data-semio-action="create"]').click({ timeout: 15_000 });
+  await documents.waitFor({ state: "hidden", timeout: 30_000 });
+  await page.waitForFunction(id => localStorage.getItem("semio-local-documents:last") !== id, saved.id, { timeout: 30_000 });
+  const blank = await savedDocumentReceipt(page, []);
+  assert.notEqual(blank.id, saved.id);
+
+  assert.ok((await page.reload())?.ok());
+  await ready();
+  assert.equal((await savedDocumentReceipt(page, [])).id, blank.id);
+  const persisted = await library();
+  const context = page.context();
+  await context.setOffline(true);
+  try {
+    await page.waitForFunction(() => !navigator.onLine);
+    const savedRow = persisted.locator('[data-semio-document-id=' + JSON.stringify(saved.id) + ']');
+    await savedRow.locator('[data-semio-action="open"]').click({ timeout: 15_000 });
+    await persisted.waitFor({ state: "hidden", timeout: 30_000 });
+    await ready();
+    assert.deepEqual(await waitForPlacement(instance.id), instance);
+    await rendered();
+    const reopened = await savedDocumentReceipt(page, [meshRoot]);
+    assert.equal(reopened.id, saved.id);
+    assert.ok(reopened.revision >= saved.revision);
+  } finally {
+    await context.setOffline(false);
   }
-  const rendering = world.locator('[data-slot="world-mesh-failed"]');
-  await rendering.waitFor({ state: "attached", timeout: 20_000 });
-  await world.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
-  assert.equal(await rendering.getAttribute("data-failed-meshes"), "0");
   assert.deepEqual(errors, []);
-  console.log("Puzzle 5D picked the downloaded ZIP and placed the imported kind in both views with its original GLB, rotation and scale");
+  console.log("Puzzle 5D placed, undid, redid and reopened the same imported GLB and transform offline");
 }
 
 const consumer = process.env.SEMIO_PUZZLE_CATALOG_CONSUMER ? new URL(process.env.SEMIO_PUZZLE_CATALOG_CONSUMER) : undefined;

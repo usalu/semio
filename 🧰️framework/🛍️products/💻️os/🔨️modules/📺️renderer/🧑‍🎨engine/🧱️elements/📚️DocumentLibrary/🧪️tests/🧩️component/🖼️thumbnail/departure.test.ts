@@ -16,6 +16,7 @@ describe("departure thumbnail proof", () => {
     let current = head, stored = old, finish: (bytes: Uint8Array) => void = () => {}, paints = 0, owned = true;
     const calls: unknown[] = [];
     const store = {
+      unpicturedRevision: async () => current.revision,
       savedSnapshot: async () => ({ head: current }),
       setThumbnailForHead: async (id: string, expected: typeof head, bytes: Uint8Array) => { calls.push([id, expected]); if (expected !== current) return false; stored = bytes; return true; },
       subscribe: () => {},
@@ -52,7 +53,7 @@ describe("departure thumbnail proof", () => {
     let due: (() => void) | undefined, active = "house", finish: (value: { data: Uint8Array } | null) => void = () => {}, exports = 0;
     Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout: (run: () => void) => { due = run; return 1; }, clearTimeout: () => { due = undefined; } } });
     const head = { revision: 3 }, calls: string[] = [], source = new TextEncoder().encode(fixtures.pictures[0]!.svg!);
-    const store = { savedSnapshot: async () => ({ head }), setThumbnailForHead: async (id: string, expected: typeof head) => { expect(expected).toBe(head); calls.push(id); return true; }, subscribe: () => {} };
+    const store = { unpicturedRevision: async () => head.revision, savedSnapshot: async () => ({ head }), setThumbnailForHead: async (id: string, expected: typeof head) => { expect(expected).toBe(head); calls.push(id); return true; }, subscribe: () => {} };
     const exporter = { exportAppMedia: async () => { exports++; return exports === 1 ? new Promise(resolve => { finish = resolve; }) : { data: source }; } } as never;
     const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: active }), captureRevision: async () => () => true }, async () => store as never, async () => new Uint8Array(8));
     try {
@@ -78,7 +79,7 @@ describe("departure thumbnail proof", () => {
     const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
     Object.defineProperty(globalThis, "window", { configurable: true, value: { setTimeout: () => 1, clearTimeout: () => {} } });
     let writes = 0;
-    const store = { savedSnapshot: async () => ({ head: { revision: 3 } }), setThumbnailForHead: async () => { writes++; return true; }, subscribe: () => {} };
+    const store = { unpicturedRevision: async () => 3, savedSnapshot: async () => ({ head: { revision: 3 } }), setThumbnailForHead: async () => { writes++; return true; }, subscribe: () => {} };
     const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "house" }), captureRevision: async () => () => true }, async () => store as never, async () => new Uint8Array(8));
     const withdraw = offerDrawnPictureV1("7", "icon", `data:image/svg+xml,${encodeURIComponent(fixtures.pictures[0]!.svg!)}`);
     try {

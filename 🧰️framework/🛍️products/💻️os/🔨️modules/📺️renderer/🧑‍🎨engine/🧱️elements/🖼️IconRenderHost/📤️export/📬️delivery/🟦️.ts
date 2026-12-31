@@ -1,5 +1,6 @@
 /** 📬️ Hands a finished image export batch out: one file as it is, several as one ZIP, `.pdf` items as the pages of one
  * document, `.dxf` items as one CAD drawing each, and clipboard items as PNG image and SVG text. A cancelled batch hands out nothing. */
+import type { IconRenderResult } from "@semio-tech/ui-react";
 import { localeLanguageV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { writeZip } from "../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
 import { writeIconDxf } from "../📐️dxf/🟦️.ts";
@@ -17,7 +18,7 @@ export type IconExportArtifact =
   | { readonly kind: "page"; readonly filename: string; readonly page: IconPdfPage }
   | { readonly kind: "clipboard"; readonly png: Uint8Array; readonly svg: string };
 
-type Rendered = Readonly<{ dataUrl: string; svgMarkup?: string }>;
+type Rendered = IconRenderResult;
 type Request = Readonly<Record<string, unknown>>;
 
 const BUNDLE_STEMS = { en: "images", de: "bilder" } as const;
@@ -74,41 +75,62 @@ export async function deliverIconExport(
     download: (file: IconExportFile) => void;
     copy: (png: Uint8Array, svg: string) => Promise<void>;
     yieldToHost: () => Promise<void>;
-    announce?: (text: string, outcome?: IconExportOutcome) => void;
+    announce?: (text: string, outcome?: IconExportOutcome, warning?: boolean) => void;
   }>,
 ): Promise<IconExportOutcome> {
-  const artifacts: IconExportArtifact[] = [];
+  type Code = NonNullable<IconRenderResult["diagnostics"]>[number]["code"];
+  const artifacts: { artifact: IconExportArtifact; diagnostics: ReadonlySet<Code> }[] = [];
+  const delivered = new Set<Code>();
+  let failedNotice: string | undefined;
   const copies = items.some((item) => (item.request as Request | null)?.delivery === "clipboard");
+  const notices = (locale: string) => [
+    delivered.has("source-mesh-approximation") && iconExportText("approximate", locale),
+    delivered.has("native-bore-fallback") && iconExportText("nativeBoreFallback", locale),
+  ].filter(Boolean).join(" ");
+  const announce = (text: string, state: IconExportOutcome, locale: string) => {
+    const notice = notices(locale);
+    host.announce?.(text + (notice ? " " + notice : ""), state, notice ? true : undefined);
+  };
   const { outcome } = await runIconExportBatch(items.map((item) => ({ filename: item.filename, request: item })), {
-    owner: host.owner,
-    locale: host.locale,
-    render: (item, signal) =>
-      renderIconExport(item.filename, item.request as Request, (request) => {
+    owner: host.owner, locale: host.locale,
+    render: async (item, signal) => {
+      const diagnostics = new Set<Code>();
+      const artifact = await renderIconExport(item.filename, item.request as Request, (request) => {
         signal.throwIfAborted();
-        return host.render(request, signal);
-      }),
-    deliver: (_filename, artifact) => void artifacts.push(artifact),
+        return host.render(request, signal).then(result => {
+          for (const diagnostic of result.diagnostics ?? []) diagnostics.add(diagnostic.code);
+          return result;
+        });
+      });
+      return { artifact, diagnostics };
+    },
+    deliver: (_filename, result) => void artifacts.push(result),
     yieldToHost: host.yieldToHost,
     announce: (text, ended) => {
-      if (ended !== "done") host.announce?.(text, ended);
+      if (ended === "failed") failedNotice = text;
+      else if (ended !== "done") host.announce?.(text, ended);
     },
   });
   if (outcome === "cancelled") return outcome;
   const locale = host.locale();
   try {
-    const file = bundleIconExports(artifacts, locale);
+    const file = bundleIconExports(artifacts.map(row => row.artifact), locale);
     if (file) {
       host.download(file);
-      if (outcome === "done") host.announce?.(iconExportText("delivered", locale).replace("{file}", () => file.filename), "done");
+      for (const row of artifacts) if (row.artifact.kind !== "clipboard") for (const code of row.diagnostics) delivered.add(code);
+      if (outcome === "done") announce(iconExportText("delivered", locale).replace("{file}", () => file.filename), "done", locale);
     }
-    for (const artifact of artifacts) {
+    for (const row of artifacts) {
+      const artifact = row.artifact;
       if (artifact.kind !== "clipboard") continue;
       await host.copy(artifact.png, artifact.svg);
-      host.announce?.(iconExportText("copied", locale), "done");
+      for (const code of row.diagnostics) delivered.add(code);
+      if (outcome === "done") announce(iconExportText("copied", locale), "done", locale);
     }
+    if (outcome === "failed" && failedNotice) announce(failedNotice, "failed", locale);
     return outcome;
   } catch (error) {
-    host.announce?.(`${iconExportText(copies ? "copyFailed" : "failed", locale)}: ${error instanceof Error ? error.message : String(error)}`, "failed");
+    announce(`${iconExportText(copies ? "copyFailed" : "failed", locale)}: ${error instanceof Error ? error.message : String(error)}`, "failed", locale);
     return "failed";
   }
 }

@@ -212,8 +212,30 @@ pub fn chart_layers_json(view: &ChartView) -> String {
     match view.kind {
         ChartKind::Lines => {
             for (index, row) in series.iter().enumerate() {
-                let points: Vec<(f64, f64)> = chart_envelope(&row.values, (right - left) as usize / 2).into_iter().filter(|(_, value)| value.is_finite()).map(|(position, value)| (x_of(position), y_of(value))).collect();
-                layers.path(&format!("series-{index}"), &points, false, None, Some((CHART_SERIES_COLORS[index], 2.0)));
+                let mut start = 0;
+                let mut run = 0;
+                while start < row.values.len() {
+                    if !row.values[start].is_finite() {
+                        start += 1;
+                        continue;
+                    }
+                    let end = start + row.values[start..].iter().position(|value| !value.is_finite()).unwrap_or(row.values.len() - start);
+                    let id = if run == 0 { format!("series-{index}") } else { format!("series-{index}-{run}") };
+                    if end - start == 1 {
+                        let (x, y) = (x_of(start as f64), y_of(row.values[start]));
+                        layers.rect(&id, x - 1.0, y - 1.0, x + 1.0, y + 1.0, CHART_SERIES_COLORS[index]);
+                    } else {
+                        let buckets = (end - start).saturating_mul(((right - left) as usize / 2).max(1)).div_ceil(row.values.len()).max(1);
+                        let mut envelope = chart_envelope(&row.values[start..end], buckets);
+                        if envelope.first().map(|point| point.0) == envelope.last().map(|point| point.0) {
+                            *envelope.last_mut().unwrap() = ((end - start - 1) as f64, row.values[end - 1]);
+                        }
+                        let points: Vec<(f64, f64)> = envelope.into_iter().map(|(position, value)| (x_of(start as f64 + position), y_of(value))).collect();
+                        layers.path(&id, &points, false, None, Some((CHART_SERIES_COLORS[index], 2.0)));
+                    }
+                    start = end;
+                    run += 1;
+                }
             }
         }
         ChartKind::StackedColumns => {

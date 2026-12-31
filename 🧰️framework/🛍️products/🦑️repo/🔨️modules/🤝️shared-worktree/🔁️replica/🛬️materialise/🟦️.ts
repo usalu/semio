@@ -164,7 +164,22 @@ export async function rebasedCopyV1(replica:ReplicaV1,path:string,target:string,
 
 /** 📓️ Whether some journal of the store ever recorded `sha256` as content of `path`: a stored blob alone is not a publication. */
 export async function recordedContentV1(replica:ReplicaV1,path:string,sha256:string):Promise<boolean>{
- return replacedByHeadV1(replica,path,sha256)||((await pathJournalsV1(replica.settings.storeRoot,[path])).get(path)??[]).some(row=>row[1]===shortSha(sha256));
+ return (await recordedContentsV1(replica,new Map([[path,sha256]]))).has(path);
+}
+
+/** 🗂️ Looks up exact path-content pairs in one journal read, retaining the already witnessed head history. */
+export async function recordedContentsV1(replica:ReplicaV1,candidates:ReadonlyMap<string,string>,signal?:AbortSignal):Promise<ReadonlySet<string>>{
+ const recorded=new Set<string>(),pending=new Map<string,string>();
+ for(const [path,sha256] of candidates){
+  if(replacedByHeadV1(replica,path,sha256))recorded.add(path);
+  else pending.set(path,sha256);
+ }
+ const journals=await pathJournalsV1(replica.settings.storeRoot,[...pending.keys()],signal);
+ for(const [path,sha256] of pending){
+  const short=shortSha(sha256);
+  if(journals.get(path)?.some(row=>row[1]===short))recorded.add(path);
+ }
+ return recorded;
 }
 
 /** 📐️ Where known content stands against the digest this replica applied (schema `KeptClashCase`): `ahead` when the history of the path puts it after the applied version (never applied here, a replay), `behind` when it is older or only known elsewhere (a person's undo wins), `unknown` for new content. Twin of `content_standing` of the Rust replica.

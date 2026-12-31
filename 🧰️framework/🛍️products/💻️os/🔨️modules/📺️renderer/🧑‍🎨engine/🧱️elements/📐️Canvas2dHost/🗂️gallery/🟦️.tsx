@@ -1,3 +1,4 @@
+import { SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import type { KeyboardEvent } from "react";
 
 type GalleryAction = { readonly action: string; readonly args: Record<string, unknown> };
@@ -70,12 +71,12 @@ function focusAdjacentCard(event: KeyboardEvent<HTMLButtonElement>): void {
 /** 🖼️ Shows image cards as native targets for mouse, touch and keyboard. */
 export function CanvasGalleryV1({ gallery, run }: { readonly gallery: Gallery; readonly run: (action: string, args: Record<string, unknown>) => void }) {
   return (
-    <section aria-label={gallery.label} className="h-full min-h-0 overflow-auto p-4">
-      <ul role="list" className="m-0 grid list-none gap-3 p-0" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 8rem), 1fr))" }}>
+    <section aria-label={gallery.label} className="h-full min-h-0 overflow-auto">
+      <SharedBorderRow as="ul" role="list" wrap className="m-0 list-none p-0">
         {gallery.items.map(item => (
-          <li key={item.id} className="grid min-w-0 content-start gap-1">
+          <SharedBorderRow as="li" key={item.id} framed={false} data-shared-border-cell="" orientation="vertical" className="min-w-0 basis-32 grow">
             <button
-              type="button"
+              type="button" data-shared-border-cell="" {...sharedBorderlessBoxProps}
               title={item.label}
               aria-label={item.badge ? `${item.label} ${item.badge}` : item.label}
               aria-current={item.selected || undefined}
@@ -87,23 +88,23 @@ export function CanvasGalleryV1({ gallery, run }: { readonly gallery: Gallery; r
                 event.stopPropagation();
                 if (!event.repeat) run(item.activate.action, item.activate.args);
               }}
-              className="grid h-full w-full min-w-0 gap-1 rounded-md border p-1 text-start hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current aria-[current=true]:outline-2 aria-[current=true]:outline-current"
+              className="grid h-full w-full min-w-0 p-single text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current aria-[current=true]:outline-2 aria-[current=true]:outline-current"
             >
-              <span className="aspect-[4/3] overflow-hidden rounded-sm bg-current/5">
+              <span className="aspect-[4/3] overflow-hidden bg-current/5">
                 {item.dataUrl && <img alt="" src={item.dataUrl} decoding="async" loading="lazy" className="h-full w-full object-contain" draggable={false} />}
               </span>
               <span className="truncate px-1 text-sm">{item.label}</span>
               {item.badge && <span className="px-1 text-xs">{item.badge}</span>}
             </button>
             {item.quickAction && <button
-              type="button"
+              type="button" data-shared-border-cell="" {...sharedBorderlessBoxProps}
               aria-label={`${item.quickAction.label} ${item.label}`}
               onClick={() => { if (item.quickAction) run(item.quickAction.action, item.quickAction.args); }}
-              className="min-h-11 w-full rounded-md border px-2 text-sm hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+              className="min-h-11 w-full px-single text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
             >{item.quickAction.label}</button>}
-          </li>
+          </SharedBorderRow>
         ))}
-      </ul>
+      </SharedBorderRow>
     </section>
   );
 }

@@ -35,7 +35,9 @@ fn main() {
                 assert!((1..=budget).contains(&processed), "{name}");
             }
             assert!(work.take_if(|_| false).is_none(), "{name}");
-            let (source, cells) = work.take_if(|_| true).unwrap();
+            let completed = work.take_if(|_| true).unwrap();
+            assert!(std::ptr::eq(*completed.source(), pixels.as_slice()), "{name}");
+            let (source, cells) = completed.into_parts();
             assert!(std::ptr::eq(source, pixels.as_slice()), "{name}");
             let shown = cells.iter().copied().enumerate().filter(|(_, rgba)| rgba[3] != 0)
                 .map(|(index, rgba)| (index % SIDE, index / SIDE, rgba)).collect::<Vec<_>>();

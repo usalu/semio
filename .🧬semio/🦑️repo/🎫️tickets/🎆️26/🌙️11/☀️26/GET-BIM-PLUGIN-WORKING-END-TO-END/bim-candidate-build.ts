@@ -3,7 +3,7 @@ import { lstatSync,readFileSync } from "node:fs";
 import { isAbsolute,join,relative,sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { link,lstat,mkdtemp,rm,writeFile } from "node:fs/promises";
-import { bimArtifactReceiptPathsV1 } from "./bim-candidate-artifacts.ts";
+import { bimBuildReceiptPathV1 } from "./bim-candidate-artifacts.ts";
 import { withBimBuildDependencyProjectionV1 } from "./bim-build-dependency-scope.ts";
 import { withBimCandidatePlannedRuntimeV1 } from "./bim-candidate-planned-runtime.ts";
 import { bimReleaseFollowupCountV1,bimReleaseToolingReviewPinV1 } from "./bim-candidate-source-run.ts";
@@ -23,7 +23,7 @@ assert.ok(source.schema==="semio.bim.candidate-source/v1"&&digest.test(source.di
 assert.ok(source.sourceLayer?.reviewReceipt===bimReleaseToolingReviewPinV1&&
   source.followups.length===bimReleaseFollowupCountV1&&source.followups.at(-1)===source.sourceLayer.receipt,
   "The BIM release requires the final reviewed tooling layer");
-const {build:reportFile}=bimArtifactReceiptPathsV1(generated,proofPin!);
+const reportFile=bimBuildReceiptPathV1(generated,proofPin!);
 try {await lstat(reportFile);throw Error("A native BIM build receipt already exists for this source");}
 catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 

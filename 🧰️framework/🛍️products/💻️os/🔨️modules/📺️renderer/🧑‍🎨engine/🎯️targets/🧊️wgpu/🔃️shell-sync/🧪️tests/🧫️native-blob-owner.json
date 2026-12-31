@@ -1,0 +1,19 @@
+{
+  "schema": "semio.shell.native-blob-binding/v1",
+  "owner": {
+    "plugin": "puzzle",
+    "app": "editor",
+    "instance": 7,
+    "generation": 3,
+    "actor": "actor:1",
+    "document": "local:doc"
+  },
+  "different": [
+    "plugin",
+    "app",
+    "instance",
+    "generation",
+    "actor",
+    "document"
+  ]
+}

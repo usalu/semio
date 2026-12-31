@@ -1,10 +1,20 @@
 /** ⌨️ Neutral shortcut-catalogue cases, shared with `🦀️.rs`, and the shell table against React's own. */
 import { expect, test } from "bun:test";
 import { SHELL_KEYBINDINGS } from "../../../🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx";
-import { APP_YIELDING_SHELL_CONTROL_IDS } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts";
+import { APP_YIELDING_SHELL_CONTROL_IDS, effectiveChordsV1 } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts";
 import { appFindV1, appShortcutRowsV1, canonicalShortcutChordV1, declaredAppFindV1, shellOverridesForAppV1, keybindingControlIdV1, shortcutConflictsV1, shortcutOverviewV1, type ShortcutRowV1 } from "../🟦️.ts";
 import shell from "../🔣️shell.json";
 import fixture from "./🧫️fixtures/🔣️.json";
+import addressedActivation from "./🧫️fixtures/addressed-activation.json";
+
+test("addressed activation catalogue controls match their dispatched override keys", () => {
+  for (const row of addressedActivation) {
+    const rows = appShortcutRowsV1({ keybindings: [{ keys: "p", action: { action: row.action, args: row.args } }] }, String);
+    expect(rows[0]?.controlId).toBe(row.expected);
+    expect(rows[0]?.controlId).toBe(keybindingControlIdV1(row.action, row.args));
+    expect(effectiveChordsV1("p", keybindingControlIdV1(row.action, row.args), { [rows[0]!.controlId]: "mod+k" })).toEqual(["mod+k"]);
+  }
+});
 
 test("control ids, chords and conflicts follow the neutral cases", () => {
   for (const row of fixture.controlIds) expect(keybindingControlIdV1(row.action, row.args)).toBe(row.expected);

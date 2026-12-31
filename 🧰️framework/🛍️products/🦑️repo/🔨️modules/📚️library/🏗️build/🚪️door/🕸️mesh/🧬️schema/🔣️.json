@@ -1,0 +1,45 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Mesh commands the door runs itself",
+ "description": "EN: The typed words of a command and the words the mesh command receives from the door; null for a command that keeps the full way. DE: Die getippten Wörter eines Befehls und die Wörter, die der Netzbefehl von der Tür bekommt; null für einen Befehl, der den vollen Weg behält.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "rows"
+ ],
+ "properties": {
+  "$schema": {
+   "type": "string"
+  },
+  "rows": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "typed",
+     "mesh"
+    ],
+    "properties": {
+     "typed": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "mesh": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}
+

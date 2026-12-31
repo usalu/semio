@@ -1,0 +1,10 @@
+{
+  "cases": {
+    "noFolder": "noFolder",
+    "missingBaseline": "missingBaseline",
+    "invalidReference": "refused",
+    "missingBlob": "pending",
+    "stored": "persisted",
+    "duplicate": "alreadyPresent"
+  }
+}

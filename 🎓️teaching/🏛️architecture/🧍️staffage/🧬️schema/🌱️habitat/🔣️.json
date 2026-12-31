@@ -1,0 +1,662 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.staffage-habitat",
+  "title": "Staffage habitat",
+  "description": "Where on earth a plant can stand, when it is planted, and what moves it through its year.",
+  "allOf": [
+    {
+      "$ref": "#/$defs/HabitatDocument"
+    }
+  ],
+  "$defs": {
+    "Text": {
+      "description": "A text in every supported language.",
+      "$ref": "semio.staffage/v2#/$defs/Text"
+    },
+    "Slug": {
+      "description": "A kebab-case identifier.",
+      "$ref": "semio.staffage/v2#/$defs/Slug"
+    },
+    "Reference": {
+      "description": "A source a value relies on.",
+      "$ref": "semio.staffage/v2#/$defs/Reference"
+    },
+    "ParameterSource": {
+      "description": "How a value is known.",
+      "$ref": "semio.staffage/v2#/$defs/ParameterSource"
+    },
+    "LeafHabit": {
+      "description": "How a plant keeps its leaves over the year.",
+      "enum": [
+        "deciduous",
+        "semi-evergreen",
+        "evergreen",
+        "herbaceous",
+        "annual",
+        "succulent"
+      ]
+    },
+    "Light": {
+      "description": "The light a plant needs.",
+      "enum": [
+        "full-sun",
+        "sun-to-half-shade",
+        "half-shade",
+        "shade"
+      ]
+    },
+    "Moisture": {
+      "description": "The soil moisture a plant needs.",
+      "enum": [
+        "dry",
+        "dry-to-fresh",
+        "fresh",
+        "fresh-to-moist",
+        "moist",
+        "wet"
+      ]
+    },
+    "LonLat": {
+      "description": "A point [longitude, latitude] in degrees, east and north positive, |latitude| at most 85.",
+      "type": "array",
+      "items": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        {
+          "type": "number",
+          "minimum": -85,
+          "maximum": 85
+        }
+      ],
+      "additionalItems": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "Region": {
+      "description": "A region of the world: a simple closed ring without the repeated first point, never across the 180° meridian.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "ring"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "kind": {
+          "enum": [
+            "native",
+            "naturalised",
+            "cultivated"
+          ]
+        },
+        "ring": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LonLat"
+          },
+          "minItems": 3
+        }
+      }
+    },
+    "Climate": {
+      "description": "The climate a plant survives and thrives in.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hardinessC",
+        "chillDays",
+        "coldestMonthC",
+        "warmthK",
+        "warmestMonthC",
+        "precipitationMm",
+        "limitC"
+      ],
+      "properties": {
+        "hardinessC": {
+          "description": "Lowest mean annual extreme minimum survived in the open, °C.",
+          "type": "number",
+          "minimum": -70,
+          "maximum": 30
+        },
+        "chillDays": {
+          "description": "Chill days (24 chill units) needed to break dormancy, of the least demanding cultivar grown: every hour counts 1 at 0 to 9 °C, 0.5 from 9 to 12.5 °C and from -2 to 0 °C (Utah model, Richardson 1974, bands rounded, no negative units), hourly temperatures on a sine curve between the daily minimum and maximum.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "coldestMonthC": { "description": "Highest mean temperature of the coldest month under which the plant still gets its winter rest, °C; 30 for plants that need none.", "type": "number", "minimum": -20, "maximum": 30 },
+        "warmthK": {
+          "description": "Yearly sum of daily means above 5 °C needed, K·d.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 12000
+        },
+        "warmestMonthC": {
+          "description": "Range of the mean temperature of the warmest month, °C.",
+          "type": "array",
+          "items": [
+            {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 45
+            },
+            {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 45
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "precipitationMm": {
+          "description": "Yearly rain the plant lives on without watering, mm.",
+          "type": "array",
+          "items": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15000
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15000
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "limitC": {
+          "description": "Daily minimum that damages open leaves or flowers, °C.",
+          "type": "number",
+          "minimum": -60,
+          "maximum": 25
+        }
+      }
+    },
+    "Site": {
+      "description": "The site a plant wants.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "moisture",
+        "soil",
+        "ph",
+        "elevationM",
+        "spacingM",
+        "notes"
+      ],
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/Light"
+        },
+        "moisture": {
+          "$ref": "#/$defs/Moisture"
+        },
+        "soil": {
+          "$ref": "#/$defs/Text"
+        },
+        "ph": {
+          "description": "Soil pH range.",
+          "type": "array",
+          "items": [
+            {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 10
+            },
+            {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 10
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "elevationM": {
+          "description": "Elevation range, m.",
+          "type": "array",
+          "items": [
+            {
+              "type": "number",
+              "minimum": -500,
+              "maximum": 6000
+            },
+            {
+              "type": "number",
+              "minimum": -500,
+              "maximum": 6000
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "spacingM": {
+          "description": "Planting distance, m.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "notes": {
+          "$ref": "#/$defs/Text"
+        }
+      }
+    },
+    "Planting": {
+      "description": "A way to plant.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "meanC",
+        "depthM"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "meanC": {
+          "description": "Daily mean temperature range of the allowed days, °C.",
+          "type": "array",
+          "items": [
+            {
+              "type": "number",
+              "minimum": -30,
+              "maximum": 45
+            },
+            {
+              "type": "number",
+              "minimum": -30,
+              "maximum": 45
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "stages": {
+          "description": "Only in these stages.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Slug"
+          },
+          "minItems": 1
+        },
+        "depthM": {
+          "description": "Planting depth, m.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "SumTrigger": {
+      "description": "A temperature sum since a stage began: warmth above baseC, cold below baseC.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "since",
+        "baseC",
+        "sumK"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "warmth",
+            "cold"
+          ]
+        },
+        "since": {
+          "$ref": "#/$defs/Slug"
+        },
+        "baseC": {
+          "type": "number",
+          "minimum": -20,
+          "maximum": 35
+        },
+        "sumK": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 20000
+        }
+      }
+    },
+    "DaysTrigger": {
+      "description": "chill: weighted chill days (see Climate.chillDays) since a stage began; after: days passed since it began.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "since",
+        "days"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "chill",
+            "after"
+          ]
+        },
+        "since": {
+          "$ref": "#/$defs/Slug"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        }
+      }
+    },
+    "DayLengthTrigger": {
+      "description": "The day is shorter (below) or longer (above) than hours.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "when",
+        "hours"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "day-length"
+          ]
+        },
+        "when": {
+          "enum": [
+            "below",
+            "above"
+          ]
+        },
+        "hours": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
+      }
+    },
+    "RainTrigger": {
+      "description": "The rain of the last 30 days reaches mm (rain) or stays under it (drought).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "mm"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "rain",
+            "drought"
+          ]
+        },
+        "mm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3000
+        }
+      }
+    },
+    "MeanTrigger": {
+      "description": "The seven-day mean lies above or below valueC.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "when",
+        "valueC"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "mean"
+          ]
+        },
+        "when": {
+          "enum": [
+            "below",
+            "above"
+          ]
+        },
+        "valueC": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 45
+        }
+      }
+    },
+    "Trigger": {
+      "description": "What starts a stage.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SumTrigger"
+        },
+        {
+          "$ref": "#/$defs/DaysTrigger"
+        },
+        {
+          "$ref": "#/$defs/DayLengthTrigger"
+        },
+        {
+          "$ref": "#/$defs/RainTrigger"
+        },
+        {
+          "$ref": "#/$defs/MeanTrigger"
+        }
+      ]
+    },
+    "CalendarStage": {
+      "description": "One stage of the year in the order of the cycle; the first follows the last.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "description",
+        "all"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "description": {
+          "$ref": "#/$defs/Text"
+        },
+        "all": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Trigger"
+          },
+          "minItems": 1
+        },
+        "latest": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Trigger"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "Observation": {
+      "description": "A check of the calendar against observation; from > to spans the new year.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "station",
+        "stage",
+        "from",
+        "to",
+        "reference"
+      ],
+      "properties": {
+        "station": {
+          "$ref": "#/$defs/Slug"
+        },
+        "stage": {
+          "$ref": "#/$defs/Slug"
+        },
+        "from": {
+          "description": "Day of the year.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "to": {
+          "description": "Day of the year.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "reference": {
+          "$ref": "#/$defs/Slug"
+        }
+      }
+    },
+    "Habitat": {
+      "description": "The habitat of one plant.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset",
+        "species",
+        "family",
+        "habit",
+        "origin",
+        "climate",
+        "site",
+        "regions",
+        "indoor",
+        "planting",
+        "calendar",
+        "authored",
+        "steady",
+        "observations",
+        "source",
+        "estimates",
+        "references"
+      ],
+      "properties": {
+        "asset": {
+          "$ref": "#/$defs/Slug"
+        },
+        "species": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "habit": {
+          "$ref": "#/$defs/LeafHabit"
+        },
+        "origin": {
+          "$ref": "#/$defs/Text"
+        },
+        "climate": {
+          "$ref": "#/$defs/Climate"
+        },
+        "site": {
+          "$ref": "#/$defs/Site"
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Region"
+          },
+          "minItems": 1
+        },
+        "indoor": {
+          "type": "boolean"
+        },
+        "planting": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Planting"
+          },
+          "minItems": 1
+        },
+        "calendar": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CalendarStage"
+          },
+          "minItems": 1
+        },
+        "authored": {
+          "$ref": "#/$defs/Slug"
+        },
+        "steady": {
+          "$ref": "#/$defs/Slug"
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Observation"
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/ParameterSource"
+        },
+        "estimates": { "description": "The paths of the values nobody read in a source, such as climate.warmthK, site.spacingM, calendar or regions.great-britain; source describes all other values.", "type": "array", "items": { "type": "string", "pattern": "^[a-z][A-Za-z]*(\\.[A-Za-z0-9-]+)*$" }, "uniqueItems": true },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "HabitatDocument": {
+      "description": "A habitat file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$schema",
+        "version",
+        "habitat"
+      ],
+      "properties": {
+        "$schema": {
+          "description": "The schema the file declares.",
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "description": "The document version.",
+          "const": "semio.staffage-habitat/v1"
+        },
+        "habitat": {
+          "$ref": "#/$defs/Habitat"
+        }
+      }
+    }
+  }
+}

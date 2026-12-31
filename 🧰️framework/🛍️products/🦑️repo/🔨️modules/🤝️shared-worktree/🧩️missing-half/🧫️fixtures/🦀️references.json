@@ -56,6 +56,27 @@
    "references": [
     "after.json"
    ]
+  },
+  {
+   "name": "a path module beside an inline one is named",
+   "text": "#[path = \"part.rs\"]\nmod part;\n#[cfg(feature = \"testkit\")]\npub mod testkit { pub use super::part::x; }\n",
+   "references": [
+    "part.rs"
+   ]
+  },
+  {
+   "name": "a path module after an inline one is named",
+   "text": "mod inner { fn f() { if true { } } }\n#[path = \"after.rs\"]\npub(crate) mod after;\n",
+   "references": [
+    "after.rs"
+   ]
+  },
+  {
+   "name": "a path module inside an inline one names nothing here, its folder is another",
+   "text": "mod inner { mod deeper { } #[path = \"inside.rs\"] mod inside; }\n#[path = \"beside.rs\"]\nmod beside;\n",
+   "references": [
+    "beside.rs"
+   ]
   }
  ]
 }

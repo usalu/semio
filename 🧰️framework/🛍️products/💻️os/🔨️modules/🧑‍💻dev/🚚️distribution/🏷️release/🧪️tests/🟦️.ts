@@ -246,14 +246,26 @@ test("streaming release files reject excess bytes and enforce size and digest pa
   const store = { match: async (key: string) => entries.get(key)?.clone(), put: async (key: string, value: Response) => void entries.set(key, value) };
   const base = "https://example.test/";
   const stream = (chunks: Uint8Array[], stalledCancel = false) => {
-    let reads = 0, cancelled = false, unlocked = false;
+    let reads = 0, cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (reads < chunks.length) controller.enqueue(chunks[reads++]);
+        else controller.close();
+      },
+    }, { highWaterMark: 0 });
+    const getReader = body.getReader.bind(body);
+    Object.defineProperty(body, "getReader", { value: () => {
+      const reader = getReader();
+      const cancel = reader.cancel.bind(reader);
+      reader.cancel = reason => {
+        cancelled = true;
+        return stalledCancel ? new Promise<void>(() => {}) : cancel(reason);
+      };
+      return reader;
+    } });
     return {
-      fetchFile: async () => ({ ok: true, body: { getReader: () => ({
-        read: async () => reads < chunks.length ? { done: false, value: chunks[reads++] } : { done: true },
-        cancel: () => { cancelled = true; return stalledCancel ? new Promise<void>(() => {}) : Promise.resolve(); },
-        releaseLock: () => { unlocked = true; },
-      }) } }),
-      state: () => ({ reads, cancelled, unlocked }),
+      fetchFile: async () => new Response(body),
+      state: () => ({ reads, cancelled, unlocked: !body.locked }),
     };
   };
   const oversized = stream([Buffer.alloc(decoded.length + 1), Buffer.from("later")], true);

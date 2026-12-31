@@ -1,13 +1,17 @@
+pub mod analysis_report;
+pub mod room_shell;
 pub mod journal;
 pub mod impulse;
 pub mod specular;
 pub mod modes;
 pub mod frequency_response;
+pub mod room_frequency;
 pub mod binaural_correlation;
 
 use std::f64::consts::PI;
 
-const MAX_POINTS: usize = 8;
+/// 🧮️ Maximum source and listener count per room.
+pub const MAX_POINTS: usize = 8;
 const REFERENCE_RADIUS: f64 = 0.1;
 
 pub const OCTAVE_BANDS: [u32; 6] = [125, 250, 500, 1000, 2000, 4000];
@@ -59,8 +63,12 @@ pub struct Pair { pub centre_time: Option<f64>, pub edt: Option<f64>, pub t20: O
 #[derive(Clone, Debug)]
 pub struct Simulation { pub speed_of_sound: f64, pub volume: f64, pub surface_area: f64, pub bands: [Band; 6], pub pairs: Vec<Pair> }
 
+pub fn default_room() -> Room {
+    Room { width: 10.0, depth: 8.0, height: 3.0, temperature: 20.0, relative_humidity: 50.0, air_absorption: false, boundaries: [[0.2; 6]; 6] }
+}
+
 pub fn default_scene() -> Scene {
-    Scene { room: Room { width: 10.0, depth: 8.0, height: 3.0, temperature: 20.0, relative_humidity: 50.0, air_absorption: false, boundaries: [[0.2; 6]; 6] },
+    Scene { room: default_room(),
         sources: vec![Source { id: "source-1".into(), position: Position { x: 2.0, y: 4.0, z: 1.5 }, power: 1.0, heading: 0.0, directivity: Directivity::Omni }],
         receivers: vec![Receiver { id: "receiver-1".into(), position: Position { x: 6.0, y: 4.0, z: 1.5 }, heading: 0.0 }] }
 }

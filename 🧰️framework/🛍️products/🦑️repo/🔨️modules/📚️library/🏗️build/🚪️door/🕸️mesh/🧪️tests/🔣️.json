@@ -1,0 +1,142 @@
+{
+ "$schema": "../🧬️schema/🔣️.json",
+ "rows": [
+  {
+   "typed": [
+    "repo",
+    "fleet",
+    "mesh",
+    "call",
+    "g1-m21",
+    "status",
+    "--json",
+    "--language=en"
+   ],
+   "mesh": [
+    "--language=en",
+    "call",
+    "g1-m21",
+    "status",
+    "--json"
+   ]
+  },
+  {
+   "typed": [
+    "repo",
+    "--language",
+    "de",
+    "fleet",
+    "mesh",
+    "reach"
+   ],
+   "mesh": [
+    "--language=de",
+    "reach"
+   ]
+  },
+  {
+   "typed": [
+    "repo",
+    "fleet",
+    "mesh",
+    "call",
+    "g1-m03",
+    "read",
+    "--input={\"paths\":[\"a\"]}",
+    "--json"
+   ],
+   "mesh": [
+    "call",
+    "g1-m03",
+    "read",
+    "--input={\"paths\":[\"a\"]}",
+    "--json"
+   ]
+  },
+  {
+   "typed": [
+    "repo",
+    "fleet",
+    "mesh",
+    "call",
+    "g1-m03",
+    "listing",
+    "--input=-",
+    "--json"
+   ],
+   "mesh": [
+    "call",
+    "g1-m03",
+    "listing",
+    "--input=-",
+    "--json"
+   ]
+  },
+  {
+   "typed": [
+    "repo",
+    "fleet",
+    "mesh",
+    "call",
+    "g1-m03",
+    "log",
+    "--",
+    "--tool=x"
+   ],
+   "mesh": [
+    "call",
+    "g1-m03",
+    "log",
+    "--",
+    "--tool=x"
+   ]
+  },
+  {
+   "typed": [
+    "repo",
+    "fleet",
+    "status",
+    "--json"
+   ],
+   "mesh": null
+  },
+  {
+   "typed": [
+    "repo",
+    "fleet",
+    "mesh",
+    "--help"
+   ],
+   "mesh": null
+  },
+  {
+   "typed": [
+    "repo",
+    "run",
+    "fleet:mesh"
+   ],
+   "mesh": null
+  },
+  {
+   "typed": [
+    "repo",
+    "--tool=nx",
+    "fleet",
+    "mesh",
+    "reach"
+   ],
+   "mesh": null
+  },
+  {
+   "typed": [
+    "repo",
+    "fleet",
+    "mesh",
+    "reach",
+    "--graph-policy=current"
+   ],
+   "mesh": null
+  }
+ ]
+}
+

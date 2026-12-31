@@ -367,3 +367,9 @@ Folder is the target taxonomy folder for the work. Items 1–7 are small, high-v
 
 Each status is taken from the code cited in its row. No runtime result is counted, because no runtime check was run. The 25 ranked gaps below come from the partial and missing rows.
 
+
+## December 31 update on whole-canvas orientation
+
+The current reachable Raster route already has five native canvas commands in the Image panel. Each fixed Canvas Size tree row dispatches the existing transformCanvas operation, backed by the retained geometry tool. The current [browser release gate](site/raster-canvas-orientation-gate.ts) requires clockwise, counterclockwise and half turns plus both mirrors via those actual tree rows. It imports two distinct editable PNG layers through the native chooser, checks the exact rectangular RGBA export and preserved layer/image identities for each action, checks Undo after each, and checks Redo.
+
+The [fixture](site/raster-canvas-orientation.json) includes a transparent asymmetric base, a transparent overlay, their expected composite, and five manually specified output grids. Sharp independently composited the two layers and applied all five orientations, matching every authored dimension and pixel. The orientation and PSD cases passed 6 tests and 52 assertions (20261231T171319573Z-58252-w8e899). A browser run on the retained successor is still required. The native review separately identified an eager lock-check walk that repeatedly traverses the layer tree and is examining the retained geometry path.

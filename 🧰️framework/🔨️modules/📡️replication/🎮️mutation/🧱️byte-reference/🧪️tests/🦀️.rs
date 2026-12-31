@@ -151,3 +151,14 @@ fn byte_file_urls_match_the_shared_web_fixture() {
         assert_eq!(parse_byte_file_url(url), None, "{url}");
     }
 }
+
+#[test]
+fn allocation_free_reference_validation_matches_the_parser() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/canonical-lines.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let line = row["line"].as_str().unwrap();
+        let expected = row["canonical"].as_bool().unwrap();
+        assert_eq!(StoredReference::is_canonical_line(line), expected, "{line}");
+        assert_eq!(StoredReference::parse(line).is_some(), expected, "{line}");
+    }
+}

@@ -450,10 +450,20 @@ fn scene_window_bays_preserve_order_and_exact_geometry() {
     let actual: Vec<_> = meshes.as_array().unwrap().iter().filter(|row| row["id"].as_str().unwrap().starts_with(ENERGY_SCENE_FENESTRATION_MESH_PREFIX)).collect();
     let expected = law["rendered"].as_array().unwrap();
     assert_eq!(actual.len(), expected.len());
+    let resolved: Vec<_> = model.fenestrations.iter().filter_map(|window| model_fenestration_polygon(&model, window)).collect();
+    assert_eq!(resolved.len(), expected.len());
+    assert!(fenestration_polygon(&model.surfaces[3], &model.fenestrations[5], 0, 1).is_none());
+    for (ring, row) in resolved.into_iter().zip(expected) {
+        let expected_ring = fixture_ring(&row["ring"]);
+        assert_eq!(ring.len(), expected_ring.len());
+        for (observed, expected) in ring.into_iter().flatten().zip(expected_ring.into_iter().flatten()) {
+            assert!((observed - expected).abs() < 1e-10);
+        }
+    }
     let instances = parsed(&instances);
     let instance_ids: Vec<_> = instances.as_array().unwrap().iter().filter(|row| row["objectKind"] == ENERGY_SCENE_OBJECT_KIND_FENESTRATION).map(|row| row["id"].as_str().unwrap()).collect();
     let expected_ids: Vec<_> = expected.iter().map(|row| row["id"].to_string()).collect();
-    assert_eq!(instance_ids.iter().copied().collect::<Vec<_>>(), expected_ids.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(instance_ids, expected_ids.iter().map(String::as_str).collect::<Vec<_>>());
     for (mesh, expected) in actual.into_iter().zip(expected) {
         assert_eq!(mesh["id"], format!("{ENERGY_SCENE_FENESTRATION_MESH_PREFIX}{}", expected["id"]));
         let ring = fixture_ring(&expected["ring"]);
@@ -482,6 +492,7 @@ fn scene_window_bays_visit_borrowed_rows_linearly() {
         fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
             self.model.fenestrations().inspect(|_| self.window_reads.set(self.window_reads.get() + 1))
         }
+        fn doors(&self) -> impl Iterator<Item = EnergySceneDoor<'_>> { self.model.doors() }
         fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> { self.model.shading_surfaces() }
         fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> { self.model.zones() }
     }
@@ -503,4 +514,144 @@ fn scene_window_bays_visit_borrowed_rows_linearly() {
     assert_eq!(parsed(&meshes).as_array().unwrap().len(), windows + 1);
     assert_eq!(model.surface_reads.get(), dense["surfaceReads"].as_u64().unwrap() as usize);
     assert_eq!(model.window_reads.get(), dense["windowReads"].as_u64().unwrap() as usize);
+}
+
+
+#[test]
+fn concave_scene_faces_preserve_the_notch_and_follow_input_winding() {
+    let law: Value = serde_json::from_str(include_str!("../🧫️fixtures/concave-scene.json")).unwrap();
+    let translation = law["translatedBy"].as_f64().unwrap();
+    let ring = |label: &str| law[label].as_array().unwrap().iter().map(|point| {
+        [point[0].as_f64().unwrap() + translation, 0.0, point[1].as_f64().unwrap() + translation]
+    }).collect::<Vec<_>>();
+    let mut outline = ring("ring");
+    let notch = [law["notch"][0].as_f64().unwrap() + translation, 0.0, law["notch"][1].as_f64().unwrap() + translation];
+    let expected = law["area"].as_f64().unwrap();
+    for normal_sign in [-1.0, 1.0] {
+        let surface = Surface { vertices_m: outline.clone(), ..quad(40, SurfaceClass::ExteriorWall) };
+        let window = authored_window(50, 40, outline.clone());
+        let model = Model { surfaces: vec![surface], fenestrations: vec![window], ..Model::default() };
+        let (meshes, _) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
+        let decoded = parsed(&meshes);
+        let rows = decoded.as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        for row in rows {
+            let positions = row["data"]["positions"].as_array().unwrap();
+            let cross = |a: [f64; 3], b: [f64; 3], c: [f64; 3]| cross3(sub3(b, a), sub3(c, a))[1];
+            let mut area = 0.0;
+            for triangle in positions.chunks_exact(9) {
+                let corner = |i: usize| std::array::from_fn(|axis| triangle[i * 3 + axis].as_f64().unwrap());
+                let (a, b, c) = (corner(0), corner(1), corner(2));
+                let twice = cross(a, b, c) * normal_sign;
+                assert!(twice > 0.0);
+                assert!([cross(a, b, notch), cross(b, c, notch), cross(c, a, notch)].into_iter().any(|side| side * normal_sign < 0.0));
+                area += twice / 2.0;
+            }
+            assert!((area - expected).abs() < 1e-10);
+        }
+        outline.reverse();
+    }
+    assert!(polygon_mesh("crossed", &ring("crossed"), ENERGY_SCENE_FENESTRATION_COLOR).is_none());
+}
+
+#[test]
+fn authored_window_shades_render_without_editable_targets() {
+    let law: Value = serde_json::from_str(include_str!("🔣️window-shade.json")).unwrap();
+    let mut window = authored_window(20, 10, serde_json::from_value(law["window"].clone()).unwrap());
+    window.overhang_depth_m = law["overhangDepth"].as_f64().unwrap();
+    window.overhang_offset_m = law["overhangOffset"].as_f64().unwrap();
+    window.fin_depth_m = law["finDepth"].as_f64().unwrap();
+    window.fin_offset_m = law["finOffset"].as_f64().unwrap();
+    let mut model = Model { surfaces: vec![quad(10, SurfaceClass::ExteriorWall)], fenestrations: vec![window], ..Model::default() };
+    let revision = energy_model_fit_revision(&model);
+    let (meshes, instances) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
+    let meshes = parsed(&meshes);
+    let shades: Vec<_> = meshes.as_array().unwrap().iter().filter(|mesh| mesh["id"].as_str().unwrap().starts_with("energy-window-shade-20-")).collect();
+    assert_eq!(shades.len(), law["shadeCount"].as_u64().unwrap() as usize);
+    for shade in &shades {
+        assert_eq!(shade["data"]["indices"].as_array().unwrap().len(), 6);
+        let instance = parsed(&instances).as_array().unwrap().iter().find(|row| row["meshId"] == shade["id"]).unwrap().clone();
+        assert_eq!(instance["disabled"], true);
+        assert_ne!(instance["id"], "20");
+    }
+    let positions = shades[0]["data"]["positions"].as_array().unwrap();
+    assert!(positions.chunks_exact(3).any(|p| (p[1].as_f64().unwrap() + 1.0).abs() < 1e-9 && (p[2].as_f64().unwrap() - 2.25).abs() < 1e-9));
+    let (min, _) = energy_model_bounds(&model).unwrap();
+    assert!((min[1] + 1.0).abs() < 1e-9);
+    model.fenestrations[0].overhang_depth_m = 0.0;
+    assert_ne!(energy_model_fit_revision(&model), revision);
+    let (meshes, _) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
+    assert_eq!(parsed(&meshes).as_array().unwrap().iter().filter(|mesh| mesh["id"].as_str().unwrap().starts_with("energy-window-shade-20-")).count(), 2);
+}
+
+#[test]
+fn unshaded_apertures_skip_shade_storage_and_shades_use_host_plane() {
+    let host = quad(10, SurfaceClass::ExteriorWall);
+    let mut window = authored_window(20, 10, vec![[1.0, 0.01, 0.5], [3.0, 0.01, 0.5], [3.0, 0.01, 2.0], [1.0, 0.01, 2.0]]);
+    let empty = window_shades(&host.vertices_m, (&window).into(), &window.vertices_m);
+    assert!(empty.is_empty());
+    assert_eq!(empty.capacity(), 0);
+    window.overhang_depth_m = 1.0;
+    assert!(window_shades(&host.vertices_m, (&window).into(), &window.vertices_m).is_empty());
+    for vertex in &mut window.vertices_m { vertex[1] = 0.0; }
+    assert_eq!(window_shades(&host.vertices_m, (&window).into(), &window.vertices_m).len(), 1);
+}
+
+#[test]
+fn shaded_bay_bounds_preserve_unshaded_sibling_rank() {
+    let host = quad(10, SurfaceClass::ExteriorWall);
+    let mut first = authored_window(20, 10, Vec::new());
+    first.area_m2 = 1.0;
+    first.height_m = 1.0;
+    let mut second = first.clone();
+    second.id = EntityId(21);
+    second.fin_depth_m = 0.5;
+    second.fin_offset_m = 4.0;
+    let model = Model { surfaces: vec![host], fenestrations: vec![first, second], ..Model::default() };
+    let (meshes, _) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
+    let meshes = parsed(&meshes);
+    let shade = meshes.as_array().unwrap().iter().find(|row| row["id"] == "energy-window-shade-21-2").unwrap();
+    let positions = shade["data"]["positions"].as_array().unwrap();
+    let (min, max) = energy_model_bounds(&model).unwrap();
+    assert!(max[0] > 4.0);
+    assert!((max[0] - positions[0].as_f64().unwrap()).abs() < 1e-9);
+    for vertex in positions.chunks_exact(3) {
+        for axis in 0..3 {
+            let coordinate = vertex[axis].as_f64().unwrap();
+            assert!(coordinate >= min[axis] - 1e-9 && coordinate <= max[axis] + 1e-9);
+        }
+    }
+}
+
+
+#[test]
+fn mixed_door_preview_preserves_authored_rings_and_bays() {
+    let law: Value = serde_json::from_str(include_str!("../🧫️fixtures/door-preview.json")).unwrap();
+    let host = Surface { vertices_m: serde_json::from_value(law["host"].clone()).unwrap(), ..quad(10, SurfaceClass::ExteriorWall) };
+    let mut window = authored_window(30, 10, Vec::new());
+    window.area_m2 = 1.0; window.height_m = 1.0; window.sill_height_m = 0.5;
+    let ring: Vec<[f64; 3]> = serde_json::from_value(law["authored"].clone()).unwrap();
+    let door = crate::model::Door { id: EntityId(30), name: "Door".into(), surface_id: EntityId(10), construction_id: EntityId(1), area_m2: 2.42, height_m: 2.2, sill_height_m: 0.0, vertices_m: ring.clone() };
+    let model = Model { surfaces: vec![host], fenestrations: vec![window], doors: vec![door], ..Model::default() };
+    let placed = model_fenestration_polygon(&model, &model.fenestrations[0]).unwrap();
+    let expected: Vec<[f64; 3]> = serde_json::from_value(law["window"].clone()).unwrap();
+    for (actual, base) in placed.iter().zip(expected) { for axis in 0..3 { assert!((actual[axis] - base[axis]).abs() < 1e-9); } }
+    let rendered = doors::model_door_polygon(&model, &model.doors[0]).unwrap();
+    for (actual, original) in rendered.iter().zip(&ring) {
+        for axis in 0..3 { assert!((actual[axis] - original[axis] - law["lift"][axis].as_f64().unwrap()).abs() < 1e-9); }
+    }
+    let selected = vec![law["targets"]["door"].as_str().unwrap().to_owned()];
+    let (meshes, instances) = energy_model_scene_parts(&model, &EnergySceneStyle { selected_ids: &selected, ..Default::default() });
+    assert!(parsed(&meshes).as_array().unwrap().iter().any(|row| row["id"] == "energy-door-30"));
+    assert!(parsed(&instances).as_array().unwrap().iter().any(|row| row["id"] == "d30" && row["objectKind"] == "door" && row["interactionGranularityId"] == "door" && row["selected"] == true));
+    assert!(parsed(&instances).as_array().unwrap().iter().any(|row| row["id"] == "30" && row["objectKind"] == "fenestration" && row["selected"] == false));
+    let mut parametric = model.clone(); parametric.doors[0].vertices_m.clear(); parametric.doors[0].area_m2 = 2.0; parametric.doors[0].height_m = 2.0;
+    let placed_door = doors::model_door_polygon(&parametric, &parametric.doors[0]).unwrap();
+    let expected_door: Vec<[f64; 3]> = serde_json::from_value(law["parametricDoor"].clone()).unwrap();
+    for (actual, expected) in placed_door.iter().zip(expected_door) { for axis in 0..3 { assert!((actual[axis] - expected[axis]).abs() < 1e-9); } }
+    let before = energy_model_fit_revision(&model);
+    let mut changed = model.clone(); changed.doors[0].vertices_m[0][0] += 0.1;
+    assert_ne!(before, energy_model_fit_revision(&changed));
+    let (min, _) = energy_model_bounds(&model).unwrap();
+    assert!(min[1] <= -0.005);
 }

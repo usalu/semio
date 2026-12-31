@@ -6,7 +6,8 @@ import { assertApprovedBimLockReviewV1, bimLockReportNameV1 } from "./bim-lock-r
 
 const digest = /^[a-f0-9]{64}$/u;
 export const bimIfcPreviewReviewPinV1 = "05de44f1cfbe59f43c276d63a2b255440242567bc73f2980b1b4b14d188615e5";
-export const bimReleaseFollowupCountV1 = 11;
+export const bimViewportOutlineReviewPinV1 = "b5fde0417c467992fa9eaee5bdb3a702f6550cae0ddcc8b554ce88d16dd70636";
+export const bimReleaseFollowupCountV1 = 12;
 export const bimReleaseToolingReviewPinV1 = "10f5275846425c085f3ee5bef638380b7cbfa02c17a6bf95c9f36244bb6b310b";
 const sha = (bytes: Uint8Array) => Bun.SHA256.hash(bytes, "hex");
 type Layer = Readonly<{ review: string; reviewPin: string; output: string }>;
@@ -110,6 +111,7 @@ async function main() {
         { review: join(root, "bim-dxf-mounted-cancel-merged.json"), reviewPin: "5085a8a753f3f753ebcfa507e07786674d0b0abf695e197bf63c4b97ba40bee0", output: join(root, "bim-candidate-source-mounted-dxf.json") },
         { review: join(import.meta.dirname, "bim-dxf-history-limit-layer-review.json"), reviewPin: "4d39a87f5812d2426efb37bd50e79c9152bf854fd1d4bbeb7e5790661dc8e8f3", output: join(root, "bim-candidate-source-dxf-inflate.json") },
         { review: join(import.meta.dirname, "bim-ifc-header-preview-shared-layer-review.json"), reviewPin: bimIfcPreviewReviewPinV1, output: join(root, "bim-candidate-source-ifc-preview.json") },
+        { review: join(import.meta.dirname, "bim-outline-section-release-trial-review.json"), reviewPin: bimViewportOutlineReviewPinV1, output: join(root, "bim-candidate-source-outline.json") },
         { review: join(import.meta.dirname, "bim-tooling-projection-layer-review.json"), reviewPin: bimReleaseToolingReviewPinV1, output: join(root, "bim-candidate-source-release.json") },
       ],
       signal,

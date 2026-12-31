@@ -33,7 +33,7 @@
         "de": "Tiefgründiger, feuchter bis nasser, mäßig nährstoffreicher Boden; verträgt Überflutung"
       },
       "ph": [
-        5.0,
+        3.4,
         7.5
       ],
       "elevationM": [
@@ -562,7 +562,7 @@
         "reference": "silvics-alnus"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -571,13 +571,11 @@
       "climate.limitC",
       "site.moisture",
       "site.soil",
-      "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.eastern-north-america",
-      "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -609,6 +607,16 @@
         "id": "wp-alder",
         "citation": "Wikipedia, Alnus glutinosa",
         "url": "https://en.wikipedia.org/wiki/Alnus_glutinosa"
+      },
+      {
+        "id": "silvics-alder-vt",
+        "citation": "Funk, D. T. Alnus glutinosa. In: Silvics of North America, USDA Agriculture Handbook 654 (reprint, Virginia Tech).",
+        "url": "https://dendro.cnre.vt.edu/dendrology/USDAFSSilvics/157.pdf"
+      },
+      {
+        "id": "goettingen-alder",
+        "citation": "Universität Göttingen. Schwarz-Erle, Vorkommen (to 1800 m in places).",
+        "url": "https://uni-goettingen.de/de/vorkommen/11023.html"
       }
     ]
   }

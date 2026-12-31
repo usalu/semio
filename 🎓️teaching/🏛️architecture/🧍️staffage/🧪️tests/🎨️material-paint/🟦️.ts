@@ -22,6 +22,7 @@ type Vectors = {
   palette: { colours: string[]; tones: [number, number][] };
   surfaces: { id: string; boxes: Box[] }[];
   fills: { boxes: Box[] };
+  widths: { penMm: number; boxes: Box[] };
   axonometric: { widthM: number; heightM: number; depthM: number };
   validation: { id: string; category: string; materials: unknown[] }[];
 };
@@ -128,6 +129,20 @@ export default defineTestAdapter({
               });
             }),
           ),
+        };
+      },
+    },
+    "width-tone": {
+      subject: () => {
+        const asset = house(vectors.widths.boxes);
+        return {
+          projection: (["light-solid", "dark-solid"] as const).map((view) => {
+            const items = paths(drawn(asset, view));
+            return vectors.widths.boxes.map((box) => {
+              const stroke = items.find((item) => item.id.startsWith(`outline:${box.id}:`))!.stroke!;
+              return { id: box.id, colour: stroke.color, widthMm: stroke.widthMm };
+            });
+          }),
         };
       },
     },

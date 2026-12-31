@@ -21,7 +21,7 @@ pub fn collect<'a>(urls: impl IntoIterator<Item = Option<&'a str>>) -> Result<As
             stored = true;
             (AssetSource::Reference(url), bytes)
         } else if let Some(encoded) = url.strip_prefix(catalog_bundle::GLB_DATA_PREFIX) {
-            if encoded.len() > catalog_bundle::MAX_GLB_BYTES.div_ceil(3) * 4 { return Err("catalog-asset-budget-exceeded"); }
+            if encoded.len() > catalog_bundle::MAX_INLINE_GLB_BYTES.div_ceil(3) * 4 { return Err("catalog-asset-budget-exceeded"); }
             let bytes = semio_framework_value::base64_standard_decode(encoded).map_err(|_| "invalid-catalog-glb")?;
             catalog_bundle::validate_glb(&bytes)?;
             if catalog_bundle::mesh_data_url(&bytes)? != url { return Err("invalid-catalog-glb"); }

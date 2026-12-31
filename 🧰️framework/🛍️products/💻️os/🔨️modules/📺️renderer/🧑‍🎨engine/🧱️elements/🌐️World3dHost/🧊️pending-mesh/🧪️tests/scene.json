@@ -1,0 +1,40 @@
+{
+  "triangle": [
+    [
+      -1,
+      -1,
+      0
+    ],
+    [
+      1,
+      -1,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ]
+  ],
+  "camera": [
+    0,
+    0,
+    2
+  ],
+  "direction": [
+    0,
+    0,
+    -1
+  ],
+  "sourceOpacity": 0.8,
+  "expectedOpacity": 0.384,
+  "renderedFrames": [
+    [
+      "committed"
+    ],
+    [
+      "committed",
+      "pending"
+    ]
+  ]
+}

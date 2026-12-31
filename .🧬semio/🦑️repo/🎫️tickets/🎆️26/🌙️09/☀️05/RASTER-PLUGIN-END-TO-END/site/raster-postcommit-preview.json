@@ -1,0 +1,637 @@
+{
+  "version": 1,
+  "instances": [
+    "editor",
+    "other-editor"
+  ],
+  "identities": {
+    "current": {
+      "instance": "editor",
+      "operation": 11,
+      "generation": 4,
+      "revision": 37
+    },
+    "foreign": {
+      "instance": "other-editor",
+      "operation": 11,
+      "generation": 4,
+      "revision": 37
+    },
+    "next": {
+      "instance": "editor",
+      "operation": 12,
+      "generation": 4,
+      "revision": 38
+    },
+    "nextGeneration": {
+      "instance": "editor",
+      "operation": 11,
+      "generation": 5,
+      "revision": 37
+    },
+    "nextRevision": {
+      "instance": "editor",
+      "operation": 11,
+      "generation": 4,
+      "revision": 38
+    }
+  },
+  "cases": [
+    {
+      "name": "only a committed receipt arms publication",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "empty",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "acknowledged",
+            "installed": 1,
+            "cleaned": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "busy delivery and short grants do not consume pending work",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "busy",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "deferred",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "short",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "deferred",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "acknowledged",
+            "installed": 1,
+            "cleaned": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "duplicate receipts cannot repeat app delivery",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "duplicate",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "acknowledged",
+            "installed": 1,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "duplicate",
+            "installed": 1,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "duplicate",
+            "installed": 1,
+            "cleaned": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "another owner cannot arm or deliver this debt",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "foreign"
+          },
+          "expect": {
+            "state": "empty",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "foreign",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "acknowledged",
+            "installed": 1,
+            "cleaned": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "another operation cannot displace the armed receipt",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "next"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "next",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "acknowledged",
+            "installed": 1,
+            "cleaned": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "a different committed generation requires funded cleanup",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "nextGeneration",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "stale",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "current",
+            "grant": "short"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "deferred",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "current",
+            "grant": "admitted"
+          },
+          "expect": {
+            "state": "empty",
+            "outcome": "cleaned",
+            "installed": 0,
+            "cleaned": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a newer revision cannot seal an earlier preview",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "nextRevision",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "stale",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "current",
+            "grant": "admitted"
+          },
+          "expect": {
+            "state": "empty",
+            "outcome": "cleaned",
+            "installed": 0,
+            "cleaned": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancellation keeps the owner until cleanup is acknowledged",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cancel",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "stale",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "installed"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "current",
+            "grant": "busy"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "deferred",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "current",
+            "grant": "admitted"
+          },
+          "expect": {
+            "state": "empty",
+            "outcome": "cleaned",
+            "installed": 0,
+            "cleaned": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "close cannot retire a different owner or lose unpaid cleanup",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "close",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "stale",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "foreign",
+            "grant": "admitted"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "refused",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "current",
+            "grant": "short"
+          },
+          "expect": {
+            "state": "stale",
+            "outcome": "deferred",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "cleanup",
+            "receipt": "current",
+            "grant": "admitted"
+          },
+          "expect": {
+            "state": "empty",
+            "outcome": "cleaned",
+            "installed": 0,
+            "cleaned": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a command without a pending preview acknowledges without installing",
+      "owner": "editor",
+      "steps": [
+        {
+          "event": {
+            "kind": "publish",
+            "receipt": "current"
+          },
+          "expect": {
+            "state": "armed",
+            "outcome": "armed",
+            "installed": 0,
+            "cleaned": 0
+          }
+        },
+        {
+          "event": {
+            "kind": "deliver",
+            "receipt": "current",
+            "current": "current",
+            "grant": "admitted",
+            "result": "no-op"
+          },
+          "expect": {
+            "state": "acknowledged",
+            "outcome": "acknowledged",
+            "installed": 0,
+            "cleaned": 0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -22,15 +22,15 @@ export function worldInstanceAliases(instances: readonly Pick<WorldInstanceRecor
 }
 
 /** 🪢️ Every instance id the given ids stand for; an id no instance answers to stays as it is. */
-export function worldInstanceIds(aliases: WorldInstanceAliases, ids: Iterable<string>): string[] {
+export function worldInstanceIdSet(aliases: WorldInstanceAliases, ids: Iterable<string>): Set<string> {
   const out = new Set<string>();
   for (const id of ids) for (const resolved of aliases.get(id) ?? [id]) out.add(resolved);
-  return [...out];
+  return out;
 }
 
-/** 🖱️ The hover set the chrome paints: the authored set resolved, or one built from a hovered id that names other instances. */
+/** 🖱️ The authored hover roster is authoritative when present. A lone hover id expands through the instance aliases. */
 export function worldHoveredInstanceIds(aliases: WorldInstanceAliases, hoveredIds: readonly string[] | null | undefined, hoveredId: string | null | undefined): Set<string> | null {
-  if (hoveredIds) return new Set(worldInstanceIds(aliases, hoveredIds));
+  if (hoveredIds) return worldInstanceIdSet(aliases, hoveredIds);
   if (!hoveredId) return null;
   const resolved = aliases.get(hoveredId);
   return !resolved || (resolved.length === 1 && resolved[0] === hoveredId) ? null : new Set(resolved);

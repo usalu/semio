@@ -4,6 +4,7 @@
  *
  * 🔗️ Rust twin: `🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🗃️utility-tool-and-document-actions/🦀️.rs` (`plan_row_control_focus`) and `📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🪟️layouts/🦀️.rs`. */
 import { FOCUS_ROW_CONTROL_ARG_ROW, FOCUS_ROW_CONTROL_EDITABLE_KINDS, FOCUS_ROW_CONTROL_KEY, type ShellLocale } from "@semio-tech/framework";
+import { shellElementsV1, shellRootOfV1 } from "../⌨️window-scope/dom.ts";
 import { shellLabelTextV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 
 /** ✏️ One control inside a row, reduced to what the rule reads. */
@@ -54,17 +55,27 @@ export function rowKeyOfDomIdV1(domId: string): string {
 
 /** 🔎️ The tree row element authored as `rowKey`. */
 export function rowElementOfKeyV1(root: ParentNode, rowKey: string): HTMLElement | null {
-  return [...root.querySelectorAll<HTMLElement>(ROW_V1)].find((row) => row.id !== "" && rowKeyOfDomIdV1(row.id) === rowKey) ?? null;
+  if (root instanceof HTMLElement && root.matches(ROW_V1) && rowKeyOfDomIdV1(root.id) === rowKey) return root;
+  return shellElementsV1<HTMLElement>(root, ROW_V1).find((row) => row.id !== "" && rowKeyOfDomIdV1(row.id) === rowKey) ?? null;
 }
 
 /** 🔎️ The controls the row holds itself, in document order; a nested row's controls are its own. */
 export function rowControlElementsV1(row: Element): readonly HTMLElement[] {
-  return [...row.querySelectorAll<HTMLElement>(CONTROLS_V1)].filter((control) => control.closest(ROW_V1) === row);
+  return shellElementsV1<HTMLElement>(row, CONTROLS_V1).filter((control) => control.closest(ROW_V1) === row);
 }
 
 /** ⌨️ The authored key of the row that holds the keyboard focus, `null` when the focus is on anything but a row itself (a cell inside a row owns its own `F2`). */
 export function focusedRowKeyV1(target: EventTarget | null): string | null {
   return target instanceof HTMLElement && target.matches(ROW_V1) && target.id !== "" ? rowKeyOfDomIdV1(target.id) : null;
+}
+
+/** 🪟️ Returns the focused row's active dock window, null for shell panels and undefined for an unaddressable dock. */
+export function rowControlOriginWindowV1(target: EventTarget | null): string | null | undefined {
+  if (!(target instanceof HTMLElement)) return undefined;
+  const stack = target.closest('[data-slot="mode-dock-stack"]');
+  if (!stack || shellRootOfV1(stack) !== shellRootOfV1(target)) return null;
+  const tab = shellElementsV1<HTMLElement>(stack, '[data-slot="mode-dock-tab"][data-window-id][data-stack-active="true"]').find((item) => item.closest('[data-slot="mode-dock-stack"]') === stack);
+  return tab?.dataset.windowId || undefined;
 }
 
 /** ✏️ Focuses the first editable cell of the row authored as `rowKey` and selects its text, so typing replaces the cell; answers the focused element, or `null` when no window presents the row or it holds no editable cell. */

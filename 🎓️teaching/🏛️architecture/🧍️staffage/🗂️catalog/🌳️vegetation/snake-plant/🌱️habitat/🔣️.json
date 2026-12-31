@@ -319,7 +319,7 @@
         "reference": "ncsu-winter-houseplants"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -330,10 +330,10 @@
       "site.elevationM",
       "site.spacingM",
       "site.notes",
-      "regions.naturalised-caribbean",
       "regions.naturalised-south-asia",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -375,6 +375,11 @@
         "id": "qld-snake",
         "citation": "Queensland Government, Mother-in-law's tongue",
         "url": "https://www.business.qld.gov.au/industries/farms-fishing-forestry/agriculture/biosecurity/plants/invasive/other/mother-in-laws-tongue"
+      },
+      {
+        "id": "gisd-snake-range",
+        "citation": "IUCN Global Invasive Species Database, Sansevieria trifasciata. Read: alien range (Anguilla, Saint Lucia).",
+        "url": "https://iucngisd.org/gisd/species.php?sc=1797"
       }
     ]
   }

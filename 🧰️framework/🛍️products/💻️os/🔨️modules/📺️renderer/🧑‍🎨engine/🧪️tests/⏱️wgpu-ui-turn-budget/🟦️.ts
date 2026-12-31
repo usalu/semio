@@ -195,7 +195,7 @@ describe("wgpu UI-turn budget", () => {
       expect(printed).toEqual([]);
       setTurnDiagnostics(true);
       new TurnLedger().admit("loud", 50);
-      expect(printed.some((line) => line.startsWith("[TRACE] ui-turn recorded-overrun site=loud"))).toBe(true);
+      expect(printed).toEqual(["[TRACE] ui-turn recorded-overrun site=loud executingMs=50"]);
     } finally {
       console.debug = original;
       setTurnDiagnostics(undefined);

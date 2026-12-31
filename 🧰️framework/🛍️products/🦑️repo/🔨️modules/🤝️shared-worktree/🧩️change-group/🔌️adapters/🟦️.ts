@@ -1,11 +1,15 @@
 /** 🔌️ The ports of the guard and of `change publish` on this machine: the fleet journals say what was received, the file lists of the last good tools what the tools reach, and the tool check runs as a child process.
  * @see ../🛡️guard/🟦️.ts
- * @see ../🧰️tool-gate/🟦️.ts */
+ * @see ../🧰️tool-gate/🟦️.ts
+ * @see ../🚦️gate/🛰️fleet/🟦️.ts */
 import {existsSync,readdirSync,readFileSync,statSync} from "node:fs";
 import {join} from "node:path";
 import {resolveReferenceV1} from "../../🧩️missing-half/🟦️.ts";
-import {journalIndexV1} from "../📇️journal-index/🟦️.ts";
-import {guardJournalV1,guardMachineV1,type GuardJournalV1} from "../🛡️guard/🟦️.ts";
+import {blobPathV1} from "../../📒️journal/🟦️.ts";
+import {journalIndexV1,type JournalIndexV1} from "../📇️journal-index/🟦️.ts";
+import {gateFleetPortsV1} from "../🚦️gate/🛰️fleet/🟦️.ts";
+import {compileGateV1,type CompileGateV1} from "../🚦️gate/🚪️release/🟦️.ts";
+import {guardJournalV1,guardMachineV1,type GuardJournalV1,type GuardWiringV1} from "../🛡️guard/🟦️.ts";
 import {toolReadLastGoodV1} from "../🧰️tool-check/🔌️builder/🟦️.ts";
 import {toolGateV1,type ToolGatePortsV1,type ToolGateV1,type ToolProblemV1} from "../🧰️tool-gate/🟦️.ts";
 import {CHANGE_GROUP_POLICY_V1} from "../🟦️.ts";
@@ -84,10 +88,33 @@ export function guardNewV1(root:string,store:string):Pick<GuardJournalV1,"tracke
  };
 }
 
-/** 🛡️ Journal and tool gate of this machine; without a fleet store every change counts as own. */
-export function guardPortsV1(root:string,origin:string=guardMachineV1()):Readonly<{journal?:GuardJournalV1;tools:ToolGateV1}>{
- let store:string|undefined;
- try{store=(JSON.parse(readFileSync(join(root,".cache","f","machine.json"),"utf8")) as {storeRoot?:string}).storeRoot;}catch{}
- const journal=store!==undefined&&existsSync(store)?{...guardJournalV1(journalIndexV1(store,{horizonMs:CHANGE_GROUP_POLICY_V1.journalHorizonMilliseconds}),origin),...guardNewV1(root,store)}:undefined;
- return{journal,tools:toolGateV1(root,toolGatePortsV1(root))};
+const SCRIPT=/\.(?:ts|tsx|mts|mjs|js)$/u;
+
+/** 🕰️ The text of a file before the unsent edit of this machine: the newest journal version, `null` when there was none, `undefined` when its bytes are not at hand. A file the journals never named is read from git's last commit, read only. */
+export function previousTextV1(root:string,store:string,index:Pick<JournalIndexV1,"history">,path:string):string|null|undefined{
+ const last=index.history(path).at(-1);
+ if(last!==undefined){
+  if(last.operation==="delete")return null;
+  if(last.sha256===null)return undefined;
+  try{return readFileSync(blobPathV1(store,last.sha256),"utf8");}catch{return undefined;}
+ }
+ const found=Bun.spawnSync(["git","--no-optional-locks","-c","core.fsmonitor=false","-C",root,"show",`HEAD:${path}`],{env:Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith("GIT_"))) as Record<string,string>});
+ return found.exitCode===0?found.stdout.toString("utf8"):null;
+}
+
+/** 🧱️ The compile gate over the fleet: the workers lay the author's bytes over the newest journal version of each path, and neither this machine nor a hub is ever asked to compile. */
+function compilePortV1(root:string,store:string,self:readonly string[],index:JournalIndexV1):CompileGateV1{
+ const hubs=():readonly string[]=>{try{return readdirSync(join(store,"v1","origins")).filter(name=>name.endsWith("-server"));}catch{return [];}};
+ const published=(path:string):string|null=>{const last=index.history(path).at(-1);return last===undefined||last.operation==="delete"?null:last.sha256;};
+ return compileGateV1(root,members=>gateFleetPortsV1({root,environment:process.env,members,published,previous:path=>previousTextV1(root,store,index,path),scripts:()=>index.paths(0).filter(path=>SCRIPT.test(path)),journaled:()=>index.paths(0),avoid:[...new Set([...self,...hubs()])]}),Date.now,true);
+}
+
+/** 🛡️ Journal, compile gate and tool gate of this machine; without a fleet store every change counts as own. */
+export function guardPortsV1(root:string,origin:string=guardMachineV1()):Readonly<{journal?:GuardWiringV1;tools:ToolGateV1}>{
+ let machine:{originId?:string;storeRoot?:string}={};
+ try{machine=JSON.parse(readFileSync(join(root,".cache","f","machine.json"),"utf8")) as typeof machine;}catch{}
+ const tools=toolGateV1(root,toolGatePortsV1(root)),store=machine.storeRoot;
+ if(store===undefined||!existsSync(store))return{tools};
+ const index=journalIndexV1(store,{horizonMs:CHANGE_GROUP_POLICY_V1.journalHorizonMilliseconds});
+ return{journal:{...guardJournalV1(index,origin),...guardNewV1(root,store),compile:compilePortV1(root,store,[origin,...machine.originId===undefined?[]:[machine.originId]],index)},tools};
 }

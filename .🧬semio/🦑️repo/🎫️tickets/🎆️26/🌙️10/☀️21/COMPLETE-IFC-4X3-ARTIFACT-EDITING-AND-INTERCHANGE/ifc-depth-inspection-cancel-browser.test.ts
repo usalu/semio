@@ -1,3 +1,4 @@
+import {safeMetrePsets,safeMillimetrePsets,expectedColumnQto} from "./ifc-column-qto-regression-fixture.ts";
 /** 🛟 Exercises cancellation and stale-response fencing in the real IFC4 inspector. */
 import {expect,test} from "bun:test";
 import {resolve} from "node:path";
@@ -33,7 +34,7 @@ test("cancel discards a late inspector response and Retry authenticates the same
     await page.goto(origin);
     await page.locator("#language").selectOption("en");
     await page.locator("#editor").waitFor();
-    await page.locator("#file").setInputFiles(fixture);
+    await page.locator("#file").setInputFiles({name:"safe-psets.ifc",mimeType:"application/x-ifc",buffer:Buffer.from(safeMetrePsets())});
     await page.locator("#entity").selectOption("512");
     const inspect=page.locator("#ifc-column-depth-inspect"),output=page.locator("#ifc-column-depth-inspection");
     await inspect.click();
@@ -50,7 +51,7 @@ test("cancel discards a late inspector response and Retry authenticates the same
     expect(await page.locator("#undo").isDisabled()).toBe(true);
     await inspect.click();
     await page.waitForFunction(()=>document.querySelector("#ifc-column-depth-inspection")?.textContent==="Extrusion depth: 3. m").catch(async error=>{throw Error("Retry status: "+await output.textContent(),{cause:error})});
-    expect(await exactExport(page)).toEqual(Buffer.from(await Bun.file(fixture).bytes()));
+    expect(await exactExport(page)).toEqual(Buffer.from(safeMetrePsets()));
     await page.evaluate(()=>{
       (window as unknown as {holdDepth:boolean}).holdDepth=true;
     });
@@ -61,8 +62,8 @@ test("cancel discards a late inspector response and Retry authenticates the same
     await page.locator("#ifc-column-depth").fill("4.");
     await page.locator("#ifc-column-depth-apply").click();
     await page.locator("#undo:enabled").waitFor();
-    const source=await Bun.file(fixture).text();
-    const expected=source.replace("#509=IFCEXTRUDEDAREASOLID(#504,#2,#203,3.);","#509=IFCEXTRUDEDAREASOLID(#504,#2,#203,4.);");
+    const source=safeMetrePsets();
+    const expected=expectedColumnQto(source,"4.");
     expect((await exactExport(page)).toString()).toBe(expected);
     await page.locator("#undo").click();
     await page.locator("#redo:enabled").waitFor();

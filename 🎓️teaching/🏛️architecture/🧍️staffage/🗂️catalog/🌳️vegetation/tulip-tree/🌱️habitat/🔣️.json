@@ -700,7 +700,7 @@
         "reference": "ncsu-liriodendron-tulipifera"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
@@ -712,12 +712,12 @@
       "site.notes",
       "regions.eastern-north-america",
       "regions.western-north-america",
-      "regions.europe",
-      "regions.east-asia",
       "regions.south-eastern-australia",
       "regions.new-zealand",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -759,6 +759,11 @@
         "id": "wp-tulip",
         "citation": "Wikipedia, Liriodendron tulipifera",
         "url": "https://en.wikipedia.org/wiki/Liriodendron_tulipifera"
+      },
+      {
+        "id": "fva2-tulpenbaum",
+        "citation": "FVA Baden-Württemberg (2021). Artensteckbriefe 2.0: Tulpenbaum.",
+        "url": "https://www.waldwissen.net/assets/FVA/Waldwirtschaft/Artensteckbriefe_2.0/Tulpenbaum.pdf"
       }
     ]
   }

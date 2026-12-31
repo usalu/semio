@@ -109,7 +109,7 @@ pub use tool_contract::ArtifactBoundedOneShotInputs;
 //#region 🧵️InstanceFacet
 //#endregion 🧵️InstanceFacet
 
-pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationProjection,OriginalContributionProjection};
+pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationMutation,OriginalHostConfigurationProjection,OriginalContributionProjection};
 pub use semio_plugin_decl_emission::ProvisionalChildLeaf;
 pub mod app {
     //! 🧩️ The crate's public app vocabulary: declarative app builder, plugin traits and runtime types, composed from the facet modules that own them.
@@ -124,7 +124,7 @@ pub mod app {
     #[cfg(any(test, feature = "artifact-app-testing"))]
     #[doc(hidden)]
     pub use semio_plugin_testing_acceptance::node_drag_history;
-    pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationProjection,OriginalContributionProjection};
+    pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationMutation,OriginalHostConfigurationProjection,OriginalContributionProjection};
     pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::{admit_editor_clipboard,editor_clipboard_emit,paste_refusal,viewer_copy_emit}};
     pub use semio_plugin_decl_views::{NoConfigGenesisOwner,NoDraftGenesisOwner};
     pub use crate::{MountedOwnerPhaseV1, MountedOwnerTurnV1};
@@ -388,6 +388,7 @@ pub use app::{
     scene_surface,
     scene_surface_from_pages,
     scene_surface_owned,
+    scene_surface_within_credits,
     scene_surface_within_limits,
     canvas_manifest_surface,
     canvas_manifest_raster_surface,
@@ -484,6 +485,7 @@ pub use app::{
     ArtifactInstanceOperationOwner,
     ArtifactInstanceOperationOwnerHandle,
     ArtifactInferenceSessionAccess,
+    PublishedAccess,
     ArtifactInstanceOperationOwnerAliasRetirement,
     ArtifactKindSpec,
     ArtifactLocale,

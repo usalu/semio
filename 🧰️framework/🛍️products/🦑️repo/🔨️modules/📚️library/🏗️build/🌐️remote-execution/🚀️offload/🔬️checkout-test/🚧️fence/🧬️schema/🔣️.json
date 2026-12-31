@@ -1,0 +1,72 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "🚧️ The fence of a checkout test on a worker",
+ "description": "EN: A test file, a test gate or a type check of another machine runs on a worker inside the kernel sandbox of macOS. It may write its copy, its temporary folder, its verdict folder and the rows of `writable` (each with its reason), nothing else; it may not read the live text of a file the changeset changes (the kernel ends the reader), the rows of `secrets` or the private files of the machine identity; it may not start the service manager or the keychain tool; its environment is the allow-list `environment`, and no name that carries a word of `banned` passes. A machine that cannot set the fence refuses checkout tests; compile units and remote operations have their own ways and are not concerned. The answer says it ran fenced as one auxiliary metadata entry of the action result (`FenceEntry`): a requester that does not know the entry reads the answer as before, an answer without it is never official. DE: Eine Testdatei, ein Test-Gate oder eine Typprüfung einer anderen Maschine läuft auf einem Worker in der Kernel-Sandbox von macOS. Sie darf ihre Kopie, ihren temporären Ordner, ihren Urteilsordner und die Zeilen von `writable` (jede mit Grund) beschreiben, sonst nichts; sie darf den Live-Text einer vom Änderungssatz geänderten Datei nicht lesen (der Kernel beendet den Leser), ebenso wenig die Zeilen von `secrets` und die privaten Dateien der Maschinen-Identität; sie darf weder den Dienstverwalter noch das Schlüsselbundwerkzeug starten; ihre Umgebung ist die Positivliste `environment`, und kein Name mit einem Wort aus `banned` kommt durch. Eine Maschine, die den Zaun nicht setzen kann, lehnt Checkout-Tests ab; Übersetzungseinheiten und entfernte Operationen haben eigene Wege. Die Antwort sagt als zusätzlicher Metadaten-Eintrag, dass sie umzäunt lief: ein Anforderer, der ihn nicht kennt, liest die Antwort wie bisher, eine Antwort ohne ihn ist nie offiziell.",
+ "definitions": {
+  "Rule": {"enum": ["write", "live-text", "secret", "service-manager", "program"]},
+  "Violation": {
+   "type": "object", "additionalProperties": false, "required": ["rule", "paths"],
+   "properties": {
+    "rule": {"$ref": "#/definitions/Rule"},
+    "paths": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"type": "string", "minLength": 1, "maxLength": 1024}},
+    "ended": {"type": "boolean"}
+   }
+  },
+  "FenceEntry": {
+   "type": "object", "additionalProperties": false, "required": ["version", "fenced", "violations"],
+   "properties": {
+    "version": {"const": 1},
+    "fenced": {"const": true},
+    "violations": {"type": "array", "maxItems": 8, "items": {"$ref": "#/definitions/Violation"}},
+    "unjudged": {"enum": ["own-sandbox"]}
+   }
+  },
+  "Policy": {"const": {
+   "typeUrl": "type.semio.dev/checkout-test-fence",
+   "launcher": "/usr/bin/sandbox-exec",
+   "temporaryParent": "/private/tmp",
+   "devices": ["/dev"],
+   "terminalRecord": "/private/var/run/utmpx",
+   "writable": [
+    {"at": "state", "path": "scratch", "kinds": ["file", "tests", "typecheck"], "reason": {"en": "tests keep their private capacity folders and scratch files below .cache/scratch", "de": "Tests legen ihre privaten Kapazitätsordner und Arbeitsdateien unter .cache/scratch ab"}},
+    {"at": "state", "path": "vitest-selection", "kinds": ["file", "tests"], "reason": {"en": "the test runner remembers which files a Vitest selection names", "de": "der Testläufer merkt sich, welche Dateien eine Vitest-Auswahl nennt"}},
+    {"at": "state", "path": "b/p/m", "kinds": ["typecheck"], "reason": {"en": "the type check keeps its incremental build information in the products store", "de": "die Typprüfung hält ihre inkrementellen Bauinformationen im Produktspeicher"}},
+    {"at": "checkout", "path": ".🧬semio/🦑️repo/⚡️cache/implementation/leases", "kinds": ["file", "tests", "typecheck"], "reason": {"en": "the leases of the stored tools lie in the store of the checkout, which a copy reaches by a link; a folder of its own would make the copy the owner of the store and its snapshots foreign", "de": "die Leases der gespeicherten Werkzeuge liegen im Speicher des Checkouts, den eine Kopie über einen Link erreicht; ein eigener Ordner machte die Kopie zur Eigentümerin des Speichers und seine Stände fremd"}},
+    {"at": "capacity", "path": "", "kinds": ["file", "tests", "typecheck"], "reason": {"en": "the run books its memory in the one capacity table of the machine; a private table would leave it unbooked", "de": "der Lauf bucht seinen Speicher in der einen Kapazitätstabelle der Maschine; mit einer eigenen Tabelle liefe er ungebucht"}},
+    {"at": "home", "path": "Library/Caches/semio/runtimes", "kinds": ["file", "tests", "typecheck"], "reason": {"en": "the runtimes keep their caches there", "de": "die Laufzeiten halten dort ihre Zwischenspeicher"}}
+   ],
+   "secrets": [
+    {"at": "home", "path": ".ssh"}, {"at": "home", "path": "Library/Keychains"}, {"at": "root", "path": "/Library/Keychains"}, {"at": "root", "path": "/private/etc/ssh"}, {"at": "root", "path": "/private/etc/semio"},
+    {"at": "home", "path": ".aws"}, {"at": "home", "path": ".gnupg"}, {"at": "home", "path": ".netrc"}, {"at": "home", "path": ".npmrc"}, {"at": "home", "path": ".git-credentials"}, {"at": "home", "path": ".config/gh"},
+    {"at": "home", "path": ".kube"}, {"at": "home", "path": ".docker"}, {"at": "home", "path": ".claude"}, {"at": "home", "path": ".claude.json"}, {"at": "home", "path": ".cargo/credentials.toml"}, {"at": "home", "path": "Library/Application Support/Claude"}
+   ],
+   "identity": {"folder": "f/identity", "public": "/(pins-[a-z0-9-]+|registration)\\.json$"},
+   "serviceManager": ["/bin/launchctl"],
+   "refusedPrograms": ["/usr/bin/security"],
+   "freePrograms": ["/bin/ps"],
+   "systemPrograms": ["/bin/", "/sbin/", "/usr/"],
+   "environment": {
+    "names": ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TZ", "BUN_INSTALL", "CARGO_HOME", "CARGO_TARGET_DIR", "RUSTUP_HOME", "DEVELOPER_DIR", "SDKROOT", "__CF_USER_TEXT_ENCODING"],
+    "prefixes": ["SEMIO_", "NX_", "LC_"],
+    "banned": ["token", "key", "secret", "credential", "password"],
+    "set": {"BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0", "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.fsmonitor", "GIT_CONFIG_VALUE_0": "false"},
+    "temporary": ["TMPDIR"],
+    "state": "SEMIO_MACHINE_STATE_DIRECTORY"
+   },
+   "markers": {"ownSandbox": ["sandbox_apply: Operation not permitted", "run only on a confining sandbox"], "killed": ["Killed: 9", "SIGKILL", "signal 9"]},
+   "unjudged": {"kind": "condition", "id": "own-sandbox"}
+  }}
+ },
+ "texts": {
+  "platform": {"en": "this machine runs no checkout tests: the fence they need exists on macOS only ({detail})", "de": "diese Maschine führt keine Checkout-Tests aus: den nötigen Zaun gibt es nur unter macOS ({detail})"},
+  "probe": {"en": "this machine runs no checkout tests: its sandbox does not set the fence ({detail})", "de": "diese Maschine führt keine Checkout-Tests aus: ihre Sandbox setzt den Zaun nicht ({detail})"},
+  "write": {"en": "the fence of this worker refused a write outside the copy of the run", "de": "der Zaun dieses Workers hat ein Schreiben außerhalb der Kopie des Laufs abgewiesen"},
+  "live-text": {"en": "the fence of this worker refused reading the live text of a file the changeset changes", "de": "der Zaun dieses Workers hat das Lesen des Live-Textes einer vom Änderungssatz geänderten Datei abgewiesen"},
+  "ended": {"en": "a program was ended by SIGKILL; under this fence that is how reading the live text of a changed file ends, so one of these", "de": "ein Programm wurde mit SIGKILL beendet; unter diesem Zaun endet so das Lesen des Live-Textes einer geänderten Datei, also einer davon"},
+  "secret": {"en": "the fence of this worker refused reading a secret of the machine", "de": "der Zaun dieses Workers hat das Lesen eines Geheimnisses der Maschine abgewiesen"},
+  "service-manager": {"en": "the fence of this worker refused starting the service manager", "de": "der Zaun dieses Workers hat den Start des Dienstverwalters abgewiesen"},
+  "program": {"en": "the fence of this worker refused starting a system program", "de": "der Zaun dieses Workers hat den Start eines Systemprogramms abgewiesen"},
+  "own-sandbox": {"en": "cannot be judged here: the test needs a sandbox of its own, which cannot be set inside the fence of this worker", "de": "hier nicht beurteilbar: der Test braucht eine eigene Sandbox, die sich innerhalb des Zauns dieses Workers nicht setzen lässt"}
+ }
+}
+

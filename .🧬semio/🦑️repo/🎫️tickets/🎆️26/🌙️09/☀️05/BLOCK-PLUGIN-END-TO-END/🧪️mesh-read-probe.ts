@@ -12,7 +12,9 @@ declare global {
 }
 
 /** 🛑 Hold the second read of a selected source without interfering with other reads. */
-export function installMeshReadProbe(fileName: string): void {
+export function installMeshReadProbe(input: string | { fileName: string; exactResume: boolean }): void {
+  const fileName = typeof input === "string" ? input : input.fileName;
+  const exactResume = typeof input !== "string" && input.exactResume;
   const state = { armed: false, count: 0, observed: [] as string[], pending: "" as MeshReadProbe["pending"], nativeAbort: false, resume: undefined as undefined | (() => void) };
   window.__meshReadProbe = state;
   const selectedSlices = new WeakSet<Blob>();
@@ -45,7 +47,7 @@ export function installMeshReadProbe(fileName: string): void {
     if (!selectedSlices.has(blob) || ++state.count !== 2) return read.call(this, blob);
     state.pending = "reader";
     this.addEventListener("abort", () => { state.nativeAbort = true; }, { once: true });
-    state.resume = () => read.call(this, new Blob(Array.from({ length: 256 }, () => blob)));
+    state.resume = () => read.call(this, exactResume ? blob : new Blob(Array.from({ length: 256 }, () => blob)));
   };
   const arrayBuffer = Blob.prototype.arrayBuffer;
   Blob.prototype.arrayBuffer = function (this: Blob) {

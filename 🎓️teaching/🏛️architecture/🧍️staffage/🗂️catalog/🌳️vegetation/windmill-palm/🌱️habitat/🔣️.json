@@ -459,7 +459,7 @@
         "reference": "wikipedia-trachycarpus"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmestMonthC",
@@ -469,13 +469,11 @@
       "site.moisture",
       "site.soil",
       "site.ph",
-      "site.elevationM",
       "site.notes",
       "regions.japan",
-      "regions.insubria",
-      "regions.western-europe",
       "planting",
-      "calendar"
+      "calendar",
+      "climate.coldestMonthC"
     ],
     "references": [
       {
@@ -507,6 +505,11 @@
         "id": "wp-trach",
         "citation": "Wikipedia, Trachycarpus fortunei",
         "url": "https://en.wikipedia.org/wiki/Trachycarpus_fortunei"
+      },
+      {
+        "id": "ferns-trachycarpus",
+        "citation": "Useful Temperate Plants, Trachycarpus fortunei. Read: elevation 100-2400 m, hardy in Great Britain.",
+        "url": "https://temperate.theferns.info/plant/Trachycarpus+fortunei"
       }
     ]
   }

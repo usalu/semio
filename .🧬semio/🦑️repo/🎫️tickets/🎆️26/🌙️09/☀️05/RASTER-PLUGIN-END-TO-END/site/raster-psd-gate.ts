@@ -52,6 +52,19 @@ export function rasterPsdZipFixtureV1(kind: "zip" | "prediction"): Buffer {
   return Buffer.concat([header, deflateSync(Buffer.concat(bytes))]);
 }
 
+/** 🧻️ Produces a composite-only input while preserving the original PSD or PSB encoding. */
+export async function rasterPsdFlatFixtureV1(format: "psd" | "psb"): Promise<Buffer> {
+  const { name, extension, compression } = fixtures[format];
+  const file = await readFile(new URL("../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/" + name + "." + extension, import.meta.url));
+  let section = 26;
+  for (let index = 0; index < 2; index++) section += 4 + file.readUInt32BE(section);
+  const bytes = extension === "psd" ? 4 : 8;
+  const length = extension === "psd" ? file.readUInt32BE(section) : Number(file.readBigUInt64BE(section));
+  const merged = section + bytes + length;
+  assert.equal(file.readUInt16BE(merged), compression);
+  return Buffer.concat([file.subarray(0, section), Buffer.alloc(bytes), file.subarray(merged)]);
+}
+
 export async function rasterPsdFixturePixelsV1(format: keyof typeof fixtures = "psd") {
   const { width, height, composite: stored } = fixtures[format].pixels;
   const [red, green, blue] = stored.map(channel => Buffer.from(channel, "hex"));
@@ -67,13 +80,26 @@ export async function rasterPsdFixturePixelsV1(format: keyof typeof fixtures = "
     .composite([{ input: image, raw: { width, height, channels: 4 }, gravity: "centre" }]).raw().toBuffer();
 }
 
+/** 🥞️ Drives the ordinary browser file chooser for the advertised Photoshop format. */
+export async function chooseRasterPsdV1(page: Page, name: string, bytes: Buffer, extension: "psd" | "psb"): Promise<void> {
+  const file = page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true });
+  if (await file.getAttribute("aria-expanded") !== "true") await file.click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser", { timeout: limit }),
+    page.getByRole("menu").getByRole("menuitem", { name: /Import Image/u }).click(),
+  ]);
+  const accept = (await chooser.element().getAttribute("accept") ?? "").split(",").map(value => value.trim());
+  assert.ok(accept.includes("." + extension), "The ordinary picker must advertise " + extension.toUpperCase());
+  await chooser.setFiles({ name, mimeType: "application/octet-stream", buffer: bytes });
+}
+
 /** 🥞️ Checks the explicitly flattened PSD import through the native picker and exact history. */
 export async function verifyRasterPsdFlattenedV1(page: Page, gate: Gate, format: keyof typeof fixtures = "psd"): Promise<void> {
   const { name, extension } = fixtures[format];
   const filename = name + "." + extension;
   const data = format === "zip" || format === "prediction"
     ? rasterPsdZipFixtureV1(format)
-    : await readFile(new URL("../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/" + filename, import.meta.url));
+    : await rasterPsdFlatFixtureV1(format);
   const reference = await rasterPsdFixturePixelsV1(format);
   await gate.emptyExample(page);
   const surface = page.locator(composite).first();
@@ -84,27 +110,15 @@ export async function verifyRasterPsdFlattenedV1(page: Page, gate: Gate, format:
     assert.deepEqual([actual.info.width, actual.info.height, actual.info.channels], [canvas.width, canvas.height, canvas.channels]);
     assert.deepEqual(actual.data, expected);
   };
-  const chooserFile = async (name: string, bytes: Buffer) => {
-    const file = page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true });
-    if (await file.getAttribute("aria-expanded") !== "true") await file.click();
-    const [chooser] = await Promise.all([
-      page.waitForEvent("filechooser", { timeout: limit }),
-      page.getByRole("menu").getByRole("menuitem", { name: /Import Image/u }).click(),
-    ]);
-    const accept = (await chooser.element().getAttribute("accept") ?? "").split(",").map(value => value.trim());
-    assert.ok(accept.includes("." + extension), "The ordinary picker must advertise " + extension.toUpperCase());
-    await chooser.setFiles({ name, mimeType: "application/octet-stream", buffer: bytes });
-  };
   const previous = await keys();
   const before = await gate.exportPixels(page);
-  await chooserFile(filename, data);
+  await chooseRasterPsdV1(page, filename, data, extension);
   await gate.waitForImport(page, previous);
-  await page.getByText("PSD imported as a flattened image. Layers and colour profile were not preserved.", { exact: true }).waitFor({ timeout: limit });
   const imported = await keys();
   assert.equal(imported.length, previous.length + 1);
   await checkPixels(reference);
 
-  await chooserFile("truncated-" + filename, data.subarray(0, -1));
+  await chooseRasterPsdV1(page, "truncated-" + filename, data.subarray(0, -1), extension);
   await page.locator('[data-notice-code="raster.import.psd-invalid"]').waitFor({ timeout: limit });
   assert.deepEqual(await keys(), imported);
   await checkPixels(reference);

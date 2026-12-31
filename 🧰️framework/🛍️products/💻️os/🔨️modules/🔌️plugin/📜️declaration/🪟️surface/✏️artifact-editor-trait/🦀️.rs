@@ -114,6 +114,14 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 📬️ Consumes the matching panel request after the host admits its scope.
     fn take_mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _panel: &'static str) -> bool { false }
 
+    /// 🪙️ Enables retained artifact receipt delivery and pre-commit cancellation cleanup.
+    fn mounted_artifact_commit_enabled() -> bool { false }
+
+    /// 🧾️ Settles an exact committed artifact receipt before its result page may advance.
+    /// A stale call may carry the admission frontier and must retire pending work; a settled receipt must remain idempotent on every retry.
+    /// A stale retry after successful delivery must not remove the already acknowledged result.
+    fn mounted_artifact_commit(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _operation: u64, _generation: u64, _revision: &[u8; 32], _incarnation: Option<u64>, _stale: bool, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Ok(true) }
+
     /// 📏️ Quotes a pending preparation retry; unconfigured editors have no retry demand.
     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
 
@@ -138,6 +146,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
 
     fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _window_transients: &WindowTransientOwnerRegistry, _view: Option<&ViewModel>, _grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
         crate::MountedSnapshotReadPreparation::default()
+    }
+
+    /// 🔗️ Prepares with the pending owner under the original caller turn.
+    fn mounted_job_prepare_snapshot_read_with_owner(_owner: &ArtifactInstanceOperationOwnerHandle, operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, _incarnation: u64, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        Self::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant).record(grant, cx)
     }
 
     /// 🛂️ Author-owned forwarding seam for factories whose concrete runtime owner is the
@@ -532,6 +545,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 🧳️ Retains render query state under its original identity until funded retirement.
     type RenderWork: semio_framework_value::retirement::RetireOwned + Send + 'static = ();
     fn uses_render_work(_body_key: &str) -> bool { false }
+    /// 🪟️ Permits direct rendering of an explicit noncanonical override.
+    fn allows_direct_render_override(_body_key: &str) -> bool { false }
     /// 🙆️ Retains only the original donor accepted for this exact window render work.
     fn receive_render_work_request(_work:&mut Self::RenderWork,_request:&mut Option<semio_framework::action_staging::StagedFormRequest>,_view:&ViewModel,_cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"staging.render-request-unsupported").into())}
     /// 🆕️ Creates only the work admitted and receipted by this original turn.

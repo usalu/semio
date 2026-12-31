@@ -67,7 +67,7 @@ pub async fn retire_local_catalog_document(document_id: &str) -> bool {
 }
 
 /// 📖 Reads `[start, end)` of a picked file through the page's range door, in answers no wider than the door admits.
-async fn read_picked_range(token: u32, start: u64, end: u64) -> Result<Vec<u8>, String> {
+pub(crate) async fn read_picked_range(token: u32, start: u64, end: u64) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::with_capacity((end - start) as usize);
     while (bytes.len() as u64) < end - start {
         let from = start + bytes.len() as u64;

@@ -16,7 +16,7 @@ import { InterpretedUiNode, UiDocumentStore, applyUiRefreshResponseToCache, buil
 import { UI_REFRESH_FIRST_IN_A_ROW, createUiRefreshCoalescerV1, mergeUiDirtyScopeV1, withUiRefreshEffectsV1 } from "../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { buildContractSnapshot, computeAccessibleName, noopAction } from "../🧰️engine-contract-helpers/🟦️.ts";
 
-it("keeps the interpreted canvas visible beneath expanded Actions chrome", () => {
+it("keeps the interpreted canvas and table visible beneath expanded Actions chrome", () => {
   for (const row of canvasClearance.cases) {
     if(row.kind!=="canvas-2d"&&row.kind!=="table")throw Error("Undeclared canvas clearance fixture surface kind");
     const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
@@ -24,7 +24,9 @@ it("keeps the interpreted canvas visible beneath expanded Actions chrome", () =>
       return { x: 0, y: 0, top: 0, bottom, left: 0, right: 1280, width: 1280, height: bottom, toJSON: () => ({}) };
     });
     const store = new UiDocumentStore("canvas-clearance");
-    store.loadSnapshot(buildContractSnapshot({ key: "canvas", component: { type: "surface", kind: row.kind, docSchema: `${row.kind}@1`, doc: { bytes: [] }, bindings: [] } }));
+    store.loadSnapshot(buildContractSnapshot(row.kind === "table"
+      ? { key: "table", component: { type: "table", label: "Spaces", columns: ["Name"], rowLabel: null, columnLabel: null, actionsLabel: null, window: null, columnWindow: null, interactionDomain: null, granularity: null } }
+      : { key: "canvas", component: { type: "surface", kind: row.kind, docSchema: `${row.kind}@1`, doc: { bytes: [] }, bindings: [] } }));
     const view = render(createElement("div", { "data-slot": "window-body" },
       createElement("div", { "data-slot": "window-engagement-overlay" }, "Actions"),
       createElement(ChromeAwareWindowScrollSurface, { ref: (el: HTMLDivElement | null) => { if (el) el.scrollTop = row.scrollTop; } },
@@ -33,7 +35,7 @@ it("keeps the interpreted canvas visible beneath expanded Actions chrome", () =>
       const surface = view.container.querySelector<HTMLElement>('[data-slot="window-dead-line-scroll"]')!;
       expect(Number.parseFloat(surface.style.paddingBlockStart) || 0, row.id).toBe(row.inset);
       expect(surface.scrollTop, row.id).toBe(row.scrollTop);
-      expect(surface.querySelector('[role="application"]'), row.id).not.toBeNull();
+      expect(surface.querySelector(`[role="${row.role}"]`), row.id).not.toBeNull();
     } finally { view.unmount(); bounds.mockRestore(); }
   }
 });
@@ -43,6 +45,8 @@ describe("framework sync utilities", () => {
     const close = vi.fn();
     const { getByRole } = render(
       createElement(SyncAttachCard, {
+        uiLocale: "en",
+        onPayloadTransferPaused: vi.fn(),
         activeUri: null,
         cardKind: "file",
         draftPath: "/tmp/document.json",
@@ -71,6 +75,8 @@ describe("framework sync utilities", () => {
     await uiI18n.changeLanguage("en");
     const file = render(
       createElement(SyncAttachCard, {
+        uiLocale: "en",
+        onPayloadTransferPaused: vi.fn(),
         activeUri: null,
         cardKind: "file",
         draftPath: "",
@@ -93,6 +99,8 @@ describe("framework sync utilities", () => {
     await uiI18n.changeLanguage("de");
     const folder = render(
       createElement(SyncAttachCard, {
+        uiLocale: "de",
+        onPayloadTransferPaused: vi.fn(),
         activeUri: null,
         cardKind: "folder",
         draftPath: "",
@@ -114,6 +122,8 @@ describe("framework sync utilities", () => {
     folder.unmount();
     const remote = render(
       createElement(SyncAttachCard, {
+        uiLocale: "de",
+        onPayloadTransferPaused: vi.fn(),
         activeUri: null,
         cardKind: "remote",
         draftPath: "",

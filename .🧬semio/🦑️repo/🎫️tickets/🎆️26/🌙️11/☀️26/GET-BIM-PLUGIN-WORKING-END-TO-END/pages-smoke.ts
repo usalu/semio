@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Browser } from "playwright";
 import fixture from "./pages-smoke.json" with { type: "json" };
+import { pagesWindowSurface } from "./site/window-surface.mjs";
 
 const [checkout, previous] = process.argv.slice(2);
 assert.ok(checkout, "Pass a built Pages folder");
@@ -106,8 +107,7 @@ async function checkPagesUpgrade(browser: Browser, previous: string, candidate: 
     assert.deepEqual(Buffer.from(deliveredAsset.bytes), assetBytes, `Retained profile received stale candidate asset ${scriptPath}`);
     const modelWindow = fixture.roles.find(row => row.role === "viewer")?.windows.find(row => row.mesh);
     assert.ok(modelWindow, "A viewer fixture must request a rendered model");
-    const suffix = JSON.stringify(modelWindow.id) + "]";
-    const drawn = page.locator(`[data-surface-id^="window:"][data-surface-id$='${suffix}'] canvas[data-world-geometry-drawn]`).first();
+    const drawn = page.locator(pagesWindowSurface(modelWindow.id) + " canvas[data-world-geometry-drawn]").first();
     await drawn.waitFor({ state: "visible", timeout: 60_000 });
     const storage = await page.evaluate(async () => {
       const route = "/semio-backbone?uri=" + encodeURIComponent("test:bim-pages-upgrade-storage");
@@ -137,12 +137,18 @@ try {
       const context = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 960 } });
       const faults: string[] = [];
       const browserMessages: string[] = [];
+      const stopped = Promise.withResolvers<string>();
       const page = await context.newPage();
       try {
         page.on("pageerror", error => faults.push(error.message));
         page.on("console", message => {
           if (message.type() === "error" || message.type() === "warning") {
-            browserMessages.push(message.text().slice(0, 300));
+            const details = message.text();
+            browserMessages.push(details.slice(0, 300));
+            if (details.includes("PluginRuntime: plugin.actor-trapped — bim (")) {
+              faults.push(details);
+              stopped.resolve(details);
+            }
             if (browserMessages.length > 12) browserMessages.shift();
           }
         });
@@ -154,12 +160,16 @@ try {
         const route = new URL("/", origin);
         route.searchParams.set("example", fixture.example);
         if (role === "viewer") route.searchParams.set("role", role);
-        assert.equal((await page.goto(route.href, { waitUntil: "domcontentloaded" }))?.status(), 200);
-        await page.locator(`button[data-app-id="s.bim.model@1/*#${role}"][aria-pressed="true"]`).waitFor({ timeout: 180_000 });
+        const ready = async () => {
+          assert.equal((await page.goto(route.href, { waitUntil: "domcontentloaded" }))?.status(), 200);
+          await page.locator(`button[data-app-id="s.bim.model@1/*#${role}"][aria-pressed="true"]`).waitFor({ timeout: 180_000 });
+          return null;
+        };
+        const failure = await Promise.race([ready(), stopped.promise]);
+        if (failure) throw new Error(failure);
         console.log(`${role} shell activated after ${Math.round(performance.now() - start)} ms`);
         for (const window of windows) {
-          const suffix = JSON.stringify(window.id) + "]";
-          const selector = `[data-surface-id^="window:"][data-surface-id$='${suffix}']`;
+          const selector = pagesWindowSurface(window.id);
           const surface = page.locator(selector).first();
           await surface.waitFor({ state: "attached", timeout: 60_000 });
           if (window.canvas || window.mesh) {

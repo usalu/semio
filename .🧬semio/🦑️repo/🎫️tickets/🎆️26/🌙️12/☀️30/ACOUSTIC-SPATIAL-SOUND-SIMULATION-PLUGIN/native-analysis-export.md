@@ -1,0 +1,5 @@
+# Native analysis CSV output
+
+The Acoustic editor publishes `analysis:out` and `export-media:analysis:out` as a data/value RFC 4180 output (`text/csv`, `stdio.csv`). The retained output job dispatches by the request port and retains its concrete job identity after the request is consumed. The room crate computes one bounded row per turn and emits at most the granted bytes; each row is regenerated when split across turns, so no heap-owned cursor state must be retired on cancellation. Existing CSV serialization and analysis projection supply quoting, formula safety, column order and numeric values. The shared media specification now selects its result media type, defaulting to playback's existing type.
+
+The room unit test compares concatenated 37-byte pages byte-for-byte with the existing analysis report serialization, including quoted and formula-prefixed identifiers, and checks decoding. The existing report test compares that projection with the language-neutral fixture. Runtime test execution remains pending because repository capacity admission is blocked by queued builds (blocker g1-m21-804).

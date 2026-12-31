@@ -1,8 +1,129 @@
 # BEM Energy release status
 
-Updated 2026-12-30 at 19:45 UTC. The Pages checkout at `/Users/ueli/Documents/bem.semio-tech.com` still carries the installed predecessor. The new candidate is pending. The current component command is queued for native capacity.
+Updated 2026-12-31 at 20:55 UTC. The Pages checkout holds the installed predecessor and no candidate export exists. The Energy and Stdio describe build remains queued for native memory. The latest fleet sample found two hosts with spare resources. Readiness is disabled on g1-m01. Frozen native preflight still withholds g1-m22, which the hub drained to protect unsent workspace files. [Fleet availability evidence](release-fleet-source-view.md)
+
+## Verification
+
+- Independent projection, aperture-bay, scene and normal tests passed, with 5 tests and 62 assertions in `20261231T173143468Z-30571-y2eivf`. Acceptance contract, Pages payload and example-schema tests passed, with 28 tests and 444 assertions in `20261231T173143468Z-30570-zaariv`. These checks did not execute a browser candidate.
+- The editor now has separate definition and mounted-dispatch integration targets with 26 relocated tests. Its library-test closure fell from 401,669 bytes and 5,569 active lines to 353,495 bytes and 4,959 active lines. It still exceeds the source budget. Source syntax passed and native execution remains pending. [Editor definition split](editor-definition-split.md)
+- The Pages entry, storage worker and release receipt match the installed hashes in `20261231T205437870Z-96439-8hf995`. The describe session `88649` remains in initial admission after at least 17,238 seconds. Chromium smoke `52728` also remains live and queued. No candidate exists, and the History lock additions are still absent. [Admission evidence](release-admission-options-2020.md)
 
 ## Mounted changes and evidence
+
+- The epJSON importer now indexes geometric references instead of repeatedly scanning the source collections. The independent SQLite and geometry fixture confirms the expected first-match references, area and projection; source admission passed. Native execution and actual import timing remain pending. [Reference indexing evidence](epjson-reference-index.md)
+
+- Committed echoes now release durable custody before retiring ordinary or atomic pending batches. The focused owner regressions and SQLite oracle passed, while browser and packet integration remain pending. [Echo custody](committed-echo-release-retry.md)
+
+- A retained native child now consumes the authenticated inline and dictionary identity fields and pays close and retirement. Source admission and independent fixtures passed. Actual codec-one semantic replay remains refused. [Child evidence](compressed-history-identity-child.md)
+
+- IDF import now reuses the already validated text and discovered records. The positional lexer accepts split UTF-8 input and moves completed fields without cloning them. The neutral corpus, source grammar and 707-library closure passed. Native compilation and the independent Eppy comparison remain queued. [IDF evidence](idf-lexical-custody.md)
+
+- Ordinary Hub acknowledgements now preserve pending batches and dependent edits until durable release succeeds. The exact accepted and rejected retry cases, the 23-test outbox suite and the independent SQLite fixture passed. [Hub acknowledgement evidence](hub-ack-release-retry.md)
+
+- The compressed History dictionary field now resolves the source-bound original catalog. The two-source fixture, grammar and source admission passed, while native and actual compressed semantic replay remain pending. [Dictionary field evidence](compressed-history-dictionary-field.md)
+
+- Import cancellation now retires the admitted guest source without waiting on a stalled browser read and preserves the imported instance until publication returns. The Tasks panel reports processing after bytes finish, with accessible indeterminate progress. The combined 83 focused renderer tests passed. Native parsing and real candidate tests remain pending. [Import cancellation evidence](import-read-publication-cancel.md)
+
+- Atomic Hub acknowledgement now retains the exact terminal group and flight until durable release succeeds. The native-source and browser changes are independent of this receipt scope. The focused owner and independent SQLite fixture passed. [Atomic acknowledgement](atomic-ack-release-retry.md)
+
+- The scoped History identity plan now feeds a real UTF-8 field decoder with its authenticated inline bytes. Grammar, source admission and the independent fixture passed. Native tests and mounted codec-one semantic replay remain pending. [Inline field evidence](compressed-history-inline-field.md)
+
+- The import notice separately counts glazed doors imported as windows and skipped openings in English and German. Release receipt v31 requires the real bilingual browser check. All 46 focused acceptance and payload tests and the isolated stager passed. Native and candidate execution remain pending. [Opening receipt](opening-conversion-receipt.md)
+
+- Follower receipt acknowledgement now preserves pending edits when durable release fails, so the exact receipt can retry safely. The receipt and folder owner passed 12 tests, and an independent SQLite fixture passed. [Receipt custody](archive-receipt-retry-custody.md)
+
+- The paid Deflate owner and its tests now have a separate package. Its two required root lock changes are pending an active Stdio lockfile claim. Native source admission passed, while Cargo and compressed semantic reopening remain outstanding. [Package split](compressed-history-package-split.md)
+
+- The Document Library now uses the saved archive for Energy thumbnail rendering when the native archive and export APIs are available. The mounted regression proved that the previously published picture came from the visible editor, and the new path reads the full checkpoint once instead of twice. The 47 focused tests passed. Production browser validation remains pending. [Thumbnail evidence](saved-thumbnail-source.md)
+
+- A durable-release acknowledgement now preflights ledger underflow before retaining or deleting effects. The 23-test owner suite exercised refusal, preservation and successful recovery of the same record. [Outbox release evidence](outbox-release-preflight.md)
+
+- Native compressed History has an authenticated paid cursor for planning two-source identities. Source admission and an independent zlib fixture passed. The native law is pending, and the compressed semantic reopen remains refused. [Identity planner](compressed-history-identity-plan.md)
+
+- The durable outbox drains edits and removals accepted during recovery callbacks. The 21-test owner suite and independent SQLite fixture passed. The larger atomic request acknowledgement protocol remains detached. [Outbox handoff](outbox-reentrant-recovery.md)
+
+- A private native prerequisite authenticates the split between original dictionary bytes and verified decompressed frame bytes. Source admission, grammar and an independent SQLite provenance fixture passed. The native run and actual compressed reopening are still pending. [Two-source evidence](compressed-history-two-source.md)
+
+- Browser startup receipt v30 requires a dedicated module worker to decode a raw DEFLATE fixture. Published boot now refuses failed module-worker creation and unavailable gzip construction before fetching the release. All 144 startup tests and the isolated stager passed. The real browser smoke remains queued, and the candidate browser matrix still needs to run. [Startup evidence](browser-worker-deflate-smoke.md)
+
+- The save limit measures structured edit metadata counts and checks compressed frame CRC before publishing. The integrated store tests admit ordinary message and dictionary text and refuse actual count and checksum failures. The retained native reopen path still needs its paid compressed frame integration. [Metadata and checksum evidence](history-metadata-checksum.md)
+
+- The browser store streams compressed edit vectors through the same count grammar as plain edits before publishing a revision. The tests reject malformed and oversized compressed heads, including owned members, and preserve the captured bytes across caller mutation. [Compressed History evidence](history-compressed-storage-admission.md)
+
+- The save limit now measures each owned member History at its native Pack boundary and excludes recognized checkpoint state. It admits ordinary content and refuses true oversized edit vectors. Storage, custody and acceptance tests passed. [Member and checkpoint evidence](history-member-checkpoint-limit.md)
+
+- The browser store now reads actual forward and inverse counts from supported History frames. Operation text and snapshot metadata no longer falsely block those saves. Real store transaction tests confirm preservation of the last good revision. Release acceptance now requires the exact lookalike zone name on reopening. [History storage evidence](history-storage-typed-limit.md)
+
+- Removing two unfinished, unused publication mounts restored the three-component source preflight. It passed all 991 libraries, and an independent grammar parsed the three edited files. Native compilation remains queued. [Native source evidence](publication-owner-source-admission.md)
+
+- The 3D preview now preserves text entry within the active dock and focuses a clicked preview in another dock. Viewport controls retain pointer and key ownership, clear the model hover on entry and no longer select model members on double-click. The mounted renderer passed 74 tests. The strict gate now requires distinct desktop and compact scans and trusted preview control observations in both locales. Its 42 fixture and acceptance tests passed. The browser gate still needs a candidate. [Preview focus evidence](preview-focus-ownership.md)
+
+- The 3D preview now cancels the exact contact that lost pointer capture while preserving legitimate in-viewport handoffs and other contacts. Sixty-five mounted interaction tests passed. The mobile browser gate requires trusted capture loss before release and stable selection. [Pointer capture evidence](preview-pointer-capture.md)
+
+- Held touch stays with its context gesture. Pointer cancellation and pinch discard pending face edits. The mounted regression reproduced all three issues and passed after the repair. Candidate receipt version 26 adds trusted mobile long-press selection preservation. [Preview interruption evidence](preview-selection-interruptions.md)
+
+- Returning camera orbits preserve preview selection on mouse and touch. The dock-focus and command form modules missing from the renderer graph were restored. Mounted renderer scenarios, the independent gesture fixture and isolated staging passed. The browser receipt requires selection to remain stable through both mobile gestures. [Preview and focus evidence](preview-orbit-selection.md)
+
+- Native Open now gives distinct English and German notices for unreadable JSON, a foreign JSON root, and an Energy JSON model with invalid fields. The release gate requires the typed refusal and preservation of the current model after each failure. Independent fixtures, source admission and isolated staging passed. [JSON refusal evidence](native-json-refusal.md)
+
+- epJSON and IDF now use the same bilingual skipped-opening receipt as gbXML. The browser receipt requires named door omissions and retained geometry for each format and language. The pinned EnergyPlus converter verified the IDF fixture, and 45 focused checks passed. [EnergyPlus opening receipts](energyplus-opening-receipt.md)
+
+- The epJSON and IDF importer now indexes reciprocal opening references and accepted hosts. The pair comparison detects changed edge order even when the vertex set is unchanged. Independent SQL and source checks passed. Native execution and application timing remain pending. [Reciprocal opening evidence](epjson-paired-opening-index.md)
+
+- English and German gbXML notices now count and prioritize warnings about skipped openings. The browser receipt requires the named omission, continued visibility of supported openings, and exact ordered door geometry and references after native JSON reopening. Independent acceptance, syntax, source and isolated staging checks passed. [Opening loss and reopen evidence](gbxml-opening-browser-release.md)
+
+- The reference diff schemas now include door patches, air-system design replacement and portable weather. The corrected Protobuf ring fields compile, and both reference formats preserve ordered rings and explicit empty replacement. The combined independent checks passed six tests. [Reference diff evidence](reference-wire-mounted.md)
+
+- The native snapshot requires its canonical envelope and the natural file route refuses explicit foreign JSON even if it contains an EnergyPlus building group. The browser receipt now requires bilingual refusal and preservation of the current model, plus typed door outline-to-inspector selection. Independent schema, evidence and isolated staging checks passed. Candidate execution remains pending. [Native envelope evidence](native-envelope-validation.md) [Door browser evidence](gbxml-opening-browser-release.md)
+- The door selection and inspector now use family-specific identities. The opaque construction and geometry owners have reusable preparation and overlap checks, with bilingual runtime issue codes. Door thermal runs still require completed heat balance and cutouts. [Door scene](mounted-door-preview.md) [Thermal preparation](door-thermal-kernel-progress.md)
+
+- The release receipt now requires typed bilingual gbXML opening notices, the imported door in the 3D scene, and lossless native JSON re-open. Independent fixture and staging checks passed. Candidate execution remains pending. [gbXML browser evidence](gbxml-opening-browser-release.md)
+- The door preview meshes and retained view are mounted, with mixed bay ordering and visible-zone filtering. Native execution and full inspector and selection behavior remain pending. [Door scene mount](mounted-door-preview.md)
+- The cold and funded retained deletion paths now protect surfaces and constructions referenced by doors. Dedicated construction and retained deletion tests fit source limits, and independent fixture checks passed. The door authoring commands still need paid geometric admission and verification. [Door mutation safety](door-mutation-safety-mounted.md)
+
+- Authored doors and reciprocal EnergyPlus pieces must fit their host polygons. Independent geometry checks passed at normal and translated coordinates. The pinned EnergyPlus conduction reference confirms each opaque face uses its own resistance after area partition. The BEM solver still refuses door workloads while the partition is wired into the live solver. [Door exchange](door-exchange-mounted.md) [External conduction reference](door-ep252-oracle-results.md)
+
+- The native model, retained document and SQLite carrier now include door rows. epJSON and IDF write concave doors as triangles and emit reciprocal interzone pairs. Independent EnergyPlus and SQLite checks passed. Native codec execution and browser preview remain pending, and BEM thermal runs refuse door models with a localized issue pending real door heat-balance support. [Door exchange and validation](door-exchange-mounted.md)
+
+- The gbXML importer now places representable opaque doors and keeps interior openings on one side of the paired surface, with the original opening outline. Glazed doors described by aggregate window optics retain the disclosed window approximation. The editor's production source closure passed alongside 960 dependency closures. Relocating the public importer laws into a registered integration target brought the importer library test closure to 3,982 active lines and the integration target to 95. Both passed source admission in `20261231T174405180Z-59841-gmm9ke` and `20261231T174405187Z-59840-6ae7ow`. Native execution remains pending.
+
+- The strict release now includes a window-shade browser gate covering inspector edits, mounted overhang and fin meshes, visible canvas frames and undo. Receipt version 19 requires the new gate. The fixture, scheduling and staging tests passed. Candidate execution remains pending. [Window-shade browser acceptance](window-shade-browser-acceptance.md)
+
+- The strict release receipt now requires large-model open, edit-to-visible and reload timings on the full 1,000-zone test fixture. Timing and staging smoke contracts passed. Actual browser timings and calibrated response budgets still need the runnable candidate. [Responsiveness evidence](responsiveness-release-gate-audit.md)
+
+- The shared 3D preview, thermal engine and export now derive window shades from the host-plane aperture envelope. The preview reuses each aperture and fits the derived shading geometry. Independent projected-area checks and all 64 selected source closures passed. The corrected independent EnergyPlus fixture using the exporter's settings measures a reduction in transmitted beam from 327.32 to 7.92 Wh. Execution with a model produced by the live exporter remains pending. [Projection evidence](projection-preview-integration.md)
+
+- The numerical model tests now fit their native source budgets after the coverage and containment owners were split. Engine kernel preflight measured 246,805 bytes and 3,920 lines. The separate editor unit-suite decomposition and native test execution remain underway. [Coverage split](concave-solar-implementation.md) [Containment](window-host-containment.md) [Editor audit](editor-test-ownership-current.md)
+
+- epJSON and IDF now decompose supported unshaded concave apertures into host-relative triangles. Invalid shading geometry returns an exact export refusal. Nonrectangular windows use explicit EnergyPlus shade surfaces. Overhang and fin depth use the measured aperture height and width respectively. The pinned independent EnergyPlus run passed with six pieces and no warnings. Native encoder and codec round-trip tests are pending. [EnergyPlus export implementation](📓️concave-aperture-export.md)
+
+- Solar precompute retains polygon decomposition for diffuse and timestep calculations. Current code carries an affected-surface fault into the simulation diagnostic. Geometry oracle checks pass. Native typed propagation and the large-ring scheduling path still need verification. [Solar implementation](concave-solar-implementation.md)
+
+- gbXML opening import preserves the original concave outline. The Open File receipt prioritizes omitted or approximated openings and reports their count in English and German. The independent geometry and notice checks passed. Pinned EnergyPlus accepted the same outline as six triangles with no warnings and 24 hourly results. The native codec and candidate browser still need verification. [Opening exchange evidence](gbxml-opening-roundtrip.md)
+
+- Concave receivers and casters use planar decomposition for solar shadow area, with the original convex path kept for regular faces. The retained numerical path now reports a typed geometry refusal. Public scalar helpers retain a finite conservative result. Three independent polygon-clipping cases passed. Moving decomposition to precompute and propagating typed refusals through the solver remain open. [Solar implementation](concave-solar-implementation.md)
+
+- Both precompute entry points now construct exterior shades for valid triangular apertures and refuse invalid projection dimensions with the affected window named in English and German. Native projection and refusal tests are pending. [Projection evidence](shaded-triangle-current-integration.md)
+
+- Surface normals now use an origin-relative area vector. Independent Three.js checks confirmed identical direction before and after translating an oblique panel and the expected reversal when winding changes. Native tests are queued. [Normal and browser counter evidence](surface-normal-and-validation-progress.md)
+
+- Thermal aperture placement now counts and places windows in two linear passes, preserving model order on each host. Five combined independent tests passed. Native timing remains pending. [Thermal bay evidence](thermal-aperture-bays.md)
+
+- Session capture and run planning now have separate Rust owners. The session closure reduced from 325,891 bytes and 4,762 lines to 235,344 bytes and 3,030 lines, and all eleven selected source closures passed. Cancellation retires a pending capture construction before releasing the partial model. [Session source admission](simulation-session-source-admission.md)
+
+- The retained simulator measures authored window outlines before subtracting them from opaque wall area. It identifies windows whose combined area exceeds the host in English and German. Four independent checks passed. Direct precompute also uses original planar areas. Native execution is queued. [Window and opaque area evidence](simulation-window-net-area.md)
+
+- Simulation precompute now uses the gross area measured on the validated original surface. Independent checks confirmed the two concave 10 m² cases. The native run, separate direct precompute API and remaining opening and solar cases still need verification or implementation. [Gross area evidence](simulation-surface-gross-area.md)
+
+- Simulation now checks one original surface edge, plane point, or edge pair per validation turn. The independent census accepted the checked BESTEST and central-air example faces. Native execution remains pending. [Surface admission evidence](simulation-surface-admission.md)
+
+- Simulation cleanup slots now follow their retained numerical job, and retiring jobs stop advancing or publishing pending results. Native tests are queued. [Simulation ownership evidence](simulation-retirement-custody.md)
+
+- The model inspector measures the same triangles that the 3D preview draws. Concave faces report the matching SI and IP area, and invalid outlines show an unavailable state in English and German. The independent geometry checks passed and native execution is queued. [Inspector evidence](surface-preview-inspector.md)
+
+- Concave wall and window outlines now use the framework triangulator in the shared 3D preview. The neutral geometry oracle passed. Native execution and the Pages candidate are pending. [Concave preview evidence](concave-scene-rendering.md)
+
+- The shared 3D scene now looks up window hosts and bay ranks in two linear window passes. Independent geometry and source admission passed, with native tests queued. Door feature integration remains open. [Window preview evidence](scene-window-bays.md)
 
 - Draft attachment cleanup now resumes from a durable same-store journal after restart. The exact predecessor and mounted worker checks passed along with attachment and actor suites. The native Chromium probe remains in managed admission. [Restart recovery evidence](draft-pin-restart-recovery.md)
 
@@ -53,13 +174,13 @@ Updated 2026-12-30 at 19:45 UTC. The Pages checkout at `/Users/ueli/Documents/be
 - The combined shade stage now matches the mounted aperture-area source and has passed source admission. The pinned EnergyPlus oracle measured the corrected overhang and fin depths directly. The real BEM BESTEST 630 and 930 exchange tests still need to run. [Shading stage](shading-area-combined-stage.md) and [shade measurements](shading-energyplus-vertices.md)
 - The air-exchange draft has independent one-day conversion and annual schedule and fan references from EnergyPlus. The rebalanced detached ventilation and door stage fits the importer source limit with its 650 and 950 regressions and retains existing gbXML tests in the IO owner. It still needs its native 650 and 950 import/export tests and model-specific physical parity. The live strict exporter refuses mechanical ventilation that it cannot author faithfully. [Ventilation draft](ventilation-codec-draft.md)
 - The native editor action split is staged in a verified scratch overlay. Its earlier Cargo check was retired before admission. The exact mounted double-precision geometry regression passed one native test. Typed original-loan and pending-recovery behavior still needs native proof. [Action stage](mutation-action-editor.md) and [funded law](native-action-funded-law.md)
-- Shaded nonrectangular geometry, true door ownership, cross-release draft recovery, and a reproduced content-sensitive archive-limit false positive remain open. The detached gbXML sliding-door correction still needs a reliable user-visible loss receipt. [gbXML evidence](gbxml-sliding-door.md) [Door integration](mixed-opening-integration.md), [draft custody](outbox-cross-release-custody-audit.md), [outbox request correlation](outbox-request-correlation.md), [staged atomic acknowledgement](outbox-atomic-context-stage.md), [typed archive boundary](typed-archive-boundary.md), and [execution ledger](release-recovery-20261230.md)
-- Thermal surface precompute overcounts some admitted concave polygons. Three.js and the pinned EnergyPlus closed-prism run both measured 10 m² for the same ring that the current unsigned fan measures as 14 m². Separate arithmetic and validator prototypes now pass source checks. The integrated revision-bound validation path and native tests are pending. [Concave-area evidence](concave-surface-area-audit.md) and [shaded aperture admission](shaded-frontdoor-admission.md)
+- Shaded nonrectangular geometry, true door ownership, cross-release draft recovery, and native compressed History reopen and browser compression verification remain open. Aggregate-optics glazed doors still need a native door representation for full model fidelity. The mounted notice explicitly reports their import as windows. [gbXML evidence](gbxml-sliding-door.md) [Door integration](mixed-opening-integration.md), [draft custody](outbox-cross-release-custody-audit.md), [outbox request correlation](outbox-request-correlation.md), [staged atomic acknowledgement](outbox-atomic-context-stage.md), [typed archive boundary](typed-archive-boundary.md), and [execution ledger](release-recovery-20261230.md)
+- Both thermal precompute entry points now consume original planar areas. Three.js and the pinned EnergyPlus closed-prism run measured 10 m² for the regression ring. The native job and BESTEST verification remain pending. [Concave-area evidence](concave-surface-area-audit.md) and [shaded aperture admission](shaded-frontdoor-admission.md)
 - The import stream yields while receiving bytes, then parses the complete model in one synchronous finish call. Bounded parser work, receiver parity and a browser test that cancels at an observed parse frontier remain open. The existing BESTEST snapshot test now declares its native bridge as a dev dependency. [Import responsiveness](natural-import-responsiveness-audit.md) and [paid import design](natural-json-paid-import-design.md)
 
 ## Build and verification sequence
 
 1. Finish native validation and capture a coherent current source cut. The updated cut check passes live source and rejects the older e4 landmarks for a current release. [Source cut evidence](release-cut-audit.md) The e4 cut has a verified host descriptor emitter and preserved dependency artifacts. Two Stdio passes failed at final-unit capacity admission before rustc. The third, unchanged retry was retired and released its leases. No Stdio component linked under those attempts. The old emitter cannot establish freshness for the corrected cut. [Execution ledger](release-recovery-20261230.md)
 2. Obtain owned linked and optimized Energy, Stdio Binary and Stdio components with accepted descriptor and browser receipts. All four renderer and font reuse candidates were reverified after the products mount became available. Check their current owner admission and source closure through the ordinary build, then verify raw core size and Pages payload limits. The raw-core receipt checker has a checkout-local passing fixture and six negative cases. [Receipt checks](receipt-core-measurement.md) [Renderer evidence](renderer-font-final-reuse-audit.md) and [receipt preflight](e4-descriptor-site-receipt-preflight.md)
-3. Produce the held-source local bundle, export it into the short candidate directory, and run all 60 browser scenarios plus the 12 release gates. Verify Chromium, Firefox and WebKit, visible canvases, accessibility, mobile input, real import and offline behavior. Then exercise the predecessor and candidate concurrently in the open-tab upgrade test. [Release commands](current-release-run-order.md)
+3. Produce the held-source local bundle, export it into the short candidate directory, and run all 60 browser scenarios plus the 13 release gates. Verify Chromium, Firefox and WebKit, visible canvases, accessibility, mobile input, real import and offline behavior. Then exercise the predecessor and candidate concurrently in the open-tab upgrade test. [Release commands](current-release-run-order.md)
 4. Verify the matching receipts and stage the release files into the Pages checkout. The previous immutable trees are part of the upgrade verification. [Staging driver](site/stage-release.ts)

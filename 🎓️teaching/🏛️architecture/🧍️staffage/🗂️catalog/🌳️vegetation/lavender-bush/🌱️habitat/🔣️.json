@@ -20,8 +20,8 @@
         28.0
       ],
       "precipitationMm": [
-        350,
-        1200
+        300,
+        1300
       ],
       "limitC": -12.0
     },
@@ -33,8 +33,8 @@
         "de": "Magerer, kiesiger, durchlässiger, neutraler bis kalkhaltiger Boden."
       },
       "ph": [
-        6.5,
-        8.5
+        5.8,
+        8.3
       ],
       "elevationM": [
         0,
@@ -389,23 +389,22 @@
         "reference": "pfaf-lavandula"
       }
     ],
-    "source": "literature",
+    "source": "authored-estimate",
     "estimates": [
       "climate.chillDays",
       "climate.warmthK",
-      "climate.precipitationMm",
       "climate.limitC",
       "site.light",
       "site.moisture",
       "site.soil",
-      "site.ph",
       "site.elevationM",
       "site.notes",
       "regions.europe-gardens",
       "regions.north-america",
       "planting",
       "calendar",
-      "climate.coldestMonthC"
+      "climate.coldestMonthC",
+      "climate.warmestMonthC"
     ],
     "references": [
       {
@@ -427,6 +426,11 @@
         "id": "tasmania-lav",
         "citation": "Discover Tasmania, Lavender in Tasmania",
         "url": "https://www.discovertasmania.com.au/experiences/stories/lavender-in-tasmania/"
+      },
+      {
+        "id": "fao-ecocrop-7172",
+        "citation": "FAO Ecocrop data sheet: Lavandula angustifolia. Read: soil pH and yearly rain (absolute ranges).",
+        "url": "https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=7172"
       }
     ]
   }

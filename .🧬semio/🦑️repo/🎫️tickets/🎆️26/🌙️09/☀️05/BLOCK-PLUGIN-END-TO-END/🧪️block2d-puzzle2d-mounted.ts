@@ -116,6 +116,18 @@ try {
   await ready();
   const row = page.getByText(label, { exact: true });
   if (!await row.count()) await page.getByRole("button", { name: /^(Catalogue|Catalog)$/ }).first().click();
+  const handleKind = catalog.portKinds[0];
+  assert.ok(handleKind?.id, "the exported Block catalog includes a handle kind");
+  const handle = page.locator("[id=" + JSON.stringify("puzzle2d-play-kinds.handles." + handleKind.id) + "]");
+  if (!await handle.isVisible()) await page.locator('[id="puzzle2d-play-kinds.handles"]').click({ timeout: 30000 });
+  await handle.waitFor({ timeout: 30000 });
+  assert.equal(await handle.getAttribute("data-activatable"), null);
+  assert.equal(await handle.locator('button[data-slot="tree-label"]').count(), 0);
+  const beforeHandle = await snapshot();
+  await handle.click();
+  await handle.press("Enter");
+  await ready();
+  assert.deepEqual((await snapshot()).nodes, beforeHandle.nodes, "an imported handle kind never places a node");
   const initialReceipt = await savedDocumentReceipt(page, []);
   await row.first().click({ timeout: 30000 });
   const placed = await snapshot();

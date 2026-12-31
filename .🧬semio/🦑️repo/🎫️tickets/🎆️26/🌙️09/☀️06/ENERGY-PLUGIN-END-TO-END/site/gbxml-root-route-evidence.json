@@ -19,6 +19,15 @@
     "en: malformed gbXML leaves model intact",
     "de: malformed gbXML accepted by the file dialog",
     "de: malformed gbXML refusal is localized",
-    "de: malformed gbXML leaves model intact"
+    "de: malformed gbXML leaves model intact",
+    "gbXML door appears in the 3D preview",
+    "en: gbXML names and counts the skipped opening",
+    "en: gbXML keeps supported openings after skipping an opening",
+    "de: gbXML names and counts the skipped opening",
+    "de: gbXML keeps supported openings after skipping an opening",
+    "native JSON keeps the imported door outline",
+    "native JSON restores the same door preview",
+    "native JSON preserves ordered door geometry and references after reopening",
+    "gbXML door selection reaches the matching inspector"
   ]
 }

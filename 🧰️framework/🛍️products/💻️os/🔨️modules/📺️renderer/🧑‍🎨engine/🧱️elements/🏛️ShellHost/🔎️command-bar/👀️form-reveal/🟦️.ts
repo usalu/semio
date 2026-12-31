@@ -1,18 +1,25 @@
-/** 👀️ Brings the form of a command that was just opened into view. The form stands at the end of a long command list, so without this its last fields and "Execute" stay below the edge of the panel. The list renders after the
- * command is marked open, so the form is looked for on the next frames, and the wait ends with the returned function. A command picked from the search leaves the focus nowhere:
- * its first field takes it then, so the form can be filled without the pointer. */
-export function revealCommandFormV1(root: ParentNode, frames = 10): () => void {
+import { elementIdSelector } from "@semio-tech/ui-react";
+import { shellElementsV1 } from "../../⌨️window-scope/dom.ts";
+import { commandFormElementIdsV1 } from "../../../🛠️ShellHelpers/🎛️command-registry/🆔️form-elements/🟦️.ts";
+
+/** 👀️ Waits for the selected command form in its shell, then reveals Execute and focuses the first field when focus is free. */
+export function revealCommandFormV1(root: HTMLElement, commandKey: string, frames = 10): () => void {
+  const document = root.ownerDocument;
+  const view = document.defaultView;
+  if (!view) return () => {};
+  const { executeId, argumentPrefix } = commandFormElementIdsV1(commandKey);
   let handle = 0;
   const look = (left: number): void => {
-    const execute = root.querySelector<HTMLElement>('[id^="command-"][id$="-execute"]');
+    const execute = shellElementsV1<HTMLElement>(root, elementIdSelector(executeId))[0];
     if (execute) {
       execute.scrollIntoView({ block: "nearest" });
-      const command = execute.id.slice("command-".length, -"-execute".length);
-      const field = [...root.querySelectorAll<HTMLElement>("input,textarea,select,button")].filter((element) => element.id.includes(command) && element.id.includes(".arg.")).sort((above, below) => above.getBoundingClientRect().top - below.getBoundingClientRect().top)[0];
       const held = document.activeElement;
-      if (field && (held === null || held === document.body)) field.focus();
-    } else if (left > 0) handle = requestAnimationFrame(() => look(left - 1));
+      if (held !== null && held !== document.body) return;
+      const fields = shellElementsV1<HTMLElement>(root, "input,textarea,select,button");
+      fields.filter(element => element.id.startsWith(argumentPrefix) && !element.matches(":disabled,[hidden]"))
+        .sort((above, below) => above.getBoundingClientRect().top - below.getBoundingClientRect().top)[0]?.focus();
+    } else if (left > 0) handle = view.requestAnimationFrame(() => look(left - 1));
   };
-  handle = requestAnimationFrame(() => look(frames));
-  return () => cancelAnimationFrame(handle);
+  handle = view.requestAnimationFrame(() => look(frames));
+  return () => view.cancelAnimationFrame(handle);
 }

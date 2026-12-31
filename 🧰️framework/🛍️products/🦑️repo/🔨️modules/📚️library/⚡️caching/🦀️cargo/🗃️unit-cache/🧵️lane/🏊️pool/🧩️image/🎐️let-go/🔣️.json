@@ -1,0 +1,5 @@
+{
+ "version": 1,
+ "fromAttached": 24,
+ "numbered": "^p[0-9a-f]{5,6}$"
+}

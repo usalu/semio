@@ -3,6 +3,8 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useApplyHostEffects` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import { captureFilePreviewWindowV1 } from "../⌨️window-scope/mount.ts";
+import { showPendingMeshV1 } from "../../🛠️ShellHelpers/🧊️pending-mesh/🟦️.ts";
 import { noteImportEffectV1 } from "./📥️document-load-effects/🛬️import-outcome/🟦️.ts";
 import { serviceRefusalTextV1 } from "../🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🟦️.ts";
 import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
@@ -256,9 +258,16 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
         if ("requestFileOpen" in effect) {
           const answered = openAgentWorkV1(effectOwner.inputSeq);
+          const inputWindow = effectOwner.inputSeq === null ? undefined : core.inputLedgerRef.current.entry(effectOwner.inputSeq)?.provenance.windowId ?? null;
+          const previewWindow = captureFilePreviewWindowV1(core.mountedWindowOwnersRef, inputWindow, activeWindowIdRef.current);
           dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: false });
           try {
-            await applyRequestFileOpenEffect({ originWindow: activeWindowIdRef.current, uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
+            await applyRequestFileOpenEffect({
+              showPendingMesh: previewWindow ? (owner, file) => previewWindow.retain(() => showPendingMeshV1(owner, file)) : undefined,
+              originWindow: previewWindow?.id ?? null,
+              uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState,
+              effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations,
+            });
           } finally {
             answered();
           }

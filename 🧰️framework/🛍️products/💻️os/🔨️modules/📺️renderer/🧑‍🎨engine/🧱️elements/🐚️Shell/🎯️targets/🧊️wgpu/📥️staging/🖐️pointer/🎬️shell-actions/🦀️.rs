@@ -200,20 +200,14 @@ impl<'ctx> PointerCtx<'ctx> {
                         Some(plugin) => plugin.receive_document_backbone(owner.instance_id, &owner.actor_uri, message).await,
                         None => Err("document-backbone plugin owner is missing".into()),
                     };
+                    if !self.sync.active_sync_owner().as_ref().is_some_and(|active| shell_sync_owner_matches(active, &owner)) { continue; }
                     match result {
-                        Ok(effects) if self.sync.active_sync_owner().as_ref().is_some_and(|active| shell_sync_owner_matches(active, &owner)) => {
-                            let routed = self.sync.sync_channel.as_ref().ok_or_else(|| "document-backbone owner retired before completion".to_string()).and_then(|channel| route_document_backbone_effects(&channel.actor_uri, &channel.cmd_tx, effects));
-                            match routed {
-                                Ok(remaining) => {
-                                    let controller_id = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()).unwrap_or_default();
-                                    self.as_window_actions().queue_host_effects(&controller_id, remaining);
-                                    changed = true;
-                                    document_changed = true;
-                                }
-                                Err(error) => self.sync.sync_terminal_fault = Some(error),
-                            }
+                        Ok(effects) => {
+                            let controller_id = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()).unwrap_or_default();
+                            self.as_window_actions().queue_owned_host_effects(&controller_id, effects, Some((owner.plugin_id.clone(), owner.instance_id)));
+                            changed = true;
+                            document_changed = true;
                         }
-                        Ok(_) => {}
                         Err(error) => self.sync.sync_terminal_fault = Some(self.prefs.note_refused_open(error, &mut self.chrome)),
                     }
                 }

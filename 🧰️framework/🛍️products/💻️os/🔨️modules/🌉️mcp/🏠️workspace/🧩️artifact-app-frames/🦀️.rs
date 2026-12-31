@@ -10,7 +10,7 @@ use semio_os_mcp_foundation::reports::RevisionStamp;
 use semio_os_mcp_port::channel_port::{NOTICE_WARNING_PREFIX, VIEW_SESSION_WARNING, ViewReply, ViewRequest, AGENT_LANE_VIEW_ONLY_FAULT_CODE, COMMAND_NO_EFFECT_FAULT_CODE, ACTIVATION_CANCELLED_FAULT_CODE, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DocumentReplacement, Fault, InferCommand, PreparedOps, REPLACEMENT_NOTICE, action_input_arguments};
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use semio_os_mcp_frame_projection::{app_command_seq_mut, app_frame_reply_seq, app_frame_is_transaction_terminal, app_frame_tag, ingress_fault_text, shell_app_frame_payload, shell_lane_fault, effect_shape, named_shapes, decode_guest_fault, document_backbone_payload};
+pub use semio_os_mcp_frame_projection::{McpBackboneCapture, McpBackboneCaptureError, McpOwnedBackboneMessage, McpBackboneTurnCapture, McpBackboneTurnError, app_command_seq_mut, app_frame_reply_seq, app_frame_is_transaction_terminal, app_frame_tag, ingress_fault_text, shell_app_frame_payload, shell_lane_fault, effect_shape, named_shapes, decode_guest_fault, document_backbone_payload};
 
 #[cfg(not(target_arch = "wasm32"))]
 fn framework_history_wire(action: semio_os_mcp_port::channel_port::FrameworkHistoryAction) -> Vec<u8> {

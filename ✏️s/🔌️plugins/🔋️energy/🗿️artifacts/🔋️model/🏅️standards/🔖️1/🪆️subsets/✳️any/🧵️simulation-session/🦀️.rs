@@ -66,9 +66,6 @@ pub const ENERGY_MODEL_3D_WINDOW_KIND_ID: &str = "energy.model.3d";
 pub const ENERGY_SIMULATION_TOOL_ID: &str = "energySimulation";
 pub const ENERGY_SIMULATION_WINDOW_KIND_ID: &str = "energy.simulation";
 pub const ENERGY_RESULTS_WINDOW_KIND_ID: &str = "energy.results";
-const MAXIMUM_CAPTURE_ITEMS: usize = 4_194_304;
-const MAXIMUM_CAPTURE_BYTES: usize = 512 * 1_024 * 1_024;
-const CAPTURE_LAST_LANE: u8 = 48;
 
 /// 🧭️ Stages of the run as the panel names them: the plugin capture, then the numerical pipeline grouped by tier.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -206,7 +203,7 @@ pub enum EnergySimulationRunReason {
 }
 
 impl EnergySimulationRunReason {
-    pub const ALL: [Self; 46] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold, Self::AirDesignInvalid];
+    pub const ALL: [Self; 59] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold, Self::AirDesignInvalid, Self::ModelRefused(ModelRule::FenestrationAreaExceedsHost), Self::ModelRefused(ModelRule::UnsupportedFenestrationProjection), Self::ModelRefused(ModelRule::SolarGeometry), Self::ModelRefused(ModelRule::FenestrationOutsideHost), Self::ModelRefused(ModelRule::DuplicateDoor), Self::ModelRefused(ModelRule::DoorHost), Self::ModelRefused(ModelRule::DoorProperties), Self::ModelRefused(ModelRule::DoorConstruction), Self::ModelRefused(ModelRule::DoorPolygon), Self::ModelRefused(ModelRule::OpeningArea), Self::ModelRefused(ModelRule::OpeningPair), Self::ModelRefused(ModelRule::DoorThermalUnsupported), Self::ModelRefused(ModelRule::OpeningOverlap)]; 
 
     pub fn code(self) -> u16 {
         Self::ALL.iter().position(|reason| *reason == self).unwrap_or_default() as u16
@@ -265,6 +262,19 @@ impl EnergySimulationRunReason {
                 ModelRule::GlazingStack => "modelGlazingStack",
                 ModelRule::DuplicateZoneName => "modelDuplicateZoneName",
                 ModelRule::FenestrationPolygon => "modelFenestrationPolygon",
+                ModelRule::FenestrationAreaExceedsHost => "modelFenestrationAreaExceedsHost",
+                ModelRule::UnsupportedFenestrationProjection => "modelUnsupportedFenestrationProjection",
+                ModelRule::SolarGeometry => "modelSolarGeometry",
+                ModelRule::FenestrationOutsideHost => "modelFenestrationOutsideHost",
+                ModelRule::DuplicateDoor => "modelDuplicateDoor",
+                ModelRule::DoorHost => "modelDoorHost",
+                ModelRule::DoorProperties => "modelDoorProperties",
+                ModelRule::DoorConstruction => "modelDoorConstruction",
+                ModelRule::DoorPolygon => "modelDoorPolygon",
+                ModelRule::OpeningArea => "modelOpeningArea",
+                ModelRule::OpeningPair => "modelOpeningPair",
+                ModelRule::DoorThermalUnsupported => "modelDoorThermalUnsupported",
+                ModelRule::OpeningOverlap => "modelOpeningOverlap",
             },
         }
     }
@@ -324,7 +334,20 @@ impl EnergySimulationRunReason {
                 ModelRule::ScheduleReference => LocalizedLabel::native("Object {0} uses a schedule the model does not define", "Objekt {0} verwendet einen Zeitplan, den das Modell nicht definiert"),
                 ModelRule::GlazingStack => LocalizedLabel::native("Glazing construction {0} must alternate one to four panes with gas gaps", "Verglasungsaufbau {0} muss ein bis vier Scheiben mit Gasschichten abwechseln"),
                 ModelRule::DuplicateZoneName => LocalizedLabel::native("Zone {0} has the same name as another zone", "Zone {0} heißt wie eine andere Zone"),
-                ModelRule::FenestrationPolygon => LocalizedLabel::native("The outline of window {0} is not a polygon in the plane of its surface", "Der Umriss von Fenster {0} ist kein Vieleck in der Ebene seiner Fläche"),
+                ModelRule::FenestrationPolygon => LocalizedLabel::native("The outline of window {0} must be a simple polygon in the plane of its host surface", "Der Umriss von Fenster {0} muss ein einfaches Vieleck in der Ebene seiner Trägerfläche sein"),
+                ModelRule::FenestrationAreaExceedsHost => LocalizedLabel::native("Window {0} makes the total opening area exceed its host surface area", "Mit Fenster {0} überschreitet die gesamte Öffnungsfläche die Fläche seiner Trägerfläche"),
+                ModelRule::UnsupportedFenestrationProjection => LocalizedLabel::native("Check the shape of window {0} and the dimensions of its overhang or fins", "Prüfen Sie die Form von Fenster {0} sowie die Maße seines Überstands oder seiner Seitenblenden"),
+                ModelRule::SolarGeometry => LocalizedLabel::native("Solar geometry for object {0} is invalid or exceeds capacity", "Solargeometrie für Objekt {0} ist ungültig oder überschreitet die Kapazität"),
+                ModelRule::FenestrationOutsideHost => LocalizedLabel::native("Window {0} extends outside its host surface", "Fenster {0} ragt über seine Trägerfläche hinaus"),
+                ModelRule::DuplicateDoor => LocalizedLabel::native("Door {0} shares an opening or surface ID", "Tür {0} hat dieselbe Kennung wie eine Öffnung oder Fläche"),
+                ModelRule::DoorHost => LocalizedLabel::native("Door {0} has no host surface", "Tür {0} hat keine Trägerfläche"),
+                ModelRule::DoorProperties => LocalizedLabel::native("Door {0} needs a positive area and height and a nonnegative sill height", "Tür {0} braucht eine positive Fläche und Höhe sowie eine nichtnegative Schwellenhöhe"),
+                ModelRule::DoorConstruction => LocalizedLabel::native("Door {0} needs a valid construction", "Tür {0} braucht einen gültigen Aufbau"),
+                ModelRule::DoorPolygon => LocalizedLabel::native("The outline of door {0} must lie in the plane of its host surface", "Der Umriss von Tür {0} muss in der Ebene ihrer Trägerfläche liegen"),
+                ModelRule::OpeningArea => LocalizedLabel::native("The openings on surface {0} exceed its area", "Die Öffnungen auf Fläche {0} überschreiten deren Fläche"),
+                ModelRule::OpeningPair => LocalizedLabel::native("Paired surface {0} can carry openings on one side only", "Flächenpaar {0} darf nur auf einer Seite Öffnungen tragen"),
+                ModelRule::DoorThermalUnsupported => LocalizedLabel::native("Door {0} cannot yet be simulated thermally", "Tür {0} kann thermisch noch nicht simuliert werden"),
+                ModelRule::OpeningOverlap => LocalizedLabel::native("Openings overlap on surface {0}", "Öffnungen auf Fläche {0} überschneiden sich"),
             },
         }
     }
@@ -388,30 +411,6 @@ fn simulation_config_for(template: &SimulationConfig, model: &Model) -> Simulati
 }
 //#endregion 🔖️ContractHelpers
 
-/// 🏭️ One settled original construction attempt: its resident admission frame and born marker survive every Pending turn and close under the owner's retirement.
-#[derive(Default)]
-pub(crate) struct Construction{admission:semio_framework_job::OriginalConstructionAdmission,built:Option<bool>}
-impl Construction{
-    pub(crate) fn run_into<T>(&mut self,cx:&mut StepContext<'_>,output:&mut Option<T>,demand:semio_framework_job::OriginalConstructionDemand,build:impl FnOnce()->Result<(T,RetainedCloneProgress),ValueError>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        semio_framework_job::admit_original_construction_settled(cx,&mut self.admission,output,demand,1,|_,reported|{let result=build();if let Ok((_,progress))=&result{if progress.retained_capacity_bytes!=0&&reported.is_none(){*reported=Some(progress.retained_capacity_bytes)}}sim_retirement::energy_construct(result)})
-    }
-    pub(crate) fn run_flag(&mut self,cx:&mut StepContext<'_>,demand:semio_framework_job::OriginalConstructionDemand,build:impl FnOnce()->Result<(bool,RetainedCloneProgress),ValueError>)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
-        let mut built=self.built.take();let settled=self.run_into(cx,&mut built,demand,build);
-        match settled{Ok(true)=>Ok(built),Ok(false)=>{self.built=built;Ok(None)},Err(failure)=>{self.built=built;Err(failure)}}
-    }
-    pub(crate) fn close_demand(&self)->RetirementDemand{
-        if self.built.is_some(){RetirementDemand{copy_bytes:size_of::<Option<bool>>(),depth:1,..Default::default()}}else{self.admission.close_demand()}
-    }
-    pub(crate) fn terminal_is_empty(&self)->bool{self.built.is_none()&&self.admission.terminal_is_empty()}
-    pub(crate) fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
-        if self.built.is_some(){
-            let demand=self.close_demand();
-            return sim_retirement::energy_effect_step(cx,demand,|effect|{if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"energy construction marker exceeded its original work"))}self.built=None;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))});
-        }
-        self.admission.retire_step(cx)
-    }
-}
-
 /// 🧱️ Charges one local frontier move to the calling turn's effect and reports its fixed receipt; an unfunded move is a typed refusal.
 pub(crate) fn effect_move(effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,progress:RetainedCloneProgress)->Result<RetainedCloneStep,ValueError>{
     if progress==RetainedCloneProgress::default(){return Ok(RetainedCloneStep::Progress(progress))}
@@ -424,9 +423,7 @@ pub(crate) fn settled_step(poll:semio_framework_value::OriginalRetirementPoll)->
     sim_retirement::energy_poll(poll).map(|step|step.unwrap_or(RetainedCloneStep::Progress(RetainedCloneProgress::default())))
 }
 
-#[path = "🧮️retained-input/🦀️.rs"]
-mod retained_input;
-use retained_input::{CaptureCensus, ModelCapture};
+use semio_s_artifact_energy_model_session_capture::{CaptureCensus, Construction, ModelCapture};
 
 #[path="📮️publication/🦀️.rs"]
 mod publication;
@@ -454,10 +451,7 @@ mod run_job;
 use run_job::EnergyRunCursor;
 pub use run_job::EnergySimulationRunJob;
 
-#[path = "🎛️variation/🦀️.rs"]
-pub mod variation;
-#[path = "🚦️run-queue/🦀️.rs"]
-pub mod run_queue;
+pub use semio_s_artifact_energy_model_simulation_plan::{run_queue, variation};
 
 //#region 🧪️Laws
 #[cfg(test)]

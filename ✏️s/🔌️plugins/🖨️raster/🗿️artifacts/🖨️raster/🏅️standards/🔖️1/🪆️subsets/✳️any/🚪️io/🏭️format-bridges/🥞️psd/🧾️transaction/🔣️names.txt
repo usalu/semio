@@ -1,0 +1,3 @@
+ascii|48656c6c6f|Hello
+utf16be|004100e9d83dde00|Aé😀
+utf16be||

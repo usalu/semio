@@ -247,7 +247,7 @@ def judge(folders, name, work, started):
     json.dump({"stage": {**mine, **{path: "deleted" for path in deletes}}, "manifests": listed, "through": touched}, open(ask, "w"))
     environment = {key: value for key, value in os.environ.items() if not key.startswith(("SEMIO_SEALED", "SEMIO_WORKSPACE", "SEMIO_SOURCE"))}
     environment.update(BUN_RUNTIME_TRANSPILER_CACHE_PATH="0", SEMIO_REPO_CHANGES="off", BOUNDED_NO_WRITE=":".join(path for path in CLOSED if os.path.isdir(path)), BOUNDED_WRITE_STILL=work)
-    bounded = [sys.executable, "-I", os.path.join(HERE, "..", "FAST-LANDINGS-AND-TESTS", "bounded.py"), "--memory=" + os.environ.get("WOULD_PROMOTE_MEMORY", "1536"), "--minutes=10", "--"]
+    bounded = [sys.executable, "-I", os.path.join(HERE, "..", "FAST-LANDINGS-AND-TESTS", "bounded.py"), "--memory=" + os.environ.get("WOULD_PROMOTE_MEMORY", "1536"), "--minutes=" + os.environ.get("WOULD_PROMOTE_MINUTES", "30"), "--"]
     open(mirror + "/would-promote-capture.ts", "w", encoding="utf8").write(CAPTURE)
     ran = subprocess.run(bounded + ["/usr/bin/env", *(f"{key}={value}" for key, value in own.items()), BUN, mirror + "/would-promote-capture.ts", mirror, store, verdict, ask], cwd=mirror, env=environment, capture_output=True, text=True) 
     log = ran.stdout + ran.stderr

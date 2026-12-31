@@ -19,7 +19,7 @@ const CONFIGS = [
 
 const sources = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.name === "node_modules" || entry.name === "dist" ? [] : entry.isDirectory() ? sources(join(folder, entry.name)) : /\.tsx?$/u.test(entry.name) ? [join(folder, entry.name)] : []));
 const listed = (): ReadonlySet<string> => new Set(CONFIGS.flatMap((config) => {
-  const out = execFileSync(join(repo, "node_modules/.bin/vitest"), ["list", "--filesOnly", "--json", "--config", join(framework, config)], { cwd: repo, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] });
+  const out = execFileSync(join(repo, "node_modules/.bin/vitest"), ["list", "--filesOnly", "--json", "--config", join(framework, config)], { cwd: repo, env: { ...process.env, SEMIO_TEST_LEVEL: "exhaustive", SEMIO_INCLUDE_AGENT_BRIDGE: "0" }, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] });
   return (JSON.parse(out.slice(out.indexOf("["))) as { file: string }[]).map((row) => realpathSync(row.file));
 }));
 

@@ -7,16 +7,8 @@ import type { AppCatalogueConversion, NodeGraphOperatorChannelRecord, NodeGraphO
 import type { FlowCatalogueGroup, FlowCatalogueItem, FlowCatalogueSection } from "../🪄️catalogue-spotlight/🟦️.tsx";
 import { portValueTypesConnectable } from "../🧰️graph-core/🟦️.ts";
 
-export type WireDrop = {
-  readonly node: string;
-  readonly port: string;
-  readonly direction: "input" | "output";
-  readonly x: number;
-  readonly y: number;
-  readonly screenX: number;
-  readonly screenY: number;
-  readonly valueTypes: readonly string[];
-};
+import type { WireDrop } from "./🧬️contract/🟦️.ts";
+
 
 /** 📖️ The drop the engine reported, or `null` when there is none. */
 export function parseWireDrop(json: string): WireDrop | null {

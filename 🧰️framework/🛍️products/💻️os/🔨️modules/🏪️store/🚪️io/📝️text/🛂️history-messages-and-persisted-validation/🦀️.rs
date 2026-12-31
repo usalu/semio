@@ -51,6 +51,7 @@ pub fn history_op_meta_from_operation_meta(meta: &MutationMeta, messages: impl I
         group_id: meta.group_id.clone(),
         origin: meta.origin.clone(),
         transaction: meta.transaction.clone(),
+        references: None,
         messages: messages.into_iter().collect(),
     }
 }

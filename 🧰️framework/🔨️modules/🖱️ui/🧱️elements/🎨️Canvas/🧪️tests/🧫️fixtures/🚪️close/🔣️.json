@@ -3,5 +3,11 @@
     { "decision": "accept", "remaining": ["b"] },
     { "decision": "refuse", "remaining": ["a", "b"] },
     { "decision": "reject", "remaining": ["a", "b"] }
-  ]
+  ],
+  "remount": {
+    "window": "a",
+    "sibling": "b",
+    "afterOldApproval": ["a", "b"],
+    "afterNewApproval": ["b"]
+  }
 }

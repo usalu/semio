@@ -17,7 +17,7 @@ pub struct WindowState {
     pub noted_active_window: Option<(u32, String)>,
     /// 📨️ The active window the program was last told about for host events, so the pane that loses the activation is
     /// blurred exactly once ([`Self::arm_window_blur_host_event`]).
-    pub host_event_active_window: Option<(u32, String)>,
+    pub host_event_active_window: Option<semio_renderer_wgpu_shell_surfaces::WindowBlurWitness>,
     pub engagement_expanded: HashMap<String, bool>,
     pub engagement_activated: HashMap<String, bool>,
     pub measures_folded: HashMap<String, bool>,

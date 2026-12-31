@@ -17,7 +17,7 @@ import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦
 import { beginCurrentByteFileReadV1, CURRENT_BYTE_REFERENCE_CAPABILITY, RETAINED_BYTE_RANGE_ENCODING, type CurrentByteReferenceQuery } from "@semio-tech/framework/browser-bundle/document-query";
 import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
 import { fetchWantedBlobBytes } from "../../../../../../🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts";
-import { deliverRetainedZipPlan, RETAINED_ZIP_ENCODING } from "./🗜️retained-zip/🟦️.ts";
+import { deliverRetainedZipPlan, RETAINED_ZIP_ENCODING, RetainedZipArchiveSizeRefusal } from "./🗜️retained-zip/🟦️.ts";
 import { deliverRetainedByteRangeV1 } from "./🪣️retained-range/🟦️.ts";
 import { deliverByteFileDownloadV1 } from "./🫙️byte-file/🟦️.ts";
 import { DOCUMENT_ORIGINAL_MAXIMUM_BYTES } from "../../../🛠️ShellHelpers/🗄️document-originals/🟦️.ts";
@@ -41,7 +41,7 @@ export const retiredDownloadV1 = (error: unknown): boolean => error instanceof E
  * is announced here and answers `null`. */
 export async function applyDownloadMediaExportEffect(context: DownloadMediaExportContext & Pick<ShellCoreAfterSpawnedSession, "uiLocaleRef" | "showTransientNoticeRef">): Promise<string | null> {
   const { effect, effectOwner, isCurrentEffectOwner, segmentedDownloadAbortRef, uiLocaleRef, showTransientNoticeRef } = context;
-  const text = (notice: DocumentTransferNoticeV1) => documentTransferNoticeTextV1(notice, effect.downloadMediaExport.filename, uiLocaleRef.current);
+  const text = (notice: DocumentTransferNoticeV1, maximumBytes?: number) => documentTransferNoticeTextV1(notice, effect.downloadMediaExport.filename, uiLocaleRef.current, maximumBytes);
   try {
     const delivered = await deliverDownloadMediaExport(context);
     const tooLarge = exportBeyondReopeningTextV1(delivered.filename, delivered.bytes, uiLocaleRef.current);
@@ -53,6 +53,11 @@ export async function applyDownloadMediaExportEffect(context: DownloadMediaExpor
     if (error instanceof MeshPartFaultV1) {
       console.warn(`[os-shell] media export of "${effect.downloadMediaExport.filename}" refused`, error);
       showTransientNoticeRef.current(localizedLabelTextV1(meshPartFaultTextV1(error.part), uiLocaleRef.current), "warning", "document.export-mesh-part-unreadable");
+      return null;
+    }
+    if (error instanceof RetainedZipArchiveSizeRefusal && !segmentedDownloadAbortRef.current.signal.aborted) {
+      const notice = "export-size-limit";
+      showTransientNoticeRef.current(text(notice, error.maximumBytes), "warning", documentTransferNoticeCodeV1(notice));
       return null;
     }
     const aborted = documentLoadCancelledV1(error, segmentedDownloadAbortRef.current.signal);
@@ -276,6 +281,6 @@ export async function applyIconRenderExportEffect({ effect, baseSession, notices
     download:(file)=>downloadMediaExportBytes(file.filename,file.mimeType,file.bytes),
     copy:writeDrawingToClipboard,
     yieldToHost:()=>hostContinuations.yieldContinuation(),
-    announce:(text,outcome)=>showTransientNoticeRef.current(outcome==="done"?[text,...notices].join(" "):text,outcome==="failed"||(outcome==="done"&&notices.length>0)?"warning":"info",`icon-render-export.${outcome??"started"}`),
+    announce:(text,outcome,warning)=>showTransientNoticeRef.current(outcome==="done"?[text,...notices].join(" "):text,outcome==="failed"||(outcome==="done"&&(warning||notices.length>0))?"warning":"info",`icon-render-export.${outcome??"started"}`),
   });
 }

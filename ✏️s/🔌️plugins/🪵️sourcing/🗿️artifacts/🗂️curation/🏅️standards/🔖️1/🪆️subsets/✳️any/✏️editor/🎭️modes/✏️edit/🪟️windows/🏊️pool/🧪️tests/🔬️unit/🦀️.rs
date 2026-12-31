@@ -60,6 +60,25 @@ fn demonstrator_contributions() -> String {
 }
 
 #[test]
+fn contributed_pool_filters_wrap_without_gaps_and_keep_their_binding() {
+    let _arena = arena();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️filter-layout.json")).unwrap();
+    let cfg = SourcingCurationConfig { contributions_json: fake_contribution(), ..Default::default() };
+    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+        let labels = crate::editor::sourcing::terminology::sourcing_curation_labels(&semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native));
+        let bar = filter_bar(&cfg, labels, locale).expect("filter bar");
+        let layout = serde_json::to_value(&bar.layout).unwrap();
+        assert_eq!(layout["kind"], "stack");
+        assert_eq!(layout["wrap"], fixture["wrap"]);
+        assert_eq!(layout["gap"], fixture["gap"]);
+        let key = format!("sourcing-filter-module-{}", fixture["module"].as_str().unwrap());
+        let toggle = bar.children.iter().find(|child| child.key.as_str() == key).expect("contributed module toggle");
+        let binding = format!("{:?}", toggle.bindings);
+        assert!(binding.contains("setFilterModule") && binding.contains("salvage"), "{binding}");
+    }
+}
+
+#[test]
 fn pool_filter_controls_have_localized_names() {
     let _arena = arena();
     use semio_ui_locale::{Locale, Terminology};

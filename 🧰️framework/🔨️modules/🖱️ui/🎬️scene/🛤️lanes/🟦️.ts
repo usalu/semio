@@ -136,6 +136,7 @@ export const TILEDMAP_SCENE_LANE_KEY_PREFIX = "framework.scene.tiledmap.";
  * surface doc on a real map — the gis `demo` map is 59 667 bytes. */
 export const TILEDMAP_SCENE_LANES: readonly SceneLane<TiledMapScene>[] = [
   { lane: "mapDescriptor", field: "mapDescriptorJson", bodyKey: "framework.scene.tiledmap.mapDescriptor", optional: false },
+  { lane: "selection", field: "selectionJson", bodyKey: "framework.scene.tiledmap.selection", optional: false },
 ];
 
 /** 📍️ Resolves a retained node key back to the tiled-map lane it carries. */

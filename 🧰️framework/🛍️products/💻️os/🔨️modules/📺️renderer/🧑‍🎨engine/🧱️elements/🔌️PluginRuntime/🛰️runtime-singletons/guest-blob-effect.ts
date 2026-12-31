@@ -35,8 +35,12 @@ export async function answerGuestBlob(store: GuestBlobStore, holder: string, eff
       }
       return { ok: bytes };
     }
-    const content = bytes instanceof Uint8Array ? bytes : Array.isArray(bytes) ? Uint8Array.from(bytes as number[]) : undefined;
-    if (!content || content.length > GUEST_BLOB_MAXIMUM_BYTES) return refusal(`a guest blob holds at most ${GUEST_BLOB_MAXIMUM_BYTES} bytes`);
+    if (!(bytes instanceof Uint8Array) && !Array.isArray(bytes)) return refusal("invalid guest blob bytes");
+    if (bytes.length > GUEST_BLOB_MAXIMUM_BYTES) return refusal(`a guest blob holds at most ${GUEST_BLOB_MAXIMUM_BYTES} bytes`);
+    if (Array.isArray(bytes)) {
+      for (const byte of bytes) if (!Number.isInteger(byte) || byte < 0 || byte > 255) return refusal("invalid guest blob bytes");
+    }
+    const content = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
     const address = blake3Hex(content);
     await store.pin(holder, [{ hash: address, mediaType: GUEST_BLOB_MEDIA_TYPE, bytes: content }]);
     return { ok: new TextEncoder().encode(address) };

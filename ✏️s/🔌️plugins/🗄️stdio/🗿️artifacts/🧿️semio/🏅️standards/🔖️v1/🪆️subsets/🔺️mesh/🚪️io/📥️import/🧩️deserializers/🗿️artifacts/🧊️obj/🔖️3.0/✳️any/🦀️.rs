@@ -76,6 +76,10 @@ fn append_triangulated_face(from: &ObjSnapshot, face: &ObjFace, positions: &mut 
 }
 //#endregion 🔖️FaceMapping
 
+#[path = "🖌️selected/🦀️.rs"]
+mod selected;
+pub use selected::*;
+
 pub struct SemioMeshFromObj;
 
 impl ArtifactDeserializer for SemioMeshFromObj {

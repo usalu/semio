@@ -88,367 +88,367 @@
        ]
       },
       {
-       "id": "cl-core-low-l3",
-       "bone": "leader-1",
-       "role": "body",
-       "z": 50.0942,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-low-l3"
-       ]
-      },
-      {
-       "id": "cl-u2-2-core",
-       "bone": "fol-upper-2",
-       "role": "body",
-       "z": 49.0745,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-core"
-       ]
-      },
-      {
-       "id": "cl-r6-3-l2",
-       "bone": "fol-riser-6",
-       "role": "body",
-       "z": 50.983,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r6-3-l2"
-       ]
-      },
-      {
-       "id": "cl-m4-3-l8",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 50.5484,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-l8"
-       ]
-      },
-      {
-       "id": "cl-m2-3-l5",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 47.2236,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-l5"
-       ]
-      },
-      {
-       "id": "cl-m5-3-l11",
-       "bone": "main-5-3",
-       "role": "body",
-       "z": 52.8319,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m5-3-l11"
-       ]
-      },
-      {
-       "id": "cl-m3-3-l3",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 48.2055,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-l3"
-       ]
-      },
-      {
-       "id": "cl-m1-4-core",
-       "bone": "fol-main-1",
-       "role": "body",
-       "z": 48.9737,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-4-core"
-       ]
-      },
-      {
-       "id": "cl-r5-3-core",
-       "bone": "fol-riser-5",
-       "role": "body",
-       "z": 52.0445,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r5-3-core"
-       ]
-      },
-      {
-       "id": "cl-r2-3-core",
-       "bone": "fol-riser-2",
-       "role": "body",
-       "z": 47.6861,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r2-3-core"
-       ]
-      },
-      {
-       "id": "cl-m6-3-l5",
-       "bone": "main-6-3",
-       "role": "body",
-       "z": 52.2113,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m6-3-l5"
-       ]
-      },
-      {
-       "id": "cl-r3-1-l7",
-       "bone": "riser-3",
-       "role": "body",
-       "z": 49.3893,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r3-1-l7"
-       ]
-      },
-      {
-       "id": "cl-r1-2-l1",
-       "bone": "riser-1-2",
-       "role": "body",
-       "z": 49.0052,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r1-2-l1"
-       ]
-      },
-      {
-       "id": "cl-m5-2-l2",
-       "bone": "main-5-2",
-       "role": "body",
-       "z": 51.2649,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-2-l2"
-       ]
-      },
-      {
-       "id": "cl-r4-2-l1",
-       "bone": "riser-4-2",
-       "role": "body",
-       "z": 50.7649,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r4-2-l1"
-       ]
-      },
-      {
-       "id": "cl-core-mid-core",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 50.2756,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-mid-core"
-       ]
-      },
-      {
-       "id": "cl-m3-2-l8",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 48.6457,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-l8"
-       ]
-      },
-      {
-       "id": "cl-core-up-core",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 50.0707,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-core-up-core"
-       ]
-      },
-      {
-       "id": "cl-m5-1-l2",
-       "bone": "main-5",
-       "role": "body",
-       "z": 51.1973,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-1-l2"
-       ]
-      },
-      {
-       "id": "cl-m3-1-l11",
-       "bone": "main-3",
-       "role": "body",
-       "z": 49.8292,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-1-l11"
-       ]
-      },
-      {
-       "id": "cl-r3-2-l2",
+       "id": "sun-038",
        "bone": "riser-3-2",
        "role": "body",
-       "z": 48.7551,
+       "z": 48.5648,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-038"
+       ]
+      },
+      {
+       "id": "sun-160",
+       "bone": "main-6-3",
+       "role": "body",
+       "z": 51.8802,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-160"
+       ]
+      },
+      {
+       "id": "sun-060",
+       "bone": "main-4-3",
+       "role": "body",
+       "z": 50.8914,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "mustard-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r3-2-l2"
+        "sun-060"
        ]
       },
       {
-       "id": "cl-m1-1-l4",
-       "bone": "main-1",
+       "id": "sun-105",
+       "bone": "main-1-3",
        "role": "body",
-       "z": 49.1151,
+       "z": 48.2673,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-105"
+       ]
+      },
+      {
+       "id": "sun-109",
+       "bone": "riser-5-2",
+       "role": "body",
+       "z": 51.6436,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-109"
+       ]
+      },
+      {
+       "id": "sun-159",
+       "bone": "upper-1-2",
+       "role": "body",
+       "z": 50.6637,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-159"
+       ]
+      },
+      {
+       "id": "dim-014",
+       "bone": "main-3",
+       "role": "body",
+       "z": 48.7772,
+       "filled": true,
+       "tone": 0.45,
        "swatch": "teal",
        "material": "fig-tree-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m1-1-l4"
+        "dim-014"
        ]
       },
       {
-       "id": "cl-r6-2-core",
-       "bone": "riser-6-2",
+       "id": "sun-103",
+       "bone": "main-3-3",
        "role": "body",
-       "z": 51.2116,
+       "z": 47.7286,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r6-2-core"
+        "sun-103"
        ]
       },
       {
-       "id": "cl-m6-3-l9",
-       "bone": "main-6-3",
+       "id": "sun-072",
+       "bone": "riser-1-2",
        "role": "body",
-       "z": 50.7762,
+       "z": 48.6893,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
+       "tone": 0.6,
+       "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m6-3-l9"
+        "sun-072"
        ]
       },
       {
-       "id": "cl-u2-1-core",
-       "bone": "upper-2",
+       "id": "sun-125",
+       "bone": "main-5-2",
        "role": "body",
-       "z": 49.8603,
+       "z": 51.3927,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-125"
+       ]
+      },
+      {
+       "id": "sun-053",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 50.1351,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "mustard-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-u2-1-core"
+        "sun-053"
        ]
       },
       {
-       "id": "cl-r2-2-core",
+       "id": "sun-006",
        "bone": "riser-2-2",
        "role": "body",
-       "z": 48.2332,
+       "z": 47.158,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-core"
+        "sun-006"
+       ]
+      },
+      {
+       "id": "sun-040",
+       "bone": "upper-1",
+       "role": "body",
+       "z": 50.0255,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-040"
+       ]
+      },
+      {
+       "id": "sun-138",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 50.4384,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-138"
+       ]
+      },
+      {
+       "id": "sun-150",
+       "bone": "main-1-3",
+       "role": "body",
+       "z": 49.9737,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-150"
+       ]
+      },
+      {
+       "id": "sun-110",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 52.3015,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-110"
+       ]
+      },
+      {
+       "id": "sun-118",
+       "bone": "main-6-2",
+       "role": "body",
+       "z": 52.3886,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-118"
+       ]
+      },
+      {
+       "id": "sun-106",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 48.082,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-106"
+       ]
+      },
+      {
+       "id": "sun-145",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 49.7863,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-145"
+       ]
+      },
+      {
+       "id": "dim-158",
+       "bone": "main-1",
+       "role": "body",
+       "z": 50.3887,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-158"
+       ]
+      },
+      {
+       "id": "sun-100",
+       "bone": "riser-1",
+       "role": "body",
+       "z": 50.142,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-100"
+       ]
+      },
+      {
+       "id": "sun-140",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 49.6329,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-140"
+       ]
+      },
+      {
+       "id": "sun-112",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 50.3847,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-112"
+       ]
+      },
+      {
+       "id": "sun-073",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 46.9606,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-073"
+       ]
+      },
+      {
+       "id": "sun-133",
+       "bone": "riser-2",
+       "role": "body",
+       "z": 47.8161,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-133"
+       ]
+      },
+      {
+       "id": "sun-074",
+       "bone": "main-5-3",
+       "role": "body",
+       "z": 53.0302,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-074"
        ]
       }
      ],
@@ -518,367 +518,367 @@
        ]
       },
       {
-       "id": "cl-core-low-l3",
-       "bone": "leader-1",
-       "role": "body",
-       "z": 49.9229,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-low-l3"
-       ]
-      },
-      {
-       "id": "cl-u2-2-core",
-       "bone": "fol-upper-2",
-       "role": "body",
-       "z": 48.66,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-core"
-       ]
-      },
-      {
-       "id": "cl-r6-3-l2",
-       "bone": "fol-riser-6",
-       "role": "body",
-       "z": 51.7545,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r6-3-l2"
-       ]
-      },
-      {
-       "id": "cl-m4-3-l8",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 47.074,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-l8"
-       ]
-      },
-      {
-       "id": "cl-m2-3-l5",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 50.9513,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-l5"
-       ]
-      },
-      {
-       "id": "cl-m5-3-l11",
-       "bone": "main-5-3",
-       "role": "body",
-       "z": 49.7317,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m5-3-l11"
-       ]
-      },
-      {
-       "id": "cl-m3-3-l3",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 47.8746,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-l3"
-       ]
-      },
-      {
-       "id": "cl-m1-4-core",
-       "bone": "fol-main-1",
-       "role": "body",
-       "z": 52.8768,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-4-core"
-       ]
-      },
-      {
-       "id": "cl-r5-3-core",
-       "bone": "fol-riser-5",
-       "role": "body",
-       "z": 49.9648,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r5-3-core"
-       ]
-      },
-      {
-       "id": "cl-r2-3-core",
-       "bone": "fol-riser-2",
-       "role": "body",
-       "z": 50.2213,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r2-3-core"
-       ]
-      },
-      {
-       "id": "cl-m6-3-l5",
-       "bone": "main-6-3",
-       "role": "body",
-       "z": 51.9804,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m6-3-l5"
-       ]
-      },
-      {
-       "id": "cl-r3-1-l7",
-       "bone": "riser-3",
-       "role": "body",
-       "z": 49.063,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r3-1-l7"
-       ]
-      },
-      {
-       "id": "cl-r1-2-l1",
-       "bone": "riser-1-2",
-       "role": "body",
-       "z": 51.9543,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r1-2-l1"
-       ]
-      },
-      {
-       "id": "cl-m5-2-l2",
-       "bone": "main-5-2",
-       "role": "body",
-       "z": 48.9891,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-2-l2"
-       ]
-      },
-      {
-       "id": "cl-r4-2-l1",
-       "bone": "riser-4-2",
-       "role": "body",
-       "z": 48.0902,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r4-2-l1"
-       ]
-      },
-      {
-       "id": "cl-core-mid-core",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 50.3308,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-mid-core"
-       ]
-      },
-      {
-       "id": "cl-m3-2-l8",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 49.7288,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-l8"
-       ]
-      },
-      {
-       "id": "cl-core-up-core",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 50.4742,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-core-up-core"
-       ]
-      },
-      {
-       "id": "cl-m5-1-l2",
-       "bone": "main-5",
-       "role": "body",
-       "z": 50.5277,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-1-l2"
-       ]
-      },
-      {
-       "id": "cl-m3-1-l11",
-       "bone": "main-3",
-       "role": "body",
-       "z": 48.4629,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-1-l11"
-       ]
-      },
-      {
-       "id": "cl-r3-2-l2",
+       "id": "sun-038",
        "bone": "riser-3-2",
        "role": "body",
-       "z": 48.3579,
+       "z": 48.6499,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-038"
+       ]
+      },
+      {
+       "id": "sun-160",
+       "bone": "main-6-3",
+       "role": "body",
+       "z": 52.0192,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-160"
+       ]
+      },
+      {
+       "id": "sun-060",
+       "bone": "main-4-3",
+       "role": "body",
+       "z": 47.0109,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "mustard-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r3-2-l2"
+        "sun-060"
        ]
       },
       {
-       "id": "cl-m1-1-l4",
-       "bone": "main-1",
+       "id": "sun-105",
+       "bone": "main-1-3",
        "role": "body",
-       "z": 51.3647,
+       "z": 52.4958,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-105"
+       ]
+      },
+      {
+       "id": "sun-109",
+       "bone": "riser-5-2",
+       "role": "body",
+       "z": 49.1618,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-109"
+       ]
+      },
+      {
+       "id": "sun-159",
+       "bone": "upper-1-2",
+       "role": "body",
+       "z": 51.8643,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-159"
+       ]
+      },
+      {
+       "id": "dim-014",
+       "bone": "main-3",
+       "role": "body",
+       "z": 50.3757,
+       "filled": true,
+       "tone": 0.45,
        "swatch": "teal",
        "material": "fig-tree-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m1-1-l4"
+        "dim-014"
        ]
       },
       {
-       "id": "cl-r6-2-core",
-       "bone": "riser-6-2",
+       "id": "sun-103",
+       "bone": "main-3-3",
        "role": "body",
-       "z": 51.4387,
+       "z": 47.3945,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r6-2-core"
+        "sun-103"
        ]
       },
       {
-       "id": "cl-m6-3-l9",
-       "bone": "main-6-3",
+       "id": "sun-072",
+       "bone": "riser-1-2",
        "role": "body",
-       "z": 51.752,
+       "z": 51.0336,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
+       "tone": 0.6,
+       "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m6-3-l9"
+        "sun-072"
        ]
       },
       {
-       "id": "cl-u2-1-core",
-       "bone": "upper-2",
+       "id": "sun-125",
+       "bone": "main-5-2",
        "role": "body",
-       "z": 49.2329,
+       "z": 49.0599,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-125"
+       ]
+      },
+      {
+       "id": "sun-053",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 47.4318,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "mustard-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-u2-1-core"
+        "sun-053"
        ]
       },
       {
-       "id": "cl-r2-2-core",
+       "id": "sun-006",
        "bone": "riser-2-2",
        "role": "body",
-       "z": 50.4416,
+       "z": 49.6379,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-core"
+        "sun-006"
+       ]
+      },
+      {
+       "id": "sun-040",
+       "bone": "upper-1",
+       "role": "body",
+       "z": 50.5234,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-040"
+       ]
+      },
+      {
+       "id": "sun-138",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 48.1809,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-138"
+       ]
+      },
+      {
+       "id": "sun-150",
+       "bone": "main-1-3",
+       "role": "body",
+       "z": 53.0159,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-150"
+       ]
+      },
+      {
+       "id": "sun-110",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 47.9435,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-110"
+       ]
+      },
+      {
+       "id": "sun-118",
+       "bone": "main-6-2",
+       "role": "body",
+       "z": 51.1317,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-118"
+       ]
+      },
+      {
+       "id": "sun-106",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 51.4312,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-106"
+       ]
+      },
+      {
+       "id": "sun-145",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 47.8151,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-145"
+       ]
+      },
+      {
+       "id": "dim-158",
+       "bone": "main-1",
+       "role": "body",
+       "z": 50.3428,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-158"
+       ]
+      },
+      {
+       "id": "sun-100",
+       "bone": "riser-1",
+       "role": "body",
+       "z": 52.4013,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-100"
+       ]
+      },
+      {
+       "id": "sun-140",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 47.8698,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-140"
+       ]
+      },
+      {
+       "id": "sun-112",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 50.164,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-112"
+       ]
+      },
+      {
+       "id": "sun-073",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 51.0862,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-073"
+       ]
+      },
+      {
+       "id": "sun-133",
+       "bone": "riser-2",
+       "role": "body",
+       "z": 49.1969,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-133"
+       ]
+      },
+      {
+       "id": "sun-074",
+       "bone": "main-5-3",
+       "role": "body",
+       "z": 49.4511,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-074"
        ]
       }
      ],
@@ -948,367 +948,367 @@
        ]
       },
       {
-       "id": "cl-core-low-l3",
-       "bone": "leader-1",
-       "role": "body",
-       "z": 51.5024,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-low-l3"
-       ]
-      },
-      {
-       "id": "cl-u2-2-core",
-       "bone": "fol-upper-2",
-       "role": "body",
-       "z": 55.3544,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-core"
-       ]
-      },
-      {
-       "id": "cl-r6-3-l2",
-       "bone": "fol-riser-6",
-       "role": "body",
-       "z": 54.37,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r6-3-l2"
-       ]
-      },
-      {
-       "id": "cl-m4-3-l8",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 52.2872,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-l8"
-       ]
-      },
-      {
-       "id": "cl-m2-3-l5",
-       "bone": "main-2-3",
-       "role": "body",
-       "z": 52.2376,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m2-3-l5"
-       ]
-      },
-      {
-       "id": "cl-m5-3-l11",
-       "bone": "main-5-3",
-       "role": "body",
-       "z": 52.2747,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m5-3-l11"
-       ]
-      },
-      {
-       "id": "cl-m3-3-l3",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 52.4405,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-l3"
-       ]
-      },
-      {
-       "id": "cl-m1-4-core",
-       "bone": "fol-main-1",
-       "role": "body",
-       "z": 52.2883,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-4-core"
-       ]
-      },
-      {
-       "id": "cl-r5-3-core",
-       "bone": "fol-riser-5",
-       "role": "body",
-       "z": 53.8785,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r5-3-core"
-       ]
-      },
-      {
-       "id": "cl-r2-3-core",
-       "bone": "fol-riser-2",
-       "role": "body",
-       "z": 53.9238,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r2-3-core"
-       ]
-      },
-      {
-       "id": "cl-m6-3-l5",
-       "bone": "main-6-3",
-       "role": "body",
-       "z": 52.4585,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m6-3-l5"
-       ]
-      },
-      {
-       "id": "cl-r3-1-l7",
-       "bone": "riser-3",
-       "role": "body",
-       "z": 53.0063,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-r3-1-l7"
-       ]
-      },
-      {
-       "id": "cl-r1-2-l1",
-       "bone": "riser-1-2",
-       "role": "body",
-       "z": 53.8289,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r1-2-l1"
-       ]
-      },
-      {
-       "id": "cl-m5-2-l2",
-       "bone": "main-5-2",
-       "role": "body",
-       "z": 52.4377,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-2-l2"
-       ]
-      },
-      {
-       "id": "cl-r4-2-l1",
-       "bone": "riser-4-2",
-       "role": "body",
-       "z": 53.7796,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r4-2-l1"
-       ]
-      },
-      {
-       "id": "cl-core-mid-core",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 52.9992,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-mid-core"
-       ]
-      },
-      {
-       "id": "cl-m3-2-l8",
-       "bone": "main-3-2",
-       "role": "body",
-       "z": 51.957,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-2-l8"
-       ]
-      },
-      {
-       "id": "cl-core-up-core",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 54.2137,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-core-up-core"
-       ]
-      },
-      {
-       "id": "cl-m5-1-l2",
-       "bone": "main-5",
-       "role": "body",
-       "z": 52.0122,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-1-l2"
-       ]
-      },
-      {
-       "id": "cl-m3-1-l11",
-       "bone": "main-3",
-       "role": "body",
-       "z": 52.007,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m3-1-l11"
-       ]
-      },
-      {
-       "id": "cl-r3-2-l2",
+       "id": "sun-038",
        "bone": "riser-3-2",
        "role": "body",
-       "z": 54.0869,
+       "z": 54.514,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-038"
+       ]
+      },
+      {
+       "id": "sun-160",
+       "bone": "main-6-3",
+       "role": "body",
+       "z": 52.3281,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-160"
+       ]
+      },
+      {
+       "id": "sun-060",
+       "bone": "main-4-3",
+       "role": "body",
+       "z": 52.0918,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "mustard-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r3-2-l2"
+        "sun-060"
        ]
       },
       {
-       "id": "cl-m1-1-l4",
-       "bone": "main-1",
+       "id": "sun-105",
+       "bone": "main-1-3",
        "role": "body",
-       "z": 52.0896,
+       "z": 52.6695,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-105"
+       ]
+      },
+      {
+       "id": "sun-109",
+       "bone": "riser-5-2",
+       "role": "body",
+       "z": 53.8497,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-109"
+       ]
+      },
+      {
+       "id": "sun-159",
+       "bone": "upper-1-2",
+       "role": "body",
+       "z": 54.5822,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-159"
+       ]
+      },
+      {
+       "id": "dim-014",
+       "bone": "main-3",
+       "role": "body",
+       "z": 51.7262,
+       "filled": true,
+       "tone": 0.45,
        "swatch": "teal",
        "material": "fig-tree-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m1-1-l4"
+        "dim-014"
        ]
       },
       {
-       "id": "cl-r6-2-core",
-       "bone": "riser-6-2",
+       "id": "sun-103",
+       "bone": "main-3-3",
        "role": "body",
-       "z": 53.4611,
+       "z": 52.7348,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r6-2-core"
+        "sun-103"
        ]
       },
       {
-       "id": "cl-m6-3-l9",
-       "bone": "main-6-3",
+       "id": "sun-072",
+       "bone": "riser-1-2",
        "role": "body",
-       "z": 52.3494,
+       "z": 55.0922,
        "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
+       "tone": 0.6,
+       "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m6-3-l9"
+        "sun-072"
        ]
       },
       {
-       "id": "cl-u2-1-core",
-       "bone": "upper-2",
+       "id": "sun-125",
+       "bone": "main-5-2",
        "role": "body",
-       "z": 54.5045,
+       "z": 51.7704,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-125"
+       ]
+      },
+      {
+       "id": "sun-053",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 53.9474,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "mustard-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-u2-1-core"
+        "sun-053"
        ]
       },
       {
-       "id": "cl-r2-2-core",
+       "id": "sun-006",
        "bone": "riser-2-2",
        "role": "body",
-       "z": 53.1738,
+       "z": 53.7723,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-core"
+        "sun-006"
+       ]
+      },
+      {
+       "id": "sun-040",
+       "bone": "upper-1",
+       "role": "body",
+       "z": 53.4193,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-040"
+       ]
+      },
+      {
+       "id": "sun-138",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 55.0314,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-138"
+       ]
+      },
+      {
+       "id": "sun-150",
+       "bone": "main-1-3",
+       "role": "body",
+       "z": 52.1037,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-150"
+       ]
+      },
+      {
+       "id": "sun-110",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 52.6673,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-110"
+       ]
+      },
+      {
+       "id": "sun-118",
+       "bone": "main-6-2",
+       "role": "body",
+       "z": 53.3475,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-118"
+       ]
+      },
+      {
+       "id": "sun-106",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 53.7259,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-106"
+       ]
+      },
+      {
+       "id": "sun-145",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 52.8487,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-145"
+       ]
+      },
+      {
+       "id": "dim-158",
+       "bone": "main-1",
+       "role": "body",
+       "z": 51.4417,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-158"
+       ]
+      },
+      {
+       "id": "sun-100",
+       "bone": "riser-1",
+       "role": "body",
+       "z": 53.2403,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-100"
+       ]
+      },
+      {
+       "id": "sun-140",
+       "bone": "main-4-2",
+       "role": "body",
+       "z": 51.4168,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-140"
+       ]
+      },
+      {
+       "id": "sun-112",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 55.0528,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-112"
+       ]
+      },
+      {
+       "id": "sun-073",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 52.2438,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-073"
+       ]
+      },
+      {
+       "id": "sun-133",
+       "bone": "riser-2",
+       "role": "body",
+       "z": 52.2894,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-133"
+       ]
+      },
+      {
+       "id": "sun-074",
+       "bone": "main-5-3",
+       "role": "body",
+       "z": 52.4238,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-074"
        ]
       }
      ]
@@ -1403,297 +1403,297 @@
        ]
       },
       {
-       "id": "cl-core-low-l1",
-       "bone": "leader-1",
-       "role": "body",
-       "z": 50.2369,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-low-l1"
-       ]
-      },
-      {
-       "id": "cl-u2-2-core",
-       "bone": "fol-upper-2",
-       "role": "body",
-       "z": 49.4121,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-core"
-       ]
-      },
-      {
-       "id": "cl-r6-3-l5",
-       "bone": "fol-riser-6",
-       "role": "body",
-       "z": 51.0568,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r6-3-l5"
-       ]
-      },
-      {
-       "id": "cl-m2-3-l4",
+       "id": "sun-030",
        "bone": "main-2-3",
        "role": "body",
-       "z": 47.3133,
+       "z": 47.1535,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m2-3-l4"
+        "sun-030"
        ]
       },
       {
-       "id": "cl-m5-3-l3",
+       "id": "sun-020",
        "bone": "main-5-3",
        "role": "body",
-       "z": 52.7646,
+       "z": 52.8209,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m5-3-l3"
+        "sun-020"
        ]
       },
       {
-       "id": "cl-m4-3-l2",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 50.5823,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-l2"
-       ]
-      },
-      {
-       "id": "cl-m3-3-l4",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 48.3212,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-l4"
-       ]
-      },
-      {
-       "id": "cl-m1-4-core",
-       "bone": "fol-main-1",
-       "role": "body",
-       "z": 48.8977,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-4-core"
-       ]
-      },
-      {
-       "id": "cl-r1-2-l1",
-       "bone": "riser-1-2",
-       "role": "body",
-       "z": 49.1054,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r1-2-l1"
-       ]
-      },
-      {
-       "id": "cl-r4-2-core",
-       "bone": "riser-4-2",
-       "role": "body",
-       "z": 50.7735,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r4-2-core"
-       ]
-      },
-      {
-       "id": "cl-m6-3-l4",
-       "bone": "main-6-3",
-       "role": "body",
-       "z": 51.7974,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m6-3-l4"
-       ]
-      },
-      {
-       "id": "cl-m2-1-l1",
-       "bone": "main-2",
-       "role": "body",
-       "z": 48.6407,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m2-1-l1"
-       ]
-      },
-      {
-       "id": "cl-r5-2-l2",
-       "bone": "riser-5-2",
-       "role": "body",
-       "z": 52.0591,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r5-2-l2"
-       ]
-      },
-      {
-       "id": "cl-core-mid-l3",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 50.0032,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-mid-l3"
-       ]
-      },
-      {
-       "id": "cl-leader-top-core",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 50.0366,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-leader-top-core"
-       ]
-      },
-      {
-       "id": "cl-m4-2-l3",
-       "bone": "main-4-2",
-       "role": "body",
-       "z": 49.6158,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m4-2-l3"
-       ]
-      },
-      {
-       "id": "cl-m5-2-l5",
-       "bone": "main-5-2",
-       "role": "body",
-       "z": 51.2079,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-2-l5"
-       ]
-      },
-      {
-       "id": "cl-r3-2-l1",
+       "id": "sun-061",
        "bone": "riser-3-2",
        "role": "body",
-       "z": 48.9575,
+       "z": 49.1195,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-061"
+       ]
+      },
+      {
+       "id": "sun-038",
+       "bone": "riser-6-2",
+       "role": "body",
+       "z": 51.5519,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r3-2-l1"
+        "sun-038"
        ]
       },
       {
-       "id": "cl-m1-2-l3",
-       "bone": "main-1-2",
+       "id": "sun-024",
+       "bone": "main-4",
        "role": "body",
-       "z": 49.3828,
+       "z": 49.5587,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-024"
+       ]
+      },
+      {
+       "id": "sun-050",
+       "bone": "main-6",
+       "role": "body",
+       "z": 50.6014,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-050"
+       ]
+      },
+      {
+       "id": "sun-001",
+       "bone": "main-6-3",
+       "role": "body",
+       "z": 52.7034,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-001"
+       ]
+      },
+      {
+       "id": "sun-010",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 48.6172,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-010"
+       ]
+      },
+      {
+       "id": "dim-043",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 50.7825,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-043"
+       ]
+      },
+      {
+       "id": "sun-026",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 46.9735,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-026"
+       ]
+      },
+      {
+       "id": "sun-054",
+       "bone": "riser-5-2",
+       "role": "body",
+       "z": 51.8276,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-054"
+       ]
+      },
+      {
+       "id": "sun-048",
+       "bone": "main-4-3",
+       "role": "body",
+       "z": 50.7839,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-048"
+       ]
+      },
+      {
+       "id": "sun-058",
+       "bone": "main-3-3",
+       "role": "body",
+       "z": 48.5378,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-058"
+       ]
+      },
+      {
+       "id": "sun-019",
+       "bone": "main-1-3",
+       "role": "body",
+       "z": 48.966,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-019"
+       ]
+      },
+      {
+       "id": "sun-005",
+       "bone": "main-6",
+       "role": "body",
+       "z": 50.7124,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-005"
+       ]
+      },
+      {
+       "id": "sun-013",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 47.5051,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-013"
+       ]
+      },
+      {
+       "id": "sun-032",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 51.086,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-032"
+       ]
+      },
+      {
+       "id": "sun-059",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 47.572,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-059"
+       ]
+      },
+      {
+       "id": "dim-049",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 50.0563,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-049"
+       ]
+      },
+      {
+       "id": "dim-047",
+       "bone": "main-4",
+       "role": "body",
+       "z": 50.0632,
+       "filled": true,
+       "tone": 0.45,
        "swatch": "teal",
        "material": "fig-tree-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m1-2-l3"
+        "dim-047"
        ]
       },
       {
-       "id": "cl-r2-2-l1",
-       "bone": "riser-2-2",
+       "id": "sun-007",
+       "bone": "riser-6",
        "role": "body",
-       "z": 47.9439,
+       "z": 50.0259,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-l1"
-       ]
-      },
-      {
-       "id": "cl-m6-2-l3",
-       "bone": "main-6-2",
-       "role": "body",
-       "z": 51.4099,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m6-2-l3"
+        "sun-007"
        ]
       }
      ],
@@ -1760,297 +1760,297 @@
        ]
       },
       {
-       "id": "cl-core-low-l1",
-       "bone": "leader-1",
-       "role": "body",
-       "z": 50.1291,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-low-l1"
-       ]
-      },
-      {
-       "id": "cl-u2-2-core",
-       "bone": "fol-upper-2",
-       "role": "body",
-       "z": 48.6267,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-core"
-       ]
-      },
-      {
-       "id": "cl-r6-3-l5",
-       "bone": "fol-riser-6",
-       "role": "body",
-       "z": 51.5092,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r6-3-l5"
-       ]
-      },
-      {
-       "id": "cl-m2-3-l4",
+       "id": "sun-030",
        "bone": "main-2-3",
        "role": "body",
-       "z": 50.853,
+       "z": 51.3288,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m2-3-l4"
+        "sun-030"
        ]
       },
       {
-       "id": "cl-m5-3-l3",
+       "id": "sun-020",
        "bone": "main-5-3",
        "role": "body",
-       "z": 49.6002,
+       "z": 49.0288,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m5-3-l3"
+        "sun-020"
        ]
       },
       {
-       "id": "cl-m4-3-l2",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 47.106,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-l2"
-       ]
-      },
-      {
-       "id": "cl-m3-3-l4",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 47.7477,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-l4"
-       ]
-      },
-      {
-       "id": "cl-m1-4-core",
-       "bone": "fol-main-1",
-       "role": "body",
-       "z": 52.8391,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-4-core"
-       ]
-      },
-      {
-       "id": "cl-r1-2-l1",
-       "bone": "riser-1-2",
-       "role": "body",
-       "z": 51.7519,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r1-2-l1"
-       ]
-      },
-      {
-       "id": "cl-r4-2-core",
-       "bone": "riser-4-2",
-       "role": "body",
-       "z": 48.1409,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r4-2-core"
-       ]
-      },
-      {
-       "id": "cl-m6-3-l4",
-       "bone": "main-6-3",
-       "role": "body",
-       "z": 51.8333,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m6-3-l4"
-       ]
-      },
-      {
-       "id": "cl-m2-1-l1",
-       "bone": "main-2",
-       "role": "body",
-       "z": 49.6889,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m2-1-l1"
-       ]
-      },
-      {
-       "id": "cl-r5-2-l2",
-       "bone": "riser-5-2",
-       "role": "body",
-       "z": 49.7894,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r5-2-l2"
-       ]
-      },
-      {
-       "id": "cl-core-mid-l3",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 50.5924,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-mid-l3"
-       ]
-      },
-      {
-       "id": "cl-leader-top-core",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 49.9615,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-leader-top-core"
-       ]
-      },
-      {
-       "id": "cl-m4-2-l3",
-       "bone": "main-4-2",
-       "role": "body",
-       "z": 48.5829,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m4-2-l3"
-       ]
-      },
-      {
-       "id": "cl-m5-2-l5",
-       "bone": "main-5-2",
-       "role": "body",
-       "z": 49.0531,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-2-l5"
-       ]
-      },
-      {
-       "id": "cl-r3-2-l1",
+       "id": "sun-061",
        "bone": "riser-3-2",
        "role": "body",
-       "z": 48.2299,
+       "z": 48.2643,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-061"
+       ]
+      },
+      {
+       "id": "sun-038",
+       "bone": "riser-6-2",
+       "role": "body",
+       "z": 51.3262,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r3-2-l1"
+        "sun-038"
        ]
       },
       {
-       "id": "cl-m1-2-l3",
-       "bone": "main-1-2",
+       "id": "sun-024",
+       "bone": "main-4",
        "role": "body",
-       "z": 51.3841,
+       "z": 47.4285,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-024"
+       ]
+      },
+      {
+       "id": "sun-050",
+       "bone": "main-6",
+       "role": "body",
+       "z": 52.7932,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-050"
+       ]
+      },
+      {
+       "id": "sun-001",
+       "bone": "main-6-3",
+       "role": "body",
+       "z": 51.3892,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-001"
+       ]
+      },
+      {
+       "id": "sun-010",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 51.6546,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-010"
+       ]
+      },
+      {
+       "id": "dim-043",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 48.9556,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-043"
+       ]
+      },
+      {
+       "id": "sun-026",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 49.4658,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-026"
+       ]
+      },
+      {
+       "id": "sun-054",
+       "bone": "riser-5-2",
+       "role": "body",
+       "z": 49.8494,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-054"
+       ]
+      },
+      {
+       "id": "sun-048",
+       "bone": "main-4-3",
+       "role": "body",
+       "z": 46.8945,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-048"
+       ]
+      },
+      {
+       "id": "sun-058",
+       "bone": "main-3-3",
+       "role": "body",
+       "z": 47.3859,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-058"
+       ]
+      },
+      {
+       "id": "sun-019",
+       "bone": "main-1-3",
+       "role": "body",
+       "z": 52.8664,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-019"
+       ]
+      },
+      {
+       "id": "sun-005",
+       "bone": "main-6",
+       "role": "body",
+       "z": 50.9993,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-005"
+       ]
+      },
+      {
+       "id": "sun-013",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 49.3246,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-013"
+       ]
+      },
+      {
+       "id": "sun-032",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 47.9339,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-032"
+       ]
+      },
+      {
+       "id": "sun-059",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 51.0266,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-059"
+       ]
+      },
+      {
+       "id": "dim-049",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 50.2495,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-049"
+       ]
+      },
+      {
+       "id": "dim-047",
+       "bone": "main-4",
+       "role": "body",
+       "z": 48.8147,
+       "filled": true,
+       "tone": 0.45,
        "swatch": "teal",
        "material": "fig-tree-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m1-2-l3"
+        "dim-047"
        ]
       },
       {
-       "id": "cl-r2-2-l1",
-       "bone": "riser-2-2",
+       "id": "sun-007",
+       "bone": "riser-6",
        "role": "body",
-       "z": 50.2272,
+       "z": 51.2683,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-l1"
-       ]
-      },
-      {
-       "id": "cl-m6-2-l3",
-       "bone": "main-6-2",
-       "role": "body",
-       "z": 50.4941,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m6-2-l3"
+        "sun-007"
        ]
       }
      ],
@@ -2117,297 +2117,297 @@
        ]
       },
       {
-       "id": "cl-core-low-l1",
-       "bone": "leader-1",
-       "role": "body",
-       "z": 51.5739,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-low-l1"
-       ]
-      },
-      {
-       "id": "cl-u2-2-core",
-       "bone": "fol-upper-2",
-       "role": "body",
-       "z": 55.0734,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-u2-2-core"
-       ]
-      },
-      {
-       "id": "cl-r6-3-l5",
-       "bone": "fol-riser-6",
-       "role": "body",
-       "z": 54.1195,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r6-3-l5"
-       ]
-      },
-      {
-       "id": "cl-m2-3-l4",
+       "id": "sun-030",
        "bone": "main-2-3",
        "role": "body",
-       "z": 52.2783,
+       "z": 52.54,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m2-3-l4"
+        "sun-030"
        ]
       },
       {
-       "id": "cl-m5-3-l3",
+       "id": "sun-020",
        "bone": "main-5-3",
        "role": "body",
-       "z": 52.3261,
+       "z": 52.8911,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-m5-3-l3"
+        "sun-020"
        ]
       },
       {
-       "id": "cl-m4-3-l2",
-       "bone": "main-4-3",
-       "role": "body",
-       "z": 52.3264,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m4-3-l2"
-       ]
-      },
-      {
-       "id": "cl-m3-3-l4",
-       "bone": "main-3-3",
-       "role": "body",
-       "z": 52.4702,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m3-3-l4"
-       ]
-      },
-      {
-       "id": "cl-m1-4-core",
-       "bone": "fol-main-1",
-       "role": "body",
-       "z": 52.3563,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m1-4-core"
-       ]
-      },
-      {
-       "id": "cl-r1-2-l1",
-       "bone": "riser-1-2",
-       "role": "body",
-       "z": 53.8715,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r1-2-l1"
-       ]
-      },
-      {
-       "id": "cl-r4-2-core",
-       "bone": "riser-4-2",
-       "role": "body",
-       "z": 53.6889,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r4-2-core"
-       ]
-      },
-      {
-       "id": "cl-m6-3-l4",
-       "bone": "main-6-3",
-       "role": "body",
-       "z": 52.4813,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-m6-3-l4"
-       ]
-      },
-      {
-       "id": "cl-m2-1-l1",
-       "bone": "main-2",
-       "role": "body",
-       "z": 52.3006,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m2-1-l1"
-       ]
-      },
-      {
-       "id": "cl-r5-2-l2",
-       "bone": "riser-5-2",
-       "role": "body",
-       "z": 53.9884,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-r5-2-l2"
-       ]
-      },
-      {
-       "id": "cl-core-mid-l3",
-       "bone": "leader-2",
-       "role": "body",
-       "z": 52.9822,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-core-mid-l3"
-       ]
-      },
-      {
-       "id": "cl-leader-top-core",
-       "bone": "leader-3",
-       "role": "body",
-       "z": 54.3087,
-       "filled": true,
-       "tone": 0.64,
-       "swatch": "mustard-flat",
-       "material": "fig-tree-leaf-sun",
-       "kind": "body",
-       "of": [
-        "cl-leader-top-core"
-       ]
-      },
-      {
-       "id": "cl-m4-2-l3",
-       "bone": "main-4-2",
-       "role": "body",
-       "z": 52.3487,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m4-2-l3"
-       ]
-      },
-      {
-       "id": "cl-m5-2-l5",
-       "bone": "main-5-2",
-       "role": "body",
-       "z": 52.2957,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m5-2-l5"
-       ]
-      },
-      {
-       "id": "cl-r3-2-l1",
+       "id": "sun-061",
        "bone": "riser-3-2",
        "role": "body",
-       "z": 54.0219,
+       "z": 54.4976,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-061"
+       ]
+      },
+      {
+       "id": "sun-038",
+       "bone": "riser-6-2",
+       "role": "body",
+       "z": 54.3408,
+       "filled": true,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r3-2-l1"
+        "sun-038"
        ]
       },
       {
-       "id": "cl-m1-2-l3",
-       "bone": "main-1-2",
+       "id": "sun-024",
+       "bone": "main-4",
        "role": "body",
-       "z": 52.2186,
+       "z": 51.4245,
        "filled": true,
-       "tone": 0.46,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-024"
+       ]
+      },
+      {
+       "id": "sun-050",
+       "bone": "main-6",
+       "role": "body",
+       "z": 52.1844,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-050"
+       ]
+      },
+      {
+       "id": "sun-001",
+       "bone": "main-6-3",
+       "role": "body",
+       "z": 52.5709,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-001"
+       ]
+      },
+      {
+       "id": "sun-010",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 54.829,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-010"
+       ]
+      },
+      {
+       "id": "dim-043",
+       "bone": "riser-4",
+       "role": "body",
+       "z": 53.168,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-043"
+       ]
+      },
+      {
+       "id": "sun-026",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 53.7474,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-026"
+       ]
+      },
+      {
+       "id": "sun-054",
+       "bone": "riser-5-2",
+       "role": "body",
+       "z": 54.6023,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-054"
+       ]
+      },
+      {
+       "id": "sun-048",
+       "bone": "main-4-3",
+       "role": "body",
+       "z": 52.6521,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-048"
+       ]
+      },
+      {
+       "id": "sun-058",
+       "bone": "main-3-3",
+       "role": "body",
+       "z": 53.2454,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-058"
+       ]
+      },
+      {
+       "id": "sun-019",
+       "bone": "main-1-3",
+       "role": "body",
+       "z": 52.7556,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-019"
+       ]
+      },
+      {
+       "id": "sun-005",
+       "bone": "main-6",
+       "role": "body",
+       "z": 52.2155,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-005"
+       ]
+      },
+      {
+       "id": "sun-013",
+       "bone": "main-2-3",
+       "role": "body",
+       "z": 52.1529,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-013"
+       ]
+      },
+      {
+       "id": "sun-032",
+       "bone": "riser-4-2",
+       "role": "body",
+       "z": 54.7557,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "mustard-flat",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-032"
+       ]
+      },
+      {
+       "id": "sun-059",
+       "bone": "riser-1-2",
+       "role": "body",
+       "z": 53.8474,
+       "filled": true,
+       "tone": 0.6,
+       "swatch": "teal",
+       "material": "fig-tree-leaf-sun",
+       "kind": "body",
+       "of": [
+        "sun-059"
+       ]
+      },
+      {
+       "id": "dim-049",
+       "bone": "leader-3",
+       "role": "body",
+       "z": 54.5221,
+       "filled": true,
+       "tone": 0.45,
+       "swatch": "teal-flat",
+       "material": "fig-tree-leaf-shade",
+       "kind": "body",
+       "of": [
+        "dim-049"
+       ]
+      },
+      {
+       "id": "dim-047",
+       "bone": "main-4",
+       "role": "body",
+       "z": 51.1437,
+       "filled": true,
+       "tone": 0.45,
        "swatch": "teal",
        "material": "fig-tree-leaf-shade",
        "kind": "body",
        "of": [
-        "cl-m1-2-l3"
+        "dim-047"
        ]
       },
       {
-       "id": "cl-r2-2-l1",
-       "bone": "riser-2-2",
+       "id": "sun-007",
+       "bone": "riser-6",
        "role": "body",
-       "z": 53.7925,
+       "z": 53.2003,
        "filled": true,
-       "tone": 0.64,
+       "tone": 0.6,
        "swatch": "teal-flat",
        "material": "fig-tree-leaf-sun",
        "kind": "body",
        "of": [
-        "cl-r2-2-l1"
-       ]
-      },
-      {
-       "id": "cl-m6-2-l3",
-       "bone": "main-6-2",
-       "role": "body",
-       "z": 52.4299,
-       "filled": true,
-       "tone": 0.46,
-       "swatch": "teal-flat",
-       "material": "fig-tree-leaf-shade",
-       "kind": "body",
-       "of": [
-        "cl-m6-2-l3"
+        "sun-007"
        ]
       }
      ]
@@ -2496,7 +2496,7 @@
        "id": "cl-core-up",
        "bone": "leader-3",
        "role": "body",
-       "z": 50.0302,
+       "z": 50.0375,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -2510,7 +2510,7 @@
        "id": "cl-m2-3",
        "bone": "main-2-3",
        "role": "body",
-       "z": 47.7082,
+       "z": 47.6378,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -2524,7 +2524,7 @@
        "id": "cl-m4-4",
        "bone": "fol-main-4",
        "role": "body",
-       "z": 50.6414,
+       "z": 50.6691,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -2538,7 +2538,7 @@
        "id": "cl-m6-3",
        "bone": "main-6-3",
        "role": "body",
-       "z": 52.0453,
+       "z": 52.1199,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2552,7 +2552,7 @@
        "id": "cl-core-low",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.0168,
+       "z": 50.0236,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -2566,7 +2566,7 @@
        "id": "cl-m3-3",
        "bone": "main-3-3",
        "role": "body",
-       "z": 48.399,
+       "z": 48.3517,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2580,7 +2580,7 @@
        "id": "cl-m5-3",
        "bone": "main-5-3",
        "role": "body",
-       "z": 52.3333,
+       "z": 52.4176,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2594,7 +2594,7 @@
        "id": "cl-m1-4",
        "bone": "fol-main-1",
        "role": "body",
-       "z": 48.8744,
+       "z": 48.843,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -2608,7 +2608,7 @@
        "id": "cl-r2-2",
        "bone": "riser-2-2",
        "role": "body",
-       "z": 47.9673,
+       "z": 47.9055,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2622,7 +2622,7 @@
        "id": "cl-r3-3",
        "bone": "fol-riser-3",
        "role": "body",
-       "z": 48.9093,
+       "z": 48.8791,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2636,7 +2636,7 @@
        "id": "cl-r4-2",
        "bone": "riser-4-2",
        "role": "body",
-       "z": 50.8978,
+       "z": 50.9341,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2650,7 +2650,7 @@
        "id": "cl-r5-3",
        "bone": "fol-riser-5",
        "role": "body",
-       "z": 52.1396,
+       "z": 52.2174,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -2664,7 +2664,7 @@
        "id": "cl-r1-2",
        "bone": "riser-1-2",
        "role": "body",
-       "z": 49.0792,
+       "z": 49.0546,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -2678,7 +2678,7 @@
        "id": "cl-m6-1",
        "bone": "main-6",
        "role": "body",
-       "z": 50.7286,
+       "z": 50.7592,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -2692,7 +2692,7 @@
        "id": "cl-m3-1",
        "bone": "main-3",
        "role": "body",
-       "z": 49.4924,
+       "z": 49.4817,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -2706,7 +2706,7 @@
        "id": "cl-r6-3",
        "bone": "fol-riser-6",
        "role": "body",
-       "z": 51.0783,
+       "z": 51.1206,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2774,7 +2774,7 @@
        "id": "cl-core-up",
        "bone": "leader-3",
        "role": "body",
-       "z": 50.0368,
+       "z": 50.054,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -2788,7 +2788,7 @@
        "id": "cl-m2-3",
        "bone": "main-2-3",
        "role": "body",
-       "z": 50.7985,
+       "z": 50.8372,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -2802,7 +2802,7 @@
        "id": "cl-m4-4",
        "bone": "fol-main-4",
        "role": "body",
-       "z": 47.4081,
+       "z": 47.3512,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -2816,7 +2816,7 @@
        "id": "cl-m6-3",
        "bone": "main-6-3",
        "role": "body",
-       "z": 51.99,
+       "z": 52.0622,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2830,7 +2830,7 @@
        "id": "cl-core-low",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.0811,
+       "z": 50.0995,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -2844,7 +2844,7 @@
        "id": "cl-m3-3",
        "bone": "main-3-3",
        "role": "body",
-       "z": 47.9942,
+       "z": 47.9538,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2858,7 +2858,7 @@
        "id": "cl-m5-3",
        "bone": "main-5-3",
        "role": "body",
-       "z": 49.6532,
+       "z": 49.6596,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2872,7 +2872,7 @@
        "id": "cl-m1-4",
        "bone": "fol-main-1",
        "role": "body",
-       "z": 52.4751,
+       "z": 52.561,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -2886,7 +2886,7 @@
        "id": "cl-r2-2",
        "bone": "riser-2-2",
        "role": "body",
-       "z": 50.3939,
+       "z": 50.4211,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2900,7 +2900,7 @@
        "id": "cl-r3-3",
        "bone": "fol-riser-3",
        "role": "body",
-       "z": 48.5537,
+       "z": 48.5291,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2914,7 +2914,7 @@
        "id": "cl-r4-2",
        "bone": "riser-4-2",
        "role": "body",
-       "z": 48.5386,
+       "z": 48.5136,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -2928,7 +2928,7 @@
        "id": "cl-r5-3",
        "bone": "fol-riser-5",
        "role": "body",
-       "z": 50.0025,
+       "z": 50.0187,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -2942,7 +2942,7 @@
        "id": "cl-r1-2",
        "bone": "riser-1-2",
        "role": "body",
-       "z": 51.6128,
+       "z": 51.6744,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -2956,7 +2956,7 @@
        "id": "cl-m6-1",
        "bone": "main-6",
        "role": "body",
-       "z": 51.1093,
+       "z": 51.1567,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -2970,7 +2970,7 @@
        "id": "cl-m3-1",
        "bone": "main-3",
        "role": "body",
-       "z": 49.2579,
+       "z": 49.2531,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -2984,7 +2984,7 @@
        "id": "cl-r6-3",
        "bone": "fol-riser-6",
        "role": "body",
-       "z": 51.6181,
+       "z": 51.6798,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3052,7 +3052,7 @@
        "id": "cl-core-up",
        "bone": "leader-3",
        "role": "body",
-       "z": 54.3457,
+       "z": 54.3949,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -3066,7 +3066,7 @@
        "id": "cl-m2-3",
        "bone": "main-2-3",
        "role": "body",
-       "z": 52.2,
+       "z": 52.1777,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3080,7 +3080,7 @@
        "id": "cl-m4-4",
        "bone": "fol-main-4",
        "role": "body",
-       "z": 52.3537,
+       "z": 52.3365,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -3094,7 +3094,7 @@
        "id": "cl-m6-3",
        "bone": "main-6-3",
        "role": "body",
-       "z": 52.4684,
+       "z": 52.455,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3108,7 +3108,7 @@
        "id": "cl-core-low",
        "bone": "leader-1",
        "role": "body",
-       "z": 51.6694,
+       "z": 51.6293,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -3122,7 +3122,7 @@
        "id": "cl-m3-3",
        "bone": "main-3-3",
        "role": "body",
-       "z": 52.4828,
+       "z": 52.4699,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3136,7 +3136,7 @@
        "id": "cl-m5-3",
        "bone": "main-5-3",
        "role": "body",
-       "z": 52.2742,
+       "z": 52.2543,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3150,7 +3150,7 @@
        "id": "cl-m1-4",
        "bone": "fol-main-1",
        "role": "body",
-       "z": 52.3916,
+       "z": 52.3756,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3164,7 +3164,7 @@
        "id": "cl-r2-2",
        "bone": "riser-2-2",
        "role": "body",
-       "z": 53.7217,
+       "z": 53.7502,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3178,7 +3178,7 @@
        "id": "cl-r3-3",
        "bone": "fol-riser-3",
        "role": "body",
-       "z": 54.5295,
+       "z": 54.5849,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3192,7 +3192,7 @@
        "id": "cl-r4-2",
        "bone": "riser-4-2",
        "role": "body",
-       "z": 53.426,
+       "z": 53.4446,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3206,7 +3206,7 @@
        "id": "cl-r5-3",
        "bone": "fol-riser-5",
        "role": "body",
-       "z": 54.0396,
+       "z": 54.0786,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -3220,7 +3220,7 @@
        "id": "cl-r1-2",
        "bone": "riser-1-2",
        "role": "body",
-       "z": 53.6273,
+       "z": 53.6526,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3234,7 +3234,7 @@
        "id": "cl-m6-1",
        "bone": "main-6",
        "role": "body",
-       "z": 52.4713,
+       "z": 52.458,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -3248,7 +3248,7 @@
        "id": "cl-m3-1",
        "bone": "main-3",
        "role": "body",
-       "z": 52.6209,
+       "z": 52.6126,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -3262,7 +3262,7 @@
        "id": "cl-r6-3",
        "bone": "fol-riser-6",
        "role": "body",
-       "z": 54.1022,
+       "z": 54.1433,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3358,7 +3358,7 @@
        "id": "m-main-4-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.0615,
+       "z": 50.0583,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -3372,7 +3372,7 @@
        "id": "m-riser-1-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 48.237,
+       "z": 48.176,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3386,7 +3386,7 @@
        "id": "m-upper-1",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.9247,
+       "z": 50.9488,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3400,7 +3400,7 @@
        "id": "m-riser-3-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 49.1012,
+       "z": 49.0675,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -3414,7 +3414,7 @@
        "id": "m-main-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 47.9305,
+       "z": 47.8598,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -3428,7 +3428,7 @@
        "id": "m-main-6-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 51.062,
+       "z": 51.0906,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -3442,7 +3442,7 @@
        "id": "m-main-1-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 49.1693,
+       "z": 49.1379,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3456,7 +3456,7 @@
        "id": "m-main-5-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.3749,
+       "z": 52.445,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3470,7 +3470,7 @@
        "id": "m-main-3-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 48.1649,
+       "z": 48.1016,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3484,7 +3484,7 @@
        "id": "m-riser-4-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.6882,
+       "z": 50.7048,
        "filled": true,
        "tone": 0.46,
        "swatch": "mustard-flat",
@@ -3552,7 +3552,7 @@
        "id": "m-main-4-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 48.6669,
+       "z": 48.5778,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -3566,7 +3566,7 @@
        "id": "m-riser-1-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 51.0083,
+       "z": 51.0238,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3580,7 +3580,7 @@
        "id": "m-upper-1",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.5779,
+       "z": 50.5742,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3594,7 +3594,7 @@
        "id": "m-riser-3-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 48.5941,
+       "z": 48.5016,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -3608,7 +3608,7 @@
        "id": "m-main-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 50.7011,
+       "z": 50.7029,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -3622,7 +3622,7 @@
        "id": "m-main-6-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 51.5459,
+       "z": 51.5854,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -3636,7 +3636,7 @@
        "id": "m-main-1-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.1436,
+       "z": 52.2099,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3650,7 +3650,7 @@
        "id": "m-main-5-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 49.8476,
+       "z": 49.8112,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3664,7 +3664,7 @@
        "id": "m-main-3-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 47.7008,
+       "z": 47.5684,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3678,7 +3678,7 @@
        "id": "m-riser-4-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 48.2669,
+       "z": 48.1598,
        "filled": true,
        "tone": 0.46,
        "swatch": "mustard-flat",
@@ -3746,7 +3746,7 @@
        "id": "m-main-4-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 51.9984,
+       "z": 51.9573,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -3760,7 +3760,7 @@
        "id": "m-riser-1-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 53.8811,
+       "z": 53.9137,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3774,7 +3774,7 @@
        "id": "m-upper-1",
        "bone": "leader-1",
        "role": "body",
-       "z": 54.0421,
+       "z": 54.0811,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3788,7 +3788,7 @@
        "id": "m-riser-3-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 54.3223,
+       "z": 54.3722,
        "filled": true,
        "tone": 0.64,
        "swatch": "mustard-flat",
@@ -3802,7 +3802,7 @@
        "id": "m-main-2-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.5407,
+       "z": 52.5209,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal",
@@ -3816,7 +3816,7 @@
        "id": "m-main-6-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.7418,
+       "z": 52.7298,
        "filled": true,
        "tone": 0.46,
        "swatch": "teal-flat",
@@ -3830,7 +3830,7 @@
        "id": "m-main-1-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 51.9788,
+       "z": 51.9368,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal",
@@ -3844,7 +3844,7 @@
        "id": "m-main-5-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.2307,
+       "z": 52.1986,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3858,7 +3858,7 @@
        "id": "m-main-3-b",
        "bone": "leader-1",
        "role": "body",
-       "z": 52.3623,
+       "z": 52.3354,
        "filled": true,
        "tone": 0.64,
        "swatch": "teal-flat",
@@ -3872,7 +3872,7 @@
        "id": "m-riser-4-a",
        "bone": "leader-1",
        "role": "body",
-       "z": 53.6672,
+       "z": 53.6915,
        "filled": true,
        "tone": 0.46,
        "swatch": "mustard-flat",
@@ -4572,366 +4572,366 @@
       "swatch": "brown-black"
      },
      {
-      "id": "cl-core-low-l3",
-      "bone": "leader-1",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8674,0.7789,0.4849],
-      "transform": {
-       "translation": [0.7083,0.0568,-0.1142],
-       "rotation": [-0.26258,0.64009,0.39061,-0.60726]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-u2-2-core",
-      "bone": "fol-upper-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.6071,0.5603,0.3329],
-      "transform": {
-       "translation": [0.509,-0.1455,0.1063],
-       "rotation": [-0.34633,0.60382,0.61179,-0.37574]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-r6-3-l2",
-      "bone": "fol-riser-6",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8617,0.6181,0.5359],
-      "transform": {
-       "translation": [0.4883,0.1631,0.1241],
-       "rotation": [-0.17523,-0.61043,0.31848,0.70373]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m4-3-l8",
-      "bone": "main-4-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.9,0.7297,0.3974],
-      "transform": {
-       "translation": [0.8843,-0.0738,-0.1713],
-       "rotation": [-0.16974,0.69109,0.69775,0.08204]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-m2-3-l5",
-      "bone": "main-2-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.9723,0.7635,0.3763],
-      "transform": {
-       "translation": [0.2623,0.1078,0.7734],
-       "rotation": [0.58409,-0.33478,0.12591,0.72863]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-m5-3-l11",
-      "bone": "main-5-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8778,0.7339,0.4145],
-      "transform": {
-       "translation": [0.0869,-0.1515,-0.821],
-       "rotation": [0.04322,0.72383,0.35365,-0.59087]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m3-3-l3",
-      "bone": "main-3-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8929,0.7656,0.3877],
-      "transform": {
-       "translation": [0.6568,-0.1005,0.4325],
-       "rotation": [-0.63441,-0.29724,-0.24391,0.67058]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m1-4-core",
-      "bone": "fol-main-1",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.87,0.7062,0.3848],
-      "transform": {
-       "translation": [0.1479,0.0021,0.0038],
-       "rotation": [0.55647,-0.39392,0.18543,0.70767]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-r5-3-core",
-      "bone": "fol-riser-5",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8229,0.692,0.5875],
-      "transform": {
-       "translation": [-0.0406,0.1354,-0.063],
-       "rotation": [0.10559,0.89424,-0.16935,-0.40062]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-r2-3-core",
-      "bone": "fol-riser-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.6763,0.644,0.4695],
-      "transform": {
-       "translation": [0.1933,-0.0923,0.215],
-       "rotation": [0.35968,-0.53876,-0.52604,0.55105]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-m6-3-l5",
-      "bone": "main-6-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.7759,0.7456,0.3676],
-      "transform": {
-       "translation": [0.6462,0.1085,-0.6896],
-       "rotation": [0.70698,0.07843,-0.20913,0.67104]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-r3-1-l7",
-      "bone": "riser-3",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.9286,0.6963,0.3571],
-      "transform": {
-       "translation": [1.3456,-0.1662,-0.0265],
-       "rotation": [-0.14085,0.68826,0.44404,-0.55614]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-r1-2-l1",
-      "bone": "riser-1-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8414,0.6724,0.6288],
-      "transform": {
-       "translation": [0.9473,-0.1953,0.3239],
-       "rotation": [0.23079,-0.46807,0.17093,0.83572]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m5-2-l2",
-      "bone": "main-5-2",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8422,0.7026,0.6478],
-      "transform": {
-       "translation": [0.9234,0.5575,-0.3755],
-       "rotation": [-0.17089,-0.01273,0.90536,-0.38853]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-r4-2-l1",
-      "bone": "riser-4-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8267,0.671,0.5294],
-      "transform": {
-       "translation": [1.0152,0.0793,-0.143],
-       "rotation": [0.13306,0.83234,0.28033,-0.45926]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-core-mid-core",
-      "bone": "leader-2",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.9833,0.7115,0.3735],
-      "transform": {
-       "translation": [0.8286,-0.3357,-0.3256],
-       "rotation": [0.32792,-0.63567,-0.25622,0.65019]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m3-2-l8",
-      "bone": "main-3-2",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8606,0.696,0.4294],
-      "transform": {
-       "translation": [-0.2671,-0.3338,0.6488],
-       "rotation": [-0.1204,0.62493,0.77017,-0.04261]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-core-up-core",
-      "bone": "leader-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.748,0.6611,0.4503],
-      "transform": {
-       "translation": [0.4939,-0.447,-0.0307],
-       "rotation": [-0.39835,0.55571,0.65966,-0.312]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m5-1-l2",
-      "bone": "main-5",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8395,0.7259,0.4448],
-      "transform": {
-       "translation": [0.9376,-0.8047,-1.2191],
-       "rotation": [-0.04888,0.77599,0.18608,-0.60069]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-m3-1-l11",
-      "bone": "main-3",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.794,0.6866,0.3998],
-      "transform": {
-       "translation": [1.8242,0.5499,0.1484],
-       "rotation": [-0.21923,-0.63493,-0.33301,0.66175]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-r3-2-l2",
+      "id": "sun-038",
       "bone": "riser-3-2",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.852,0.6549,0.5058],
+      "radii": [1.0563,0.8817,0.7228],
       "transform": {
-       "translation": [1.0236,-0.103,0.3939],
-       "rotation": [-0.0224,0.75826,0.55066,-0.34829]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-m1-1-l4",
-      "bone": "main-1",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.9278,0.8008,0.548],
-      "transform": {
-       "translation": [1.8365,0.0758,0.8643],
-       "rotation": [0.47331,-0.46784,0.29055,0.68752]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-r6-2-core",
-      "bone": "riser-6-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8151,0.726,0.4895],
-      "transform": {
-       "translation": [0.4589,0.078,-0.3756],
-       "rotation": [-0.55266,0.60315,-0.1622,-0.55178]
+       "translation": [1.2276,-0.5785,0.5842],
+       "rotation": [0.65956,-0.62904,-0.40818,0.05176]
       },
       "swatch": "teal-flat"
      },
      {
-      "id": "cl-m6-3-l9",
+      "id": "sun-160",
       "bone": "main-6-3",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.8188,0.6948,0.5957],
+      "radii": [0.9441,0.6896,0.684],
       "transform": {
-       "translation": [0.3977,0.0597,0.7455],
-       "rotation": [0.50255,-0.46405,0.54883,0.48051]
+       "translation": [0.6513,-0.0275,-0.3585],
+       "rotation": [0.49921,-0.40342,0.7441,0.18535]
       },
-      "swatch": "teal"
+      "swatch": "teal-flat"
      },
      {
-      "id": "cl-u2-1-core",
-      "bone": "upper-2",
+      "id": "sun-060",
+      "bone": "main-4-3",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.6847,0.5615,0.3755],
+      "radii": [0.9668,0.682,0.5865],
       "transform": {
-       "translation": [1.5983,-0.0969,0.1437],
-       "rotation": [-0.3312,0.59933,0.63736,-0.35338]
+       "translation": [0.9194,0.1285,-0.5143],
+       "rotation": [-0.0313,0.97532,0.07257,0.20616]
       },
       "swatch": "mustard-flat"
      },
      {
-      "id": "cl-r2-2-core",
+      "id": "sun-105",
+      "bone": "main-1-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9702,0.7082,0.6402],
+      "transform": {
+       "translation": [0.5601,0.4773,1.0197],
+       "rotation": [0.91208,-0.14565,-0.19319,0.33102]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-109",
+      "bone": "riser-5-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0594,0.9769,0.6248],
+      "transform": {
+       "translation": [0.579,0.9068,-0.2044],
+       "rotation": [0.06094,0.76379,-0.28512,-0.57586]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-159",
+      "bone": "upper-1-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0251,0.7616,0.5497],
+      "transform": {
+       "translation": [1.3726,-0.1293,-0.2295],
+       "rotation": [0.33596,-0.6097,0.09649,0.7114]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "dim-014",
+      "bone": "main-3",
+      "material": "fig-tree-leaf-shade",
+      "role": "body",
+      "tone": 0.45,
+      "kind": "ellipsoid",
+      "radii": [0.8795,0.7766,0.642],
+      "transform": {
+       "translation": [0.4219,-0.781,1.2004],
+       "rotation": [-0.05074,-0.11477,-0.29033,0.94866]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-103",
+      "bone": "main-3-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9498,0.8058,0.5732],
+      "transform": {
+       "translation": [1.1854,-0.2944,0.9094],
+       "rotation": [0.03748,0.84032,0.1667,-0.51446]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-072",
+      "bone": "riser-1-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.1619,0.6246,0.5757],
+      "transform": {
+       "translation": [1.7299,1.1579,0.6398],
+       "rotation": [0.59072,-0.47781,-0.41414,0.50124]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-125",
+      "bone": "main-5-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9588,0.6944,0.6311],
+      "transform": {
+       "translation": [0.2624,0.6737,-0.5033],
+       "rotation": [0.61927,-0.27628,-0.58233,0.44841]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-053",
+      "bone": "main-4-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.3633,0.7947,0.4336],
+      "transform": {
+       "translation": [2.3354,-1.5492,0.1055],
+       "rotation": [-0.38055,-0.58561,-0.34635,0.62632]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-006",
       "bone": "riser-2-2",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.9169,0.6951,0.5006],
+      "radii": [1.0133,0.7765,0.5132],
       "transform": {
-       "translation": [0.2593,-0.3045,0.2414],
-       "rotation": [-0.52749,0.23959,0.61652,-0.53315]
+       "translation": [0.8676,0.4918,1.3166],
+       "rotation": [0.92778,-0.15509,-0.31544,0.12518]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-040",
+      "bone": "upper-1",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9287,0.8485,0.6042],
+      "transform": {
+       "translation": [1.0149,0.0066,-0.053],
+       "rotation": [0.40618,-0.63135,-0.0606,0.65783]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-138",
+      "bone": "riser-4-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.1101,0.6891,0.6111],
+      "transform": {
+       "translation": [2.0567,-0.6209,0.1835],
+       "rotation": [-0.04252,-0.66825,-0.04156,0.74155]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-150",
+      "bone": "main-1-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0468,0.6468,0.5484],
+      "transform": {
+       "translation": [0.9889,-0.1605,-0.6867],
+       "rotation": [0.1733,-0.49195,0.16098,0.83788]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-110",
+      "bone": "main-4-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.7544,0.6888,0.6109],
+      "transform": {
+       "translation": [1.3964,-0.5399,-2.0609],
+       "rotation": [0.42217,0.73384,0.49602,-0.19289]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-118",
+      "bone": "main-6-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0135,0.9109,0.6577],
+      "transform": {
+       "translation": [1.21,1.1028,-1.7071],
+       "rotation": [0.62631,0.1724,-0.05392,0.75836]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-106",
+      "bone": "riser-1-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9027,0.8662,0.5926],
+      "transform": {
+       "translation": [0.6414,0.2413,1.2471],
+       "rotation": [0.06444,0.82784,-0.2299,-0.50761]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-145",
+      "bone": "main-4-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.045,0.7699,0.5162],
+      "transform": {
+       "translation": [1.5816,-0.6628,0.4543],
+       "rotation": [-0.28771,0.63856,0.71372,0.00786]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "dim-158",
+      "bone": "main-1",
+      "material": "fig-tree-leaf-shade",
+      "role": "body",
+      "tone": 0.45,
+      "kind": "ellipsoid",
+      "radii": [0.9433,0.6441,0.5863],
+      "transform": {
+       "translation": [0.6401,0.2568,-0.4093],
+       "rotation": [0.4737,-0.15137,-0.28937,0.8179]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-100",
+      "bone": "riser-1",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9103,0.767,0.6446],
+      "transform": {
+       "translation": [2.058,-0.8909,-0.3946],
+       "rotation": [-0.03389,0.65006,-0.44724,-0.61339]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-140",
+      "bone": "main-4-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.1806,0.6875,0.4913],
+      "transform": {
+       "translation": [1.0141,0.6531,0.6077],
+       "rotation": [-0.54565,-0.27646,-0.22493,0.75845]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-112",
+      "bone": "leader-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0808,0.7132,0.5796],
+      "transform": {
+       "translation": [1.3462,-0.1752,-0.3447],
+       "rotation": [-0.16146,-0.60744,0.15679,0.76182]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-073",
+      "bone": "main-2-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9143,0.7224,0.5211],
+      "transform": {
+       "translation": [0.3918,0.0696,1.0364],
+       "rotation": [0.94839,0.09649,-0.30023,0.03328]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-133",
+      "bone": "riser-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.8295,0.7917,0.6376],
+      "transform": {
+       "translation": [0.8135,0.9925,1.3061],
+       "rotation": [-0.35135,0.82615,0.16371,-0.40893]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-074",
+      "bone": "main-5-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0673,0.7508,0.4436],
+      "transform": {
+       "translation": [0.374,-0.0154,-1.0193],
+       "rotation": [0.12347,0.37748,0.87206,-0.28597]
       },
       "swatch": "teal-flat"
      }
@@ -5583,296 +5583,296 @@
       "swatch": "brown-black"
      },
      {
-      "id": "cl-core-low-l1",
-      "bone": "leader-1",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8378,0.9231,0.5142],
-      "transform": {
-       "translation": [0.7649,-0.1539,-0.2569],
-       "rotation": [-0.16271,0.71735,0.07026,-0.67379]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-u2-2-core",
-      "bone": "fol-upper-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8589,0.5655,0.461],
-      "transform": {
-       "translation": [0.2741,0.0122,-0.2313],
-       "rotation": [-0.30943,-0.43996,-0.16546,0.82662]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-r6-3-l5",
-      "bone": "fol-riser-6",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8961,0.7941,0.6325],
-      "transform": {
-       "translation": [0.1752,0.3208,0.0503],
-       "rotation": [0.27006,-0.33895,0.3874,0.81369]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m2-3-l4",
+      "id": "sun-030",
       "bone": "main-2-3",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.9569,0.8022,0.4023],
+      "radii": [0.9243,0.7082,0.4335],
       "transform": {
-       "translation": [0.1827,0.1784,0.6837],
-       "rotation": [0.52895,-0.39636,0.20094,0.723]
+       "translation": [0.7179,0.2704,0.8435],
+       "rotation": [0.9023,0.02387,-0.26873,0.33627]
       },
       "swatch": "teal"
      },
      {
-      "id": "cl-m5-3-l3",
+      "id": "sun-020",
       "bone": "main-5-3",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.9601,0.7467,0.4288],
+      "radii": [0.9733,0.9864,0.7001],
       "transform": {
-       "translation": [0.2066,-0.0768,-0.7537],
-       "rotation": [0.17125,0.71381,0.27501,-0.6209]
+       "translation": [1.001,0.0446,-0.81],
+       "rotation": [-0.24459,-0.6326,-0.12817,0.72358]
       },
       "swatch": "teal-flat"
      },
      {
-      "id": "cl-m4-3-l2",
-      "bone": "main-4-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.9723,0.756,0.4183],
-      "transform": {
-       "translation": [0.8581,-0.1171,-0.2052],
-       "rotation": [-0.16605,0.70957,0.67819,0.09489]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-m3-3-l4",
-      "bone": "main-3-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.882,0.7409,0.4328],
-      "transform": {
-       "translation": [0.787,-0.1045,0.3168],
-       "rotation": [-0.638,-0.30006,-0.25156,0.66305]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m1-4-core",
-      "bone": "fol-main-1",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8053,0.639,0.4046],
-      "transform": {
-       "translation": [0.1421,0.0796,0.0798],
-       "rotation": [0.69978,-0.07499,-0.24179,0.668]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-r1-2-l1",
-      "bone": "riser-1-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8346,0.7523,0.6468],
-      "transform": {
-       "translation": [0.9043,0.0069,0.2237],
-       "rotation": [0.43315,-0.48687,0.14877,0.74378]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-r4-2-core",
-      "bone": "riser-4-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.9234,0.7359,0.5692],
-      "transform": {
-       "translation": [0.9112,0.0803,-0.1516],
-       "rotation": [0.20473,0.73109,0.56063,-0.3306]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-m6-3-l4",
-      "bone": "main-6-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [1.0379,0.7498,0.4425],
-      "transform": {
-       "translation": [0.5094,0.1672,-0.2757],
-       "rotation": [0.44805,-0.52504,0.48723,0.53497]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m2-1-l1",
-      "bone": "main-2",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8971,0.8212,0.6395],
-      "transform": {
-       "translation": [1.2523,0.7689,1.3378],
-       "rotation": [-0.13476,-0.36004,0.49186,0.78121]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-r5-2-l2",
-      "bone": "riser-5-2",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8684,0.6374,0.5292],
-      "transform": {
-       "translation": [0.8536,0.3258,-0.6199],
-       "rotation": [0.76215,-0.24149,-0.36261,0.47887]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-core-mid-l3",
-      "bone": "leader-2",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [1.0891,0.9504,0.4433],
-      "transform": {
-       "translation": [0.8325,-0.5979,-0.0532],
-       "rotation": [0.61391,-0.33145,-0.59494,0.39912]
-      },
-      "swatch": "teal"
-     },
-     {
-      "id": "cl-leader-top-core",
-      "bone": "leader-3",
-      "material": "fig-tree-leaf-sun",
-      "role": "body",
-      "tone": 0.64,
-      "kind": "ellipsoid",
-      "radii": [0.8838,0.5698,0.5244],
-      "transform": {
-       "translation": [0.6121,0.0608,0.0034],
-       "rotation": [-0.44798,0.51095,0.62509,-0.38407]
-      },
-      "swatch": "mustard-flat"
-     },
-     {
-      "id": "cl-m4-2-l3",
-      "bone": "main-4-2",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8898,0.7579,0.6766],
-      "transform": {
-       "translation": [0.6852,-0.4734,0.6248],
-       "rotation": [-0.06548,-0.38294,-0.51344,0.76515]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-m5-2-l5",
-      "bone": "main-5-2",
-      "material": "fig-tree-leaf-shade",
-      "role": "body",
-      "tone": 0.46,
-      "kind": "ellipsoid",
-      "radii": [0.8408,0.7468,0.6789],
-      "transform": {
-       "translation": [0.7692,0.5352,-0.3185],
-       "rotation": [-0.19194,-0.6339,-0.11918,0.73968]
-      },
-      "swatch": "teal-flat"
-     },
-     {
-      "id": "cl-r3-2-l1",
+      "id": "sun-061",
       "bone": "riser-3-2",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.7668,0.7337,0.5699],
+      "radii": [0.7913,0.7344,0.5646],
       "transform": {
-       "translation": [1.0374,0.0399,0.1915],
-       "rotation": [0.11559,0.76261,0.55799,-0.30611]
+       "translation": [1.4205,-0.2442,0.0295],
+       "rotation": [0.14598,-0.43694,-0.1624,0.87258]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-038",
+      "bone": "riser-6-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0707,0.7753,0.7553],
+      "transform": {
+       "translation": [1.1594,0.6219,-0.7159],
+       "rotation": [-0.08388,-0.44165,-0.01147,0.89318]
       },
       "swatch": "teal-flat"
      },
      {
-      "id": "cl-m1-2-l3",
-      "bone": "main-1-2",
-      "material": "fig-tree-leaf-shade",
+      "id": "sun-024",
+      "bone": "main-4",
+      "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [1.0238,0.8111,0.63],
+      "radii": [0.7266,0.6382,0.286],
       "transform": {
-       "translation": [0.5839,0.3498,0.3389],
-       "rotation": [0.34102,-0.53187,0.54814,0.54805]
+       "translation": [2.3656,1.223,0.4204],
+       "rotation": [-0.08884,0.7811,0.26385,-0.55891]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-050",
+      "bone": "main-6",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0561,0.8653,0.5468],
+      "transform": {
+       "translation": [2.7487,-1.3089,-0.6241],
+       "rotation": [0.76545,-0.23337,0.45855,0.38648]
       },
       "swatch": "teal"
      },
      {
-      "id": "cl-r2-2-l1",
-      "bone": "riser-2-2",
+      "id": "sun-001",
+      "bone": "main-6-3",
       "material": "fig-tree-leaf-sun",
       "role": "body",
-      "tone": 0.64,
+      "tone": 0.6,
       "kind": "ellipsoid",
-      "radii": [0.8286,0.6612,0.5396],
+      "radii": [1.1748,0.7263,0.4274],
       "transform": {
-       "translation": [0.8806,-0.0977,0.5307],
-       "rotation": [-0.35902,-0.54031,0.09286,0.75535]
+       "translation": [0.1016,0.3647,-1.1817],
+       "rotation": [0.62477,-0.02404,-0.22113,0.74846]
       },
       "swatch": "teal-flat"
      },
      {
-      "id": "cl-m6-2-l3",
-      "bone": "main-6-2",
+      "id": "sun-010",
+      "bone": "riser-1-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0638,0.5298,0.3686],
+      "transform": {
+       "translation": [1.7405,0.4834,0.7119],
+       "rotation": [0.63928,0.45288,-0.22037,-0.58108]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "dim-043",
+      "bone": "riser-4",
       "material": "fig-tree-leaf-shade",
       "role": "body",
-      "tone": 0.46,
+      "tone": 0.45,
       "kind": "ellipsoid",
-      "radii": [0.8882,0.7015,0.6042],
+      "radii": [1.0375,0.7698,0.4456],
       "transform": {
-       "translation": [0.1734,0.6855,-0.7284],
-       "rotation": [0.32138,-0.52218,-0.35985,0.70325]
+       "translation": [1.5621,-0.3529,-0.5681],
+       "rotation": [0.17822,0.78881,-0.18848,-0.55723]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-026",
+      "bone": "main-2-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.8929,0.7552,0.4764],
+      "transform": {
+       "translation": [-0.6487,2.02,1.0235],
+       "rotation": [0.9122,0.27536,-0.28549,0.10274]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-054",
+      "bone": "riser-5-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9455,0.7252,0.5486],
+      "transform": {
+       "translation": [1.4655,0.4037,-0.3884],
+       "rotation": [0.05799,-0.50263,0.1021,0.85649]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-048",
+      "bone": "main-4-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0641,0.9215,0.4175],
+      "transform": {
+       "translation": [1.1132,-0.4099,-0.4068],
+       "rotation": [0.09954,0.6828,0.43968,-0.57494]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-058",
+      "bone": "main-3-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.1243,0.8011,0.5873],
+      "transform": {
+       "translation": [1.2945,-0.7932,0.1002],
+       "rotation": [-0.14794,-0.55303,0.04896,0.81846]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-019",
+      "bone": "main-1-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [1.0231,0.9454,0.4483],
+      "transform": {
+       "translation": [0.9394,0.5065,0.321],
+       "rotation": [-0.25473,0.77491,-0.25387,-0.51979]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-005",
+      "bone": "main-6",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9003,0.8745,0.4825],
+      "transform": {
+       "translation": [1.6165,0.0829,-0.7351],
+       "rotation": [-0.06338,0.85597,0.01756,-0.51282]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-013",
+      "bone": "main-2-3",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9647,0.8451,0.5169],
+      "transform": {
+       "translation": [-1.3028,0.559,0.4919],
+       "rotation": [0.17244,-0.57625,0.46978,0.64615]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "sun-032",
+      "bone": "riser-4-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9027,0.6423,0.4697],
+      "transform": {
+       "translation": [1.9401,-0.2697,-0.4641],
+       "rotation": [0.35096,-0.57941,-0.16975,0.71575]
+      },
+      "swatch": "mustard-flat"
+     },
+     {
+      "id": "sun-059",
+      "bone": "riser-1-2",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9294,0.6113,0.4097],
+      "transform": {
+       "translation": [0.5887,0.6605,1.7571],
+       "rotation": [-0.43557,0.50552,0.57803,-0.46969]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "dim-049",
+      "bone": "leader-3",
+      "material": "fig-tree-leaf-shade",
+      "role": "body",
+      "tone": 0.45,
+      "kind": "ellipsoid",
+      "radii": [1.1135,0.6794,0.6376],
+      "transform": {
+       "translation": [0.8122,-0.2365,-0.0163],
+       "rotation": [0.88151,-0.38833,-0.2461,-0.10761]
+      },
+      "swatch": "teal-flat"
+     },
+     {
+      "id": "dim-047",
+      "bone": "main-4",
+      "material": "fig-tree-leaf-shade",
+      "role": "body",
+      "tone": 0.45,
+      "kind": "ellipsoid",
+      "radii": [0.6647,0.5902,0.231],
+      "transform": {
+       "translation": [1.1229,0.5477,-0.0841],
+       "rotation": [-0.5733,0.29267,0.69401,-0.32251]
+      },
+      "swatch": "teal"
+     },
+     {
+      "id": "sun-007",
+      "bone": "riser-6",
+      "material": "fig-tree-leaf-sun",
+      "role": "body",
+      "tone": 0.6,
+      "kind": "ellipsoid",
+      "radii": [0.9125,0.7214,0.4769],
+      "transform": {
+       "translation": [1.6395,0.0765,0.5852],
+       "rotation": [0.56086,-0.40481,-0.48166,0.53812]
       },
       "swatch": "teal-flat"
      }
@@ -6413,9 +6413,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.3675,0.7949,0.7098],
+      "radii": [1.4086,0.822,0.7341],
       "transform": {
-       "translation": [0.6456,-0.0161,0.0098],
+       "translation": [0.694,-0.0355,0.0025],
        "rotation": [-0.44844,0.44969,0.65642,-0.40718]
       },
       "swatch": "mustard-flat"
@@ -6427,9 +6427,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.3343,1.0769,0.6858],
+      "radii": [1.3793,1.1076,0.7089],
       "transform": {
-       "translation": [0.1056,0.1222,0.2888],
+       "translation": [0.1349,0.0884,0.3592],
        "rotation": [0.33733,-0.57797,0.4324,0.60431]
       },
       "swatch": "teal"
@@ -6441,9 +6441,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.0368,0.8206,0.6188],
+      "radii": [1.0676,0.8485,0.6394],
       "transform": {
-       "translation": [-0.1748,-0.2403,-0.1678],
+       "translation": [-0.1293,-0.2021,-0.1955],
        "rotation": [-0.24124,0.67822,0.69358,-0.02752]
       },
       "swatch": "mustard-flat"
@@ -6455,9 +6455,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.2172,0.8982,0.6766],
+      "radii": [1.2585,0.9246,0.6993],
       "transform": {
-       "translation": [0.6579,0.1157,-0.5236],
+       "translation": [0.7245,0.0847,-0.5982],
        "rotation": [-0.37025,0.62992,-0.48813,-0.47734]
       },
       "swatch": "teal-flat"
@@ -6469,9 +6469,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.5266,1.1855,0.7459],
+      "radii": [1.5793,1.2231,0.7708],
       "transform": {
-       "translation": [0.8635,-0.1129,-0.0368],
+       "translation": [0.8222,-0.1284,-0.0436],
        "rotation": [-0.15324,0.69462,0.19874,-0.67418]
       },
       "swatch": "teal"
@@ -6483,9 +6483,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.1024,0.9181,0.654],
+      "radii": [1.1405,0.9474,0.6759],
       "transform": {
-       "translation": [0.5479,-0.1655,0.239],
+       "translation": [0.5849,-0.1449,0.2863],
        "rotation": [-0.5654,-0.40633,-0.2998,0.65217]
       },
       "swatch": "teal-flat"
@@ -6497,9 +6497,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.3026,0.9456,0.6463],
+      "radii": [1.3471,0.9731,0.6681],
       "transform": {
-       "translation": [0.1333,-0.0883,-0.3224],
+       "translation": [0.1136,-0.0815,-0.4067],
        "rotation": [0.31624,0.69047,0.13362,-0.6367]
       },
       "swatch": "teal-flat"
@@ -6511,9 +6511,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.3265,1.0054,0.7125],
+      "radii": [1.364,1.0391,0.7363],
       "transform": {
-       "translation": [-0.1737,0.2641,0.1031],
+       "translation": [-0.1024,0.2136,0.1345],
        "rotation": [0.67126,-0.16813,-0.12608,0.71081]
       },
       "swatch": "teal"
@@ -6525,9 +6525,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.0082,0.7595,0.6198],
+      "radii": [1.0439,0.7855,0.6416],
       "transform": {
-       "translation": [0.8078,-0.2635,0.5073],
+       "translation": [0.8359,-0.2911,0.5691],
        "rotation": [-0.33381,-0.49835,0.22995,0.76638]
       },
       "swatch": "teal-flat"
@@ -6539,9 +6539,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.1578,0.8149,0.7489],
+      "radii": [1.1994,0.8394,0.7761],
       "transform": {
-       "translation": [0.4034,-0.4267,0.1265],
+       "translation": [0.4638,-0.4221,0.1567],
        "rotation": [-0.10073,0.2357,-0.25454,0.93247]
       },
       "swatch": "teal-flat"
@@ -6553,9 +6553,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.1714,0.9543,0.6968],
+      "radii": [1.2115,0.9876,0.7217],
       "transform": {
-       "translation": [0.4856,-0.1344,-0.2759],
+       "translation": [0.5141,-0.1218,-0.3122],
        "rotation": [-0.11393,0.81727,0.55864,-0.08379]
       },
       "swatch": "teal-flat"
@@ -6567,9 +6567,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [0.9669,0.8977,0.7993],
+      "radii": [0.999,0.9286,0.8269],
       "transform": {
-       "translation": [0.1238,0.1169,-0.1581],
+       "translation": [0.1645,0.1054,-0.2359],
        "rotation": [0.69359,-0.23147,-0.45577,0.50757]
       },
       "swatch": "mustard-flat"
@@ -6581,9 +6581,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.2622,0.8776,0.7888],
+      "radii": [1.3062,0.9087,0.8178],
       "transform": {
-       "translation": [0.6247,0.0354,0.2499],
+       "translation": [0.6728,-0.0107,0.2745],
        "rotation": [0.45682,-0.13429,-0.09676,0.87402]
       },
       "swatch": "teal"
@@ -6595,9 +6595,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.5388,0.988,0.8316],
+      "radii": [1.5928,1.0216,0.8596],
       "transform": {
-       "translation": [1.883,0.1636,-0.7513],
+       "translation": [1.9034,0.1188,-0.7819],
        "rotation": [0.76609,-0.49141,0.38313,0.15757]
       },
       "swatch": "teal"
@@ -6609,9 +6609,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.3585,1.2504,0.9165],
+      "radii": [1.4053,1.2952,0.9482],
       "transform": {
-       "translation": [1.816,-0.4545,0.4852],
+       "translation": [1.8124,-0.4456,0.4959],
        "rotation": [-0.23894,0.7025,0.36048,-0.5652]
       },
       "swatch": "teal-flat"
@@ -6623,9 +6623,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.16,0.9261,0.8423],
+      "radii": [1.2036,0.9523,0.874],
       "transform": {
-       "translation": [0.1917,0.2118,0.0288],
+       "translation": [0.2496,0.1655,-0.0135],
        "rotation": [0.08421,-0.35472,0.16695,0.91608]
       },
       "swatch": "teal-flat"
@@ -7383,9 +7383,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [2.169,1.6505,0.8637],
+      "radii": [2.2671,1.704,0.8981],
       "transform": {
-       "translation": [1.2925,1.2742,-0.0815],
+       "translation": [1.2578,1.3661,-0.0783],
        "rotation": [-0.40745,0.56051,0.52473,-0.49443]
       },
       "swatch": "teal-flat"
@@ -7397,9 +7397,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.7752,1.1817,0.9445],
+      "radii": [1.8533,1.2403,0.9869],
       "transform": {
-       "translation": [3.0035,-1.1953,1.743],
+       "translation": [3.035,-1.2131,1.804],
        "rotation": [-0.09382,-0.52947,0.3834,0.75091]
       },
       "swatch": "teal"
@@ -7411,9 +7411,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.5949,1.6833,1.1503],
+      "radii": [1.6611,1.7601,1.1965],
       "transform": {
-       "translation": [3.1949,-0.7775,-0.9447],
+       "translation": [3.234,-0.7765,-0.9688],
        "rotation": [0.22362,-0.64837,-0.19172,0.70204]
       },
       "swatch": "teal-flat"
@@ -7425,9 +7425,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.3879,1.2371,0.9617],
+      "radii": [1.4506,1.3007,1.0051],
       "transform": {
-       "translation": [3.6156,1.1814,0.8788],
+       "translation": [3.672,1.27,0.9125],
        "rotation": [0.25618,-0.2567,0.22405,0.90459]
       },
       "swatch": "mustard-flat"
@@ -7439,9 +7439,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.6106,1.1712,1.2749],
+      "radii": [1.673,1.2275,1.3283],
       "transform": {
-       "translation": [1.6885,-0.7934,2.0495],
+       "translation": [1.6686,-0.7938,2.1202],
        "rotation": [0.03302,-0.61459,-0.27037,0.74033]
       },
       "swatch": "teal"
@@ -7453,9 +7453,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.587,1.2093,1.2339],
+      "radii": [1.653,1.2644,1.2837],
       "transform": {
-       "translation": [1.8289,-1.6503,-1.082],
+       "translation": [1.8141,-1.6889,-1.1106],
        "rotation": [0.18709,0.73284,-0.20952,-0.61971]
       },
       "swatch": "teal-flat"
@@ -7467,9 +7467,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.7479,1.0677,0.658],
+      "radii": [1.8295,1.1044,0.6853],
       "transform": {
-       "translation": [1.0252,-2.1922,0.8107],
+       "translation": [0.9787,-2.2553,0.8421],
        "rotation": [0.47304,-0.52869,-0.38454,0.59063]
       },
       "swatch": "teal"
@@ -7481,9 +7481,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.2712,1.0366,0.5688],
+      "radii": [1.3177,1.0836,0.5912],
       "transform": {
-       "translation": [1.44,0.08,-2.3949],
+       "translation": [1.4107,0.1186,-2.465],
        "rotation": [-0.09221,0.71928,0.16673,-0.66808]
       },
       "swatch": "teal-flat"
@@ -7495,9 +7495,9 @@
       "role": "body",
       "tone": 0.64,
       "kind": "ellipsoid",
-      "radii": [1.3072,1.0845,0.6379],
+      "radii": [1.353,1.1335,0.663],
       "transform": {
-       "translation": [1.7242,2.212,1.8151],
+       "translation": [1.7069,2.346,1.8784],
        "rotation": [-0.13485,-0.6648,0.06457,0.7319]
       },
       "swatch": "teal-flat"
@@ -7509,9 +7509,9 @@
       "role": "body",
       "tone": 0.46,
       "kind": "ellipsoid",
-      "radii": [1.4707,0.9752,0.8517],
+      "radii": [1.5464,1.01,0.8956],
       "transform": {
-       "translation": [2.9855,1.5544,-0.7082],
+       "translation": [3.0174,1.6595,-0.7248],
        "rotation": [-0.14873,0.68334,0.6099,-0.37276]
       },
       "swatch": "mustard-flat"

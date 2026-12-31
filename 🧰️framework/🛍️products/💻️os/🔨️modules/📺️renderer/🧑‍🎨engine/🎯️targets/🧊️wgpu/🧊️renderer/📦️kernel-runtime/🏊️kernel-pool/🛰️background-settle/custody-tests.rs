@@ -70,7 +70,7 @@ fn witness_cannot_survive_terminal_or_activation_replacement() {
     assert!(custody.activate(7, &owner, "app"));
     assert!(custody.birth(7, &owner, "app", 42, 3));
     assert!(custody.capture(7, &owner, "app", 42, 3).is_none());
-    assert!(custody.bind_window(7, &owner, "app", 42, 3, registry.issue(7, "window").unwrap()));
+    assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, registry.issue("plugin", 7, "app", "window").unwrap()));
     assert!(custody.capture(7, &foreign, "app", 42, 3).is_none());
     assert!(custody.capture(7, &owner, "other", 42, 3).is_none());
     let witness = custody.capture(7, &owner, "app", 42, 3).unwrap();
@@ -90,12 +90,12 @@ fn witness_revokes_on_cancel_and_resync() {
     let mut custody = OperationCustody::default();
     assert!(custody.activate(7, &owner, "app"));
     assert!(custody.birth(7, &owner, "app", 42, 3));
-    assert!(custody.bind_window(7, &owner, "app", 42, 3, registry.issue(7, "window").unwrap()));
+    assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, registry.issue("plugin", 7, "app", "window").unwrap()));
     let cancelled = custody.capture(7, &owner, "app", 42, 3).unwrap();
     custody.cancel(7, &owner, "app", 42, 3);
     assert!(!custody.witness_live(&cancelled));
     assert!(custody.birth(7, &owner, "app", 43, 3));
-    assert!(custody.bind_window(7, &owner, "app", 43, 3, registry.issue(7, "window").unwrap()));
+    assert!(custody.bind_window("plugin", 7, &owner, "app", 43, 3, registry.issue("plugin", 7, "app", "window").unwrap()));
     let resynced = custody.capture(7, &owner, "app", 43, 3).unwrap();
     custody.refuse(7);
     assert!(!custody.witness_live(&resynced));
@@ -108,7 +108,7 @@ fn duplicate_birth_cannot_reuse_live_authority() {
     let mut custody = OperationCustody::default();
     assert!(custody.activate(7, &owner, "app"));
     assert!(custody.birth(7, &owner, "app", 42, 3));
-    assert!(custody.bind_window(7, &owner, "app", 42, 3, registry.issue(7, "window").unwrap()));
+    assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, registry.issue("plugin", 7, "app", "window").unwrap()));
     let witness = custody.capture(7, &owner, "app", 42, 3).unwrap();
     assert!(!custody.birth(7, &owner, "app", 42, 3));
     assert!(!custody.witness_live(&witness));
@@ -121,7 +121,7 @@ fn window_replacement_revokes_operation_witness() {
     let mut custody = OperationCustody::default();
     assert!(custody.activate(7, &owner, "app"));
     assert!(custody.birth(7, &owner, "app", 42, 3));
-    assert!(custody.bind_window(7, &owner, "app", 42, 3, registry.issue(7, "window").unwrap()));
+    assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, registry.issue("plugin", 7, "app", "window").unwrap()));
     let witness = custody.capture(7, &owner, "app", 42, 3).unwrap();
     assert!(custody.witness_live(&witness));
     registry.revoke();
@@ -136,7 +136,7 @@ fn witness_identity_rejects_sibling_and_stale_scope() {
     let mut custody = OperationCustody::default();
     assert!(custody.activate(7, &owner, "app"));
     assert!(custody.birth(7, &owner, "app", 42, 3));
-    assert!(custody.bind_window(7, &owner, "app", 42, 3, registry.issue(7, "window").unwrap()));
+    assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, registry.issue("plugin", 7, "app", "window").unwrap()));
     let witness = custody.capture(7, &owner, "app", 42, 3).unwrap();
     assert!(witness.has_identity(7, &owner, 42, 3));
     assert!(!witness.has_identity(7, &sibling, 42, 3));
@@ -163,7 +163,7 @@ fn retained_terminal_handoff_obeys_neutral_cases() {
         let mut custody = OperationCustody::default();
         assert!(custody.activate(7, &owner, "app"));
         assert!(custody.birth(7, &owner, "app", 42, 3));
-        assert!(custody.bind_window(7, &owner, "app", 42, 3, windows.issue(7, "window").unwrap()));
+        assert!(custody.bind_window("plugin", 7, &owner, "app", 42, 3, windows.issue("plugin", 7, "app", "window").unwrap()));
         let action = row["action"].as_str().unwrap();
         if action == "cancel-before" { custody.cancel(7, &owner, "app", 42, 3); }
         let token = TypedOperationResultToken { receiver: 7, operation: 42, generation: if action == "foreign" { 4 } else { 3 }, sequence: 5, attempt: 2 };

@@ -7,6 +7,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from jsonschema import Draft7Validator
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT7
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.spatial.distance import cdist
 
@@ -124,6 +127,28 @@ def shelter_properties():
     return {"checked": bool(valid)}
 
 
+def station_catalog():
+    """The verdicts of python-jsonschema and the yearly figures numpy sums from the monthly normals of every catalog station."""
+    root = HERE.parents[2]
+    catalog = json.loads((root / "🗂️catalog" / "🌍️climate" / "🔣️.json").read_text(encoding="utf-8"))
+    main, climate = (json.loads((root / "🧬️schema" / name).read_text(encoding="utf-8")) for name in ("🔣️.json", "🌍️climate/🔣️.json"))
+    registry = Registry().with_resources([(entry["$id"], Resource.from_contents(entry, default_specification=DRAFT7)) for entry in (main, climate)])
+    validator = Draft7Validator({"$ref": climate["$id"]}, registry=registry)
+    first, *others = catalog["stations"]
+    listed = {entry["id"] for entry in catalog["references"]}
+    years = []
+    for station in catalog["stations"]:
+        normals = station["normals"]
+        low, high = (float(np.dot(normals[key], DAYS) / DAYS.sum()) for key in ("minC", "maxC"))
+        years.append([station["id"], round(float(np.sum(normals["precipitationMm"])), 1) + 0.0, round(low, 3) + 0.0, round(high, 3) + 0.0])
+    return {
+        "verdicts": [validator.is_valid(catalog), validator.is_valid({**catalog, "stations": [{**first, "extra": 1}, *others]})],
+        "unresolved": [s["id"] for s in catalog["stations"] if s["reference"] not in listed],
+        "unordered": [s["id"] for s in catalog["stations"] if np.any(np.asarray(s["normals"]["minC"]) > np.asarray(s["normals"]["maxC"]))],
+        "years": years,
+    }
+
+
 def adapter():
     from semio_repo_test import Adapter, Outcome
 
@@ -133,6 +158,7 @@ def adapter():
             .oracle("monthly-means", lambda ctx: Outcome(monthly(fixture)))
             .oracle("sun", lambda ctx: Outcome(sun_properties(fixture)))
             .oracle("places", lambda ctx: Outcome(place_properties()))
+            .oracle("station-catalog", lambda ctx: Outcome(station_catalog()))
             .oracle("shelter-and-snow", lambda ctx: Outcome(shelter_properties()))
             .oracle("selected-day-rain", lambda ctx: Outcome(selected_day_rain()))
             .oracle("selected-day-weather", lambda ctx: Outcome(selected_day_weather())))

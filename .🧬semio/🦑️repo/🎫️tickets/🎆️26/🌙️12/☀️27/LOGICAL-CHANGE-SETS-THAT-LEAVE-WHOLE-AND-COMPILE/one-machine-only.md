@@ -74,3 +74,31 @@ Check before a large rollback, reads only, takes about a minute: `python3 -I ~/.
 ## To be checked per machine
 - m12 (`b26c691e`), m16 (`48ceffa6`), m04 (`1f7461ce`) and m05 (`e603f793`) run other sync programs. Do they take a sealed copy in another way? Not read.
 - `native/build.json` in the start program's folder: a machine that has it builds the sync program from live by itself. The hub has none; the workers were not asked.
+
+## Which machines build for themselves? (31 December, 14:48)
+- **Rule, read by worker-readiness in the installed source (d9a463a0f42) and by me in live's:** no sealed copy and `native/build.json` present → the sync copies the sources, builds, checks and installs. Without the file it stays as it is.
+- **The file cannot be seen from outside.** It lies outside the checkout, and the attester drops the reason "this machine does not build" instead of publishing it (`🩺️attest/🩺️attester/🦀️.rs:215`, live's text). The hub has no such file (looked).
+- **Signs, no proof:** 15 reporting machines run e13d499a, the hub 8c3af72f, g1-m16 48ceffa6: all three are sealed programs of the store. They were not replaced although live's sources changed several times. Only a build that fails each time could hide behind that.
+- **g1-m05 (Windows):** its record is written in the field order of the TypeScript sync, not the Rust one, and the store has no Windows program. So it probably runs the TypeScript sync (inferred), which `build.json` does not concern.
+- **g1-m12:** program without a copy in the store, sync off. Open.
+- **For the next version:** publish the reason, so that `attest.json` says "does not build".
+
+## Why live must keep its gap for now (31 December, 16:38)
+Live's `build-surface.json` does not name the command `cache disk`, so the build script of `semio-framework-repo-mcp` stops and **no native `repo` can be built from live**. That is wanted for now (coordinating session): no machine can build and spread one by itself.
+- It also explains why the programs that did not change prove less than I wrote above: a machine with `native/build.json` would have failed at each build, and nobody would have seen it.
+- **So `cache-disk-is-declared-stage`, `mcp-cache-disk-stage` and `replica-command-rows-stage` must not land by accident.** With the first one live, a machine that has the file could build a new sync program at once. They come as the first step of a planned release, when the four receive-only machines are cleared.
+
+## What happens when a machine's clock runs out (31 December, 17:28)
+The records say "no origin runs this code yet; … next in N s". Read in the installed text (d9a463a0f42):
+- `🩺️attest/🩺️attester/🦀️.rs:211` the clock is only the admission; `:215` asks the updater; `:220` restarts only after a passed check.
+- `🔁️replica/🏃️daemon/🔄️update/🦀️.rs:107` fetches a sealed program under exactly this digest (`🔄️native/🦀️.rs:76-91`); `:112` ends without `native/build.json`; `:113-117` would build with it, which fails today for `repo` at the `cache disk` gap.
+- **Seen from life by the coordinating session:** g1-m07's clock ran out at 17:29:07; it looked, found nothing and runs e13d499a on. No sealed program came into the store.
+- Every landing of a `.rs`, `.json` or Cargo file below `🧰️framework` changes the digest and starts the clocks anew.
+- **Watch over all 22 machines, 17:28 to 17:57:35:** no machine changed its sync program, no new sealed one appeared (`program-watch.py`).
+
+## The hub's relay came back through a landing of mine (31 December, told by worker-readiness at 19:25)
+- `materialise-has-both-halves` landed at 17:17:31. At 17:34:41 the hub sealed a copy of its code with it, and since 17:35:08 the relay has been running from that copy, not from live.
+- I had said it would stay down, because live's text still stops at the self-check. That holds for live, not for a sealed copy. **Lesson: a mended file can bring a service back through a sealed copy although live itself does not start.**
+- The eight receive-only Macs are unchanged (worker-readiness, looked at then). No new sealed sync program (`sealed-programs.py`).
+- It builds a full archive of 17.3 GB, 17:37 to 19:02, about every hour again.
+- **Relay paused since 19:26:05** (coordinating session). Load of the hub 45.7 before, 45.9 a minute later; its last archive had ended at 18:57. **To mend before it may return:** no archive while no group (g2 to g5) is connected.

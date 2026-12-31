@@ -56,9 +56,7 @@ use semio_ui_contract::*;
 use semio_plugin_tool_run::TOOL_RUN_TRACE_DELTA_BYTES;
 
 
-#[path = "📦️archive-member-byte-references.rs"]
-mod archive_member_byte_references;
-use archive_member_byte_references::{archive_kept_loads, archive_safe_transitions, archive_collect_line, current_byte_reference_query, current_byte_reference_receipt, current_byte_reference_query_receipt, CURRENT_BYTE_REFERENCE_CAPABILITY, archive_collect_references, archive_parse_reference_receipt, archive_member_reference_receipt, archive_parent_reference_receipt, ArchiveMemberReferences};
+use semio_plugin_instance_docs::archive_byte_references::{archive_member_reference_query, archive_byte_reference_query, archive_byte_reference_dispatch, archive_kept_loads, archive_safe_transitions, archive_collect_line, current_byte_reference_query, current_byte_reference_receipt, current_byte_reference_query_receipt, CURRENT_BYTE_REFERENCE_CAPABILITY, archive_collect_references, archive_parse_reference_receipt, archive_member_reference_receipt, archive_parent_reference_receipt, ArchiveMemberReferences};
 
 #[path = "🕹️ephemeral-interaction/🦀️.rs"]
 mod ephemeral_interaction;
@@ -732,6 +730,18 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if page.is_some(){self.tools.typed_result_cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
         progress.copied_bytes+=std::mem::size_of::<usize>()
     ;}Ok((page,progress))
+    }
+
+    fn admit_picker_outbound_fence(&mut self, token: TypedOperationResultToken, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(bool, RetainedCloneProgress), ValueError> {
+        let owner = self.tools.tool_operations.get(token.operation).ok_or_else(|| ValueError::invariant("picker fence lost its mounted operation"))?;
+        let page = owner.result_page.as_ref().ok_or_else(|| ValueError::invariant("picker fence lost its terminal page"))?;
+        if owner.meta.instance_id != token.receiver || !owner.result_page_presented || owner.stage != MountedTypedCommandFullOperationStage::AwaitingAck || page.token != token || !matches!(page.lane, semio_plugin_decl_app::tool_contract::TypedOperationResultLane::Terminal | semio_plugin_decl_app::tool_contract::TypedOperationResultLane::Fault | semio_plugin_decl_app::tool_contract::TypedOperationResultLane::Download) {
+            return Err(ValueError::invariant("picker fence terminal authority changed"));
+        }
+        if !owner.picker_custody { return Ok((true, RetainedCloneProgress::default())); }
+        let generation = owner.admission_generation;
+        let binding = owner.outbound_binding.ok_or_else(|| ValueError::invariant("picker fence lost its original binding"))?;
+        self.stores.store.admit_original_backbone_drained(token.operation, generation, binding, effect)
     }
 
     fn acknowledge_typed_operation_result(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> { self.members_ctx().acknowledge_typed_operation_result(token) }
@@ -1585,7 +1595,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn submit_media_export(&mut self,port:&str,receiver:&mut Option<ArtifactMediaExportHandle>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.submit_media_export(port, receiver, cx).await }
 
-    async fn submit_media_export_checked(&mut self,port:&str,expected_parent_document_id:&str,expected_base_revision:u64,checkpoint_id:Option<&str>,receiver:&mut Option<ArtifactMediaExportHandle>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.submit_media_export_checked(port, expected_parent_document_id, expected_base_revision, checkpoint_id, receiver, cx).await }
+    async fn submit_media_export_checked(&mut self,port:&str,expected_parent_document_id:&str,expected_base_revision:u64,checkpoint_id:Option<&str>,variant:u32,receiver:&mut Option<ArtifactMediaExportHandle>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.submit_media_export_checked(port, expected_parent_document_id, expected_base_revision, checkpoint_id, variant, receiver, cx).await }
 
     async fn poll_media_export(&mut self,handle:semio_plugin_decl_media::ArtifactMediaExportHandleLoan<'_>,receiver:&mut Option<ArtifactMediaExportPoll>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.poll_media_export(handle, receiver, cx).await }
 
@@ -1606,28 +1616,6 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     async fn media_fingerprint(&mut self, port: &str) -> Result<MediaFingerprint, MediaError> { self.media_fingerprint(port).await }
 }
 
-
-fn archive_member_reference_query(query: &DslValue) -> bool {
-    matches!(query, DslValue::Object(fields) if fields.len() == 1 && fields[0].0 == "part" && fields[0].1.as_str() == Some("archive-byte-references-v2"))
-}
-
-fn archive_byte_reference_query(query: &DslValue) -> bool {
-    matches!(query, DslValue::Object(fields) if fields.len() == 1 && fields[0].0 == "part" && fields[0].1.as_str() == Some("archive-byte-references-v1"))
-}
-
-fn archive_byte_reference_dispatch(mut query: impl FnMut(&str, &[u8], &mut [u8], &mut dyn FnMut(u64) -> bool) -> Option<usize>) -> Option<Vec<u8>> {
-    let mut output = vec![0; 65_536];
-    let mut work = 0u64;
-    let mut refused = false;
-    let mut admit = |amount: u64| {
-        work = work.saturating_add(amount);
-        if work > 10_000_000 { refused = true; false } else { true }
-    };
-    let length = query("archive-byte-references-v1", &[], &mut output, &mut admit)?;
-    if refused || length == 0 || length > output.len() { return None; }
-    output.truncate(length);
-    Some(output)
-}
 
 #[cfg(test)]
 #[path = "🧪️archive-byte-references.rs"]

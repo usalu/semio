@@ -21,6 +21,8 @@
       "compact": "Menü"
     }
   ],
+  "views": ["editor", "file menu", "compact editor", "compact menu"],
+  "previewFocusChecks": ["pointerFocus", "contextShortcut", "doubleClick", "selectionPreserved"],
   "geometry": [
     {
       "name": "inside scroll region",

@@ -1,0 +1,4 @@
+0|Acceptance base|pixel|f01414fff01414ff|
+1|</Layer group>|group-end||
+2|Acceptance masked|pixel|14dc28ff14dc28ff|ff00
+3|Acceptance group|group-start||

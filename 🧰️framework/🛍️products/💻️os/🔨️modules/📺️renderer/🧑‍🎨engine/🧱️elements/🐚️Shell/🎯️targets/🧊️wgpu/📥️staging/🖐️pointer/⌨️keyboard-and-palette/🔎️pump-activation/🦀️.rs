@@ -95,7 +95,8 @@ impl<'ctx> PointerCtx<'ctx> {
                 debug_log(&format!("[TRACE] wgpu-shell invokeExtension answered req={req} extension={extension_id} capability={capability} effects={}", result.requested_effects.len()));
                 let controller_id = session.app.controller_id.clone();
                 let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&result.requested_effects));
-                self.as_window_actions().queue_host_effects(&controller_id, result.requested_effects);
+                let owner = (session.plugin_id.clone(), session.instance_id);
+                self.as_window_actions().queue_owned_host_effects(&controller_id, result.requested_effects, Some(owner));
                 let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
                 if let Err(error) = self.as_actions().apply_mutations(&operations, scope).await {
                     debug_log(&format!("[TRACE] wgpu-shell invokeExtension mutations req={req} failed: {error}"));
@@ -239,7 +240,11 @@ impl<'ctx> PointerCtx<'ctx> {
             return Ok(());
         };
         if let Some(action) = item.dispatch_action.clone() {
-            self.as_actions().dispatch_action(action).await?;
+            if action.controller_id == semio_renderer_wgpu_shell_docs::SHELL_MENU_CONTROLLER_ID {
+                self.activate_menu_descriptor(action).await?;
+            } else {
+                self.as_actions().dispatch_action(action).await?;
+            }
         } else if let Some(action) = &item.action {
             self.activate_palette_action(action).await?;
         }
@@ -250,13 +255,9 @@ impl<'ctx> PointerCtx<'ctx> {
         Ok(())
     }
 
-    /// 🚀️ Runs one activation string of the palette or the menu bar: a window focus, an action form, an os command, a command or a command form.
+    /// 🚀️ Runs a command activation string from the palette or menu bar.
     pub async fn activate_palette_action(&mut self, action: &str) -> Result<(), String> {
-        if let Some(window_kind_id) = action.strip_prefix("window:") {
-            let controller_id = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()).unwrap_or_default();
-            let args = semio_renderer_wgpu_host_base::action_args_json!({ "windowKindId": window_kind_id });
-            self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: semio_framework::FOCUS_WINDOW_ACTION_ID.into(), args }).await?;
-        } else if let Some(rest) = action.strip_prefix("os-command:") {
+        if let Some(rest) = action.strip_prefix("os-command:") {
             let (command_id, option_value) = match rest.split_once(':') {
                 Some((command_id, value)) => (command_id.to_string(), Some(value.to_string())),
                 None => (rest.to_string(), None),

@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sourceCutSha256",
+    "components"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "sourceCutSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "components": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "lockSha256",
+          "componentReceiptSha256",
+          "rawComponentSha256",
+          "cores"
+        ],
+        "properties": {
+          "pluginId": {
+            "enum": [
+              "cad",
+              "cad-extension-aec-building",
+              "cad-extension-aec-building-energy",
+              "cad-extension-aec-building-structure",
+              "cad-extension-spatial-shape"
+            ]
+          },
+          "lockSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "componentReceiptSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "rawComponentSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "cores": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "bytes",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+\\.core[0-9]*\\.wasm$"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 8
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

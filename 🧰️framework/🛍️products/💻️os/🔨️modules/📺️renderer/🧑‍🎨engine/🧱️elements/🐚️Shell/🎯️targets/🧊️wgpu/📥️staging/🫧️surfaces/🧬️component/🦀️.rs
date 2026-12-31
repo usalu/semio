@@ -54,6 +54,8 @@ pub struct TutorialState {
 pub struct DeferredHostEffects {
     pub operation: Option<u64>,
     pub command_receipt: Option<(u64, u64)>,
+    pub backbone_binding: Option<u64>,
+    pub backbone_retry: Option<semio_framework::kernel::Effect>,
     pub session: Option<(String, u32)>,
     pub action_owner: Option<(String, u32)>,
     pub controller_id: String,
@@ -210,6 +212,7 @@ impl std::ops::Index<usize> for DeferredActions {
 pub struct DeferredWindowClose {
     pub window_id: String,
     pub window_kind_id: String,
+    pub mount_id: String,
     pub owner: (String, u32, String),
     pub control_id: String,
 }

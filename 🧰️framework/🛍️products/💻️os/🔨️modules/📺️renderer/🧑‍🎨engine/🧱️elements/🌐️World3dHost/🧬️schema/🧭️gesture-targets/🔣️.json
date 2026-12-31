@@ -28,6 +28,10 @@
         "minimum": 0,
         "maximum": 4294967295
       }
+    },
+    "nudgeStep": {
+      "type": "number",
+      "description": "World-space arrow-key movement per press; Shift applies ten steps."
     }
   },
   "$defs": {

@@ -9,6 +9,8 @@
       "events": [
         "clipboard",
         "release",
+        "firefox",
+        "webkit",
         "evidence",
         "publish"
       ]
@@ -24,6 +26,8 @@
       "events": [
         "clipboard",
         "release",
+        "firefox",
+        "webkit",
         "evidence",
         "publish"
       ]
@@ -53,10 +57,29 @@
       ]
     },
     {
+      "gate": "firefox",
+      "events": [
+        "clipboard",
+        "release",
+        "firefox"
+      ]
+    },
+    {
+      "gate": "webkit",
+      "events": [
+        "clipboard",
+        "release",
+        "firefox",
+        "webkit"
+      ]
+    },
+    {
       "gate": "evidence",
       "events": [
         "clipboard",
         "release",
+        "firefox",
+        "webkit",
         "evidence"
       ]
     }

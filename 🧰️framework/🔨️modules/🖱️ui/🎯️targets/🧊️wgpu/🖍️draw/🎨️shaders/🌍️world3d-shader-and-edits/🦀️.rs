@@ -318,11 +318,12 @@ if (globals.shadow.y > 0.5) {
     if (dot(face_normal, n) < 0.0) {
         face_normal = -face_normal;
     }
-    var neutral_light = globals.ambient.rgb * globals.ambient.a;
+    var neutral_light = globals.ambient.rgb;
     if (globals.material.w > 0.5) {
         neutral_light = neutral_light + globals.sun.rgb * globals.sun.a * max(dot(face_normal, normalize(globals.light_dir.xyz)), 0.0) * shadow_visibility;
     }
-    return vec4<f32>(world3d_svg_attachment_output(neutral_light * in.color.rgb + emissive), in.color.a);
+    let svg_emissive = globals.material_emissive.rgb + in.color.rgb * max(in.flags.y, 0.0) + in.emissive_cutoff.rgb;
+    return vec4<f32>(world3d_svg_attachment_output(neutral_light * in.color.rgb + svg_emissive), in.color.a);
 }
 let color = world3d_lighting(n, v, in.color.rgb, metalness, roughness, shadow_visibility) + emissive;
 return vec4<f32>(world3d_attachment_output(color), in.color.a);

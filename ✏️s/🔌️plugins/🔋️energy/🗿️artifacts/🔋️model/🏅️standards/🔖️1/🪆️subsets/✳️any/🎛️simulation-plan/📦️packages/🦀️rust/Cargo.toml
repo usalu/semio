@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-s-artifact-energy-model-simulation-plan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Energy simulation variations and event-sourced run queue"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-tool-run = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-s-plugin-energy-engine-air-exchange = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

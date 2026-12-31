@@ -255,6 +255,16 @@
     "scalarOrder": "after-rules",
     "rules": [
       {
+        "input": "id",
+        "kind": "absent-reference",
+        "storage": "direct",
+        "collections": [
+          "Surfaces",
+          "Fenestrations"
+        ],
+        "target": "row"
+      },
+      {
         "input": "surface_id",
         "kind": "reference",
         "storage": "direct",
@@ -275,6 +285,32 @@
       {
         "input": "vertices_m",
         "kind": "finite-ring"
+      },
+      {
+        "input": "construction_id",
+        "kind": "door-construction"
+      },
+      {
+        "input": "vertices_m",
+        "kind": "door-polygon",
+        "partner": "surface_id"
+      },
+      {
+        "input": "surface_id",
+        "kind": "door-interzone"
+      },
+      {
+        "input": "surface_id",
+        "kind": "door-opening-area"
+      },
+      {
+        "input": "vertices_m",
+        "kind": "door-authored-overlap",
+        "partner": "surface_id"
+      },
+      {
+        "input": "surface_id",
+        "kind": "door-implicit-placement"
       }
     ],
     "labels": {
